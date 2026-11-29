@@ -145,9 +145,12 @@ def make_empty_entry(path: pathlib.Path) -> dict[str, Any]:
 
 
 def load_existing_entries(json_path: pathlib.Path) -> list[dict[str, Any]]:
-    if not json_path.exists():
+    source_path = json_path
+    if not source_path.exists() and json_path == DEFAULT_JSON_PATH and DEFAULT_DOCS_STATIC_JSON_PATH.exists():
+        source_path = DEFAULT_DOCS_STATIC_JSON_PATH
+    if not source_path.exists():
         return []
-    report = json.loads(json_path.read_text())
+    report = json.loads(source_path.read_text())
     tests = report.get("tests")
     if not isinstance(tests, list):
         return []
@@ -407,7 +410,8 @@ def render_html(report: dict[str, Any], *, json_path: pathlib.Path, bootstrap_fu
 def main() -> int:
     args = parse_args()
     if args.render_only:
-        if not args.json_path.exists():
+        has_fallback = args.json_path == DEFAULT_JSON_PATH and DEFAULT_DOCS_STATIC_JSON_PATH.exists()
+        if not args.json_path.exists() and not has_fallback:
             raise FileNotFoundError(f"json report not found: {args.json_path}")
         entries = prune_missing_entries(load_existing_entries(args.json_path))
         write_report(make_report(entries), json_path=args.json_path, html_path=args.html_path)

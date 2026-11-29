@@ -651,19 +651,51 @@ public:
         int shift = lead >> 1;
         if (shift >= deg) return ret;
         int rem_deg = deg - shift;
-        poly f(min(size() - lead, rem_deg));
-        mint inv_lead = v[lead].inv();
-        for (int i = 0; i < f.size(); ++i) f[i] = v[lead + i] * inv_lead;
-        poly s(1);
-        s[0] = 1;
-        mint inv2 = mint(2).inv();
-        for (int k = 1; k < rem_deg; k <<= 1) {
-            poly ns = (s + (f.pre(k << 1) * s.inv(k << 1)).pre(k << 1)).pre(k << 1);
-            for (int i = 0; i < ns.size(); ++i) ns[i] *= inv2;
-            s = ns;
+        int terms = min(size() - lead, rem_deg);
+        while (terms > 1 && v[lead + terms - 1] == mint(0)) --terms;
+        auto root = ret.v.begin() + shift;
+        root[0] = sq0;
+        if (terms == 1) return ret;
+
+        int seed = min(32, rem_deg);
+        mint inv_twice_root = (sq0 + sq0).inv();
+        for (int i = 1; i < seed; ++i) {
+            mint error = i < terms ? v[lead + i] : mint(0);
+            for (int j = 1; j < i; ++j) error -= root[j] * root[i - j];
+            root[i] = error * inv_twice_root;
         }
-        s = s.pre(rem_deg);
-        for (int i = 0; i < s.size(); ++i) ret[i + shift] = s[i] * sq0;
+        if (seed == rem_deg) return ret;
+
+        poly inverse = poly(vector<mint>(root, root + seed)).inv(seed);
+        vector<mint> inverse_ntt;
+        mint minus_half = -mint(2).inv();
+        for (int k = seed; k < rem_deg; k <<= 1) {
+            vector<mint> square(2 * k);
+            copy_n(root, k, square.begin());
+            ntt.transform(square, 0);
+            if (k > seed) {
+                vector<mint> error(k);
+                for (int i = 0; i < k; ++i) error[i] = square[i] * inverse_ntt[i];
+                ntt_ifft(error);
+                fill(error.begin(), error.begin() + k / 2, mint(0));
+                ntt.transform(error, 0);
+                for (int i = 0; i < k; ++i) error[i] *= inverse_ntt[i];
+                ntt_ifft(error);
+                inverse.v.resize(k);
+                for (int i = k / 2; i < k; ++i) inverse[i] = -error[i];
+            }
+            inverse_ntt = inverse.v;
+            inverse_ntt.resize(2 * k);
+            ntt.transform(inverse_ntt, 0);
+            for (auto &x : square) x *= x;
+            ntt_ifft(square);
+            fill(square.begin(), square.begin() + k, mint(0));
+            for (int i = k; i < min(2 * k, terms); ++i) square[i] -= v[lead + i];
+            ntt.transform(square, 0);
+            for (int i = 0; i < 2 * k; ++i) square[i] *= inverse_ntt[i];
+            ntt_ifft(square);
+            for (int i = k; i < min(2 * k, rem_deg); ++i) root[i] = square[i] * minus_half;
+        }
         return ret;
     }
 

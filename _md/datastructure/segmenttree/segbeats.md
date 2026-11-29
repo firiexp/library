@@ -3,36 +3,41 @@ title: Segment Tree Beats!
 documentation_of: //datastructure/segmenttree/segbeats.cpp
 ---
 ## 説明
-`range chmin`、`range chmax`、`range add`、`range sum` をまとめて処理する Segment Tree Beats である。
+配列に対する区間更新と、区間の総和・最小値・最大値のクエリを扱う。
 
 ## できること
-配列長を $N$ とする。
 
 - `SegmentTreeBeats<T> seg(v)`
   配列 `v` から構築する。$O(N)$
 - `void chmin(int l, int r, T x)`
-  半開区間 `[l, r)` の各値を `min(a_i, x)` にする。償却 $O(\log^2 N)$
+  区間 `[l, r)` の各値 $a_i$ を $\min(a_i, x)$ にする。償却 $O(\log^2 N)$
 - `void chmax(int l, int r, T x)`
-  半開区間 `[l, r)` の各値を `max(a_i, x)` にする。償却 $O(\log^2 N)$
+  区間 `[l, r)` の各値 $a_i$ を $\max(a_i, x)$ にする。償却 $O(\log^2 N)$
 - `void add(int l, int r, T x)`
-  半開区間 `[l, r)` に `x` を加える。$O(\log N)$
+  区間 `[l, r)` の各値に `x` を加える。$O(\log N)$
+- `void update(int l, int r, T x)`
+  区間 `[l, r)` の各値に `x` を代入する。$O(\log N)$
 - `T sum(int l, int r)`
-  半開区間 `[l, r)` の総和を返す。$O(\log N)$
+  区間 `[l, r)` の総和を返す。$O(\log N)$
+- `T range_min(int l, int r)`
+  区間 `[l, r)` の最小値を返す。空区間なら `std::numeric_limits<T>::max()` を返す。$O(\log N)$
+- `T range_max(int l, int r)`
+  区間 `[l, r)` の最大値を返す。空区間なら `std::numeric_limits<T>::lowest()` を返す。$O(\log N)$
 
 ## 使い方
-```cpp
-vector<long long> a(n);
-SegmentTreeBeats<long long> seg(a);
 
-seg.chmin(l, r, x);
-seg.chmax(l, r, x);
-seg.add(l, r, x);
-long long ans = seg.sum(l, r);
+```cpp
+SegmentTreeBeats<long long> seg({2, -1, 5, 3});
+
+seg.update(1, 3, 4);
+seg.add(0, 2, -3);
+long long lo = seg.range_min(0, 3);  // -1
+long long hi = seg.range_max(0, 3);  // 4
+long long sum = seg.sum(0, 3);       // 4
 ```
 
 ## 実装上の補足
-最小値・次小値・最大値・次大値とその個数を持つ典型的な Segment Tree Beats 実装である。
-区間端をまたぐ祖先だけ遅延を伝播し、区間に完全に含まれる部分木の遅延は保持する。`chmin`・`chmax` で必要な場合は、その部分木の内部へ降りる。
-`INF<T>` を使うので、利用側で `template<class T> constexpr T INF = ...;` を定義しておく必要がある。
+各ノードに最小値・最大値とそれぞれの個数、次小値・次大値を持つ。
+区間端をまたぐときや、`chmin`・`chmax` で部分木を降りるときに、遅延更新を子へ伝播する。
 
 計算量の分析は[原著資料](https://ruogu-alter.github.io/2020/04/07/segment-tree-beats/segment_tree_beats.pdf)と[著者による補足](https://jiry-2.blog.uoj.ac/blog/1404)を参照。

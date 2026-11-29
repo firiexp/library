@@ -78,7 +78,7 @@ void check(const vector<int> &initial, const vector<tuple<int, int, int>> &opera
 }
 
 struct Value {
-    int value;
+    const int value;
     explicit Value(int value) : value(value) {}
     bool operator==(const Value &other) const { return value == other.value; }
 };
@@ -135,4 +135,19 @@ int main() {
         ++calls;
     });
     assert(calls == 1 && generic.get(0).value == 3 && generic.get(LLONG_MAX - 1).value == 3);
+
+    int a = 1, b = 1, c = 2;
+    IntervalMap<tuple<int &>> refs(vector<tuple<int &>>{tie(a), tie(a), tie(c), tie(a), tie(a)});
+    refs.assign(1, 2, tie(b));
+    assert(&get<0>(refs.get(1)) == &a);
+    refs.assign(0, 1, tie(b));
+    assert(&get<0>(refs.get(0)) == &b && &get<0>(refs.get(1)) == &b);
+    refs.assign(0, 2, tie(c));
+    assert(&get<0>(refs.get(0)) == &c && &get<0>(refs.get(3)) == &a);
+    assert(a == 1 && b == 1 && c == 2);
+    refs.assign(4, 5, tie(b), [&](long long l, long long r, const tuple<int &> &old) {
+        assert(l == 4 && r == 5 && &get<0>(old) == &a);
+        b = 3;
+    });
+    assert(&get<0>(refs.get(3)) == &a && &get<0>(refs.get(4)) == &b);
 }

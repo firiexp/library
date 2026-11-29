@@ -2,13 +2,25 @@
 #define FIRIEXP_LIBRARY_MATH_EXTGCD_CPP
 
 template<typename T>
-T extgcd(T a, T b, T &x ,T &y){
-    using std::swap;
-    for (T u = y = 1, v = x = 0; a; ) {
-        ll q = b/a;
-        swap(x -= q*u, u);
-        swap(y -= q*v, v);
-        swap(b -= q*a, a);
+T extgcd(T a, T b, T &x, T &y) {
+    x = 0;
+    y = 1;
+    T u = 1, v = 0;
+    while (a != 0) {
+        if (a == 1 || a == -1) {
+            x = a * u;
+            y = a * v;
+            return 1;
+        }
+        T q = b / a;
+        std::swap(x -= q * u, u);
+        std::swap(y -= q * v, v);
+        std::swap(b -= q * a, a);
+    }
+    if (b < 0) {
+        x = -x;
+        y = -y;
+        return -b;
     }
     return b;
 }

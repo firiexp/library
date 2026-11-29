@@ -88,7 +88,31 @@ Graph relabel(const Graph &g, const vector<int> &permutation, mt19937 &random) {
     return h;
 }
 
+void check_shared_ids() {
+    using tree_isomorphism_detail::RootedTree;
+    Graph star{{1}, {0, 2, 3}, {1}, {1}};
+    Graph path{{1, 2}, {0, 3}, {0}, {1}};
+    map<vector<int>, int> ids;
+    RootedTree a(star, 0, ids), b(path, 0, ids);
+    assert(a.label[0] != b.label[0]);
+    assert(a.label[2] == b.label[2]);
+
+    mt19937 rng(495);
+    vector<int> permutation{3, 2, 0, 1};
+    Graph h = relabel(star, permutation, rng);
+    auto before = ids.size();
+    RootedTree c(h, permutation[0], ids);
+    assert(ids.size() == before);
+    for (int v = 0; v < 4; ++v) assert(a.label[v] == c.label[permutation[v]]);
+    vector<int> mapping(4);
+    mapping[0] = permutation[0];
+    validate(star, h, tree_isomorphism_detail::restore(a, c, mapping), 0, permutation[0]);
+    auto result = rooted_tree_isomorphism(star, path, 0, 0);
+    assert(!result.exists && result.mapping.empty());
+}
+
 void self_check() {
+    check_shared_ids();
     check_small({}, {});
     check_small({}, {{}});
     check_small({{}}, {});

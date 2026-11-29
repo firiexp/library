@@ -157,6 +157,20 @@ void check_sqrt() {
         assert(naive_power(g.v, 2, deg) == long_input.pre(deg).v);
     }
     assert(long_input.v == original);
+    for (int shift : {0, 5}) {
+        for (int n : {2, 257}) {
+            poly f(2 * shift + n);
+            f[2 * shift] = 1;
+            for (int i = 1; i < n; ++i) f[2 * shift + i] = rng() % ntt_mod;
+            for (int k : {32, 64, 128, 256, 512}) {
+                for (int d : {k - 1, k, k + 1}) {
+                    auto g = f.sqrt(shift + d);
+                    assert(g.size() == shift + d && g[shift] == mint(1));
+                    assert(naive_power(g.v, 2, 2 * shift + d) == f.pre(2 * shift + d).v);
+                }
+            }
+        }
+    }
 }
 
 void self_check() {

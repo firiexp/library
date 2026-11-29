@@ -266,23 +266,6 @@ namespace BigIntegerDetail {
             return {std::move(quotient), std::move(a)};
         }
 
-        template<class Transform>
-        static vector<u32> cyclic_convolution(const Digits &a, const Digits &b,
-                                               size_t size, const Transform &transform) {
-            using mint = typename Transform::mint;
-            vector<mint> x(size), y(size);
-            for (size_t i = 0; i < a.size(); ++i) x[i] = mint::raw(a[i]);
-            for (size_t i = 0; i < b.size(); ++i) y[i] = mint::raw(b[i]);
-            transform.ntt(x, false);
-            transform.ntt(y, false);
-            for (size_t i = 0; i < size; ++i) x[i] *= y[i];
-            transform.ntt(x, true);
-            mint scale = transform.inv_size(size);
-            vector<u32> result(size);
-            for (size_t i = 0; i < size; ++i) result[i] = (x[i] * scale).val;
-            return result;
-        }
-
         static void cyclic_normalize(Digits &a, size_t size) {
             if (a.size() > size) {
                 Digits extra = high(a, size);
@@ -297,26 +280,77 @@ namespace BigIntegerDetail {
             trim(a);
         }
 
+        struct Spectrum {
+            vector<BoundedConvolution::NTT1::mint> first;
+            vector<BoundedConvolution::NTT2::mint> second;
+        };
+
+        struct FixedMultiplier {
+            const Digits &factor;
+            Spectrum spectrum{};
+
+            template<class Transform>
+            void convolve(const Digits &a, size_t length, const Transform &ntt,
+                          vector<typename Transform::mint> &fixed, vector<typename Transform::mint> &work) {
+                using mint = typename Transform::mint;
+                auto forward = [&](const Digits &digits, vector<mint> &buffer) {
+                    buffer.resize(length);
+                    for (size_t i = 0; i < digits.size(); ++i) {
+                        buffer[2 * i] = mint::raw(digits[i] % META_BASE);
+                        buffer[2 * i + 1] = mint::raw(digits[i] / META_BASE);
+                    }
+                    fill(buffer.begin() + 2 * digits.size(), buffer.end(), mint{});
+                    ntt.ntt(buffer, false);
+                };
+                if (fixed.size() != length) {
+                    forward(factor, fixed);
+                    mint scale = ntt.inv_size(length);
+                    for (mint &x : fixed) x *= scale;
+                }
+                forward(a, work);
+                for (size_t i = 0; i < length; ++i) work[i] *= fixed[i];
+                ntt.ntt(work, true);
+            }
+
+            Digits product(const Digits &a, Spectrum &work, size_t cyclic_size = 0) {
+                if (!cyclic_size && min(a.size(), factor.size()) <= KARATSUBA_LIMIT) return multiply(a, factor);
+                size_t limbs = cyclic_size;
+                size_t length = 2 * cyclic_size;
+                if (!cyclic_size) {
+                    size_t terms = 2 * (a.size() + factor.size()) - 1;
+                    terms -= (a.back() < META_BASE) + (factor.back() < META_BASE);
+                    limbs = (terms + 1) / 2;
+                    length = 1;
+                    while (length < terms) length *= 2;
+                }
+                convolve(a, length, BoundedConvolution::internal::ntt1(), spectrum.first, work.first);
+                convolve(a, length, BoundedConvolution::internal::ntt2(), spectrum.second, work.second);
+                auto coefficient = [&](size_t i) {
+                    return BoundedConvolution::internal::combine_u64(work.first[i].val, work.second[i].val);
+                };
+                Digits result(limbs);
+                u64 carry = 0;
+                for (size_t i = 0; i < limbs; ++i) {
+                    u64 value = coefficient(2 * i) + carry;
+                    u32 low = u32(value % META_BASE);
+                    carry = value / META_BASE + coefficient(2 * i + 1);
+                    result[i] = low + u32(carry % META_BASE) * META_BASE;
+                    carry /= META_BASE;
+                }
+                while (carry) {
+                    result.push_back(u32(carry % BASE));
+                    carry /= BASE;
+                }
+                if (cyclic_size) cyclic_normalize(result, cyclic_size);
+                else trim(result);
+                return result;
+            }
+        };
+
         static Digits cyclic_product(const Digits &a, const Digits &b, size_t size) {
             assert(a.size() <= size && b.size() <= size);
-            Digits x = split(a), y = split(b);
-            auto c1 = cyclic_convolution(x, y, 2 * size, BoundedConvolution::internal::ntt1());
-            auto c2 = cyclic_convolution(x, y, 2 * size, BoundedConvolution::internal::ntt2());
-            Digits result(size);
-            u64 carry = 0;
-            for (size_t i = 0; i < size; ++i) {
-                u64 value = BoundedConvolution::internal::combine_u64(c1[2 * i], c2[2 * i]) + carry;
-                u32 low = u32(value % META_BASE);
-                carry = value / META_BASE + BoundedConvolution::internal::combine_u64(c1[2 * i + 1], c2[2 * i + 1]);
-                result[i] = low + u32(carry % META_BASE) * META_BASE;
-                carry /= META_BASE;
-            }
-            while (carry) {
-                result.push_back(u32(carry % BASE));
-                carry /= BASE;
-            }
-            cyclic_normalize(result, size);
-            return result;
+            Spectrum work;
+            return FixedMultiplier{b}.product(a, work, size);
         }
 
         static Digits cyclic_difference(Digits a, const Digits &b, size_t size) {
@@ -435,15 +469,24 @@ namespace BigIntegerDetail {
             return x;
         }
 
+        struct BlockProducts {
+            FixedMultiplier inverse, divisor;
+            Spectrum work{};
+        };
+
         static pair<Digits, Digits> divide_with_inverse(const Digits &a, const Digits &b,
-                                                       const Digits &inverse, size_t precision) {
+                                                       const Digits &inverse, size_t precision,
+                                                       BlockProducts *products = nullptr) {
             Digits top = high(a, b.size() - precision);
-            Digits quotient = high(multiply(top, inverse), 2 * precision);
+            Digits quotient = high(products ? products->inverse.product(top, products->work) : multiply(top, inverse),
+                                   2 * precision);
             size_t size = 1;
             while (size <= b.size()) size *= 2;
             Digits remainder;
             if (size >= CYCLIC_MIN && quotient.size() > SCHOOLBOOK_MIN && size < quotient.size() + b.size() - 1) {
-                remainder = cyclic_difference(a, cyclic_product(quotient, b, size), size);
+                Digits product = products ? products->divisor.product(quotient, products->work, size)
+                                          : cyclic_product(quotient, b, size);
+                remainder = cyclic_difference(a, product, size);
                 if (remainder.size() > b.size() + 1 ||
                     (remainder.size() == b.size() + 1 && remainder.back() >= 3)) {
                     decrement(quotient);
@@ -451,7 +494,7 @@ namespace BigIntegerDetail {
                     cyclic_normalize(remainder, size);
                 }
             } else {
-                Digits product = multiply(quotient, b);
+                Digits product = products ? products->divisor.product(quotient, products->work) : multiply(quotient, b);
                 if (compare(product, a) > 0) {
                     decrement(quotient);
                     subtract(product, b);
@@ -467,14 +510,45 @@ namespace BigIntegerDetail {
             return {std::move(quotient), std::move(remainder)};
         }
 
+        static pair<Digits, Digits> newton(const Digits &dividend, const Digits &divisor) {
+            size_t m = divisor.size(), end = dividend.size() - m;
+            size_t precision = min(end + 1, (m + 1) / 2 + 1);
+            Digits inverse = reciprocal(high(divisor, m - precision));
+            if (end + 1 <= precision) return divide_with_inverse(dividend, divisor, inverse, precision);
+
+            BlockProducts products{{inverse}, {divisor}};
+            size_t step = precision - 1;
+            Digits quotient(end + 1), remainder = high(dividend, end);
+            if (compare(remainder, divisor) >= 0) {
+                quotient[end] = 1;
+                subtract(remainder, divisor);
+            }
+            while (end) {
+                size_t begin = end > step ? end - step : 0;
+                Digits block(dividend.begin() + begin, dividend.begin() + end);
+                block.insert(block.end(), remainder.begin(), remainder.end());
+                trim(block);
+                auto qr = divide_with_inverse(block, divisor, inverse, precision, &products);
+                copy(qr.first.begin(), qr.first.end(), quotient.begin() + begin);
+                remainder = std::move(qr.second);
+                end = begin;
+            }
+            trim(quotient);
+            return {std::move(quotient), std::move(remainder)};
+        }
+
         static pair<Digits, Digits> divide(const Digits &a, const Digits &b) {
             assert(!b.empty());
-            if (compare(a, b) < 0) return {{}, a};
             if (b.size() == 1) {
+                if (a.size() == 1) {
+                    u32 q = a[0] / b[0], r = a[0] % b[0];
+                    return {q ? Digits{q} : Digits{}, r ? Digits{r} : Digits{}};
+                }
                 Digits quotient = a;
                 u32 r = divide_small(quotient, b[0]);
                 return {std::move(quotient), r ? Digits{r} : Digits{}};
             }
+            if (compare(a, b) < 0) return {{}, a};
             if (a.size() == 2) {
                 u64 dividend = u64(a[1]) * BASE + a[0];
                 u64 divisor = u64(b[1]) * BASE + b[0];
@@ -495,32 +569,7 @@ namespace BigIntegerDetail {
             } else if (max(m, q) <= DIVIDE_CONQUER_MAX) {
                 result = burnikel(std::move(dividend), std::move(divisor));
             } else {
-                size_t precision = min(q, (m + 1) / 2 + 1);
-                size_t step = precision - 1;
-                Digits inverse = reciprocal(high(divisor, m - precision));
-                if (q <= precision) {
-                    result = divide_with_inverse(dividend, divisor, inverse, precision);
-                } else {
-                    Digits quotient(q);
-                    size_t end = dividend.size() - m;
-                    Digits remainder = high(dividend, end);
-                    if (compare(remainder, divisor) >= 0) {
-                        quotient[end] = 1;
-                        subtract(remainder, divisor);
-                    }
-                    while (end) {
-                        size_t begin = end > step ? end - step : 0;
-                        Digits block(dividend.begin() + begin, dividend.begin() + end);
-                        block.insert(block.end(), remainder.begin(), remainder.end());
-                        trim(block);
-                        auto qr = divide_with_inverse(block, divisor, inverse, precision);
-                        copy(qr.first.begin(), qr.first.end(), quotient.begin() + begin);
-                        remainder = std::move(qr.second);
-                        end = begin;
-                    }
-                    trim(quotient);
-                    result = {std::move(quotient), std::move(remainder)};
-                }
+                result = newton(dividend, divisor);
             }
             if (norm != 1) divide_small(result.second, norm);
             return result;

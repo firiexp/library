@@ -139,7 +139,7 @@ python3 scripts/local_review.py prepare-pr --batch batch/YYYYMMDD --create
 ```
 
 4. 人間は GitHub 上でバッチ PR を確認し、**Rebase and merge**（または **Merge commit**）でマージする。エージェントは PR をマージしない。
-5. マージ後にローカルの `master` を更新（`git pull`）すると、Web UI 上でマージ済みバッチと配下の `integrated` 項目が自動的に `merged` 扱いになり、アクティブなキューや統合先候補から外れる。状態ファイルと不要なローカル `batch/*` ブランチを整理するには、Batch Ship タブの「マージ済みを同期」ボタンまたは次を実行する。
+5. マージ後にローカルの `master` を更新（`git pull`）すると、Web UI 上でマージ済みバッチと配下の `integrated` 項目が自動的に `merged` 扱いになり、アクティブなキューや統合先候補から外れる。状態ファイル、不要なローカルブランチ（`batch/*` と配下の未削除 `issue/*`）、およびマージ済みバッチ配下の `.git/local-review/{investigations,evidence}/` 成果物を整理するには、Batch Ship タブの「マージ済みを同期」ボタンまたは次を実行する。
 
 ```bash
 python3 scripts/local_review.py sync --delete-batch-branches

@@ -57,6 +57,28 @@ int main() {
             assert(evaluator.eval(f) == expected);
         }
     }
+    for (int m : {1023, 1024, 1025, 2049}) {
+        vector<mint> xs(m), repeated(m);
+        iota(xs.begin(), xs.end(), mint(0));
+        shuffle(xs.begin(), xs.end(), rng);
+        for (int i = 0; i < m; ++i) repeated[i] = xs[i].val % 13;
+        MultipointEvaluator evaluator(xs), duplicates(repeated);
+        for (int k : {m - 1, 2 * m + 1, 16, m, 1024, m + 1}) {
+            poly f(k);
+            for (mint &c : f.v) c = rng() % ntt_mod;
+            if (k == m) f[k - 1] = 0;
+            vector<mint> ys(m), repeated_ys(13);
+            for (int i = 0; i < m; ++i) ys[i] = f.eval(xs[i]);
+            for (int i = 0; i < 13; ++i) repeated_ys[i] = f.eval(i);
+            assert(evaluator.eval(f) == ys);
+            auto values = duplicates.eval(f);
+            for (int i = 0; i < m; ++i) assert(values[i] == repeated_ys[repeated[i].val]);
+            if (k <= m) {
+                f.v.resize(m);
+                assert(evaluator.interpolate(ys).v == f.v);
+            }
+        }
+    }
     auto temporary = []() {
         return MultipointEvaluator(vector<mint>{2, 3});
     }();

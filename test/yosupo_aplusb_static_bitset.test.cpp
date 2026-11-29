@@ -5,6 +5,7 @@
 #include <bitset>
 #include <limits>
 #include <random>
+#include <utility>
 #include <vector>
 using namespace std;
 
@@ -16,6 +17,7 @@ using namespace std;
 #include <charconv>
 #include "../util/fastio.cpp"
 #include "../datastructure/bitset/static_bitset.cpp"
+#include "bitset_shift_xor_self_check.cpp"
 
 template<int N>
 vector<int> to_vec(const StaticBitset<N> &bs) {
@@ -313,7 +315,15 @@ void subset_sum_check() {
     }
 }
 
+template<int... Ns>
+void check_static_shift_xor(integer_sequence<int, Ns...>) {
+    (check_shift_xor(StaticBitset<Ns>()), ...);
+}
+
 int main() {
+    check_static_shift_xor(make_integer_sequence<int, 11>());
+    check_static_shift_xor(integer_sequence<int, 37, 63, 64, 65, 91, 127, 128, 129, 511, 512, 513, 1803, 8193>());
+    check_subset_sum_parity(StaticBitset<257>());
     shift_or_check<0>();
     shift_or_check<1>();
     shift_or_check<63>();

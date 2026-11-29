@@ -1,3 +1,51 @@
+#ifndef FIRIEXP_LIBRARY_TREE_TREE_HASH_CPP
+#define FIRIEXP_LIBRARY_TREE_TREE_HASH_CPP
+
+namespace tree_hash_detail {
+template <class Index, class VisitChild>
+Index classify(const vector<Index> &parent, vector<Index> &remaining,
+        vector<Index> &label, VisitChild visit_child) {
+    Index n = parent.size();
+    label.assign(n, 0);
+    Index state_count = 1;
+    for (Index v = 0; v < n; ++v) {
+        Index p = parent[v];
+        if (remaining[v] == 0 && p != v) {
+            Index leaves = ++label[p];
+            state_count = max(state_count, Index(leaves + 1));
+            visit_child(p, v, remaining[p] - leaves);
+        }
+    }
+    vector<Index> head(n, n), next(n), transition(n), classes;
+    auto enqueue = [&](Index v) {
+        Index state = label[v];
+        if (head[state] == n) classes.push_back(state);
+        next[v] = head[state];
+        head[state] = v;
+    };
+    for (Index v = 0; v < n; ++v) {
+        if (remaining[v] == 0) continue;
+        remaining[v] -= label[v];
+        if (remaining[v] == 0) enqueue(v);
+    }
+    for (Index id = 0; id < (Index)classes.size(); ++id) {
+        Index first_extension = state_count;
+        for (Index v = head[classes[id]]; v != n; v = next[v]) {
+            label[v] = id + 1;
+            Index p = parent[v];
+            if (p == v) continue;
+            Index &extension = transition[label[p]];
+            if (extension < first_extension) extension = state_count++;
+            label[p] = extension;
+            Index pos = --remaining[p];
+            visit_child(p, v, pos);
+            if (pos == 0) enqueue(p);
+        }
+    }
+    return 1 + classes.size();
+}
+}
+
 struct TreeHash {
     int n;
     vector<vector<int>> g;
@@ -29,20 +77,9 @@ struct TreeHash {
             }
         }
 
-        map<vector<int>, int> ids;
-        for (int i = n - 1; i >= 0; --i) {
-            int v = order[i];
-            vector<int> ch;
-            ch.reserve(g[v].size() - (v != root));
-            for (int to : g[v]) {
-                if (to == parent[v]) continue;
-                ch.push_back(hash_id[to]);
-            }
-            sort(ch.begin(), ch.end());
-            auto [it, inserted] = ids.try_emplace(std::move(ch), (int)ids.size());
-            hash_id[v] = it->second;
-        }
-        kind_count = ids.size();
+        vector<int> remaining(n);
+        for (int v = 0; v < n; ++v) remaining[v] = g[v].size() - (v != root);
+        kind_count = tree_hash_detail::classify(parent, remaining, hash_id, [](int, int, int) {});
         return hash_id;
     }
 
@@ -54,6 +91,8 @@ struct TreeHash {
         return kind_count;
     }
 };
+
+#endif
 
 /**
  * @brief 木ハッシュ(Tree Hash)

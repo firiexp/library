@@ -47,4 +47,14 @@ int main() {
         assert(discrete_logarithm(mod - 1, 2, mod) == -1);
         assert(discrete_logarithm(mod - 1, mod - 1, mod) == 1);
     }
+    assert(discrete_logarithm(-7, 3067833782LL, 4294967295LL) == 65535);
+    assert(discrete_logarithm(-3, 1431655765LL, 4294967296LL) == 1073741823);
+    assert(discrete_logarithm(-3, 2863311531LL, 4294967297LL) == 11167359);
+    assert(discrete_logarithm(-3, 2863311527LL, 4294967291LL) == 4294967289LL);
+    assert(discrete_logarithm(2, 500000000020LL, 1000000000039LL) == 500000000018LL);
+    assert(discrete_logarithm((1LL << 52) + 12, 19695914713088LL, (1LL << 25) * 1000003) == 12345);
+    assert(discrete_logarithm(-1, 2, LLONG_MAX) == -1);
+    assert(discrete_logarithm(-2, -8, LLONG_MAX) == 3);
+    assert(discrete_logarithm(740267924, 2, 995812693) == -1);
+    assert(discrete_logarithm(740267924, 121854227, 995812693) == 31556);
 }

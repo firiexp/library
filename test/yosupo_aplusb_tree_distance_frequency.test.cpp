@@ -56,6 +56,20 @@ int main() {
     star[1] = n - 1;
     star[2] = 1LL * (n - 1) * (n - 2) / 2;
     check(make_tree(vector<int>(n - 1)), star);
+    for (int length : {1, 360, 362}) {
+        int leaves = 35000;
+        int vertices = length + 1 + 2 * leaves;
+        vector<int> parent(length);
+        iota(parent.begin(), parent.end(), 0);
+        parent.insert(parent.end(), leaves, 0);
+        parent.insert(parent.end(), leaves, length);
+        vector<long long> expected(vertices);
+        for (int d = 1; d <= length; ++d) expected[d] = length + 1 - d;
+        for (int d = 1; d <= length + 1; ++d) expected[d] += 2LL * leaves;
+        expected[2] += 1LL * leaves * (leaves - 1);
+        expected[length + 2] += 1LL * leaves * leaves;
+        check(make_tree(parent), expected);
+    }
     mt19937 rng(244);
     for (int tc = 0; tc < 1200; ++tc) {
         int size = 1 + rng() % 100;

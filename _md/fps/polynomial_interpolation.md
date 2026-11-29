@@ -4,24 +4,18 @@ documentation_of: //fps/polynomial_interpolation.cpp
 ---
 
 ## 説明
-相異なる点列 `(x_i, y_i)` を通る次数 `n - 1` 以下の多項式を復元する。
-`998244353` 上の `poly` を使う。
+与えた各点で指定した値をとる多項式を mod $998244353$ で復元する。
 
 ## できること
+点数を $N$ とする。評価点 `xs[i]` は互いに異なり、`ys` の長さは $N$ と等しい必要がある。
+
 - `poly polynomial_interpolation(const vector<mint>& xs, const vector<mint>& ys)`
-  `f(xs[i]) = ys[i]` を満たす係数数 `xs.size()` の多項式を返す。空入力には空の多項式を返す。点数を $N$ として $O(N\log^2 N)$
+  各点で `f(xs[i]) = ys[i]` を満たす次数 $N$ 未満の多項式を返す。返り値の係数数は $N$。$O(N\log^2 N)$
 - `poly MultipointEvaluator::interpolate(const vector<mint>& ys)`
-  構築時の点列で補間する。返り値・点の条件は単発 API と同じ。各回 $O(N\log^2 N)$ 時間で、積の木と点ごとの逆重みを再利用する
+  構築時の点列と `ys` から同じ形式で多項式を復元する。各回 $O(N\log^2 N)$
 
 ## 使い方
-同じ長さの `xs`, `ys` を渡して `polynomial_interpolation(xs, ys)` を呼ぶ。
-同じ点で値列だけを変える場合は `MultipointEvaluator evaluator(xs)` を作り、`evaluator.interpolate(ys)` を繰り返す。同じオブジェクトで `eval(f)` も使える。
+同じ点列で値だけを変える場合は `MultipointEvaluator evaluator(xs)` を作り、各値列を `evaluator.interpolate(ys)` に渡す。積の木と最初の補間で求めた各点の重みを再利用できる。同じ点列で多項式を評価するには `evaluator.eval(f)` を使う。
 
 ## 実装上の補足
-`multipoint_evaluation.cpp` を内部で使う。
-点 `xs[i]` は相異なることを前提にする。
-積の木を評価と補間で共有し、補間の左右の中間多項式は親を作った後に解放する。
-導関数の評価値の累積積を作り、1回の逆元計算と逆順の走査で全点の重みを求める。
-重み計算は $O(n+\log MOD)$ 時間、追加領域は $O(n)$。重複する点は扱わない。
-再利用するオブジェクトでは逆重みを最初の補間時に作り、以後 $O(n)$ 領域で保持する。評価だけなら逆重みを作らない。
-積の木は $O(n\log n)$、補間の中間多項式は同時に $O(n)$ の領域を使う。再帰の深さは $O(\log n)$。
+大きな部分木では左右の補間多項式にそれぞれ反対側の部分木の多項式を掛ける。2つの積を周波数領域で足し、1回の逆 NTT で係数に戻す。
