@@ -5,15 +5,15 @@ using namespace std;
 
 #include "../segmenttree/binaryindexedtree.cpp"
 
-template<class T>
+template<class T, class Coord = int>
 struct FenwickTree2D {
-    vector<pair<int, int>> points;
-    vector<int> xs;
-    vector<vector<int>> ys;
+    vector<pair<Coord, Coord>> points;
+    vector<Coord> xs;
+    vector<vector<Coord>> ys;
     vector<BIT<T>> bit;
     bool built = false;
 
-    int add_point(int x, int y) {
+    int add_point(Coord x, Coord y) {
         assert(!built);
         points.push_back({x, y});
         xs.push_back(x);
@@ -25,7 +25,16 @@ private:
     bool updates_prepared = false;
 
     struct WeightedPoint {
-        int first, second;
+        Coord first, second;
+        T weight;
+    };
+
+    struct RowPoint {
+        int xi;
+        Coord y;
+    };
+
+    struct WeightedRowPoint : RowPoint {
         T weight;
     };
 
@@ -33,27 +42,25 @@ private:
     void build_impl(vector<Point> ord) {
         assert(!built);
         built = true;
+        sort(ord.begin(), ord.end(), [](const Point& a, const Point& b) {
+            return pair<Coord, Coord>(a.first, a.second) < pair<Coord, Coord>(b.first, b.second);
+        });
 
-        sort(xs.begin(), xs.end());
-        xs.erase(unique(xs.begin(), xs.end()), xs.end());
-
-        if constexpr (Weighted) {
-            sort(ord.begin(), ord.end(), [](const auto &a, const auto &b) {
-                return pair<int, int>(a.first, a.second) < pair<int, int>(b.first, b.second);
-            });
-            int size = 0;
-            for (const auto &point : ord) {
-                if (size && ord[size - 1].first == point.first && ord[size - 1].second == point.second) {
-                    ord[size - 1].weight += point.weight;
-                } else {
-                    ord[size++] = point;
-                }
+        using Row = conditional_t<Weighted, WeightedRowPoint, RowPoint>;
+        vector<Row> rows;
+        rows.reserve(ord.size());
+        xs.clear();
+        for (const auto& p : ord) {
+            if (xs.empty() || xs.back() != p.first) xs.push_back(p.first);
+            int xi = (int)xs.size();
+            if (!rows.empty() && rows.back().xi == xi && rows.back().y == p.second) {
+                if constexpr (Weighted) rows.back().weight += p.weight;
+            } else {
+                if constexpr (Weighted) rows.push_back({{xi, p.second}, p.weight});
+                else rows.push_back({xi, p.second});
             }
-            ord.resize(size);
-        } else {
-            sort(ord.begin(), ord.end());
-            ord.erase(unique(ord.begin(), ord.end()), ord.end());
         }
+        vector<Point>().swap(ord);
 
         int m = (int)xs.size();
         ys.assign(m + 1, {});
@@ -61,31 +68,26 @@ private:
         if constexpr (Weighted) values.resize(m + 1);
         {
             vector<int> counts(m + 1);
-            int xi = 1;
-            for (auto &point : ord) {
-                while (xs[xi - 1] < point.first) ++xi;
-                point.first = xi;
-                for (int i = xi; i <= m; i += i & -i) ++counts[i];
+            for (const auto& point : rows) {
+                for (int i = point.xi; i <= m; i += i & -i) ++counts[i];
             }
             for (int i = 1; i <= m; ++i) {
                 ys[i].reserve(counts[i]);
                 if constexpr (Weighted) values[i].reserve(counts[i]);
             }
         }
-        sort(ord.begin(), ord.end(), [](const auto &a, const auto &b) {
-            return a.second < b.second;
-        });
-        for (const auto &point : ord) {
-            for (int i = point.first; i <= m; i += i & -i) {
+        sort(rows.begin(), rows.end(), [](const Row& a, const Row& b) { return a.y < b.y; });
+        for (const auto &point : rows) {
+            for (int i = point.xi; i <= m; i += i & -i) {
                 if constexpr (Weighted) {
-                    if (ys[i].empty() || ys[i].back() != point.second) {
-                        ys[i].push_back(point.second);
+                    if (ys[i].empty() || ys[i].back() != point.y) {
+                        ys[i].push_back(point.y);
                         values[i].push_back(point.weight);
                     } else {
                         values[i].back() += point.weight;
                     }
                 } else {
-                    ys[i].push_back(point.second);
+                    ys[i].push_back(point.y);
                 }
             }
         }
@@ -137,7 +139,7 @@ public:
         });
         vector<int> row_index(m + 1, -1);
         for (int k : order) {
-            int y = points[unique_points[k]].second;
+            Coord y = points[unique_points[k]].second;
             int offset = update_offset[k];
             for (int i = update_x[k]; i <= m; i += i & -i) {
                 if (row_index[i] < 0 || ys[i][row_index[i]] != y) ++row_index[i];
@@ -181,7 +183,7 @@ public:
         build_impl<true>(move(ord));
     }
 
-    void add(int x, int y, T w) {
+    void add(Coord x, Coord y, T w) {
         assert(built);
         int m = (int)xs.size();
         int xi = (int)(lower_bound(xs.begin(), xs.end(), x) - xs.begin());
@@ -194,7 +196,7 @@ public:
         }
     }
 
-    T sum(int x, int y) {
+    T sum(Coord x, Coord y) {
         assert(built);
         T ret = 0;
         int xi = (int)(lower_bound(xs.begin(), xs.end(), x) - xs.begin());
@@ -205,7 +207,7 @@ public:
         return ret;
     }
 
-    T sum(int l, int d, int r, int u) {
+    T sum(Coord l, Coord d, Coord r, Coord u) {
         assert(built && l <= r && d <= u);
         if (l == r || d == u) return T(0);
         int li = lower_bound(xs.begin(), xs.end(), l) - xs.begin();

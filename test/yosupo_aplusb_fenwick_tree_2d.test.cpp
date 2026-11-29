@@ -135,7 +135,45 @@ void weighted_check() {
     }
 }
 
+void wide_coordinate_check() {
+    constexpr long long b = 1000000000000000000LL;
+    const vector<long long> edges{-b, -b + 1, 0, b - 1, b};
+    for (int initial_count : {0, 2, 50}) {
+        FenwickTree2D<long long, long long> fw;
+        vector<pair<long long, long long>> points;
+        vector<long long> weights;
+        for (auto x : edges) for (auto y : edges) {
+            points.emplace_back(x, y);
+            points.emplace_back(x, y);
+        }
+        for (auto [x, y] : points) fw.add_point(x, y);
+        for (int i = 0; i < initial_count; ++i) weights.push_back(i - 8);
+        fw.build(weights);
+        fw.prepare_updates();
+        weights.resize(points.size());
+        for (int id = 0; id < (int)points.size(); ++id) {
+            auto [x, y] = points[id];
+            if (id % 2) fw.add(id, -5);
+            else fw.add(x, y, -5);
+            weights[id] -= 5;
+        }
+        for (auto l : edges) for (auto r : edges) if (l <= r) {
+            for (auto d : edges) for (auto u : edges) if (d <= u) {
+                long long sum = 0, prefix = 0;
+                for (int id = 0; id < (int)points.size(); ++id) {
+                    auto [x, y] = points[id];
+                    if (x < r && y < u) prefix += weights[id];
+                    if (l <= x && x < r && d <= y && y < u) sum += weights[id];
+                }
+                assert(fw.sum(r, u) == prefix);
+                assert(fw.sum(l, d, r, u) == sum);
+            }
+        }
+    }
+}
+
 int main() {
+    wide_coordinate_check();
     weighted_check();
     boundary_check();
     mt19937 rng(112);

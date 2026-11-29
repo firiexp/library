@@ -10,26 +10,27 @@ documentation_of: //datastructure/range_query_2d/fenwick_tree_2d.cpp
 ## できること
 登録点数を $N$、異なる登録座標の個数を $P$ とする。
 
-- `FenwickTree2D<T> fw`
+- `FenwickTree2D<T, Coord = int> fw`
   空の 2 次元 BIT を作る。$O(1)$
-- `int add_point(int x, int y)`
+- `int add_point(Coord x, Coord y)`
   今後更新する可能性がある点 `(x, y)` を登録し、登録順の `0`-indexed ID を返す。重複登録にも別の ID を返す。償却 $O(1)$
 - `void build()`
-  登録済みの点から内部の座標圧縮を構築する。空集合・重複登録も扱える。呼び出しは1回に限る。$O(N\log N)$
+  登録済みの点から内部の座標圧縮を構築する。重複登録も扱える。呼び出しは1回に限る。$O(N\log N)$
 - `void build(const vector<T>& initial_weights)`
   登録順に初期重みを与えて構築する。列の長さは登録点数以下とし、省略した末尾の重みは `0`。重複座標の重みは加算する。$O(N\log N)$
-- `void add(int x, int y, T w)`
+- `void add(Coord x, Coord y, T w)`
   登録済みの点 `(x, y)` に `w` を加える。未登録点は使えない。$O(\log^2 N)$
 - `void prepare_updates()`
   構築後に ID ごとの更新先を前計算する。呼び出しは1回に限り、現在の重みは変えない。$O(N\log N)$、追加領域 $O(N+P\log P)$
 - `void add(int id, T w)`
   `prepare_updates()` 後に、ID が指す点へ `w` を加える。同じ座標の ID は同じ点を更新する。$O(\log^2 P)$
-- `T sum(int x, int y)`
+- `T sum(Coord x, Coord y)`
   半開長方形 `(-inf, x) x (-inf, y)` の総和を返す。$O(\log^2 N)$
-- `T sum(int l, int d, int r, int u)`
+- `T sum(Coord l, Coord d, Coord r, Coord u)`
   半開長方形 `[l, r) x [d, u)` の総和を返す。`l <= r`、`d <= u` で使い、空長方形は `0` を返す。$O(\log^2 N)$
 
 ## 使い方
+座標型 `Coord` の既定は `int`。64 ビット整数の座標を使うときは `long long` を指定する。
 `T` は `0` が加算の単位元となり、`+=` と減算を使える可換群の型にする。
 更新に使う全点を `add_point` で登録してから `build()` する。
 `build()` 後は `add` と `sum` を任意順に呼べる。
@@ -39,20 +40,16 @@ documentation_of: //datastructure/range_query_2d/fenwick_tree_2d.cpp
 更新が少ない場合は、前計算をせず座標による `add` を使う。
 
 ```cpp
-FenwickTree2D<long long> fw;
-int id = fw.add_point(2, 3);
+FenwickTree2D<long long, long long> fw;
+long long x = 3'000'000'000LL;
+int id = fw.add_point(x, 3);
 fw.build(vector<long long>{5});
 fw.prepare_updates();
 fw.add(id, 7);
-long long total = fw.sum(0, 0, 4, 4);
+long long total = fw.sum(x, 0, x + 1, 4);  // 12
 ```
 
 ## 実装上の補足
-登録点を重複排除して $x$ の順位と各外側 BIT ノードの必要容量を求め、$y$ 順に各外側 BIT ノードへ配る。
-各外側 BIT ノードが持つ $y$ 座標列は既に整列済みなので、再ソートせず重複排除だけを行う。
-登録順や重複除去を利用側で管理する必要はない。
-初期重みを渡した場合は、各行で同じ $y$ の重みを集約し、配列から BIT を線形構築する。構築直後に全初期点へ `add` する必要はない。
-初期重みの個数が登録点数に対して少ない場合は、通常構築後の個別加算を内部で選ぶ。個別加算は $O(N/\log N)$ 個以下に限るため、構築全体の $O(N\log N)$ は変わらない。
-
-長方形和は外側・内側の BIT で共通の累積経路を省く。保持領域は $O(N\log N)$。
-ID 更新の前計算では、登録点を座標ごとにまとめ、$y$ 順に走査して各行の更新位置を求める。同じ座標の更新位置列は共有する。
+登録点を $x$ 順に並べて重複を除き、$y$ 順に各 BIT ノードへ配る。保持領域は $O(N\log N)$。
+初期重みが少ない場合は構築後に個別に加算し、多い場合は各行の重みをまとめて BIT を構築する。
+ID による更新では同じ座標に登録した点の更新先を共有する。

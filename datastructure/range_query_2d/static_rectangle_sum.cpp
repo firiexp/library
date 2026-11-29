@@ -2,15 +2,16 @@ using namespace std;
 
 #include "../segmenttree/binaryindexedtree.cpp"
 
-template<class T>
+template<class T, class Coord = int>
 struct StaticRectangleSum {
     struct Point {
-        int x, y;
+        Coord x, y;
         T w;
     };
 
     struct Event {
-        int x, d, u, id, sign;
+        Coord x, d, u;
+        int id, sign;
 
         bool operator<(const Event& other) const {
             return x < other.x;
@@ -19,14 +20,14 @@ struct StaticRectangleSum {
 
     vector<Point> points;
     vector<Event> events;
-    vector<int> ys;
+    vector<Coord> ys;
 
-    void add_point(int x, int y, T w) {
+    void add_point(Coord x, Coord y, T w) {
         points.push_back({x, y, w});
         ys.push_back(y);
     }
 
-    void add_query(int l, int d, int r, int u) {
+    void add_query(Coord l, Coord d, Coord r, Coord u) {
         int id = (int)events.size() / 2;
         events.push_back({r, d, u, id, 1});
         events.push_back({l, d, u, id, -1});
@@ -35,28 +36,35 @@ struct StaticRectangleSum {
     }
 
     vector<T> solve() const {
-        vector<int> ord_y;
+        vector<Coord> ord_y;
         ord_y.reserve(points.size());
         for (const auto& p : points) ord_y.push_back(p.y);
         sort(ord_y.begin(), ord_y.end());
         ord_y.erase(unique(ord_y.begin(), ord_y.end()), ord_y.end());
 
-        auto get_y = [&](int y) {
+        auto get_y = [&](Coord y) {
             return (int)(lower_bound(ord_y.begin(), ord_y.end(), y) - ord_y.begin());
         };
 
-        vector<Point> ps = points;
-        vector<Event> es = events;
-        for (auto& p : ps) p.y = get_y(p.y);
-        for (auto& e : es) {
-            e.d = get_y(e.d);
-            e.u = get_y(e.u);
-        }
+        struct RankedPoint {
+            Coord x;
+            int y;
+            T w;
+        };
+        struct RankedEvent {
+            Coord x;
+            int d, u, id, sign;
+        };
+        vector<RankedPoint> ps;
+        ps.reserve(points.size());
+        for (const auto& p : points) ps.push_back({p.x, get_y(p.y), p.w});
+        vector<RankedEvent> es;
+        es.reserve(events.size());
+        for (const auto& e : events) es.push_back({e.x, get_y(e.d), get_y(e.u), e.id, e.sign});
 
-        sort(ps.begin(), ps.end(), [](const Point& a, const Point& b) {
-            return a.x < b.x;
-        });
-        sort(es.begin(), es.end());
+        auto by_x = [](const auto& a, const auto& b) { return a.x < b.x; };
+        sort(ps.begin(), ps.end(), by_x);
+        sort(es.begin(), es.end(), by_x);
 
         int q = (int)events.size() / 2;
         vector<T> ans(q, 0);

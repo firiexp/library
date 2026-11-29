@@ -10,19 +10,26 @@ documentation_of: //datastructure/range_query_2d/static_rectangle_sum.cpp
 ## できること
 点数を $N$、クエリ数を $Q$ とする。
 
-- `StaticRectangleSum<T> solver`
+- `StaticRectangleSum<T, Coord = int> solver`
   空の solver を作る。$O(1)$
-- `void add_point(int x, int y, T w)`
+- `void add_point(Coord x, Coord y, T w)`
   点 `(x, y)` に重み `w` を追加する。償却 $O(1)$
-- `void add_query(int l, int d, int r, int u)`
+- `void add_query(Coord l, Coord d, Coord r, Coord u)`
   半開長方形 `[l, r) x [d, u)` のクエリを追加する。償却 $O(1)$
 - `vector<T> solve() const`
   登録したすべての点を反映し、クエリの登録順に重み和を返す。時間 $O((N+Q)\log(N+Q))$、作業領域 $O(N+Q)$
 
 ## 使い方
-先に点とクエリを全部追加してから `solve()` を呼ぶ。
-`y` 座標は内部で座標圧縮し、各クエリを `x < r` と `x < l` の差に分解して処理する。
-座標圧縮と BIT には点の `y` 座標だけを使い、クエリ境界は `lower_bound` で位置を求める。
+重みの型を `T`、座標の型を `Coord` で指定する。`Coord` の既定は `int`。
+
+```cpp
+StaticRectangleSum<long long, long long> solver;
+long long x = 3'000'000'000LL;
+solver.add_point(-x, 2, 5);
+solver.add_point(x, 2, 7);
+solver.add_query(-x, 0, x, 3);
+auto sums = solver.solve();  // {5}
+```
 
 ## 実装上の補足
-呼び出しごとに全登録内容を再計算する。
+点の $y$ 座標を圧縮し、各クエリを $x < r$ と $x < l$ の累積和の差に分ける。`solve()` を呼ぶたびに全登録内容から計算する。

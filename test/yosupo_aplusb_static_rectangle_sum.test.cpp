@@ -33,7 +33,30 @@ void check(const StaticRectangleSum<long long>& solver) {
     }
 }
 
+void wide_coordinate_check() {
+    constexpr long long b = 1000000000000000000LL;
+    StaticRectangleSum<long long, long long> solver;
+    const vector<tuple<long long, long long, int>> points{
+        {-b, b - 1, 7}, {-b, b - 1, -2}, {b - 1, -b, 11}, {b, b, 13}, {0, 0, -3}
+    };
+    const vector<long long> edges{-b, -b + 1, -1, 0, 1, b - 1, b};
+    vector<long long> expected;
+    for (auto l : edges) for (auto r : edges) if (l <= r) {
+        for (auto d : edges) for (auto u : edges) if (d <= u) {
+            solver.add_query(l, d, r, u);
+            long long sum = 0;
+            for (auto [x, y, w] : points) {
+                if (l <= x && x < r && d <= y && y < u) sum += w;
+            }
+            expected.push_back(sum);
+        }
+    }
+    for (auto [x, y, w] : points) solver.add_point(x, y, w);
+    assert(solver.solve() == expected);
+}
+
 int main() {
+    wide_coordinate_check();
     StaticRectangleSum<long long> boundaries;
     const vector<int> bounds = {INT_MIN, 9, 10, 11, 29, 30, 31, INT_MAX};
     for (int d : bounds) for (int u : bounds) if (d <= u) boundaries.add_query(0, d, 3, u);

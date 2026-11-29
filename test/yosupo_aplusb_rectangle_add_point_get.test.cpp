@@ -10,20 +10,20 @@ using ull = unsigned long long;
 #include "../math/modular/modint_base.cpp"
 #include "../datastructure/range_query_2d/rectangle_add_point_get.cpp"
 
-template<class T>
-void check() {
+template<class T, class Coord>
+void check(Coord lo, Coord hi) {
     mt19937 rng(200);
-    vector<int> coords = {INT_MIN, -1000000000, -3, -2, -1, 0, 1, 2, 3, 1000000000, INT_MAX};
+    vector<Coord> coords = {lo, lo + 1, -1000000000, -3, -2, -1, 0, 1, 2, 3, 1000000000, hi - 1, hi};
     for (int tc = 0; tc < 300; ++tc) {
-        RectangleAddPointGet<T> solver;
-        vector<array<int, 4>> rectangles;
+        RectangleAddPointGet<T, Coord> solver;
+        vector<array<Coord, 4>> rectangles;
         vector<T> weights, expected;
-        auto add = [&](int l, int d, int r, int u, T w) {
+        auto add = [&](Coord l, Coord d, Coord r, Coord u, T w) {
             solver.add_rectangle(l, d, r, u, w);
             rectangles.push_back({l, d, r, u});
             weights.push_back(w);
         };
-        auto query = [&](int x, int y) {
+        auto query = [&](Coord x, Coord y) {
             solver.add_query(x, y);
             T sum = 0;
             for (int i = 0; i < (int)rectangles.size(); ++i) {
@@ -33,7 +33,7 @@ void check() {
             expected.push_back(sum);
         };
         assert(solver.solve().empty());
-        for (int x : coords) query(x, 0);
+        for (Coord x : coords) query(x, 0);
         assert(solver.solve() == expected);
         if (tc % 3 != 0) {
             add(-2, -3, 2, 3, 7);
@@ -41,12 +41,12 @@ void check() {
             add(0, -3, 0, 3, 100);
             add(-2, 0, 2, 0, 200);
         }
-        for (int x : coords) for (int y : coords) query(x, y);
+        for (Coord x : coords) for (Coord y : coords) query(x, y);
         assert(solver.solve() == expected);
         for (int step = 0; step < 100; ++step) {
             auto coord = [&]() { return coords[rng() % coords.size()]; };
             if (tc % 3 != 0 && step % 2 == 0) {
-                int l = coord(), r = coord(), d = coord(), u = coord();
+                Coord l = coord(), r = coord(), d = coord(), u = coord();
                 if (l > r) swap(l, r);
                 if (d > u) swap(d, u);
                 add(l, d, r, u, int(rng() % 61) - 30);
@@ -61,6 +61,7 @@ void check() {
 }
 
 int main() {
-    check<long long>();
-    check<modint<998244353>>();
+    check<long long>(INT_MIN, INT_MAX);
+    check<long long>(-1000000000000000000LL, 1000000000000000000LL);
+    check<modint<998244353>>(INT_MIN, INT_MAX);
 }
