@@ -4,28 +4,24 @@ documentation_of: //math/modular/discrete_logarithm_table.cpp
 ---
 
 ## 説明
-底 $x$ とmod $m$ を固定し、$x^e\equiv y\pmod m$ を満たす最小の非負整数 $e$ を求める。
-BSGS の表をクエリ間で再利用する。$m\geq1$、$\gcd(x,m)=1$ とする。
+底 $x$ と mod $m$ を固定し、複数の $y$ に対して $x^e\equiv y\pmod m$ を満たす最小の非負整数 $e$ を求める。$x$ と $m$ が互いに素でなくても使える。
 
 ## できること
+$r$ を $m$ の約数のうち $x$ と互いに素な最大のもの、baby-step 幅 $B$は、正の値 $b$ を指定すると $B=\min(b,r)$、省略すると $B=\lfloor\sqrt r\rfloor+1$ とする。
 
-- `DiscreteLogarithmTable(x, mod)`
-  底と法を固定して表を作る。前処理は期待時間 $O(\sqrt m)$、保持領域 $O(\sqrt m)$。
+- `DiscreteLogarithmTable(ll x, ll mod, ll baby_steps = 0)`
+  底 `x` と mod `mod`（$m \ge 1$）を固定して表を作る。前処理は期待時間 $O(B+\log m)$、領域 $O(B+\log m)$。
 - `ll log(ll y) const`
-  最小の非負指数を返す。解がなければ `-1`。期待時間 $O(\sqrt m)$、追加領域 $O(1)$。
+  最小の非負整数 $e$ を返す。解がなければ `-1`。期待時間 $O(\lceil r/B\rceil)$、追加領域 $O(1)$。
 
 ## 使い方
-
 ```cpp
 DiscreteLogarithmTable table(2, 7);
-ll a = table.log(4);
-ll b = table.log(3);
+ll a = table.log(4);  // 2
+ll b = table.log(3);  // -1
 ```
 
-`a` は `2`、`b` は `-1` となる。
+クエリが $Q$ 回ある場合は、第3引数 `baby_steps` をメモリに収まる範囲で $\sqrt{rQ}$ に近づけると、前処理とクエリの合計時間を抑えられる。
 
 ## 実装上の補足
-$B=\lfloor\sqrt m\rfloor+1$ とし、$x^q$ と指数 $0\leq q<B$ の表を構築する。
-クエリは $y,x^{-B}y,x^{-2B}y,\ldots$ の順に調べる。表には各剰余の最小指数を保持するため、最初に一致した組が最小の指数になる。
-前処理中に冪が1へ戻った場合は周期全体を保持できているため、クエリは1回の表引きで終わる。
-積と逆元計算の中間値には128 bit整数を使う。
+前処理では $m$ を $x$ との最大公約数で順に割り、$r$ に達するまでの冪も表に保存する。周期が $B$ 以下なら、各クエリは1回の表引きで終わる。

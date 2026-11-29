@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_STRING_LCS_BIT_CPP
+#define FIRIEXP_LIBRARY_STRING_LCS_BIT_CPP
+
 #if defined(__GNUC__) && defined(__x86_64__)
 #include <immintrin.h>
 #endif
@@ -5,7 +8,7 @@
 namespace lcs_bit_detail {
 using Word = unsigned long long;
 
-inline void update_scalar(Word *dp, const Word *p, int size, Word shift = 1, Word borrow = 0) {
+inline void update_scalar_tail(Word *dp, const Word *p, int size, Word shift, Word borrow) {
     for (int j = 0; j < size; ++j) {
         Word x = dp[j] | p[j], y = (dp[j] << 1) | shift;
         shift = dp[j] >> 63;
@@ -14,6 +17,10 @@ inline void update_scalar(Word *dp, const Word *p, int size, Word shift = 1, Wor
         dp[j] = x & ~(z - borrow);
         borrow = next;
     }
+}
+
+inline void update_scalar(Word *dp, const Word *p, int size) {
+    update_scalar_tail(dp, p, size, 1, 0);
 }
 
 #if defined(__GNUC__) && defined(__x86_64__)
@@ -39,7 +46,7 @@ __attribute__((target("avx2,popcnt"))) inline void update_avx2(Word *dp, const W
         __m256i z = _mm256_add_epi64(_mm256_sub_epi64(x, y), mask);
         _mm256_storeu_si256((__m256i *)(dp + j), _mm256_andnot_si256(z, x));
     }
-    update_scalar(dp + j, p + j, size - j, shift, borrow);
+    update_scalar_tail(dp + j, p + j, size - j, shift, borrow);
 }
 
 __attribute__((target("avx2,popcnt,avx512f"))) inline void update_avx512(Word *dp, const Word *p, int size) {
@@ -62,7 +69,7 @@ __attribute__((target("avx2,popcnt,avx512f"))) inline void update_avx512(Word *d
         __m512i z = _mm512_mask_sub_epi64(_mm512_sub_epi64(x, y), incoming, _mm512_sub_epi64(x, y), one);
         _mm512_storeu_si512(dp + j, _mm512_andnot_si512(z, x));
     }
-    update_scalar(dp + j, p + j, size - j, shift, borrow);
+    update_scalar_tail(dp + j, p + j, size - j, shift, borrow);
 }
 
 inline int backend() {
@@ -74,53 +81,61 @@ inline int backend() {
 }
 #endif
 
-template<auto Update>
-inline void run(const string &s, int m, const vector<vector<Word>> &p, vector<Word> &dp) {
-    for (int i = 1; i < (int)s.size(); ++i) {
-        Update(dp.data(), p[(unsigned char)s[i]].data(), (int)dp.size());
-        if (m & 63) dp.back() &= (1ULL << (m & 63)) - 1;
+struct Rows {
+    vector<Word> mask;
+    vector<Word> dp;
+
+    template<class Text, class Pattern>
+    void compute(Text first, Text last, Pattern pattern, int width) {
+        int words = (width - 1) / 64 + 1;
+        size_t offset[256]{};
+        size_t mask_size = words;
+        for (int j = 0; j < width; ++j) {
+            size_t &start = offset[(unsigned char)pattern[j]];
+            if (start == 0) {
+                start = mask_size;
+                mask_size += words;
+            }
+        }
+        mask.assign(mask_size, 0);
+        for (int j = 0; j < width; ++j) {
+            size_t start = offset[(unsigned char)pattern[j]];
+            mask[start + j / 64] |= 1ULL << (j % 64);
+        }
+        dp.assign(words, 0);
+        auto apply = [&](auto update) {
+            for (auto it = first; it != last; ++it) {
+                size_t start = offset[(unsigned char)*it];
+                update(dp.data(), mask.data() + start, words);
+            }
+        };
+#if defined(__GNUC__) && defined(__x86_64__)
+        if (words >= 8 && backend() == 2) {
+            apply(update_avx512);
+            return;
+        }
+        if (words >= 4 && backend()) {
+            apply(update_avx2);
+            return;
+        }
+#endif
+        apply(update_scalar);
     }
-}
+};
 }
 
 int LCS_bit(const string &a, const string &b) {
     const string &s = a.size() >= b.size() ? a : b;
     const string &t = a.size() >= b.size() ? b : a;
-    const int n = s.size(), m = t.size(), bit_sz = (m+63)>>6;
-    if(n == 0 || m == 0) return 0;
-    vector<vector<ull>> p(256, vector<ull>(bit_sz, 0));
-    for (int i = 0; i < m; ++i) {
-        p[(unsigned char)t[i]][i>>6] |= (1ULL << (i&63));
-    }
-    vector<ull> dp(bit_sz);
-    for (int i = 0; i < m; ++i) {
-        if(s[0] == t[i]) {
-            dp[i>>6] |= (1ULL << (i&63));
-            break;
-        }
-    }
-    using namespace lcs_bit_detail;
-#if defined(__GNUC__) && defined(__x86_64__)
-    if (bit_sz >= 4 && backend()) {
-        if (bit_sz >= 8 && backend() == 2) {
-            run<update_avx512>(s, m, p, dp);
-        } else {
-            run<update_avx2>(s, m, p, dp);
-        }
-    } else
-#endif
-    {
-        for (int i = 1; i < n; ++i) {
-            update_scalar(dp.data(), p[(unsigned char)s[i]].data(), bit_sz);
-            if (m & 63) dp.back() &= (1ULL << (m & 63)) - 1;
-        }
-    }
+    if (t.empty()) return 0;
+    lcs_bit_detail::Rows rows;
+    rows.compute(s.begin(), s.end(), t.begin(), t.size());
     int ans = 0;
-    for (int i = 0; i < bit_sz; ++i) {
-        ans += __builtin_popcountll(dp[i]);
-    }
+    for (auto word : rows.dp) ans += __builtin_popcountll(word);
     return ans;
 }
+
+#endif
 
 /**
  * @brief LCS(bitset)

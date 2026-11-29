@@ -30,7 +30,7 @@ int main() {
         es.emplace_back(a, b, c);
     }
 
-    auto dist = bellman_ford(s, n, es);
+    auto dist = bellman_ford_negative_loop(s, n, es);
     for (int i = 0; i < n; ++i) {
         if (dist[i] == -INF<ll>) {
             pr.println("NEGATIVE CYCLE");

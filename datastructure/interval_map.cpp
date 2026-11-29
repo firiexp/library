@@ -5,14 +5,6 @@ template<class T>
 class IntervalMap {
     long long n;
     map<long long, T> runs;
-    using Iterator = typename map<long long, T>::iterator;
-
-    Iterator split(long long position) {
-        if (position == n) return runs.end();
-        auto it = prev(runs.upper_bound(position));
-        if (it->first == position) return it;
-        return runs.emplace_hint(next(it), position, it->second);
-    }
 
 public:
     IntervalMap(long long n, const T &value) : n(n) {
@@ -51,21 +43,33 @@ public:
     void assign(long long l, long long r, T value, Callback callback) {
         assert(0 <= l && l <= r && r <= n);
         if (l == r) return;
-        auto last = split(r), first = split(l);
-        for (auto it = first; it != last; ++it) {
-            auto following = next(it);
-            callback(it->first, following == runs.end() ? n : following->first,
-                     static_cast<const T &>(it->second));
+        auto first = prev(runs.upper_bound(l));
+        auto last = first, after = next(first);
+        while (true) {
+            const long long &begin = max(l, last->first);
+            const long long &end = after == runs.end() ? r : min(r, after->first);
+            callback(begin, end, std::as_const(last->second));
+            if (end == r) break;
+            last = after++;
         }
-        runs.erase(first, last);
-        auto it = runs.emplace_hint(last, l, std::move(value));
-        if (it != runs.begin() && prev(it)->second == it->second) {
-            auto previous = prev(it);
-            runs.erase(it);
-            it = previous;
+        if (first == last && first->first < l && first->second == value) return;
+
+        if (r < (after == runs.end() ? n : after->first)) {
+            if (!static_cast<bool>(last->second == value)) after = runs.emplace_hint(after, r, last->second);
+        } else if (after != runs.end() && after->second == value) {
+            ++after;
         }
-        auto following = next(it);
-        if (following != runs.end() && following->second == it->second) runs.erase(following);
+        if (first->first < l) ++first;
+        bool join_left = first != runs.begin() && prev(first)->second == value;
+        if constexpr (is_trivially_copyable_v<T> && is_trivially_move_assignable_v<T>) {
+            if (!join_left && first != after && first->first == l) {
+                first->second = std::move(value);
+                runs.erase(next(first), after);
+                return;
+            }
+        }
+        runs.erase(first, after);
+        if (!join_left) runs.emplace_hint(after, l, std::move(value));
     }
 
     void assign(long long l, long long r, T value) {

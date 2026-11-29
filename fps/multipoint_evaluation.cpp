@@ -8,25 +8,35 @@ bool use_horner(int coefficients, int points) {
     return coefficients <= 16 || points <= 16 || 1LL * coefficients * points <= 4096;
 }
 
-vector<mint> evaluate(const poly &f, const vector<poly> &prod, const vector<mint> &xs) {
+vector<mint> horner(const poly &f, const vector<mint> &xs) {
+    vector<mint> ys(xs.size());
+    if (f.v.empty()) return ys;
+    for (int i = 0; i < (int)xs.size(); ++i) {
+        mint value = f.v.back();
+        for (int j = f.size() - 2; j >= 0; --j) value = value * xs[i] + f[j];
+        ys[i] = value;
+    }
+    return ys;
+}
+
+vector<mint> evaluate_remainders(const poly &f, const vector<poly> &prod, const vector<mint> &xs) {
     int n = (int)prod.size() / 2;
     int m = (int)xs.size();
     vector<mint> ys(m);
-    if (use_horner(f.size(), m)) {
-        for (int i = 0; i < m; ++i) ys[i] = f.eval(xs[i]);
-        return ys;
-    }
     auto visit = [&](auto &&self, int i, int l, int r, const poly &rem) -> void {
-        if (l >= m) return;
+        if (rem.size() >= prod[i].size()) {
+            self(self, i, l, r, rem.mod(prod[i]));
+            return;
+        }
         if (rem.size() <= 16 || r - l <= 16) {
             for (int j = l; j < min(r, m); ++j) ys[j] = rem.eval(xs[j]);
             return;
         }
         int mid = (l + r) / 2;
-        self(self, i << 1, l, mid, rem.mod(prod[i << 1]));
-        if (mid < m) self(self, i << 1 | 1, mid, r, rem.mod(prod[i << 1 | 1]));
+        self(self, i << 1, l, mid, rem);
+        if (mid < m) self(self, i << 1 | 1, mid, r, rem);
     };
-    visit(visit, 1, 0, n, f.mod(prod[1]));
+    visit(visit, 1, 0, n, f);
     return ys;
 }
 }
@@ -34,6 +44,7 @@ vector<mint> evaluate(const poly &f, const vector<poly> &prod, const vector<mint
 class MultipointEvaluator {
     vector<mint> xs, inverse_weights;
     mutable vector<poly> prod;
+    mutable poly root_inverse;
     mutable int n = 1;
 
     void build() const {
@@ -42,16 +53,57 @@ class MultipointEvaluator {
         while (n < m) n <<= 1;
         prod.resize(2 * n);
         for (int i = 0; i < m; ++i) prod[n + i] = poly(vector<mint>{-xs[i], mint(1)});
-        for (int i = m; i < n; ++i) prod[n + i] = poly(vector<mint>{mint(1)});
-        for (int i = n - 1; i >= 1; --i) prod[i] = prod[i << 1] * prod[i << 1 | 1];
+        for (int i = n - 1; i >= 1; --i) {
+            const poly &left = prod[i << 1], &right = prod[i << 1 | 1];
+            if (right.v.empty()) prod[i] = left;
+            else prod[i] = left * right;
+        }
     }
 
 public:
     explicit MultipointEvaluator(const vector<mint> &points) : xs(points) {}
 
     vector<mint> eval(const poly &f) const {
-        if (!multipoint_evaluation_detail::use_horner(f.size(), xs.size())) build();
-        return multipoint_evaluation_detail::evaluate(f, prod, xs);
+        int m = (int)xs.size(), k = f.size();
+        if (multipoint_evaluation_detail::use_horner(k, m))
+            return multipoint_evaluation_detail::horner(f, xs);
+        while (k > 0 && f[k - 1] == mint(0)) --k;
+        if (k < f.size()) return eval(f.pre(k));
+        build();
+        constexpr int max_transform = 1 << __builtin_ctz(ntt_mod - 1);
+        if (min(k, m) < 1024 || 4LL * k < m || k > max_transform - m + 1)
+            return multipoint_evaluation_detail::evaluate_remainders(f, prod, xs);
+        poly temporary;
+        poly &inverse = k <= n ? root_inverse : temporary;
+        if (inverse.size() < k) inverse = prod[1].rev().inv(k);
+        poly weights = middle_product(inverse.rev(k), f.pre(k + m - 1));
+        vector<mint> ys(m);
+        auto visit = [&](auto &&self, int i, int begin, const poly &w) -> void {
+            int count = w.size();
+            if (count <= 16) {
+                mint rem[16];
+                for (int j = 0; j < count; ++j) {
+                    rem[j] = w[j];
+                    for (int h = 1; j + h < count; ++h)
+                        rem[j] += w[j + h] * prod[i][count - h];
+                }
+                for (int j = begin; j < begin + count; ++j) {
+                    mint value = 0;
+                    for (int h = count - 1; h >= 0; --h) value = value * xs[j] + rem[h];
+                    ys[j] = value;
+                }
+                return;
+            }
+            int left = i << 1, right = left | 1;
+            if (prod[right].v.empty()) {
+                self(self, left, begin, w);
+                return;
+            }
+            self(self, left, begin, middle_product(prod[right], w));
+            self(self, right, begin + prod[left].size() - 1, middle_product(prod[left], w));
+        };
+        visit(visit, 1, 0, weights);
+        return ys;
     }
 
     poly interpolate(const vector<mint> &ys);
@@ -61,11 +113,8 @@ vector<mint> poly::multipoint_eval(const vector<mint> &xs) const {
     int m = (int)xs.size();
     if (m == 0) return {};
     if (size() == 0) return vector<mint>(m, mint(0));
-    if (multipoint_evaluation_detail::use_horner(size(), m)) {
-        vector<mint> ys(m);
-        for (int i = 0; i < m; ++i) ys[i] = eval(xs[i]);
-        return ys;
-    }
+    if (multipoint_evaluation_detail::use_horner(size(), m))
+        return multipoint_evaluation_detail::horner(*this, xs);
     return MultipointEvaluator(xs).eval(*this);
 }
 
