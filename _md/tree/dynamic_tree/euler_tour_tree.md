@@ -8,7 +8,7 @@ documentation_of: //tree/dynamic_tree/euler_tour_tree.cpp
 部分木は辺 `(v, p)` の `p` を親としたときの `v` 側とする。
 
 ## できること
-頂点数を $N$ とする。
+頂点数を $N$ とする。辺の追加・削除と、親を指定した部分木操作の計算量は、辺のハッシュ値が一様に分布するときの期待値である。
 
 - `EulerTourTree tree(values)`
   `vector<long long>` の初期頂点値から、辺のない森を作る。$O(N)$

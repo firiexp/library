@@ -1,6 +1,8 @@
 #ifndef FIRIEXP_LIBRARY_TREE_EULER_TOUR_TREE_CPP
 #define FIRIEXP_LIBRARY_TREE_EULER_TOUR_TREE_CPP
 
+#include "../../datastructure/hash_map.cpp"
+
 struct EulerTourTree {
     struct SubtreeInfo {
         int size;
@@ -15,7 +17,7 @@ struct EulerTourTree {
     int n;
     vector<Node> nodes;
     vector<int> free_nodes, push_stack;
-    map<pair<int, int>, pair<int, int>> edges;
+    HashMap<uint64_t, pair<int, int>> edges;
 
     explicit EulerTourTree(const vector<long long> &values) : n(values.size()) {
         nodes.reserve(3 * (size_t)n);
@@ -41,20 +43,20 @@ struct EulerTourTree {
         int forward = new_edge_node(), backward = new_edge_node();
         attach(forward, a, b);
         attach(backward, forward, -1);
-        if (u < v) edges[{u, v}] = {forward, backward};
-        else edges[{v, u}] = {backward, forward};
+        if (u > v) swap(forward, backward);
+        edges[edge_key(u, v)] = {forward, backward};
         return true;
     }
 
     bool cut(int u, int v) {
         assert(0 <= u && u < n && 0 <= v && v < n);
-        auto it = edges.find({min(u, v), max(u, v)});
-        if (it == edges.end()) return false;
+        auto key = edge_key(u, v);
+        if (!edges.contains(key)) return false;
         auto [a, middle, b] = isolate(v, u);
         take_right(b);
         free_nodes.push_back(a);
         free_nodes.push_back(b);
-        edges.erase(it);
+        edges.erase(key);
         return true;
     }
 
@@ -89,6 +91,10 @@ struct EulerTourTree {
     }
 
 private:
+    static uint64_t edge_key(int u, int v) {
+        return (uint64_t(min(u, v)) << 32) | uint32_t(max(u, v));
+    }
+
     int new_edge_node() {
         if (free_nodes.empty()) {
             nodes.emplace_back();
@@ -218,9 +224,9 @@ private:
             splay(v);
             return {-1, v, -1};
         }
-        auto it = edges.find({min(v, p), max(v, p)});
-        assert(it != edges.end());
-        auto [a, b] = it->second;
+        auto edge = edges.find(edge_key(v, p));
+        assert(edge);
+        auto [a, b] = *edge;
         if (p > v) swap(a, b);
         reroot(a);
         splay(b);
