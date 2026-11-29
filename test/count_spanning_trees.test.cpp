@@ -41,12 +41,24 @@ int main() {
     assert(count_spanning_trees(3, {{0, 1}, {1, 2}, {2, 0}}) == mint(3));
     assert(count_spanning_trees(3, {{0, 1, 2}, {1, 2}, {2, 0}}) == mint(5));
     for (const auto &edges : vector<vector<SpanningTreeEdge>>{
+             {{0, 1, 2}, {1, 2, 3}, {2, 0, -4}, {1, 3, 5}, {3, 4, -2}, {4, 1, 7}, {3, 1, -1}, {1, 1, 11}},
              {{0, 1, 2}, {1, 2, 3}, {2, 0, 4}, {1, 3, 5}, {3, 4, -2}, {4, 4, 7}},
              {{0, 1, 3}, {0, 1, -3}, {1, 2, 2}, {2, 3, 5}, {3, 4, 7}},
              {{0, 1, 2}, {1, 2, 0}, {2, 0, 3}, {1, 3, 0}, {3, 4, 5}},
              {{0, 1, 2}, {1, 2, 3}, {2, 0, 4}, {3, 4, 5}},
              {{0, 1, 2}, {1, 2, 3}, {3, 4, 5}}})
         assert(count_spanning_trees(5, edges) == brute(5, edges));
+    {
+        vector<SpanningTreeEdge> edges{{0, 1, 2}, {1, 0, 3}, {2, 3, 5}, {3, 4, -2}, {4, 2, 7}};
+        assert(count_spanning_trees(5, edges) == brute(5, edges));
+        edges.push_back({1, 2, 4});
+        assert(count_spanning_trees(5, edges) == brute(5, edges));
+        edges.back().weight = MOD;
+        assert(count_spanning_trees(5, edges) == brute(5, edges));
+        edges.back().weight = 4;
+        edges[1].weight = -2;
+        assert(count_spanning_trees(5, edges) == brute(5, edges));
+    }
     {
         const int n = 200000;
         vector<SpanningTreeEdge> edges;
