@@ -22,7 +22,6 @@ vector<ll> first_exponents(ll x, int mod) {
 int main() {
     for (int mod = 1; mod <= 120; ++mod) {
         for (int x = 0; x < mod; ++x) {
-            if (gcd(x, mod) != 1) continue;
             const auto first = first_exponents(x, mod);
             const DiscreteLogarithmTable table(x, mod), negative(x - mod, mod);
             for (int y = mod - 1; y >= 0; --y) {
@@ -37,12 +36,18 @@ int main() {
             }
             const auto copy = table;
             assert(copy.log(1) == 0);
+            vector<ll> widths = {1, 2, 7, mod / 2 + 1, mod, LLONG_MAX};
+            if (mod <= 30) {
+                for (int width = 1; width <= mod; ++width) widths.push_back(width);
+            }
+            for (ll width : widths) {
+                const DiscreteLogarithmTable tuned(x - mod, mod, width);
+                for (int y = 0; y < mod; ++y) assert(tuned.log(y - mod) == first[y]);
+            }
         }
     }
     for (ll x : {LLONG_MIN, LLONG_MAX}) {
         for (int mod : {1, 2, 17, 64, 81, 1000}) {
-            ll normalized = (x % mod + mod) % mod;
-            if (gcd(normalized, ll(mod)) != 1) continue;
             const auto first = first_exponents(x, mod);
             const DiscreteLogarithmTable table(x, mod);
             for (int y = 0; y < mod; ++y) assert(table.log(y) == first[y]);
@@ -63,5 +68,32 @@ int main() {
         assert(minus_one.log(-1) == 1);
         assert(minus_one.log(2) == -1);
         assert(minus_one.log(1) == 0);
+    }
+    const ll prime = 998244353, mod = 2 * prime, base = prime + 3;
+    const DiscreteLogarithmTable normal(base, mod), tuned(base, mod, 1 << 17);
+    for (ll e : {0LL, 1LL, 1LL << 17, (1LL << 17) + 1, prime - 2, prime - 1}) {
+        ll y = 1, factor = base;
+        for (ll n = e; n; n >>= 1) {
+            if (n & 1) y = y * factor % mod;
+            factor = factor * factor % mod;
+        }
+        assert(normal.log(y) == e);
+        assert(tuned.log(y) == e);
+    }
+    assert(normal.log(0) == -1 && tuned.log(3) == -1);
+    for (ll width : {0LL, 1LL, LLONG_MAX}) {
+        const DiscreteLogarithmTable many_factors(2, 3 * (1LL << 61), width);
+        assert(many_factors.log(1LL << 60) == 60);
+        assert(many_factors.log(1LL << 61) == 61);
+        assert(many_factors.log(1LL << 62) == 62);
+        assert(many_factors.log(3) == -1);
+        const DiscreteLogarithmTable short_cycle(-1, LLONG_MAX, width);
+        assert(short_cycle.log(-1) == 1 && short_cycle.log(2) == -1);
+    }
+    for (ll width : {1, 7, 32, 128}) {
+        const DiscreteLogarithmTable wide(-2, 2 * ((1LL << 61) - 1), width);
+        assert(wide.log(2) == 62);
+        assert(wide.log(1LL << 61) == 122);
+        assert(wide.log(6) == -1);
     }
 }
