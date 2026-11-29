@@ -117,6 +117,14 @@ template<class BI> void check_large(int base) {
     BI b = (power + 1) * (power * power + 1);
     check(b, 2 * (power - 1), BI(0));
     check(b, 2 * (power - 1), b - 1);
+    for (int m : {4095, 4096}) {
+        BI divisor = random_value(m, 1);
+        int step = (m + 1) / 2;
+        BI block_base("1" + string(8 * step, '0'), base);
+        BI sparse = (block_base - 1) * block_base * block_base + 1;
+        check(divisor, sparse, BI(0));
+        check(divisor, random_value(3 * step + 7, base - 1), divisor - 1);
+    }
     BI a = random_value(1400, base - 1);
     for (int shift : {31, 32, 33, 1000, 17000}) {
         BI scaled = a << shift;
