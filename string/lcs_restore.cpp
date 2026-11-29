@@ -1,3 +1,5 @@
+#include "lcs_bit.cpp"
+
 vector<pair<int, int>> lcs_restore(const string &a, const string &b) {
     if (a.empty() || b.empty()) return {};
     bool swapped = a.size() < b.size();
@@ -10,28 +12,16 @@ vector<pair<int, int>> lcs_restore(const string &a, const string &b) {
     vector<int> prefix(m - lead - tail + 1), suffix(m - lead - tail + 1);
     vector<pair<int, int>> result;
     for (int i = 0; i < lead; ++i) result.emplace_back(i, i);
+    lcs_bit_detail::Rows rows;
     auto bit_row = [&](int left, int right, int lo, int hi, bool reverse, vector<int> &row) {
-        int width = hi - lo, words = (width + 63) / 64;
-        vector<uint64_t> mask(size_t(256) * words), dp(words);
-        for (int j = 0; j < width; ++j) {
-            unsigned char c = y[reverse ? hi - 1 - j : lo + j];
-            mask[size_t(c) * words + j / 64] |= uint64_t(1) << (j % 64);
-        }
-        for (int i = 0; i < right - left; ++i) {
-            unsigned char c = x[reverse ? right - 1 - i : left + i];
-            const uint64_t *match = mask.data() + size_t(c) * words;
-            uint64_t shift = 1, borrow = 0;
-            for (int j = 0; j < words; ++j) {
-                uint64_t bits = dp[j] | match[j], shifted = (dp[j] << 1) | shift;
-                shift = dp[j] >> 63;
-                uint64_t difference = bits - shifted;
-                uint64_t next = (bits < shifted) | (difference < borrow);
-                dp[j] = bits & ~(difference - borrow);
-                borrow = next;
-            }
+        int width = hi - lo;
+        if (reverse) {
+            rows.compute(x.rend() - right, x.rend() - left, y.rend() - hi, width);
+        } else {
+            rows.compute(x.begin() + left, x.begin() + right, y.begin() + lo, width);
         }
         row[0] = 0;
-        for (int j = 0; j < width; ++j) row[j + 1] = row[j] + ((dp[j / 64] >> (j % 64)) & 1);
+        for (int j = 0; j < width; ++j) row[j + 1] = row[j] + ((rows.dp[j / 64] >> (j % 64)) & 1);
     };
     auto solve = [&](auto &&self, int left, int right, int lo, int hi) -> void {
         if (left == right || lo == hi) return;

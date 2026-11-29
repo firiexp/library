@@ -61,6 +61,21 @@ int main() {
         check(a, b);
         check(b, a);
     }
+    for (int n : {191, 192, 193, 255, 256, 257, 447, 448, 449, 511, 512, 513}) {
+        string a(n + 7, 0), b(n, 0);
+        for (char &c : a) c = char(rng() % 256);
+        for (char &c : b) c = char(rng() % 256);
+        b.front() = a.front() ^ 1;
+        b.back() = a.back() ^ 1;
+        check(a, b);
+        check(b, a);
+    }
+    for (int n : {129, 257}) {
+        string zeros(n, '\0'), high(n, '\xff');
+        auto tied = lcs_restore(zeros + high, high + zeros);
+        assert((int)tied.size() == n);
+        for (int i = 0; i < n; ++i) assert(tied[i] == make_pair(n + i, i));
+    }
     string a(20000, 'a');
     a[123] = 'b';
     a[19999] = 'c';
