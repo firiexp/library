@@ -40,10 +40,16 @@ documentation_of: //geometry/geometry.cpp
   交差する2線分の交点を返す。線分が重なる場合は、共通部分の端点を1つ返す。$O(1)$
 - `Point crossPoint(Line s, Line t)`
   2直線の交点を返す（交点を持つ前提）。$O(1)$
-- `Polygon crossPoint(Circle c, Line l)` / `crossPoint(Circle c, Segment s)` / `crossPoint(Circle c1, Circle c2)`
-  円と直線・線分・円の交点列を返す。$O(1)$
-- `Polygon tangent(Circle c, Point p)` / `vector<Line> tangent(Circle c1, Circle c2)`
-  点から円への接点列、2円の共通接線列を返す。$O(1)$
+- `Polygon crossPoint(Circle c, Line l)`
+  円周と直線の交点を `l.a` から `l.b` に向かう順に返す。接するときは1点、交点がなければ空。$O(1)$
+- `Polygon crossPoint(Circle c, Segment s)`
+  円周と線分の交点を `s.a` から `s.b` に向かう順に返す。$O(1)$
+- `Polygon crossPoint(Circle c1, Circle c2)`
+  2円が交わるときは2つの交点、内接・外接するときは1つの接点を返す。交点がない場合と、半径が正の2円が一致する場合は空。$O(1)$
+- `Polygon tangent(Circle c, Point p)`
+  半径が正の円に点 `p` から引ける接線の接点を返す。`p` が円の外部なら2点、円周上なら `{p}`、内部なら空。$O(1)$
+- `vector<Line> tangent(Circle c1, Circle c2)`
+  2円の共通接線を返す。$O(1)$
 
 ### 多角形・点集合
 - `double area(const Polygon& v)`
@@ -51,7 +57,7 @@ documentation_of: //geometry/geometry.cpp
 - `double area(Circle c, Polygon& v)`
   円 `c` と多角形 `v` の共通部分の符号付き面積を返す。頂点順が反時計回りなら正、時計回りなら負とする。$O(N)$
 - `double area(Circle a, Circle b)`
-  2円の共通部分の面積を返す。$O(1)$
+  2円の共通部分の面積を返す。内接なら小さい方の円の面積、外接なら $0$ を返す。$O(1)$
 - `bool isconvex(const Polygon& v)`
   反時計回りの多角形が凸かを返す。$O(N)$
 - `int contains(const Polygon& v, Point p)`

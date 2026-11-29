@@ -105,20 +105,40 @@ static constexpr int INTERSECT = 2;
 static constexpr int CIRCUMSCRIBED = 3;
 static constexpr int SEPARATE = 4;
 
+namespace geometry_circle_detail {
+    double tolerance(double scale) {
+        return min(EPS, scale * sqrt(numeric_limits<double>::epsilon()));
+    }
+
+    int position(double small, double large, double d) {
+        double tol = tolerance(min(small, d));
+        double outer = (d - large) - small;
+        if (outer > tol) return SEPARATE;
+        if (outer >= -tol) return CIRCUMSCRIBED;
+        double inner = (max(d, small) - large) + min(d, small);
+        if (inner < -tol) return CONTAIN;
+        if (inner <= tol) return INSCRIBE;
+        return INTERSECT;
+    }
+
+    pair<double, double> chord(double r, double other, double d) {
+        double a = max(r, d), b = min(r, d);
+        double x = clamp((b * b + (a - other) * (a + other)) / (2 * d), -r, r);
+        return {x, sqrt((r - x) * (r + x))};
+    }
+
+    double segment_area(double r, double x, double h) {
+        double angle = 2 * atan2(h, x);
+        if (angle < 1e-3) {
+            double arc = r * angle;
+            return arc * arc * angle * (1 - angle * angle / 20) / 12;
+        }
+        return r * r * (angle - sin(angle)) / 2;
+    }
+}
+
 int intersect(Circle c1, Circle c2) {
-    if (c1.r < c2.r)
-        swap(c1, c2);
-    geometry_real d = abs(c1.c - c2.c);
-    geometry_real r = c1.r + c2.r;
-    if (fabs(d - r) < EPS)
-        return CIRCUMSCRIBED;
-    if (d > r)
-        return SEPARATE;
-    if (fabs(d + c2.r - c1.r) < EPS)
-        return INSCRIBE;
-    if (d + c2.r < c1.r)
-        return CONTAIN;
-    return INTERSECT;
+    return geometry_circle_detail::position(min(c1.r, c2.r), max(c1.r, c2.r), abs(c1.c - c2.c));
 }
 
 geometry_real distance(Line l, Point c) {
@@ -183,11 +203,16 @@ Point crossPoint(Line s, Line t) {
 }
 
 Polygon crossPoint(Circle c, Line l) {
-    Point p = project(l, c.c), q = (l.b - l.a) / abs(l.b - l.a);
-    if (abs(distance(l, c.c) - c.r) < EPS) {
-        return {p};
-    }
-    double k = sqrt(c.r * c.r - dot(p - c.c, p - c.c));
+    Point direction = l.b - l.a;
+    double length = abs(direction);
+    double offset = cross(direction, c.c - l.a) / length;
+    double d = fabs(offset);
+    double tol = geometry_circle_detail::tolerance(c.r);
+    if (d > c.r + tol) return {};
+    Point q = direction / length;
+    Point p = c.c - Point(-q.y, q.x) * offset;
+    if (d >= c.r - tol) return {p};
+    double k = sqrt((c.r - d) * (c.r + d));
     return {p - q * k, p + q * k};
 }
 
@@ -202,15 +227,37 @@ Polygon crossPoint(Circle c, Segment s) {
 }
 
 Polygon crossPoint(Circle c1, Circle c2) {
-    double d = abs(c1.c - c2.c);
-    double a = acos((c1.r * c1.r + d * d - c2.r * c2.r) / (2 * c1.r * d));
-    double t = arg(c2.c - c1.c);
-    return {c1.c + polar(c1.r, t + a), c1.c + polar(c1.r, t - a)};
+    Point delta = c2.c - c1.c;
+    double d = abs(delta);
+    bool reversed = c1.r > c2.r;
+    if (reversed) swap(c1, c2);
+    if (d == 0) {
+        if (c2.r == 0) return {c1.c};
+        return {};
+    }
+    int relation = geometry_circle_detail::position(c1.r, c2.r, d);
+    if (relation == SEPARATE || relation == CONTAIN) return {};
+    Point u = delta / d;
+    Point axis = reversed ? u * -1 : u;
+    if (relation == CIRCUMSCRIBED) return {c1.c + axis * c1.r};
+    if (relation == INSCRIBE) return {c1.c - axis * c1.r};
+    auto [x, h] = geometry_circle_detail::chord(c1.r, c2.r, d);
+    Point mid = c1.c + axis * x, offset = Point(-u.y, u.x) * h;
+    return {mid + offset, mid - offset};
 }
 
-Polygon tangent(Circle c1, Point p) {
-    Circle c2 = Circle(p, sqrt(dot(c1.c - p, c1.c - p) - c1.r * c1.r));
-    return crossPoint(c1, c2);
+Polygon tangent(Circle c, Point p) {
+    Point delta = p - c.c;
+    double d = abs(delta);
+    if (c.r == 0) return {c.c};
+    double tol = geometry_circle_detail::tolerance(c.r);
+    if (d < c.r - tol) return {};
+    if (d <= c.r + tol) return {p};
+    Point u = delta / d;
+    Point mid = c.c + u * (c.r * (c.r / d));
+    double h = c.r * sqrt(((d - c.r) / d) * (1 + c.r / d));
+    Point offset = Point(-u.y, u.x) * h;
+    return {mid + offset, mid - offset};
 }
 
 vector<Line> tangent(Circle c1, Circle c2) {
@@ -269,14 +316,14 @@ geometry_real area(Circle c, Polygon &v) {
 }
 
 geometry_real area(Circle a, Circle b) {
-    auto d = abs(a.c - b.c);
-    if (a.r + b.r <= d + EPS)
-        return 0;
-    else if (d <= abs(a.r - b.r))
-        return pi * min(a.r, b.r) * min(a.r, b.r);
-    geometry_real p = 2 * acos((a.r * a.r + d * d - b.r * b.r) / (2 * a.r * d));
-    geometry_real q = 2 * acos((b.r * b.r + d * d - a.r * a.r) / (2 * b.r * d));
-    return a.r * a.r * (p - sin(p)) / 2 + b.r * b.r * (q - sin(q)) / 2;
+    if (a.r > b.r) swap(a, b);
+    double d = abs(a.c - b.c);
+    int relation = geometry_circle_detail::position(a.r, b.r, d);
+    if (relation == CONTAIN || relation == INSCRIBE) return pi * a.r * a.r;
+    if (relation == SEPARATE || relation == CIRCUMSCRIBED) return 0;
+    auto [x, h] = geometry_circle_detail::chord(a.r, b.r, d);
+    return geometry_circle_detail::segment_area(a.r, x, h)
+         + geometry_circle_detail::segment_area(b.r, d - x, h);
 }
 
 Polygon convex_hull(Polygon v) {

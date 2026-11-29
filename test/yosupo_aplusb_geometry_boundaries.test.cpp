@@ -56,6 +56,88 @@ void segment_cross_point_check() {
     check(Segment(Point(0, 0), Point(0, 1)), Segment(Point(-1e-12, 0.5), Point(1e-12, 0.5)));
 }
 
+void circle_line_check() {
+    Circle c(Point(), 1);
+    assert(crossPoint(c, Line(Point(0, 2), Point(1, 2))).empty());
+    Line tangent_line(Point(-1, 2), Point(3, -1));
+    auto touch = crossPoint(c, tangent_line);
+    assert(touch.size() == 1 && abs(touch[0] - Point(0.6, 0.8)) < EPS);
+    double y = 0.1 + EPS / 2;
+    auto near_touch = crossPoint(Circle(Point(), 0.1), Line(Point(0, y), Point(1, y)));
+    assert(near_touch.size() == 1 && abs(near_touch[0] - Point(0, 0.1)) < EPS);
+    Line secant(Point(4, 3), Point(-4, -3));
+    auto points = crossPoint(c, secant);
+    assert(points.size() == 2);
+    assert(abs(points[0] - Point(0.8, 0.6)) < EPS);
+    assert(abs(points[1] - Point(-0.8, -0.6)) < EPS);
+    Point direction(5, 13), far = direction * 1e6;
+    auto diameter = crossPoint(c, Line(far, far + direction));
+    assert(diameter.size() == 2 && abs(diameter[0] + diameter[1]) < EPS);
+    auto segment = crossPoint(c, Segment(Point(), secant.a));
+    assert(segment.size() == 1 && abs(segment[0] - points[0]) < EPS);
+    Polygon right_half{Point(0, -2), Point(2, -2), Point(2, 2), Point(0, 2)};
+    assert(fabs(area(c, right_half) - pi / 2) < EPS);
+}
+
+void circle_pair_check() {
+    auto check = [](Circle a, Circle b, Polygon expected, double overlap) {
+        for (int order = 0; order < 2; ++order) {
+            auto points = crossPoint(a, b);
+            assert(points.size() == expected.size());
+            for (Point target : expected) {
+                assert(count_if(points.begin(), points.end(), [&](Point p) {
+                    return abs(p - target) < EPS;
+                }) == 1);
+            }
+            for (Point p : points) {
+                assert(fabs(abs(p - a.c) - a.r) < EPS);
+                assert(fabs(abs(p - b.c) - b.r) < EPS);
+            }
+            assert(fabs(area(a, b) - overlap) <= 1e-12 * max(1.0, overlap));
+            swap(a, b);
+        }
+    };
+    Circle unit(Point(), 1);
+    check(unit, Circle(Point(0.3, 0), 0.7), {Point(1, 0)}, pi * 0.7 * 0.7);
+    check(Circle(Point(1, 2), 3), Circle(Point(4, 6), 2), {Point(2.8, 4.4)}, 0);
+    check(unit, Circle(Point(3, 0), 1), {}, 0);
+    check(unit, Circle(Point(0.2, 0.3), 0.5), {}, pi / 4);
+    check(unit, Circle(Point(), 0.5), {}, pi / 4);
+    check(unit, unit, {}, pi);
+    Circle point(Point(3, -2), 0);
+    check(point, point, {point.c}, 0);
+    check(unit, Circle(Point(1, 0), 1), {Point(0.5, sqrt(0.75)), Point(0.5, -sqrt(0.75))},
+          2 * pi / 3 - sqrt(0.75));
+    check(Circle(Point(), 5), Circle(Point(4, 0), 3), {Point(4, -3), Point(4, 3)},
+          9 * pi / 2 + 25 * atan2(3.0, 4.0) - 12);
+    check(unit, Circle(Point(1e8, 0), 1e8), {Point(5e-9, 1), Point(5e-9, -1)}, pi / 2 - 1.0 / 3e8);
+    check(unit, Circle(Point(1e-12, 0), 1), {Point(5e-13, 1), Point(5e-13, -1)}, pi - 2e-12);
+    check(unit, Circle(Point(EPS, 0), 1), {Point(EPS / 2, 1), Point(EPS / 2, -1)}, pi - 2 * EPS);
+    Circle large(Point(), 100000);
+    check(large, Circle(Point(nextafter(99999.9, 1e9), 0), 0.1), {Point(100000, 0)}, pi * 0.01);
+}
+
+void circle_point_tangent_check() {
+    Circle c(Point(), sqrt(2.0));
+    assert(tangent(c, c.c).empty());
+    assert(tangent(c, Point(0.5, 1)).empty());
+    Point on(1, 1);
+    auto touch = tangent(c, on);
+    assert(touch.size() == 1 && abs(touch[0] - on) < EPS);
+    Circle unit(Point(1, -2), 1);
+    Point p(2, -1);
+    auto points = tangent(unit, p);
+    assert(points.size() == 2 && abs(points[0] - points[1]) > EPS);
+    for (Point q : points) {
+        assert(fabs(abs(q - unit.c) - unit.r) < EPS);
+        assert(fabs(dot(p - q, q - unit.c)) < EPS);
+    }
+    points = tangent(unit, Point(1e12, -2));
+    assert(points.size() == 2);
+    assert(abs(points[0] - Point(1, -1)) < EPS);
+    assert(abs(points[1] - Point(1, -3)) < EPS);
+}
+
 void diameter_check() {
     mt19937 rng(111);
     auto check = [&](Polygon points) {
@@ -252,6 +334,9 @@ void manhattan_check() {
 int main() {
     hull_check();
     segment_cross_point_check();
+    circle_line_check();
+    circle_pair_check();
+    circle_point_tangent_check();
     diameter_check();
     polygon_read_check();
     contains_convex_check();
