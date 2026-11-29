@@ -253,6 +253,35 @@ body {
   background: var(--red);
 }
 
+.external-update-banner {
+  position: fixed;
+  right: 18px;
+  bottom: 64px;
+  z-index: 55;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: min(520px, calc(100vw - 36px));
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+  font-size: 13px;
+}
+
+.external-update-text {
+  color: var(--text);
+}
+
+.external-update-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
 .layout {
   display: grid;
   grid-template-columns: 320px minmax(0, 1fr);
@@ -1240,6 +1269,61 @@ td.line-action.line-del {
   border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--surface);
+}
+
+.editor-preview-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--surface-alt);
+  border-bottom: 1px solid var(--border);
+}
+
+.editor-preview-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.modal-dialog-sm {
+  max-width: 640px;
+  max-height: none;
+}
+
+.doc-title-form {
+  gap: 10px;
+}
+
+.doc-title-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.doc-title-input {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 14px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.doc-title-targets {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-family: var(--mono);
+  word-break: break-all;
 }
 
 .modal-footer {

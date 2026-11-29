@@ -1,5 +1,6 @@
 const NEW_BATCH_OPTION = "__new__";
 const ACTIVE_STATUSES = new Set(["doc_review", "ready", "changes_requested", "approved"]);
+const TITLE_SYNC_CORE_DIR_RE = /^_md\/(datastructure|graph|math|string|tree|geometry|flow|fps|util)\/.*\.md$/;
 
 const state = {
   overview: null,
@@ -7,6 +8,10 @@ const state = {
   statusFilter: "active",
   selectedBranch: null,
   selectedBatch: null,
+  workspaceItem: null,
+  workspaceBaseSha: "",
+  pendingBranchUpdate: null,
+  dismissedUpdateSignature: "",
   diffMode: localStorage.getItem("local_review_diff_mode") || "unified",
   diffRange: "base",
   diffData: null,
@@ -24,6 +29,7 @@ const state = {
   deleteBranchOnIntegrate: true,
   reopenReviewForm: false,
   activeEditor: null,
+  activeTitleEditor: null,
   editCheckResults: new Map(),
 };
 
@@ -88,6 +94,66 @@ function getSelectedItem() {
   return state.overview.items.find((item) => item.branch === state.selectedBranch) || null;
 }
 
+function getWorkspaceItem() {
+  return state.workspaceItem || getSelectedItem();
+}
+
+function isTitleSyncEligiblePath(path) {
+  return path === "meta/doc_titles.yml" || TITLE_SYNC_CORE_DIR_RE.test(path || "");
+}
+
+function workspaceItemSignature(item, baseSha) {
+  if (!item) return "missing";
+  const relevantBaseSha = item.base === state.overview?.base ? baseSha || "" : "";
+  return JSON.stringify({ item, baseSha: relevantBaseSha });
+}
+
+function describeExternalUpdate(displayedItem, displayedBaseSha, freshItem, freshBaseSha, defaultBase) {
+  if (!displayedItem && !freshItem) return "";
+  if (!freshItem) {
+    return `${displayedItem.branch} がキューから削除されました`;
+  }
+  if (!displayedItem) {
+    return `${freshItem.branch} が更新されました`;
+  }
+  const reasons = [];
+  if (displayedItem.live_head_sha !== freshItem.live_head_sha) {
+    const fromSha = displayedItem.live_short_sha || (displayedItem.live_head_sha || "").slice(0, 7);
+    const toSha = freshItem.live_short_sha || (freshItem.live_head_sha || "").slice(0, 7);
+    reasons.push(`新しいコミット (${fromSha} → ${toSha})`);
+  }
+  if (displayedItem.status !== freshItem.status) {
+    reasons.push(`ステータス変更 (${displayedItem.status} → ${freshItem.status})`);
+  }
+  if (JSON.stringify(displayedItem.threads || []) !== JSON.stringify(freshItem.threads || [])) {
+    reasons.push("コメント更新");
+  }
+  if (JSON.stringify(displayedItem.reviews || []) !== JSON.stringify(freshItem.reviews || [])) {
+    reasons.push("レビュー履歴更新");
+  }
+  const oldBase = displayedItem.base === defaultBase ? displayedBaseSha : "";
+  const newBase = freshItem.base === defaultBase ? freshBaseSha : "";
+  if (oldBase !== newBase) {
+    reasons.push(`ベース (${freshItem.base}) 更新`);
+  }
+  const detail = reasons.length > 0 ? reasons.join("・") : "メタデータ更新";
+  return `${freshItem.branch} が外部から更新されました: ${detail}`;
+}
+
+function renderExternalUpdateBanner() {
+  const banner = document.getElementById("external-update-banner");
+  const textEl = document.getElementById("external-update-text");
+  if (!banner || !textEl) return;
+  const pending = state.pendingBranchUpdate;
+  const visible = Boolean(
+    pending &&
+    pending.branch === state.selectedBranch &&
+    pending.signature !== state.dismissedUpdateSignature
+  );
+  banner.classList.toggle("hidden", !visible);
+  textEl.textContent = visible ? pending.summary : "";
+}
+
 function viewedKey(item, path) {
   return JSON.stringify([item.branch, state.diffData?.old_sha, state.diffData?.new_sha, path]);
 }
@@ -134,6 +200,7 @@ function canApplyThreadSuggestion(item, thread) {
 function recordEditResult(branch, res) {
   state.editCheckResults.set(branch, {
     path: res.path,
+    updatedPaths: Array.isArray(res.updated_paths) ? res.updated_paths : [res.path],
     shortSha: res.short_sha,
     selfCheck: res.self_check,
     isCppEdit: Boolean(res.is_cpp_edit),
@@ -159,7 +226,7 @@ function renderEditCheckBanner(item) {
     banner.innerHTML = "";
     return;
   }
-  const { path, shortSha, selfCheck, isCppEdit } = result;
+  const { path, updatedPaths, shortSha, selfCheck, isCppEdit } = result;
   const statusClass = selfCheck && !selfCheck.ok
     ? "edit-check-fail"
     : selfCheck && selfCheck.ran
@@ -169,7 +236,8 @@ function renderEditCheckBanner(item) {
   banner.innerHTML = "";
 
   const summaryText = selfCheck ? selfCheck.summary : "committed";
-  const hintParts = [path];
+  const pathText = (updatedPaths && updatedPaths.length > 0 ? updatedPaths : [path]).join(", ");
+  const hintParts = [pathText];
   if (isCppEdit) {
     hintParts.push("C++ ファイルを直接編集しました。必要に応じて verify を実行してください。");
   }
@@ -243,11 +311,73 @@ async function applyThreadSuggestion(item, thread, comment, suggestionIndex, but
   }
 }
 
-function renderEditorPreview(preview) {
+function renderEditorPreview(preview, editor) {
   const pane = document.getElementById("editor-preview-pane");
   pane.innerHTML = "";
+
+  const scope = preview.scope || editor.previewScope || "base";
+  const baseBtn = el(
+    "button",
+    {
+      className: `seg-btn${scope === "base" ? " active" : ""}`,
+      type: "button",
+      dataset: { previewScope: "base" },
+      onClick: () => {
+        if (editor.previewScope === "base") return;
+        editor.previewScope = "base";
+        loadEditorPreview(editor);
+      },
+    },
+    "最終差分 (base 比較)"
+  );
+  const headBtn = el(
+    "button",
+    {
+      className: `seg-btn${scope === "head" ? " active" : ""}`,
+      type: "button",
+      dataset: { previewScope: "head" },
+      onClick: () => {
+        if (editor.previewScope === "head") return;
+        editor.previewScope = "head";
+        loadEditorPreview(editor);
+      },
+    },
+    "今回の編集のみ (HEAD 比較)"
+  );
+
+  const metaParts = [];
+  if (scope === "base" && preview.base_sha) {
+    metaParts.push(`${preview.base || "base"} (${preview.base_sha.slice(0, 7)}) → 編集中`);
+  } else {
+    metaParts.push(`HEAD (${(preview.head_sha || editor.headSha || "").slice(0, 7)}) → 編集中`);
+  }
+  if (scope === "base" && preview.file_status === "renamed" && preview.base_path) {
+    metaParts.push(`${preview.base_path} → ${preview.path}`);
+  }
+  if (scope === "base" && preview.has_unsaved_changes === false) {
+    metaParts.push("HEAD からの未保存編集なし");
+  }
+
+  pane.appendChild(
+    el(
+      "div",
+      { className: "editor-preview-bar" },
+      el("div", { className: "segmented" }, baseBtn, headBtn),
+      el(
+        "div",
+        { className: "editor-preview-meta" },
+        el("span", {}, metaParts.join(" · ")),
+        preview.has_changes ? renderDiffstat(preview) : null
+      )
+    )
+  );
+
   if (!preview.has_changes || !(preview.hunks || []).length) {
-    pane.appendChild(el("div", { className: "empty-state" }, "変更はありません。"));
+    const emptyMsg =
+      scope === "base" && preview.has_unsaved_changes
+        ? `${preview.base || "base"} と同じ内容に戻ります（未保存の編集あり）。`
+        : "変更はありません。";
+    pane.appendChild(el("div", { className: "empty-state" }, emptyMsg));
     return;
   }
   const tbody = el("tbody");
@@ -278,6 +408,27 @@ function renderEditorPreview(preview) {
   pane.appendChild(diffTable(preview, "unified", tbody));
 }
 
+async function loadEditorPreview(editor) {
+  const previewPane = document.getElementById("editor-preview-pane");
+  previewPane.innerHTML = "";
+  previewPane.appendChild(el("div", { className: "empty-state" }, "プレビューを生成中..."));
+  try {
+    const preview = await apiPost("/api/edit/preview", {
+      branch: editor.branch,
+      path: editor.path,
+      content: editor.draft,
+      expected_head: editor.headSha,
+      scope: editor.previewScope || "base",
+    });
+    if (state.activeEditor !== editor || editor.mode !== "preview") return;
+    renderEditorPreview(preview, editor);
+  } catch (err) {
+    if (state.activeEditor !== editor || editor.mode !== "preview") return;
+    previewPane.innerHTML = "";
+    previewPane.appendChild(el("div", { className: "empty-state" }, err.message));
+  }
+}
+
 async function switchEditorMode(mode) {
   const editor = state.activeEditor;
   if (!editor) return;
@@ -289,23 +440,7 @@ async function switchEditorMode(mode) {
   textarea.classList.toggle("hidden", mode !== "edit");
   previewPane.classList.toggle("hidden", mode !== "preview");
   if (mode !== "preview") return;
-
-  previewPane.innerHTML = "";
-  previewPane.appendChild(el("div", { className: "empty-state" }, "プレビューを生成中..."));
-  try {
-    const preview = await apiPost("/api/edit/preview", {
-      branch: editor.branch,
-      path: editor.path,
-      content: editor.draft,
-      expected_head: editor.headSha,
-    });
-    if (state.activeEditor !== editor || editor.mode !== "preview") return;
-    renderEditorPreview(preview);
-  } catch (err) {
-    if (state.activeEditor !== editor || editor.mode !== "preview") return;
-    previewPane.innerHTML = "";
-    previewPane.appendChild(el("div", { className: "empty-state" }, err.message));
-  }
+  await loadEditorPreview(editor);
 }
 
 async function openFileEditor(item, path) {
@@ -318,6 +453,13 @@ async function openFileEditor(item, path) {
     document.getElementById("editor-head-sha").textContent = data.short_sha || data.head_sha.slice(0, 7);
     const textarea = document.getElementById("editor-textarea");
     textarea.value = data.content;
+    const syncEligible = isTitleSyncEligiblePath(path);
+    const syncWrap = document.getElementById("editor-sync-titles-wrap");
+    const syncCheckbox = document.getElementById("editor-sync-titles");
+    if (syncWrap && syncCheckbox) {
+      syncWrap.classList.toggle("hidden", !syncEligible);
+      syncCheckbox.checked = syncEligible;
+    }
     const editor = {
       branch: item.branch,
       path,
@@ -325,6 +467,8 @@ async function openFileEditor(item, path) {
       original: textarea.value,
       draft: textarea.value,
       mode: "edit",
+      previewScope: "base",
+      syncDocTitles: syncEligible,
       saving: false,
     };
     state.activeEditor = editor;
@@ -355,6 +499,10 @@ async function commitFileEditor() {
   commitBtn.disabled = true;
   try {
     const message = document.getElementById("editor-commit-msg").value.trim();
+    const syncCheckbox = document.getElementById("editor-sync-titles");
+    const syncDocTitles = editor.syncDocTitles
+      ? Boolean(syncCheckbox ? syncCheckbox.checked : true)
+      : false;
     const res = await apiPost("/api/edit/file", {
       branch: editor.branch,
       path: editor.path,
@@ -362,6 +510,7 @@ async function commitFileEditor() {
       expected_head: editor.headSha,
       message,
       run_self_check: true,
+      sync_doc_titles: syncDocTitles,
     });
     recordEditResult(editor.branch, res);
     closeFileEditor(true);
@@ -371,6 +520,71 @@ async function commitFileEditor() {
     showToast(err.message, true);
   } finally {
     if (state.activeEditor === editor) editor.saving = false;
+    commitBtn.disabled = false;
+  }
+}
+
+function openDocTitleEditor(item, file) {
+  if (!item || !file?.doc_title) return;
+  const docTitle = file.doc_title;
+  const targetPath = docTitle.md_path || file.path;
+  const targets = ["meta/doc_titles.yml", docTitle.cpp_path, docTitle.md_path].filter(Boolean);
+  document.getElementById("doc-title-file-path").textContent = docTitle.md_path || docTitle.cpp_path;
+  document.getElementById("doc-title-head-sha").textContent = item.live_short_sha || item.live_head_sha.slice(0, 7);
+  const inputEl = document.getElementById("doc-title-input");
+  inputEl.value = docTitle.title || "";
+  document.getElementById("doc-title-targets").textContent = `同期対象: ${targets.join(", ")}`;
+  document.getElementById("doc-title-commit-msg").value = `Update doc title for ${docTitle.cpp_path}`;
+  document.getElementById("doc-title-commit-btn").disabled = false;
+  state.activeTitleEditor = {
+    branch: item.branch,
+    path: targetPath,
+    headSha: item.live_head_sha,
+    originalTitle: docTitle.title || "",
+    saving: false,
+  };
+  document.getElementById("doc-title-modal").classList.remove("hidden");
+  inputEl.focus();
+  inputEl.select();
+}
+
+function closeDocTitleEditor() {
+  if (!state.activeTitleEditor) return;
+  state.activeTitleEditor = null;
+  document.getElementById("doc-title-modal").classList.add("hidden");
+}
+
+async function commitDocTitleEditor() {
+  const editor = state.activeTitleEditor;
+  if (!editor || editor.saving) return;
+  const inputEl = document.getElementById("doc-title-input");
+  const title = inputEl.value.trim();
+  if (!title) {
+    showToast("タイトルを入力してください", true);
+    inputEl.focus();
+    return;
+  }
+  const commitBtn = document.getElementById("doc-title-commit-btn");
+  editor.saving = true;
+  commitBtn.disabled = true;
+  try {
+    const message = document.getElementById("doc-title-commit-msg").value.trim();
+    const res = await apiPost("/api/edit/doc-title", {
+      branch: editor.branch,
+      path: editor.path,
+      title,
+      expected_head: editor.headSha,
+      message,
+      run_self_check: true,
+    });
+    recordEditResult(editor.branch, res);
+    closeDocTitleEditor();
+    showCommitResultToast(res, "タイトルを更新しました");
+    await refreshAll(res.branch);
+  } catch (err) {
+    showToast(err.message, true);
+  } finally {
+    if (state.activeTitleEditor === editor) editor.saving = false;
     commitBtn.disabled = false;
   }
 }
@@ -555,6 +769,8 @@ function updateTopbar() {
 }
 
 function renderSidebar() {
+  const sidebarEl = document.querySelector(".sidebar");
+  const prevScrollTop = sidebarEl ? sidebarEl.scrollTop : 0;
   const items = state.overview.items;
   const counts = {
     active: 0,
@@ -653,6 +869,7 @@ function renderSidebar() {
     );
     untrackedList.appendChild(row);
   }
+  if (sidebarEl) sidebarEl.scrollTop = prevScrollTop;
 }
 
 function renderPrHeader(item) {
@@ -1353,6 +1570,7 @@ function renderDiff(item) {
     viewedCheckbox.checked = viewed;
 
     let editBtn = null;
+    let editTitleBtn = null;
     if (
       !file.is_binary &&
       file.status !== "deleted" &&
@@ -1372,6 +1590,22 @@ function renderDiff(item) {
         "Edit"
       );
       editBtn.disabled = headMismatch;
+
+      if (file.doc_title) {
+        editTitleBtn = el(
+          "button",
+          {
+            className: "btn btn-secondary btn-sm edit-title-btn",
+            type: "button",
+            title: headMismatch
+              ? "Select the current branch head in Range to edit."
+              : `現在のタイトル: ${file.doc_title.title || "(未設定)"}`,
+            onClick: () => openDocTitleEditor(item, file),
+          },
+          "タイトル変更"
+        );
+        editTitleBtn.disabled = headMismatch;
+      }
     }
 
     const header = el(
@@ -1391,6 +1625,7 @@ function renderDiff(item) {
       el(
         "div",
         { className: "diff-file-right" },
+        editTitleBtn,
         editBtn,
         renderDiffstat(file),
         el("label", { className: "checkbox-inline" }, viewedCheckbox, "Viewed")
@@ -1419,14 +1654,19 @@ function renderDiff(item) {
 }
 
 let diffRequest = 0;
-async function loadDiffForSelected() {
+async function loadDiffForSelected({ keepCurrentWhileLoading = false } = {}) {
   const request = ++diffRequest;
-  const item = getSelectedItem();
-  state.diffData = null;
+  const item = getWorkspaceItem();
   state.diffError = "";
   state.openComposer = null;
-  if (!item) return;
-  renderDiff(item);
+  if (!item) {
+    state.diffData = null;
+    return;
+  }
+  if (!keepCurrentWhileLoading) {
+    state.diffData = null;
+    renderDiff(item);
+  }
 
   const params = new URLSearchParams({ branch: item.branch, to: item.live_head_sha });
   if (state.diffRange === "since_review" && item.has_updates_since_review) {
@@ -1445,16 +1685,20 @@ async function loadDiffForSelected() {
     state.diffData = data;
   } catch (err) {
     if (request !== diffRequest) return;
+    state.diffData = null;
     state.diffError = err.message;
   }
   renderDiff(item);
 }
 
-async function selectBranch(branch) {
+async function selectBranch(branch, { preserveDiffWhileLoading = false } = {}) {
   const reviewBody = document.getElementById("review-body");
   if (branch !== state.selectedBranch) {
     if (state.activeEditor && state.activeEditor.branch !== branch) {
       closeFileEditor(true);
+    }
+    if (state.activeTitleEditor && state.activeTitleEditor.branch !== branch) {
+      closeDocTitleEditor();
     }
     if (state.selectedBranch) state.reviewDrafts.set(state.selectedBranch, reviewBody.value);
     state.selectedBranch = branch;
@@ -1462,12 +1706,18 @@ async function selectBranch(branch) {
     state.diffRange = "base";
     state.reopenReviewForm = false;
   }
+  state.pendingBranchUpdate = null;
+  state.dismissedUpdateSignature = "";
+  renderExternalUpdateBanner();
   renderSidebar();
   const item = getSelectedItem();
+  state.workspaceItem = item;
+  state.workspaceBaseSha = state.overview?.base_sha || "";
   if (!item) {
     ++diffRequest;
     state.diffData = null;
     closeFileEditor(true);
+    closeDocTitleEditor();
     renderEditCheckBanner(null);
     document.getElementById("empty-state").classList.remove("hidden");
     document.getElementById("review-workspace").classList.add("hidden");
@@ -1476,7 +1726,7 @@ async function selectBranch(branch) {
   document.getElementById("empty-state").classList.add("hidden");
   document.getElementById("review-workspace").classList.remove("hidden");
   renderPrHeader(item);
-  await loadDiffForSelected();
+  await loadDiffForSelected({ keepCurrentWhileLoading: preserveDiffWhileLoading });
 }
 
 function buildBatchCard(batch) {
@@ -1617,11 +1867,13 @@ function renderBatchView() {
   }
 }
 
-async function selectBatch(batchBranch) {
+async function selectBatch(batchBranch, { preserveDraftWhileLoading = false } = {}) {
   state.selectedBatch = batchBranch;
-  state.batchDraft = null;
-  document.getElementById("batch-draft-view").classList.add("hidden");
-  document.getElementById("batch-draft-empty").classList.remove("hidden");
+  if (!preserveDraftWhileLoading) {
+    state.batchDraft = null;
+    document.getElementById("batch-draft-view").classList.add("hidden");
+    document.getElementById("batch-draft-empty").classList.remove("hidden");
+  }
   renderBatchView();
   try {
     const draft = await apiGet(`/api/batch/draft?batch=${encodeURIComponent(batchBranch)}`);
@@ -1636,6 +1888,11 @@ async function selectBatch(batchBranch) {
       `python3 scripts/local_review.py prepare-pr --batch ${batchBranch} --create`,
     ].join("\n");
   } catch (err) {
+    if (state.selectedBatch === batchBranch && preserveDraftWhileLoading) {
+      state.batchDraft = null;
+      document.getElementById("batch-draft-view").classList.add("hidden");
+      document.getElementById("batch-draft-empty").classList.remove("hidden");
+    }
     showToast(err.message, true);
   }
 }
@@ -1665,7 +1922,7 @@ async function integrateSingle(branch, batchName, deleteBranch) {
 }
 
 async function submitReviewAction(action) {
-  const item = getSelectedItem();
+  const item = getWorkspaceItem();
   if (!item) return;
   const bodyEl = document.getElementById("review-body");
   try {
@@ -1697,19 +1954,68 @@ async function refreshAll(preferBranch = null, background = false) {
   const overview = await apiGet("/api/overview");
   if (request !== overviewRequest || (background && editingReview())) return;
   if (background && state.diffData && JSON.stringify(state.overview) === JSON.stringify(overview)) return;
+
+  const prevOverview = state.overview;
   state.overview = overview;
   updateTopbar();
+
+  if (background) {
+    renderSidebar();
+    renderBatchView();
+    const openBatches = (overview.batches || []).filter((b) => !b.is_merged);
+    if (state.activeTab === "batch") {
+      if (state.selectedBatch && overview.batches.some((b) => b.branch === state.selectedBatch)) {
+        const prevBatch = prevOverview?.batches?.find((b) => b.branch === state.selectedBatch) || null;
+        const nextBatch = overview.batches.find((b) => b.branch === state.selectedBatch) || null;
+        if (JSON.stringify(prevBatch) !== JSON.stringify(nextBatch)) {
+          await selectBatch(state.selectedBatch, { preserveDraftWhileLoading: true });
+        }
+      } else if (openBatches.length > 0) {
+        await selectBatch(openBatches[0].branch);
+      }
+    }
+
+    if (state.selectedBranch) {
+      const freshItem = overview.items.find((item) => item.branch === state.selectedBranch) || null;
+      const displayedSig = workspaceItemSignature(state.workspaceItem, state.workspaceBaseSha);
+      const freshSig = workspaceItemSignature(freshItem, overview.base_sha || "");
+      if (displayedSig === freshSig) {
+        state.pendingBranchUpdate = null;
+        state.dismissedUpdateSignature = "";
+      } else {
+        state.pendingBranchUpdate = {
+          branch: state.selectedBranch,
+          signature: freshSig,
+          summary: describeExternalUpdate(
+            state.workspaceItem,
+            state.workspaceBaseSha,
+            freshItem,
+            overview.base_sha || "",
+            overview.base || "master"
+          ),
+        };
+      }
+      renderExternalUpdateBanner();
+    }
+    return;
+  }
+
+  state.pendingBranchUpdate = null;
+  state.dismissedUpdateSignature = "";
+  renderExternalUpdateBanner();
 
   const preferred = selection === state.selectedBranch && preferBranch ? preferBranch : state.selectedBranch;
   const firstActive = overview.items.find((item) => ACTIVE_STATUSES.has(item.status));
   const branch = overview.items.some((item) => item.branch === preferred)
     ? preferred
     : (firstActive || overview.items[0])?.branch;
-  await selectBranch(branch || null);
+  const preserveDiff = Boolean(branch && branch === selection && state.diffData);
+  await selectBranch(branch || null, { preserveDiffWhileLoading: preserveDiff });
   renderBatchView();
   const openBatches = (state.overview.batches || []).filter((b) => !b.is_merged);
   if (state.selectedBatch && state.overview.batches.some((b) => b.branch === state.selectedBatch)) {
-    await selectBatch(state.selectedBatch);
+    const preserveDraft = Boolean(state.batchDraft && state.batchDraft.batch === state.selectedBatch);
+    await selectBatch(state.selectedBatch, { preserveDraftWhileLoading: preserveDraft });
   } else if (openBatches.length > 0 && state.activeTab === "batch") {
     await selectBatch(openBatches[0].branch);
   }
@@ -1729,6 +2035,7 @@ function switchTab(tab) {
 function editingReview() {
   return Boolean(
     state.activeEditor ||
+    state.activeTitleEditor ||
     state.openComposer ||
     document.querySelector(".thread-reply-form:not(.hidden)") ||
     document.activeElement?.matches("textarea, select, input:not([type=checkbox])")
@@ -1782,7 +2089,7 @@ function bindEvents() {
       document.querySelectorAll("#diff-mode-toggle .seg-btn").forEach((b) => {
         b.classList.toggle("active", b.dataset.mode === state.diffMode);
       });
-      const item = getSelectedItem();
+      const item = getWorkspaceItem();
       if (item) renderDiff(item);
     });
   });
@@ -1794,18 +2101,18 @@ function bindEvents() {
 
   document.getElementById("show-resolved").addEventListener("change", (ev) => {
     state.showResolved = ev.target.checked;
-    const item = getSelectedItem();
+    const item = getWorkspaceItem();
     if (item) renderDiff(item);
   });
 
   document.getElementById("btn-expand-all").addEventListener("click", () => {
     state.collapsedFiles = {};
-    const item = getSelectedItem();
+    const item = getWorkspaceItem();
     if (item) renderDiff(item);
   });
 
   document.getElementById("btn-collapse-all").addEventListener("click", () => {
-    const item = getSelectedItem();
+    const item = getWorkspaceItem();
     if (!item || !state.diffData) return;
     for (const file of state.diffData.files || []) {
       state.collapsedFiles[viewedKey(item, file.path)] = true;
@@ -1840,12 +2147,12 @@ function bindEvents() {
 
   document.getElementById("btn-reopen-review").addEventListener("click", () => {
     state.reopenReviewForm = !state.reopenReviewForm;
-    const item = getSelectedItem();
+    const item = getWorkspaceItem();
     if (item) renderPrHeader(item);
   });
 
   document.getElementById("btn-go-batch-ship").addEventListener("click", () => {
-    const item = getSelectedItem();
+    const item = getWorkspaceItem();
     switchTab("batch");
     if (item?.batch) {
       selectBatch(item.batch);
@@ -1862,7 +2169,7 @@ function bindEvents() {
   });
 
   document.getElementById("btn-integrate-now").addEventListener("click", async () => {
-    const item = getSelectedItem();
+    const item = getWorkspaceItem();
     if (!item) return;
     const batchName = resolveTargetBatchName();
     if (!batchName) return;
@@ -1911,6 +2218,18 @@ function bindEvents() {
     }
   });
 
+  document.getElementById("btn-apply-external-update").addEventListener("click", () => {
+    const targetBranch = state.pendingBranchUpdate?.branch || state.selectedBranch;
+    refreshAll(targetBranch, false).catch((err) => showToast(err.message, true));
+  });
+  document.getElementById("btn-dismiss-external-update").addEventListener("click", () => {
+    if (state.pendingBranchUpdate) {
+      state.dismissedUpdateSignature = state.pendingBranchUpdate.signature;
+      state.pendingBranchUpdate = null;
+    }
+    renderExternalUpdateBanner();
+  });
+
   document.getElementById("editor-close-btn").addEventListener("click", () => closeFileEditor(false));
   document.getElementById("editor-cancel-btn").addEventListener("click", () => closeFileEditor(false));
   document.getElementById("file-editor-modal").addEventListener("click", (ev) => {
@@ -1922,7 +2241,29 @@ function bindEvents() {
     if (state.activeEditor) state.activeEditor.draft = ev.target.value;
   });
   document.getElementById("editor-commit-btn").addEventListener("click", () => commitFileEditor());
+
+  document.getElementById("doc-title-close-btn").addEventListener("click", () => closeDocTitleEditor());
+  document.getElementById("doc-title-cancel-btn").addEventListener("click", () => closeDocTitleEditor());
+  document.getElementById("doc-title-modal").addEventListener("click", (ev) => {
+    if (ev.target.id === "doc-title-modal") closeDocTitleEditor();
+  });
+  document.getElementById("doc-title-commit-btn").addEventListener("click", () => commitDocTitleEditor());
+
   document.addEventListener("keydown", (ev) => {
+    if (state.activeTitleEditor) {
+      if (ev.key === "Escape") {
+        ev.preventDefault();
+        closeDocTitleEditor();
+      } else if (
+        ev.key === "Enter" &&
+        !ev.isComposing &&
+        (ev.target?.id === "doc-title-input" || ev.target?.id === "doc-title-commit-msg")
+      ) {
+        ev.preventDefault();
+        commitDocTitleEditor();
+      }
+      return;
+    }
     if (!state.activeEditor) return;
     if (ev.key === "Escape") {
       ev.preventDefault();

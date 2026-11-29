@@ -19,6 +19,7 @@ import tempfile
 import urllib.parse
 import uuid
 import webbrowser
+from importlib import util as importlib_util
 from pathlib import Path
 from typing import Any
 
@@ -26,6 +27,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS_DIR = ROOT / "scripts" / "local_review_assets"
 STATE_VERSION = 1
+_SYNC_DOC_TITLES_MOD: Any = None
 VALID_STATUSES = ("doc_review", "ready", "changes_requested", "approved", "integrated", "merged", "rejected")
 VALID_REVIEW_ACTIONS = ("approve", "request_changes", "comment", "reject", "pass_doc_review")
 ISSUE_BRANCH_RE = re.compile(r"(?:^|/)issue/(\d+)(?:[-_/]|$)")
@@ -40,6 +42,19 @@ CPP_EXTS = (".cpp", ".hpp", ".h", ".cc", ".cxx")
 
 class LocalReviewError(RuntimeError):
     pass
+
+
+def _load_sync_doc_titles_module() -> Any:
+    global _SYNC_DOC_TITLES_MOD
+    if _SYNC_DOC_TITLES_MOD is None:
+        mod_path = Path(__file__).resolve().with_name("sync_doc_titles_impl.py")
+        spec = importlib_util.spec_from_file_location("sync_doc_titles_impl", mod_path)
+        if spec is None or spec.loader is None:
+            raise LocalReviewError(f"failed to load {mod_path}")
+        mod = importlib_util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        _SYNC_DOC_TITLES_MOD = mod
+    return _SYNC_DOC_TITLES_MOD
 
 
 def now_iso() -> str:
@@ -407,6 +422,42 @@ def get_diff_payload(
         cwd=repo_dir,
     )
     files = parse_unified_diff(proc.stdout)
+    titles_text = read_optional_blob_text(new_sha, "meta/doc_titles.yml", repo_dir)
+    if titles_text is not None:
+        sync_mod = _load_sync_doc_titles_module()
+        try:
+            titles = parse_titles_text(titles_text)
+        except LocalReviewError:
+            titles = {}
+        for item in files:
+            if item.get("is_binary") or item.get("status") == "deleted":
+                continue
+            file_path = item.get("path", "")
+            if not file_path:
+                continue
+            if file_path.startswith("_md/") and file_path.endswith(".md"):
+                md_text = read_optional_blob_text(new_sha, file_path, repo_dir)
+                targets = resolve_doc_title_targets(file_path, md_text=md_text)
+                if targets is not None:
+                    cpp_path, md_path = targets
+                    title = titles.get(cpp_path, "")
+                    if not title and md_text is not None:
+                        title = sync_mod.parse_front_matter_value(md_text, "title") or ""
+                    item["doc_title"] = {
+                        "cpp_path": cpp_path,
+                        "md_path": md_path,
+                        "title": title,
+                    }
+            elif file_path.endswith(".cpp"):
+                targets = resolve_doc_title_targets(file_path)
+                if targets is not None:
+                    cpp_path, md_path = targets
+                    if cpp_path in titles or blob_exists(new_sha, md_path, repo_dir):
+                        item["doc_title"] = {
+                            "cpp_path": cpp_path,
+                            "md_path": md_path,
+                            "title": titles.get(cpp_path, ""),
+                        }
     total_add = sum(item["additions"] for item in files)
     total_del = sum(item["deletions"] for item in files)
     return {
@@ -832,6 +883,208 @@ def read_blob_text(ref: str, path: str, repo_dir: Path | None = None) -> tuple[s
     return sha, mode, text
 
 
+def blob_exists(ref: str, path: str, repo_dir: Path | None = None) -> bool:
+    validate_repo_relative_path(path)
+    repo = repo_dir or ROOT
+    sha = resolve_commit(ref, repo)
+    ls = run_git(["ls-tree", "-z", sha, "--", path], cwd=repo, check=False)
+    if ls.returncode != 0 or not ls.stdout:
+        return False
+    entry = ls.stdout.split("\x00")[0]
+    meta, _, _ = entry.partition("\t")
+    parts = meta.split()
+    return len(parts) == 3 and parts[1] == "blob" and parts[0] != "120000"
+
+
+def read_optional_blob_text(ref: str, path: str, repo_dir: Path | None = None) -> str | None:
+    if not blob_exists(ref, path, repo_dir):
+        return None
+    try:
+        _, _, text = read_blob_text(ref, path, repo_dir)
+    except LocalReviewError:
+        return None
+    return text
+
+
+def parse_titles_text(text: str) -> dict[str, str]:
+    titles: dict[str, str] = {}
+    for lineno, raw in enumerate(text.splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if ": " not in line:
+            raise LocalReviewError(f"meta/doc_titles.yml:{lineno}: invalid line")
+        key, value = line.split(": ", 1)
+        try:
+            parsed = json.loads(value)
+        except json.JSONDecodeError as exc:
+            raise LocalReviewError(f"meta/doc_titles.yml:{lineno}: invalid JSON string") from exc
+        if not isinstance(parsed, str):
+            raise LocalReviewError(f"meta/doc_titles.yml:{lineno}: title must be a string")
+        titles[key] = parsed
+    return titles
+
+
+def normalize_doc_title(title: str) -> str:
+    cleaned = title.strip()
+    if not cleaned:
+        raise LocalReviewError("doc title must not be empty")
+    if "\n" in cleaned or "\r" in cleaned:
+        raise LocalReviewError("doc title must be a single line")
+    return cleaned
+
+
+def update_titles_catalog_text(catalog_text: str, updates: dict[str, str]) -> tuple[str, bool]:
+    normalized_updates = {key: normalize_doc_title(val) for key, val in updates.items()}
+    if not normalized_updates:
+        return catalog_text, False
+    eol = "\r\n" if "\r\n" in catalog_text else "\n"
+    seen: set[str] = set()
+    updated_lines: list[str] = []
+    for raw_line in catalog_text.splitlines(keepends=True):
+        line_no_eol = raw_line.rstrip("\r\n")
+        line_eol = raw_line[len(line_no_eol):]
+        stripped = line_no_eol.strip()
+        if stripped and not stripped.startswith("#") and ": " in line_no_eol:
+            key, _ = line_no_eol.split(": ", 1)
+            if key in normalized_updates:
+                seen.add(key)
+                encoded = json.dumps(normalized_updates[key], ensure_ascii=False)
+                updated_lines.append(f"{key}: {encoded}{line_eol}")
+                continue
+        updated_lines.append(raw_line)
+    for key, val in normalized_updates.items():
+        if key not in seen:
+            if updated_lines and not updated_lines[-1].endswith(("\n", "\r\n")):
+                updated_lines[-1] = updated_lines[-1] + eol
+            encoded = json.dumps(val, ensure_ascii=False)
+            updated_lines.append(f"{key}: {encoded}{eol}")
+    updated_text = "".join(updated_lines)
+    return updated_text, updated_text != catalog_text
+
+
+def resolve_doc_title_targets(
+    path: str,
+    wt_dir: Path | None = None,
+    md_text: str | None = None,
+) -> tuple[str, str] | None:
+    validate_repo_relative_path(path)
+    sync_mod = _load_sync_doc_titles_module()
+    if path.startswith("_md/") and path.endswith(".md"):
+        doc_text = md_text
+        if doc_text is None and wt_dir is not None:
+            md_file = wt_dir / path
+            if md_file.is_file():
+                doc_text = md_file.read_text(encoding="utf-8")
+        cpp_path = ""
+        if doc_text is not None:
+            doc_of = sync_mod.parse_front_matter_value(doc_text, "documentation_of")
+            if doc_of and doc_of.startswith("//"):
+                cpp_path = doc_of[2:].strip()
+        if not cpp_path:
+            cpp_path = path[len("_md/"):-len(".md")] + ".cpp"
+        try:
+            validate_repo_relative_path(cpp_path)
+        except LocalReviewError:
+            return None
+        top_dir = cpp_path.split("/", 1)[0]
+        if top_dir not in sync_mod.CORE_DIRS or not cpp_path.endswith(".cpp"):
+            return None
+        return cpp_path, path
+    if path.endswith(".cpp"):
+        top_dir = path.split("/", 1)[0]
+        if top_dir not in sync_mod.CORE_DIRS:
+            return None
+        return path, sync_mod.expected_docs_path(path)
+    return None
+
+
+def _write_utf8_preserving_eol(target: Path, original_text: str, new_text: str) -> None:
+    normalized = normalize_edited_content(original_text, new_text)
+    with open(target, "w", encoding="utf-8", newline="") as fh:
+        fh.write(normalized)
+
+
+def sync_doc_titles_in_worktree(
+    wt_dir: Path,
+    edited_path: str,
+    old_text: str,
+    new_text: str,
+) -> list[str]:
+    catalog_path = wt_dir / "meta" / "doc_titles.yml"
+    if not catalog_path.is_file():
+        return []
+    sync_mod = _load_sync_doc_titles_module()
+    extra_paths: list[str] = []
+
+    if edited_path == "meta/doc_titles.yml":
+        try:
+            old_titles = parse_titles_text(old_text)
+            new_titles = parse_titles_text(new_text)
+        except LocalReviewError:
+            return []
+        for cpp_path, raw_title in new_titles.items():
+            if old_titles.get(cpp_path) == raw_title:
+                continue
+            try:
+                title = normalize_doc_title(raw_title)
+            except LocalReviewError:
+                continue
+            targets = resolve_doc_title_targets(cpp_path)
+            if targets is None:
+                continue
+            resolved_cpp, md_path = targets
+            cpp_file = wt_dir / resolved_cpp
+            if cpp_file.is_file():
+                cpp_old = cpp_file.read_text(encoding="utf-8")
+                try:
+                    cpp_new, changed = sync_mod.replace_block(cpp_old, resolved_cpp, title)
+                except ValueError as exc:
+                    raise LocalReviewError(str(exc)) from exc
+                if changed:
+                    _write_utf8_preserving_eol(cpp_file, cpp_old, cpp_new)
+                    extra_paths.append(resolved_cpp)
+            md_file = wt_dir / md_path
+            if md_file.is_file():
+                md_old = md_file.read_text(encoding="utf-8")
+                md_new, changed = sync_mod.replace_front_matter(md_old, resolved_cpp, title)
+                if changed:
+                    _write_utf8_preserving_eol(md_file, md_old, md_new)
+                    extra_paths.append(md_path)
+        return extra_paths
+
+    targets = resolve_doc_title_targets(edited_path, wt_dir=wt_dir, md_text=new_text)
+    if targets is None or not (edited_path.startswith("_md/") and edited_path.endswith(".md")):
+        return []
+    cpp_path, _ = targets
+    old_title = sync_mod.parse_front_matter_value(old_text, "title")
+    new_title = sync_mod.parse_front_matter_value(new_text, "title")
+    if new_title is None or new_title == old_title:
+        return []
+    try:
+        cleaned_title = normalize_doc_title(new_title)
+    except LocalReviewError:
+        return []
+
+    catalog_old = catalog_path.read_text(encoding="utf-8")
+    catalog_new, cat_changed = update_titles_catalog_text(catalog_old, {cpp_path: cleaned_title})
+    if cat_changed:
+        _write_utf8_preserving_eol(catalog_path, catalog_old, catalog_new)
+        extra_paths.append("meta/doc_titles.yml")
+
+    cpp_file = wt_dir / cpp_path
+    if cpp_file.is_file():
+        cpp_old = cpp_file.read_text(encoding="utf-8")
+        try:
+            cpp_new, cpp_changed = sync_mod.replace_block(cpp_old, cpp_path, cleaned_title)
+        except ValueError as exc:
+            raise LocalReviewError(str(exc)) from exc
+        if cpp_changed:
+            _write_utf8_preserving_eol(cpp_file, cpp_old, cpp_new)
+            extra_paths.append(cpp_path)
+    return extra_paths
+
+
 def get_file_content(
     branch: str,
     path: str,
@@ -859,8 +1112,13 @@ def normalize_edited_content(original_text: str, new_text: str) -> str:
     return new_text
 
 
-def build_preview_diff(path: str, old_text: str, new_text: str) -> dict[str, Any]:
-    normalized = normalize_edited_content(old_text, new_text)
+def build_preview_diff(
+    path: str,
+    old_text: str,
+    new_text: str,
+    normalize: bool = True,
+) -> dict[str, Any]:
+    normalized = normalize_edited_content(old_text, new_text) if normalize else new_text
     diff_lines = list(
         difflib.unified_diff(
             old_text.splitlines(keepends=True),
@@ -927,21 +1185,110 @@ def build_preview_diff(path: str, old_text: str, new_text: str) -> dict[str, Any
     }
 
 
+def read_base_blob_for_preview(
+    base_sha: str,
+    head_sha: str,
+    path: str,
+    repo_dir: Path | None = None,
+) -> tuple[str, str, str]:
+    base_text = read_optional_blob_text(base_sha, path, repo_dir)
+    if base_text is not None:
+        return base_text, path, "modified"
+    proc = run_git(
+        ["diff", "--name-status", "-z", "-M", base_sha, head_sha],
+        cwd=repo_dir,
+        check=False,
+    )
+    if proc.returncode == 0 and proc.stdout:
+        tokens = proc.stdout.split("\x00")
+        idx = 0
+        while idx < len(tokens):
+            status = tokens[idx]
+            idx += 1
+            if not status:
+                continue
+            if status[0] in {"R", "C"}:
+                if idx + 1 >= len(tokens):
+                    break
+                old_path = tokens[idx]
+                new_path = tokens[idx + 1]
+                idx += 2
+                if status[0] == "R" and new_path == path:
+                    renamed_text = read_optional_blob_text(base_sha, old_path, repo_dir)
+                    if renamed_text is not None:
+                        return renamed_text, old_path, "renamed"
+            else:
+                idx += 1
+    return "", path, "added"
+
+
 def preview_file_edit(
     branch: str,
     path: str,
     content: str,
     expected_head: str = "",
+    base: str | None = None,
+    scope: str = "base",
     repo_dir: Path | None = None,
 ) -> dict[str, Any]:
+    if scope not in {"base", "head"}:
+        raise LocalReviewError(f"invalid preview scope: {scope}")
     if not branch_exists(branch, repo_dir):
         raise LocalReviewError(f"local branch not found: {branch}")
     head_sha = resolve_commit(f"refs/heads/{branch}", repo_dir)
     if expected_head and head_sha != expected_head:
         raise LocalReviewError("branch changed since the file was loaded; reload before saving")
     _, _, current_text = read_blob_text(head_sha, path, repo_dir)
-    payload = build_preview_diff(path, current_text, content)
-    payload["head_sha"] = head_sha
+    normalized = normalize_edited_content(current_text, content)
+    has_unsaved_changes = current_text != normalized
+
+    base_ref = base
+    if not base_ref:
+        with locked_state(repo_dir, write=False) as state:
+            item = state["items"].get(branch)
+            base_ref = (item or {}).get("base", "master") or "master"
+
+    if scope == "head":
+        payload = build_preview_diff(path, current_text, normalized, normalize=False)
+        payload.update(
+            {
+                "scope": "head",
+                "base": base_ref,
+                "base_sha": "",
+                "base_path": path,
+                "head_sha": head_sha,
+                "file_status": "modified",
+                "has_unsaved_changes": has_unsaved_changes,
+            }
+        )
+        return payload
+
+    if ref_exists(base_ref, repo_dir):
+        base_sha = run_git(
+            ["merge-base", resolve_commit(base_ref, repo_dir), head_sha],
+            cwd=repo_dir,
+        ).stdout.strip()
+        base_text, base_path, file_status = read_base_blob_for_preview(
+            base_sha, head_sha, path, repo_dir
+        )
+    else:
+        base_sha = ""
+        base_text = current_text
+        base_path = path
+        file_status = "modified"
+
+    payload = build_preview_diff(path, base_text, normalized, normalize=False)
+    payload.update(
+        {
+            "scope": "base",
+            "base": base_ref,
+            "base_sha": base_sha,
+            "base_path": base_path,
+            "head_sha": head_sha,
+            "file_status": file_status,
+            "has_unsaved_changes": has_unsaved_changes,
+        }
+    )
     return payload
 
 
@@ -1016,10 +1363,10 @@ def apply_lines_replacement(
     return "".join(lines[: start_line - 1] + formatted + lines[end_line:])
 
 
-def _commit_branch_file_change(
+def _commit_branch_changes(
     branch: str,
-    path: str,
-    transform: Any,
+    primary_path: str,
+    mutate_worktree: Any,
     commit_message: str,
     expected_head: str = "",
     run_self_check: bool = True,
@@ -1027,7 +1374,7 @@ def _commit_branch_file_change(
     post_commit: Any = None,
     repo_dir: Path | None = None,
 ) -> dict[str, Any]:
-    validate_repo_relative_path(path)
+    validate_repo_relative_path(primary_path)
     repo = repo_dir or ROOT
     if not branch_exists(branch, repo):
         raise LocalReviewError(f"local branch not found: {branch}")
@@ -1055,28 +1402,17 @@ def _commit_branch_file_change(
             wt_dir = Path(scratch) / "worktree"
             run_git(["worktree", "add", "--detach", str(wt_dir), start_sha], cwd=repo)
             try:
-                raw_target = wt_dir / path
-                if raw_target.is_symlink() or not raw_target.exists():
-                    raise LocalReviewError(f"cannot edit non-regular file: {path}")
-                target = raw_target.resolve()
-                if not target.is_relative_to(wt_dir.resolve()) or not target.is_file():
-                    raise LocalReviewError(f"cannot edit non-regular file: {path}")
-                raw_bytes = target.read_bytes()
-                if b"\x00" in raw_bytes:
-                    raise LocalReviewError(f"cannot edit binary file: {path}")
-                try:
-                    current_text = raw_bytes.decode("utf-8")
-                except UnicodeDecodeError as exc:
-                    raise LocalReviewError(f"file is not valid UTF-8: {path}") from exc
-
-                new_text = transform(current_text)
-                if new_text == current_text:
+                paths_to_stage, is_cpp_edit = mutate_worktree(wt_dir)
+                unique_paths = list(dict.fromkeys(paths_to_stage))
+                if not unique_paths:
                     raise LocalReviewError("no changes to commit")
-                with open(target, "w", encoding="utf-8", newline="") as fh:
-                    fh.write(new_text)
+                for rel_path in unique_paths:
+                    validate_repo_relative_path(rel_path)
 
-                run_git(["add", "--", path], cwd=wt_dir)
-                if not run_git(["diff", "--cached", "--name-only"], cwd=wt_dir).stdout.strip():
+                run_git(["add", "--", *unique_paths], cwd=wt_dir)
+                staged_raw = run_git(["diff", "--cached", "--name-only"], cwd=wt_dir).stdout.splitlines()
+                staged_paths = [line.strip() for line in staged_raw if line.strip()]
+                if not staged_paths:
                     raise LocalReviewError("no changes to commit")
                 run_git(["commit", "-m", commit_message], cwd=wt_dir)
                 new_sha = resolve_commit("HEAD", wt_dir)
@@ -1112,7 +1448,7 @@ def _commit_branch_file_change(
         item["head_sha"] = new_sha
         if item.get("status") == "approved":
             item["status"] = "ready"
-        if is_doc_path(path) and item.get("status") != "doc_review" and not had_unreviewed_doc:
+        if any(is_doc_path(p) for p in staged_paths) and item.get("status") != "doc_review" and not had_unreviewed_doc:
             item["doc_reviewed_sha"] = new_sha
         item["updated_at"] = timestamp
         extra = post_commit(item, new_sha, timestamp) if post_commit is not None else {}
@@ -1120,15 +1456,67 @@ def _commit_branch_file_change(
         result: dict[str, Any] = {
             "item": enrich_item(item, repo),
             "branch": branch,
-            "path": path,
+            "path": primary_path,
+            "updated_paths": staged_paths,
             "commit_sha": new_sha,
             "short_sha": short_sha(new_sha),
             "self_check": self_check,
-            "is_cpp_edit": path.endswith(CPP_EXTS),
+            "is_cpp_edit": is_cpp_edit,
         }
         if extra:
             result.update(extra)
         return result
+
+
+def _commit_branch_file_change(
+    branch: str,
+    path: str,
+    transform: Any,
+    commit_message: str,
+    expected_head: str = "",
+    run_self_check: bool = True,
+    sync_doc_titles: bool = True,
+    pre_check: Any = None,
+    post_commit: Any = None,
+    repo_dir: Path | None = None,
+) -> dict[str, Any]:
+    def mutate_worktree(wt_dir: Path) -> tuple[list[str], bool]:
+        raw_target = wt_dir / path
+        if raw_target.is_symlink() or not raw_target.exists():
+            raise LocalReviewError(f"cannot edit non-regular file: {path}")
+        target = raw_target.resolve()
+        if not target.is_relative_to(wt_dir.resolve()) or not target.is_file():
+            raise LocalReviewError(f"cannot edit non-regular file: {path}")
+        raw_bytes = target.read_bytes()
+        if b"\x00" in raw_bytes:
+            raise LocalReviewError(f"cannot edit binary file: {path}")
+        try:
+            current_text = raw_bytes.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise LocalReviewError(f"file is not valid UTF-8: {path}") from exc
+
+        new_text = transform(current_text)
+        if new_text == current_text:
+            raise LocalReviewError("no changes to commit")
+        with open(target, "w", encoding="utf-8", newline="") as fh:
+            fh.write(new_text)
+
+        paths_to_stage = [path]
+        if sync_doc_titles:
+            paths_to_stage.extend(sync_doc_titles_in_worktree(wt_dir, path, current_text, new_text))
+        return paths_to_stage, path.endswith(CPP_EXTS)
+
+    return _commit_branch_changes(
+        branch=branch,
+        primary_path=path,
+        mutate_worktree=mutate_worktree,
+        commit_message=commit_message,
+        expected_head=expected_head,
+        run_self_check=run_self_check,
+        pre_check=pre_check,
+        post_commit=post_commit,
+        repo_dir=repo_dir,
+    )
 
 
 def commit_file_edit(
@@ -1138,6 +1526,7 @@ def commit_file_edit(
     expected_head: str = "",
     message: str = "",
     run_self_check: bool = True,
+    sync_doc_titles: bool = True,
     repo_dir: Path | None = None,
 ) -> dict[str, Any]:
     commit_msg = (message or "").strip() or f"Edit {path}"
@@ -1148,6 +1537,7 @@ def commit_file_edit(
         commit_message=commit_msg,
         expected_head=expected_head,
         run_self_check=run_self_check,
+        sync_doc_titles=sync_doc_titles,
         repo_dir=repo_dir,
     )
 
@@ -1165,6 +1555,7 @@ def apply_suggestion(
     message: str = "",
     resolve: bool = True,
     run_self_check: bool = True,
+    sync_doc_titles: bool = True,
     repo_dir: Path | None = None,
 ) -> dict[str, Any]:
     repo = repo_dir or ROOT
@@ -1255,6 +1646,7 @@ def apply_suggestion(
             commit_message=commit_msg,
             expected_head=expected_head,
             run_self_check=run_self_check,
+            sync_doc_titles=sync_doc_titles,
             pre_check=check_thread_fresh,
             post_commit=update_thread_after_apply,
             repo_dir=repo,
@@ -1281,8 +1673,86 @@ def apply_suggestion(
         commit_message=commit_msg,
         expected_head=expected_head,
         run_self_check=run_self_check,
+        sync_doc_titles=sync_doc_titles,
         repo_dir=repo,
     )
+
+
+def update_doc_title(
+    branch: str,
+    path: str,
+    title: str,
+    expected_head: str = "",
+    message: str = "",
+    run_self_check: bool = True,
+    repo_dir: Path | None = None,
+) -> dict[str, Any]:
+    new_title = normalize_doc_title(title)
+    targets = resolve_doc_title_targets(path)
+    if targets is None:
+        raise LocalReviewError(f"not a managed doc/cpp path: {path}")
+    resolved_cpp, resolved_md = targets
+    sync_mod = _load_sync_doc_titles_module()
+    resolved_pair: dict[str, str] = {"cpp_path": resolved_cpp, "md_path": resolved_md}
+
+    def mutate_worktree(wt_dir: Path) -> tuple[list[str], bool]:
+        catalog_file = wt_dir / "meta" / "doc_titles.yml"
+        if not catalog_file.is_file():
+            raise LocalReviewError("meta/doc_titles.yml not found")
+        pair = resolve_doc_title_targets(path, wt_dir=wt_dir)
+        if pair is None:
+            raise LocalReviewError(f"not a managed doc/cpp path: {path}")
+        cpp_path, md_path = pair
+        resolved_pair["cpp_path"] = cpp_path
+        resolved_pair["md_path"] = md_path
+
+        cpp_file = wt_dir / cpp_path
+        md_file = wt_dir / md_path
+        if not cpp_file.is_file() and not md_file.is_file():
+            raise LocalReviewError(f"managed files not found for {path}")
+
+        modified: list[str] = []
+        catalog_old = catalog_file.read_text(encoding="utf-8")
+        catalog_new, cat_changed = update_titles_catalog_text(catalog_old, {cpp_path: new_title})
+        if cat_changed:
+            _write_utf8_preserving_eol(catalog_file, catalog_old, catalog_new)
+            modified.append("meta/doc_titles.yml")
+
+        if cpp_file.is_file():
+            cpp_old = cpp_file.read_text(encoding="utf-8")
+            try:
+                cpp_new, cpp_changed = sync_mod.replace_block(cpp_old, cpp_path, new_title)
+            except ValueError as exc:
+                raise LocalReviewError(str(exc)) from exc
+            if cpp_changed:
+                _write_utf8_preserving_eol(cpp_file, cpp_old, cpp_new)
+                modified.append(cpp_path)
+
+        if md_file.is_file():
+            md_old = md_file.read_text(encoding="utf-8")
+            md_new, md_changed = sync_mod.replace_front_matter(md_old, cpp_path, new_title)
+            if md_changed:
+                _write_utf8_preserving_eol(md_file, md_old, md_new)
+                modified.append(md_path)
+
+        if not modified:
+            raise LocalReviewError("no changes to commit")
+        return modified, False
+
+    commit_msg = (message or "").strip() or f"Update doc title for {resolved_cpp}"
+    res = _commit_branch_changes(
+        branch=branch,
+        primary_path=path,
+        mutate_worktree=mutate_worktree,
+        commit_message=commit_msg,
+        expected_head=expected_head,
+        run_self_check=run_self_check,
+        repo_dir=repo_dir,
+    )
+    res["cpp_path"] = resolved_pair["cpp_path"]
+    res["md_path"] = resolved_pair["md_path"]
+    res["title"] = new_title
+    return res
 
 
 def get_comments_report(
@@ -1975,11 +2445,13 @@ def build_http_handler(repo_dir: Path, default_base: str = "master"):
                         raise LocalReviewError("branch and path are required")
                     if not isinstance(content, str):
                         raise LocalReviewError("content must be a string")
+                    scope = str(body.get("scope") or "base").strip()
                     result = preview_file_edit(
                         branch=branch,
                         path=file_path,
                         content=content,
                         expected_head=str(body.get("expected_head", "")),
+                        scope=scope,
                         repo_dir=repo_dir,
                     )
                     self.send_json(200, result)
@@ -1999,6 +2471,7 @@ def build_http_handler(repo_dir: Path, default_base: str = "master"):
                         expected_head=str(body.get("expected_head", "")),
                         message=str(body.get("message", "")),
                         run_self_check=bool(body.get("run_self_check", True)),
+                        sync_doc_titles=bool(body.get("sync_doc_titles", True)),
                         repo_dir=repo_dir,
                     )
                     self.send_json(200, result)
@@ -2022,6 +2495,26 @@ def build_http_handler(repo_dir: Path, default_base: str = "master"):
                         expected_head=str(body.get("expected_head", "")),
                         message=str(body.get("message", "")),
                         resolve=bool(body.get("resolve", True)),
+                        run_self_check=bool(body.get("run_self_check", True)),
+                        sync_doc_titles=bool(body.get("sync_doc_titles", True)),
+                        repo_dir=repo_dir,
+                    )
+                    self.send_json(200, result)
+                    return
+                if path == "/api/edit/doc-title":
+                    branch = str(body.get("branch", "")).strip()
+                    file_path = str(body.get("path", "")).strip()
+                    title = body.get("title")
+                    if not branch or not file_path:
+                        raise LocalReviewError("branch and path are required")
+                    if not isinstance(title, str):
+                        raise LocalReviewError("title must be a string")
+                    result = update_doc_title(
+                        branch=branch,
+                        path=file_path,
+                        title=title,
+                        expected_head=str(body.get("expected_head", "")),
+                        message=str(body.get("message", "")),
                         run_self_check=bool(body.get("run_self_check", True)),
                         repo_dir=repo_dir,
                     )

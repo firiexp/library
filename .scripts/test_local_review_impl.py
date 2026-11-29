@@ -503,9 +503,15 @@ class LocalReviewWorkflowTest(unittest.TestCase):
             branch, "doc.md", "line1\nline2-updated\n", expected_head=head_sha, repo_dir=self.root
         )
         self.assertTrue(preview["has_changes"])
-        self.assertEqual((preview["additions"], preview["deletions"]), (1, 1))
+        self.assertEqual(preview["scope"], "base")
+        self.assertEqual(preview["file_status"], "added")
+        self.assertTrue(preview["has_unsaved_changes"])
+        self.assertEqual((preview["additions"], preview["deletions"]), (2, 0))
+        self.assertTrue(
+            lr.preview_file_edit(branch, "doc.md", "line1\nline2\n", scope="base", repo_dir=self.root)["has_changes"]
+        )
         self.assertFalse(
-            lr.preview_file_edit(branch, "doc.md", "line1\nline2\n", repo_dir=self.root)["has_changes"]
+            lr.preview_file_edit(branch, "doc.md", "line1\nline2\n", scope="head", repo_dir=self.root)["has_changes"]
         )
 
         res1 = lr.commit_file_edit(
@@ -556,6 +562,47 @@ class LocalReviewWorkflowTest(unittest.TestCase):
             branch, "lib.cpp", "int add(int a, int b) {\n    return a + b + 10;\n}\n", repo_dir=self.root
         )
         self.assertTrue(res_cpp["is_cpp_edit"])
+
+        base_preview = lr.preview_file_edit(
+            branch,
+            "lib.cpp",
+            "int add(int a, int b) {\n    return a + b + 20;\n}\n",
+            expected_head=res_cpp["commit_sha"],
+            scope="base",
+            repo_dir=self.root,
+        )
+        self.assertEqual(base_preview["scope"], "base")
+        self.assertEqual(base_preview["file_status"], "modified")
+        self.assertTrue(base_preview["has_changes"])
+        self.assertTrue(base_preview["has_unsaved_changes"])
+        base_lines = [line["content"] for hunk in base_preview["hunks"] for line in hunk["lines"]]
+        self.assertIn("    return a + b;", base_lines)
+        self.assertNotIn("    return a + b + 10;", base_lines)
+        self.assertIn("    return a + b + 20;", base_lines)
+
+        head_preview = lr.preview_file_edit(
+            branch,
+            "lib.cpp",
+            "int add(int a, int b) {\n    return a + b + 20;\n}\n",
+            expected_head=res_cpp["commit_sha"],
+            scope="head",
+            repo_dir=self.root,
+        )
+        self.assertEqual(head_preview["scope"], "head")
+        head_lines = [line["content"] for hunk in head_preview["hunks"] for line in hunk["lines"]]
+        self.assertIn("    return a + b + 10;", head_lines)
+        self.assertIn("    return a + b + 20;", head_lines)
+
+        revert_preview = lr.preview_file_edit(
+            branch,
+            "lib.cpp",
+            "int add(int a, int b) {\n    return a + b;\n}\n",
+            expected_head=res_cpp["commit_sha"],
+            scope="base",
+            repo_dir=self.root,
+        )
+        self.assertFalse(revert_preview["has_changes"])
+        self.assertTrue(revert_preview["has_unsaved_changes"])
 
         lr.record_review(branch, "approve", repo_dir=self.root)
         res_after_approve = lr.commit_file_edit(branch, "doc.md", "fixed\n", repo_dir=self.root)
@@ -778,6 +825,195 @@ class LocalReviewWorkflowTest(unittest.TestCase):
         lr.record_review("issue/704-blocked", "approve", repo_dir=self.root)
         with self.assertRaisesRegex(lr.LocalReviewError, "already merged"):
             lr.integrate_branch("issue/704-blocked", batch_branch="batch/manual-mark", repo_dir=self.root)
+
+    def test_preview_renamed_file_against_base(self) -> None:
+        prefix = "".join(f"line {i}\n" for i in range(10))
+        (self.root / "old_name.txt").write_text(prefix + "alpha\nbeta\n", encoding="utf-8")
+        git(self.root, "add", "old_name.txt")
+        git(self.root, "commit", "-m", "Add old_name")
+
+        branch = "issue/804-rename-preview"
+        git(self.root, "switch", "-c", branch, "master")
+        git(self.root, "mv", "old_name.txt", "new_name.txt")
+        (self.root / "new_name.txt").write_text(prefix + "alpha\nbeta-branch\n", encoding="utf-8")
+        git(self.root, "add", "new_name.txt")
+        git(self.root, "commit", "-m", "Rename and edit")
+        item = lr.submit_branch(branch, repo_dir=self.root)
+
+        preview = lr.preview_file_edit(
+            branch,
+            "new_name.txt",
+            prefix + "alpha\nbeta-final\n",
+            expected_head=item["head_sha"],
+            scope="base",
+            repo_dir=self.root,
+        )
+        self.assertEqual(preview["file_status"], "renamed")
+        self.assertEqual(preview["base_path"], "old_name.txt")
+        self.assertTrue(preview["has_changes"])
+        lines = [line["content"] for hunk in preview["hunks"] for line in hunk["lines"]]
+        self.assertIn("beta", lines)
+        self.assertNotIn("beta-branch", lines)
+        self.assertIn("beta-final", lines)
+
+    def test_doc_title_update_and_auto_sync(self) -> None:
+        (self.root / "meta").mkdir()
+        (self.root / "meta" / "doc_titles.yml").write_text(
+            'math/sample.cpp: "古いタイトル"\n', encoding="utf-8"
+        )
+        (self.root / "math").mkdir()
+        (self.root / "math" / "sample.cpp").write_text(
+            "int sample() { return 1; }\n\n/**\n * @brief 古いタイトル\n */\n",
+            encoding="utf-8",
+        )
+        (self.root / "_md" / "math").mkdir(parents=True)
+        (self.root / "_md" / "math" / "sample.md").write_text(
+            "---\n"
+            "title: 古いタイトル\n"
+            "documentation_of: //math/sample.cpp\n"
+            "---\n\n"
+            "## 説明\nテスト\n",
+            encoding="utf-8",
+        )
+        git(self.root, "add", ".")
+        git(self.root, "commit", "-m", "Add sample doc and title")
+
+        branch = "issue/805-doc-title"
+        git(self.root, "switch", "-c", branch, "master")
+        (self.root / "_md" / "math" / "sample.md").write_text(
+            "---\n"
+            "title: 古いタイトル\n"
+            "documentation_of: //math/sample.cpp\n"
+            "---\n\n"
+            "## 説明\n更新本文\n",
+            encoding="utf-8",
+        )
+        git(self.root, "commit", "-am", "Update doc body")
+        lr.submit_branch(branch, repo_dir=self.root)
+        lr.record_review(branch, "pass_doc_review", author="agy", repo_dir=self.root)
+
+        diff = lr.get_diff_payload(branch, "master", repo_dir=self.root)
+        self.assertEqual(
+            diff["files"][0]["doc_title"],
+            {
+                "cpp_path": "math/sample.cpp",
+                "md_path": "_md/math/sample.md",
+                "title": "古いタイトル",
+            },
+        )
+
+        show = lambda spec: git(self.root, "show", spec)
+
+        res_title = lr.update_doc_title(
+            branch,
+            "_md/math/sample.md",
+            "新しいタイトル",
+            expected_head=diff["new_sha"],
+            repo_dir=self.root,
+        )
+        self.assertFalse(res_title["is_cpp_edit"])
+        self.assertEqual(res_title["item"]["status"], "ready")
+        self.assertEqual(res_title["item"]["doc_reviewed_sha"], res_title["commit_sha"])
+        self.assertEqual(
+            set(res_title["updated_paths"]),
+            {"meta/doc_titles.yml", "math/sample.cpp", "_md/math/sample.md"},
+        )
+        self.assertIn('math/sample.cpp: "新しいタイトル"', show(f"{branch}:meta/doc_titles.yml"))
+        self.assertIn("* @brief 新しいタイトル", show(f"{branch}:math/sample.cpp"))
+        self.assertIn("title: 新しいタイトル", show(f"{branch}:_md/math/sample.md"))
+
+        res_cpp_target = lr.update_doc_title(
+            branch,
+            "math/sample.cpp",
+            "C++側から変更",
+            expected_head=res_title["commit_sha"],
+            repo_dir=self.root,
+        )
+        self.assertIn('math/sample.cpp: "C++側から変更"', show(f"{branch}:meta/doc_titles.yml"))
+        self.assertIn("title: C++側から変更", show(f"{branch}:_md/math/sample.md"))
+
+        md_current = show(f"{branch}:_md/math/sample.md")
+        res_md_edit = lr.commit_file_edit(
+            branch,
+            "_md/math/sample.md",
+            md_current.replace("title: C++側から変更", "title: Markdown編集で同期"),
+            expected_head=res_cpp_target["commit_sha"],
+            repo_dir=self.root,
+        )
+        self.assertEqual(
+            set(res_md_edit["updated_paths"]),
+            {"_md/math/sample.md", "meta/doc_titles.yml", "math/sample.cpp"},
+        )
+        self.assertIn('math/sample.cpp: "Markdown編集で同期"', show(f"{branch}:meta/doc_titles.yml"))
+        self.assertIn("* @brief Markdown編集で同期", show(f"{branch}:math/sample.cpp"))
+
+        res_no_sync = lr.commit_file_edit(
+            branch,
+            "_md/math/sample.md",
+            show(f"{branch}:_md/math/sample.md").replace("title: Markdown編集で同期", "title: 同期なし編集"),
+            expected_head=res_md_edit["commit_sha"],
+            sync_doc_titles=False,
+            repo_dir=self.root,
+        )
+        self.assertEqual(res_no_sync["updated_paths"], ["_md/math/sample.md"])
+        self.assertIn('math/sample.cpp: "Markdown編集で同期"', show(f"{branch}:meta/doc_titles.yml"))
+
+        res_catalog_edit = lr.commit_file_edit(
+            branch,
+            "meta/doc_titles.yml",
+            'math/sample.cpp: "YAMLから同期"\n',
+            expected_head=res_no_sync["commit_sha"],
+            repo_dir=self.root,
+        )
+        self.assertEqual(
+            set(res_catalog_edit["updated_paths"]),
+            {"meta/doc_titles.yml", "math/sample.cpp", "_md/math/sample.md"},
+        )
+        self.assertIn("* @brief YAMLから同期", show(f"{branch}:math/sample.cpp"))
+        self.assertIn("title: YAMLから同期", show(f"{branch}:_md/math/sample.md"))
+
+        res_suggest = lr.apply_suggestion(
+            branch=branch,
+            path="_md/math/sample.md",
+            start_line=2,
+            line=2,
+            replacement="title: Suggestionで同期\n",
+            expected_head=res_catalog_edit["commit_sha"],
+            repo_dir=self.root,
+        )
+        self.assertEqual(
+            set(res_suggest["updated_paths"]),
+            {"_md/math/sample.md", "meta/doc_titles.yml", "math/sample.cpp"},
+        )
+        self.assertIn('math/sample.cpp: "Suggestionで同期"', show(f"{branch}:meta/doc_titles.yml"))
+
+        server = lr.create_server("127.0.0.1", 0, repo_dir=self.root, base="master")
+        port = server.server_address[1]
+        worker = threading.Thread(target=server.serve_forever, daemon=True)
+        worker.start()
+        try:
+            req = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/edit/doc-title",
+                data=json.dumps(
+                    {
+                        "branch": branch,
+                        "path": "_md/math/sample.md",
+                        "title": "HTTP経由タイトル",
+                        "expected_head": res_suggest["commit_sha"],
+                        "run_self_check": False,
+                    }
+                ).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req) as resp:
+                http_res = json.loads(resp.read().decode("utf-8"))
+                self.assertEqual(http_res["title"], "HTTP経由タイトル")
+                self.assertIn('math/sample.cpp: "HTTP経由タイトル"', show(f"{branch}:meta/doc_titles.yml"))
+        finally:
+            server.shutdown()
+            server.server_close()
+            worker.join(timeout=2)
 
 
 if __name__ == "__main__":

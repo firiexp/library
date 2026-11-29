@@ -77,10 +77,19 @@
     editorInput.dispatchEvent(new Event("input"));
     find("#editor-tab-preview").click();
     await waitFor(
-      () => find("#editor-preview-pane .diff-table"),
+      () => find("#editor-preview-pane .diff-table") &&
+        find('[data-preview-scope="base"]')?.classList.contains("active"),
       "editor preview diff did not render"
     );
-    check(find("#editor-preview-pane").textContent.includes("a * b"), "preview missing updated line");
+    check(find("#editor-preview-pane").textContent.includes("a + b"), "base preview missing pre-review base line");
+    check(find("#editor-preview-pane").textContent.includes("a * b"), "base preview missing updated line");
+    find('[data-preview-scope="head"]').click();
+    await waitFor(
+      () => find('[data-preview-scope="head"]')?.classList.contains("active") &&
+        find("#editor-preview-pane").textContent.includes("a - b"),
+      "head preview scope did not switch"
+    );
+    check(find("#editor-preview-pane").textContent.includes("a * b"), "head preview missing updated line");
     find("#editor-commit-btn").click();
     await waitFor(
       () => find("#file-editor-modal").classList.contains("hidden") &&
@@ -122,6 +131,46 @@
     await waitFor(
       () => find("#diff-container").textContent.includes("a + b + 2") && !find(".apply-suggestion-btn"),
       "thread suggestion apply did not commit and resolve thread"
+    );
+
+    const baseOverview = JSON.parse(JSON.stringify(state.overview));
+    const otherOverview = JSON.parse(JSON.stringify(baseOverview));
+    otherOverview.items.push({
+      branch: "issue/999-other",
+      base: "master",
+      issue: 999,
+      title: "Other branch",
+      status: "ready",
+      live_head_sha: "0123456789abcdef0123456789abcdef01234567",
+      live_short_sha: "0123456",
+      stats: { files: 1, additions: 1, deletions: 0 },
+      unresolved_count: 0,
+      has_updates_since_review: false,
+      branch_exists: true,
+    });
+    apiGet = async (url) => (url === "/api/overview" ? otherOverview : fetchDiff(url));
+    await refreshAll(null, true);
+    check(find("#external-update-banner").classList.contains("hidden"),
+      "unrelated background update should not show banner");
+    check(find("#diff-container").textContent.includes("a + b + 2"),
+      "unrelated background update should keep diff intact");
+
+    const updatedSelectedOverview = JSON.parse(JSON.stringify(baseOverview));
+    const targetItem = updatedSelectedOverview.items.find((entry) => entry.branch === state.selectedBranch);
+    targetItem.live_head_sha = "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef";
+    targetItem.live_short_sha = "deadbee";
+    apiGet = async (url) => (url === "/api/overview" ? updatedSelectedOverview : fetchDiff(url));
+    await refreshAll(null, true);
+    check(!find("#external-update-banner").classList.contains("hidden"),
+      "external update on selected branch should show banner");
+    check(find("#diff-container").textContent.includes("a + b + 2"),
+      "external update should not auto-reload active diff");
+
+    apiGet = fetchDiff;
+    find("#btn-apply-external-update").click();
+    await waitFor(
+      () => find("#external-update-banner").classList.contains("hidden"),
+      "apply external update did not clear banner"
     );
 
     await submitReviewAction("approve");

@@ -30,6 +30,13 @@
   </header>
 
   <div id="toast" class="toast hidden"></div>
+  <div id="external-update-banner" class="external-update-banner hidden" role="status" aria-live="polite">
+    <span id="external-update-text" class="external-update-text"></span>
+    <div class="external-update-actions">
+      <button id="btn-apply-external-update" class="btn btn-primary btn-sm" type="button">更新を反映</button>
+      <button id="btn-dismiss-external-update" class="btn btn-ghost btn-sm" type="button">閉じる</button>
+    </div>
+  </div>
 
   <main id="view-review" class="layout">
     <aside class="sidebar">
@@ -246,9 +253,40 @@
       </div>
       <div class="modal-footer">
         <input id="editor-commit-msg" class="editor-commit-input" type="text" placeholder="Commit message">
+        <label id="editor-sync-titles-wrap" class="checkbox-inline hidden">
+          <input id="editor-sync-titles" type="checkbox" checked>
+          <span>タイトル変更を関連ファイルに自動同期</span>
+        </label>
         <div class="form-actions-right">
           <button id="editor-cancel-btn" class="btn btn-ghost" type="button">Cancel</button>
           <button id="editor-commit-btn" class="btn btn-primary" type="button">Commit changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="doc-title-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="doc-title-file-path">
+    <div class="modal-dialog modal-dialog-sm card">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <span class="meta-label">ドキュメントタイトル変更</span>
+          <code id="doc-title-file-path" class="diff-file-path"></code>
+          <span id="doc-title-head-sha" class="sha-chip"></span>
+        </div>
+        <button id="doc-title-close-btn" class="btn btn-ghost btn-sm" type="button">✕</button>
+      </div>
+      <div class="modal-body doc-title-form">
+        <label class="doc-title-field">
+          <span class="meta-label">タイトル</span>
+          <input id="doc-title-input" class="doc-title-input" type="text" placeholder="新しいタイトルを入力">
+        </label>
+        <div id="doc-title-targets" class="doc-title-targets"></div>
+      </div>
+      <div class="modal-footer">
+        <input id="doc-title-commit-msg" class="editor-commit-input" type="text" placeholder="Commit message">
+        <div class="form-actions-right">
+          <button id="doc-title-cancel-btn" class="btn btn-ghost" type="button">Cancel</button>
+          <button id="doc-title-commit-btn" class="btn btn-primary" type="button">更新してコミット</button>
         </div>
       </div>
     </div>
