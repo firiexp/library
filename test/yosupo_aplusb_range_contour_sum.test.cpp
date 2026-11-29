@@ -29,7 +29,8 @@ void check(int n, int mode, mt19937 &rng) {
     helper.G = g;
     for (int start : {0, n - 1, int(rng() % n), 0}) {
         int root = helper.build(start);
-        auto path = helper.path, dist = helper.dist, tree = helper.tree;
+        auto path = move(helper.path), dist = move(helper.dist);
+        auto tree = helper.tree;
         auto parent = helper.parent, depth = helper.depth;
         assert(helper.build(start) == root);
         assert(path == helper.path && dist == helper.dist && tree == helper.tree);

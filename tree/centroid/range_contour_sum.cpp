@@ -1,18 +1,19 @@
 #include "centroid_decomposition_query_helper.cpp"
 
 class RangeContourSum {
-    vector<vector<int>> path, dist;
+    CentroidDecompositionQueryHelper::Rows path, dist;
     vector<size_t> offset;
     vector<long long> bit;
 
     template<class F>
     void for_each_row(int v, F f) const {
-        for (int i = 0; i < (int)path[v].size(); ++i) {
-            size_t all_row = 2 * size_t(path[v][i]);
-            f(all_row, dist[v][i]);
+        auto ancestors = path[v], distances = dist[v];
+        for (int i = 0; i < (int)ancestors.size(); ++i) {
+            size_t all_row = 2 * size_t(ancestors[i]);
+            f(all_row, distances[i]);
             if (i > 0) {
-                size_t branch_row = 2 * size_t(path[v][i - 1]) + 1;
-                f(branch_row, dist[v][i]);
+                size_t branch_row = 2 * size_t(ancestors[i - 1]) + 1;
+                f(branch_row, distances[i]);
             }
         }
     }
