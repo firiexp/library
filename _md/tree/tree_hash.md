@@ -4,8 +4,7 @@ documentation_of: //tree/tree_hash.cpp
 ---
 
 ## 説明
-根付き木の各部分木を同型性で分類する。
-各頂点 `v` について、その部分木の同型類 id を返す。
+根付き木の各頂点に、部分木の同型類を表す id を割り当てる。
 
 ## できること
 頂点数を $N$ とする。
@@ -15,7 +14,7 @@ documentation_of: //tree/tree_hash.cpp
 - `void add_edge(int u, int v)`
   無向辺を追加する。償却 $O(1)$
 - `vector<int> build(int root = 0)`
-  `root` を根として部分木 id を構築して返す。$O(N\log N)$
+  `root` を根として部分木 id を構築して返す。$O(N)$
 - `int th[v]`
   頂点 `v` の部分木 id を返す。$O(1)$
 - `int kinds()`
@@ -34,4 +33,4 @@ auto id = th.build(0);
 ```
 
 ## 実装上の補足
-- 子部分木の id をソートして辞書化することで canonical id を付ける
+葉を同じ同型類とし、部分木の高さが低い順に、子の同型類とその個数で親を分類する。
