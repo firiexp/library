@@ -12,6 +12,7 @@ import http.server
 import json
 import os
 import re
+import shutil
 import socketserver
 import subprocess
 import sys
@@ -38,6 +39,8 @@ GITHUB_REMOTE_RE = re.compile(
 )
 SUGGESTION_BLOCK_RE = re.compile(r"```suggestion\r?\n(.*?)```", re.DOTALL)
 CPP_EXTS = (".cpp", ".hpp", ".h", ".cc", ".cxx")
+ARTIFACT_SUBDIRS = ("investigations", "evidence")
+ARTIFACT_ISSUE_RE = re.compile(r"^(?:issue-)?(\d+)(?:-.*)?$")
 
 
 class LocalReviewError(RuntimeError):
@@ -2038,12 +2041,122 @@ def delete_local_branch_if_unused(branch: str, repo_dir: Path | None = None) -> 
     return proc.returncode == 0
 
 
+def _batch_item_branches_and_issues(state: dict[str, Any], batch_branch: str) -> tuple[list[str], set[int]]:
+    batch = state.get("batches", {}).get(batch_branch) or {}
+    branches: list[str] = []
+    seen_branches: set[str] = set()
+    issues: set[int] = set()
+
+    def record_issue(raw_issue: Any, branch_name: str) -> None:
+        if isinstance(raw_issue, int) and raw_issue > 0:
+            issues.add(raw_issue)
+            return
+        extracted = extract_issue_number(branch_name)
+        if extracted is not None:
+            issues.add(extracted)
+
+    for entry in batch.get("entries", []):
+        if not isinstance(entry, dict):
+            continue
+        branch_name = str(entry.get("branch", "")).strip()
+        if branch_name and branch_name not in seen_branches:
+            seen_branches.add(branch_name)
+            branches.append(branch_name)
+        record_issue(entry.get("issue"), branch_name)
+
+    for branch_name, item in state.get("items", {}).items():
+        if not isinstance(item, dict) or item.get("batch") != batch_branch:
+            continue
+        if branch_name not in seen_branches:
+            seen_branches.add(branch_name)
+            branches.append(branch_name)
+        record_issue(item.get("issue"), branch_name)
+
+    return branches, issues
+
+
+def _active_item_references(state: dict[str, Any], excluded_branches: set[str]) -> tuple[set[int], str]:
+    active_issues: set[int] = set()
+    text_parts: list[str] = []
+    for branch_name, item in state.get("items", {}).items():
+        if branch_name in excluded_branches or not isinstance(item, dict):
+            continue
+        if item.get("status") in {"merged", "rejected"}:
+            continue
+        issue_num = item.get("issue")
+        if not isinstance(issue_num, int):
+            issue_num = extract_issue_number(branch_name)
+        if isinstance(issue_num, int) and issue_num > 0:
+            active_issues.add(issue_num)
+        for key in ("summary", "review_notes"):
+            val = item.get(key)
+            if isinstance(val, str) and val:
+                text_parts.append(val)
+        for review in item.get("reviews", []):
+            if isinstance(review, dict) and isinstance(review.get("body"), str) and review["body"]:
+                text_parts.append(review["body"])
+        for thread in item.get("threads", []):
+            if not isinstance(thread, dict):
+                continue
+            for comment in thread.get("comments", []):
+                if isinstance(comment, dict) and isinstance(comment.get("body"), str) and comment["body"]:
+                    text_parts.append(comment["body"])
+    return active_issues, "\n".join(text_parts)
+
+
+def find_batch_cleanup_artifacts(
+    state: dict[str, Any],
+    batch_branch: str,
+    repo_dir: Path | None = None,
+) -> list[Path]:
+    storage = storage_dir(repo_dir, create=False)
+    if not storage.is_dir():
+        return []
+    item_branches, batch_issues = _batch_item_branches_and_issues(state, batch_branch)
+    active_issues, active_text = _active_item_references(state, set(item_branches))
+    target_issues = batch_issues - active_issues
+    if not target_issues:
+        return []
+    artifacts: list[Path] = []
+    for subdir in ARTIFACT_SUBDIRS:
+        parent = storage / subdir
+        if not parent.is_dir() or parent.is_symlink():
+            continue
+        for child in sorted(parent.iterdir(), key=lambda p: p.name):
+            if child.is_symlink():
+                continue
+            match = ARTIFACT_ISSUE_RE.fullmatch(child.name)
+            if not match:
+                continue
+            issue_num = int(match.group(1))
+            if issue_num in target_issues and child.name not in active_text:
+                artifacts.append(child)
+    return artifacts
+
+
+def cleanup_batch_artifacts(
+    state: dict[str, Any],
+    batch_branch: str,
+    repo_dir: Path | None = None,
+) -> list[str]:
+    storage = storage_dir(repo_dir, create=False)
+    removed: list[str] = []
+    for path in find_batch_cleanup_artifacts(state, batch_branch, repo_dir):
+        if path.is_dir():
+            shutil.rmtree(path)
+        else:
+            path.unlink()
+        removed.append(path.relative_to(storage).as_posix())
+    return removed
+
+
 def apply_batch_merged(
     state: dict[str, Any],
     batch_branch: str,
     timestamp: str,
     pr_url: str | None = None,
     delete_branch: bool = False,
+    cleanup_artifacts: bool = True,
     repo_dir: Path | None = None,
 ) -> dict[str, Any]:
     batch = state["batches"].get(batch_branch)
@@ -2066,14 +2179,25 @@ def apply_batch_merged(
             updated_items.append(branch_name)
 
     deleted_branch = False
+    deleted_item_branches: list[str] = []
     if delete_branch:
         deleted_branch = delete_local_branch_if_unused(batch_branch, repo_dir)
+        item_branches, _ = _batch_item_branches_and_issues(state, batch_branch)
+        for item_branch in item_branches:
+            if delete_local_branch_if_unused(item_branch, repo_dir):
+                deleted_item_branches.append(item_branch)
+
+    deleted_artifacts: list[str] = []
+    if cleanup_artifacts:
+        deleted_artifacts = cleanup_batch_artifacts(state, batch_branch, repo_dir)
 
     return {
         "batch": batch_branch,
         "already_merged": already_merged,
         "updated_items": updated_items,
         "deleted_branch": deleted_branch,
+        "deleted_item_branches": deleted_item_branches,
+        "deleted_artifacts": deleted_artifacts,
     }
 
 
@@ -2093,8 +2217,20 @@ def sync_merged_batches(
                 item.get("batch") == b_name and item.get("status") == "integrated"
                 for item in state.get("items", {}).values()
             )
+            item_branches, _ = _batch_item_branches_and_issues(state, b_name)
             needs_delete = delete_branches and branch_exists(b_name, repo)
-            if not was_merged or has_integrated or needs_delete:
+            needs_item_branch_delete = delete_branches and any(
+                branch_exists(br, repo) and find_worktree_for_branch(br, repo) is None
+                for br in item_branches
+            )
+            needs_artifact_cleanup = bool(find_batch_cleanup_artifacts(state, b_name, repo))
+            if (
+                not was_merged
+                or has_integrated
+                or needs_delete
+                or needs_item_branch_delete
+                or needs_artifact_cleanup
+            ):
                 res = apply_batch_merged(
                     state,
                     b_name,
@@ -2766,6 +2902,19 @@ def cmd_prepare_pr(args: argparse.Namespace) -> int:
     return 0
 
 
+def _format_merged_suffix(entry: dict[str, Any]) -> str:
+    parts: list[str] = []
+    if entry.get("deleted_branch"):
+        parts.append("batch branch deleted")
+    deleted_items = len(entry.get("deleted_item_branches") or [])
+    if deleted_items:
+        parts.append(f"{deleted_items} issue branches deleted")
+    deleted_artifacts = len(entry.get("deleted_artifacts") or [])
+    if deleted_artifacts:
+        parts.append(f"{deleted_artifacts} artifacts removed")
+    return f" ({', '.join(parts)})" if parts else ""
+
+
 def cmd_sync(args: argparse.Namespace) -> int:
     result = sync_merged_batches(delete_branches=args.delete_batch_branches, repo_dir=ROOT)
     if args.json:
@@ -2776,7 +2925,7 @@ def cmd_sync(args: argparse.Namespace) -> int:
             print("(no merged batches to sync)")
             return 0
         for entry in synced:
-            suffix = " (batch branch deleted)" if entry["deleted_branch"] else ""
+            suffix = _format_merged_suffix(entry)
             print(
                 f"merged: {entry['batch']} ({len(entry['updated_items'])} items updated){suffix}"
             )
@@ -2793,7 +2942,7 @@ def cmd_mark_merged(args: argparse.Namespace) -> int:
     if args.json:
         print(json.dumps(result, ensure_ascii=False, indent=2))
     else:
-        suffix = " (batch branch deleted)" if result["deleted_branch"] else ""
+        suffix = _format_merged_suffix(result)
         print(
             f"marked merged: {result['batch']} ({len(result['updated_items'])} items updated){suffix}"
         )

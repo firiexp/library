@@ -827,6 +827,92 @@ class LocalReviewWorkflowTest(unittest.TestCase):
         with self.assertRaisesRegex(lr.LocalReviewError, "already merged"):
             lr.integrate_branch("issue/704-blocked", batch_branch="batch/manual-mark", repo_dir=self.root)
 
+    def test_merged_batch_cleanup_removes_artifacts_and_protects_active_refs(self) -> None:
+        storage = lr.storage_dir(self.root)
+        inv_dir = storage / "investigations"
+        evi_dir = storage / "evidence"
+        inv_dir.mkdir(parents=True, exist_ok=True)
+        evi_dir.mkdir(parents=True, exist_ok=True)
+
+        # Issue 710: integrated and merged via sync, should clean both artifact and leftover issue branch.
+        git(self.root, "switch", "-c", "issue/710-clean", "master")
+        (self.root / "c710.cpp").write_text("int c710() { return 710; }\n", encoding="utf-8")
+        git(self.root, "add", "c710.cpp")
+        git(self.root, "commit", "-m", "Add c710")
+        lr.submit_branch("issue/710-clean", repo_dir=self.root)
+        lr.record_review("issue/710-clean", "approve", repo_dir=self.root)
+        lr.integrate_branch("issue/710-clean", batch_branch="batch/cleanup-sync", delete_branch=False, repo_dir=self.root)
+        (inv_dir / "710-alpha").mkdir()
+        (inv_dir / "710-alpha" / "bin").write_text("x", encoding="utf-8")
+        (evi_dir / "issue-710-beta").mkdir()
+
+        # Issue 711: also in the same batch, but referenced by active issue 712 review_notes.
+        git(self.root, "switch", "-c", "issue/711-shared", "master")
+        (self.root / "c711.cpp").write_text("int c711() { return 711; }\n", encoding="utf-8")
+        git(self.root, "add", "c711.cpp")
+        git(self.root, "commit", "-m", "Add c711")
+        lr.submit_branch("issue/711-shared", repo_dir=self.root)
+        lr.record_review("issue/711-shared", "approve", repo_dir=self.root)
+        git(self.root, "switch", "master")
+        lr.integrate_branch("issue/711-shared", batch_branch="batch/cleanup-sync", delete_branch=True, repo_dir=self.root)
+        (inv_dir / "711-patch-dir").mkdir()
+        (inv_dir / "711-patch-dir" / "needed.patch").write_text("diff", encoding="utf-8")
+
+        # Active issue 712 referencing 711-patch-dir and unmerged issue 713.
+        git(self.root, "switch", "-c", "issue/712-active", "master")
+        (self.root / "c712.cpp").write_text("int c712() { return 712; }\n", encoding="utf-8")
+        git(self.root, "add", "c712.cpp")
+        git(self.root, "commit", "-m", "Add c712")
+        lr.submit_branch(
+            "issue/712-active",
+            review_notes="Requires 711-patch-dir/needed.patch",
+            repo_dir=self.root,
+        )
+        (inv_dir / "712-active").mkdir()
+
+        git(self.root, "switch", "-c", "issue/713-unmerged", "master")
+        (self.root / "c713.cpp").write_text("int c713() { return 713; }\n", encoding="utf-8")
+        git(self.root, "add", "c713.cpp")
+        git(self.root, "commit", "-m", "Add c713")
+        lr.submit_branch("issue/713-unmerged", repo_dir=self.root)
+        lr.record_review("issue/713-unmerged", "approve", repo_dir=self.root)
+        lr.integrate_branch("issue/713-unmerged", batch_branch="batch/unmerged", delete_branch=True, repo_dir=self.root)
+        (evi_dir / "issue-713").mkdir()
+
+        git(self.root, "switch", "master")
+        git(self.root, "merge", "--no-ff", "batch/cleanup-sync", "-m", "Merge batch/cleanup-sync")
+
+        sync_res = lr.sync_merged_batches(delete_branches=True, repo_dir=self.root)
+        self.assertEqual(len(sync_res["synced_batches"]), 1)
+        synced = sync_res["synced_batches"][0]
+        self.assertEqual(synced["deleted_item_branches"], ["issue/710-clean"])
+        self.assertEqual(
+            synced["deleted_artifacts"],
+            ["investigations/710-alpha", "evidence/issue-710-beta"],
+        )
+        self.assertFalse(lr.branch_exists("issue/710-clean", self.root))
+        self.assertFalse((inv_dir / "710-alpha").exists())
+        self.assertFalse((evi_dir / "issue-710-beta").exists())
+        self.assertTrue((inv_dir / "711-patch-dir" / "needed.patch").exists())
+        self.assertTrue((inv_dir / "712-active").exists())
+        self.assertTrue((evi_dir / "issue-713").exists())
+
+        # mark_batch_merged also cleans up artifacts and leftover issue branches for that batch.
+        git(self.root, "switch", "-c", "issue/714-manual", "master")
+        (self.root / "c714.cpp").write_text("int c714() { return 714; }\n", encoding="utf-8")
+        git(self.root, "add", "c714.cpp")
+        git(self.root, "commit", "-m", "Add c714")
+        lr.submit_branch("issue/714-manual", repo_dir=self.root)
+        lr.record_review("issue/714-manual", "approve", repo_dir=self.root)
+        lr.integrate_branch("issue/714-manual", batch_branch="batch/cleanup-manual", delete_branch=False, repo_dir=self.root)
+        (inv_dir / "714-temp").mkdir()
+        git(self.root, "switch", "master")
+
+        mark_res = lr.mark_batch_merged("batch/cleanup-manual", delete_branch=True, repo_dir=self.root)
+        self.assertEqual(mark_res["deleted_item_branches"], ["issue/714-manual"])
+        self.assertEqual(mark_res["deleted_artifacts"], ["investigations/714-temp"])
+        self.assertFalse((inv_dir / "714-temp").exists())
+
     def test_preview_renamed_file_against_base(self) -> None:
         prefix = "".join(f"line {i}\n" for i in range(10))
         (self.root / "old_name.txt").write_text(prefix + "alpha\nbeta\n", encoding="utf-8")

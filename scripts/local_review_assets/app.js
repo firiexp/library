@@ -1770,7 +1770,11 @@ function buildBatchCard(batch) {
                   batch: batch.branch,
                   delete_branch: deleteBranch,
                 });
-                const suffix = res.deleted_branch ? "（ローカルブランチ削除済み）" : "";
+                const notes = [];
+                if (res.deleted_branch) notes.push("ローカルブランチ削除済み");
+                const artifactCount = (res.deleted_artifacts || []).length;
+                if (artifactCount > 0) notes.push(`成果物 ${artifactCount} 件削除`);
+                const suffix = notes.length > 0 ? `（${notes.join("・")}）` : "";
                 showToast(`${batch.branch} をマージ済みにしました${suffix}`);
                 await refreshAll();
               } catch (err) {
@@ -2154,11 +2158,14 @@ function bindEvents() {
     const deleteBranches = Boolean(document.getElementById("sync-delete-branches")?.checked);
     try {
       const res = await apiPost("/api/batches/sync", { delete_branches: deleteBranches });
-      const count = (res.synced_batches || []).length;
+      const synced = res.synced_batches || [];
+      const count = synced.length;
       if (count === 0) {
         showToast("新しくマージ済みになったバッチはありません");
       } else {
-        showToast(`${count} 件のバッチをマージ済みに同期しました`);
+        const artifactCount = synced.reduce((acc, item) => acc + (item.deleted_artifacts || []).length, 0);
+        const suffix = artifactCount > 0 ? `（成果物 ${artifactCount} 件削除）` : "";
+        showToast(`${count} 件のバッチをマージ済みに同期しました${suffix}`);
       }
       await refreshAll();
     } catch (err) {

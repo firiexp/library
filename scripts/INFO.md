@@ -51,7 +51,7 @@ python3 scripts/build_verify_docs.py --require-success
 
 GitHub Actions は `pull_request` では `check`（単体テストと `codex_self_check.py`）のみを実行し、`master` への `push` および手動実行では4分割で検証して結果を統合し docs を生成する。分割先はファイル名で固定し、テストの追加・削除で既存テストのキャッシュが外れないようにする。docs は再利用した結果も含め、現在のソースに対する成功を確認してから生成する。既定ブランチ（現在は `master`）への push で GitHub Pages に公開する。リポジトリの Settings → Pages → Source は **GitHub Actions** を選ぶ。`GH_PAT` は不要で、`GITHUB_TOKEN` と `YUKICODER_TOKEN` を使う。テストデータは各ジョブで取得し、前回の検証結果だけを cache する。
 
-`.competitive-verifier/result.json` は検証結果、`verify-files.json` は依存・実行定義である。生成物は git 管理しない。docs のソースと公開する計測結果は git 管理する。旧 `.verify-helper/cache/` は自動削除しない。
+`.competitive-verifier/result.json` は検証結果、`verify-files.json` は依存・実行定義である。生成物は git 管理しない。docs のソースと公開する計測結果は git 管理する。
 
 `scripts/*.py` は公開コマンドの薄い wrapper、本体は `.scripts/*_impl.py` に置く。resolver は固定バージョンの competitive-verifier の C++ 解析・結合処理を利用するため、バージョン更新時は統合テストも実行する。
 
@@ -81,12 +81,12 @@ python3 -m http.server -d .competitive-verifier 8000
 
 ダッシュボードは competitive-verifier の結果 JSON から各ケースの時間・メモリ・成否を読み取る。コンパイル時間と実行時間を分けて記録する。失敗時はコマンドも非ゼロで終了する。
 
-生成先は以下の4ファイルである。
+生成先は以下の4ファイルである。ローカル閲覧用コピー（git 管理外）と公開用・git 管理側の両方を更新する。
 
-- `.competitive-verifier/measure-dashboard.html`
-- `.competitive-verifier/measure-dashboard.json`
-- `.competitive-verifier/docs/static/measure-dashboard.html`
-- `.competitive-verifier/docs/static/measure-dashboard.json`
+- `.competitive-verifier/measure-dashboard.html`（ローカル閲覧用・git 管理外）
+- `.competitive-verifier/measure-dashboard.json`（ローカル閲覧用・git 管理外）
+- `.competitive-verifier/docs/static/measure-dashboard.html`（公開用・git 管理）
+- `.competitive-verifier/docs/static/measure-dashboard.json`（公開用・git 管理）
 
 ダッシュボードは現在の問題用テスト数と計測済み件数を分けて表示する。部分計測では未選択の過去の結果を保持する。以前の assert 有効時の結果も残るため、比較するテストは再計測する。ブラウザで `http://127.0.0.1:8000/measure-dashboard.html` を開くと、計測中は2秒ごとに更新される。最遅・平均時間、メモリ、ケースごとの結果、コンパイル・検証ログを確認できる。
 
@@ -116,4 +116,4 @@ python3 scripts/local_review.py sync --delete-batch-branches
 python3 scripts/local_review.py mark-merged --batch batch/YYYYMMDD --delete-branch
 ```
 
-状態ファイルは `<git-common-dir>/local-review/state.json` に保存されるため、並列 worktree 間で自動的に共有され、`git status` には現れない。`serve` は `127.0.0.1:8765` で GitHub PR 風の Web UI（キュー一覧、Unified / Split diff、行コメント、`suggestion` 挿入と直接適用、ファイル単位の直接編集と base/HEAD 切替可能なプレビュー、`タイトル変更` による `meta/doc_titles.yml` / `.cpp` / `_md/` 一括同期、`codex_self_check` 自動実行、非破壊の外部更新通知、前回レビュー以降の差分表示、バッチ統合、PR 下書き生成）を提供する。
+状態ファイルは `<git-common-dir>/local-review/state.json` に保存されるため、並列 worktree 間で自動的に共有され、`git status` には現れない。`sync` / `mark-merged` はマージ済みバッチ配下の `.git/local-review/{investigations,evidence}/` 成果物を自動削除し、`--delete-batch-branches` / `--delete-branch` 指定時は未使用のローカル `batch/*` と配下 `issue/*` ブランチも削除する。`serve` は `127.0.0.1:8765` で GitHub PR 風の Web UI（キュー一覧、Unified / Split diff、行コメント、`suggestion` 挿入と直接適用、ファイル単位の直接編集と base/HEAD 切替可能なプレビュー、`タイトル変更` による `meta/doc_titles.yml` / `.cpp` / `_md/` 一括同期、`codex_self_check` 自動実行、非破壊の外部更新通知、前回レビュー以降の差分表示、バッチ統合、PR 下書き生成）を提供する。
