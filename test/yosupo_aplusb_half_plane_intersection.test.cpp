@@ -157,6 +157,79 @@ void parallel_check() {
     }
 }
 
+void check_polygon(const Polygon &got, const Polygon &expected) {
+    assert(got.size() == expected.size());
+    for (Point p : got) assert(isfinite(p.x) && isfinite(p.y));
+    auto start = find_if(got.begin(), got.end(), [&](Point p) {
+        return abs(p - expected[0]) < 1e-8;
+    });
+    assert(start != got.end());
+    for (size_t i = 0; i < expected.size(); ++i) {
+        size_t j = (start - got.begin() + i) % got.size();
+        assert(abs(got[j] - expected[i]) < 1e-8);
+    }
+    assert(fabs(area(got) - area(expected)) < 1e-8);
+}
+
+void direction_scale_check() {
+    Polygon square{Point(0, 0), Point(1, 0), Point(1, 1), Point(0, 1)};
+    for (int exponent = -6; exponent <= 7; ++exponent) {
+        double scale = pow(10.0, exponent);
+        auto lines = polygon_half_planes(square);
+        for (Line &l : lines) l.b = l.a + (l.b - l.a) * scale;
+        check_polygon(half_plane_intersection(lines), square);
+
+        lines[0].b = Point(1e7, 0);
+        lines[1].b = Point(1, 1e-6);
+        double lower = 1e-5;
+        lines.emplace_back(Point(0, lower), Point(scale, lower));
+        lines.emplace_back(Point(0.5, 0), Point(0.5 + scale, scale));
+        Polygon clipped_square{Point(0, lower), Point(0.5 + lower, lower),
+                               Point(1, 0.5), Point(1, 1), Point(0, 1)};
+        check_polygon(half_plane_intersection(lines), clipped_square);
+    }
+
+    Polygon box{Point(0, 0), Point(2e6, 0), Point(2e6, 1), Point(0, 1)};
+    auto lines = polygon_half_planes(box);
+    lines.emplace_back(Point(1e6, 0), Point(1.1e7, 1e-4));
+    check_polygon(half_plane_intersection(lines),
+                  {Point(0, 0), Point(1e6, 0), Point(2e6, 1e-5), Point(2e6, 1), Point(0, 1)});
+
+    box = {Point(-3, -1), Point(-1, -1), Point(-1, 3), Point(-3, 3)};
+    lines = polygon_half_planes(box);
+    lines.emplace_back(Point(1, 0.5), Point(0.98, 0.51));
+    lines.emplace_back(Point(2, 0), Point(1.6, 0.2));
+    check_polygon(half_plane_intersection(lines),
+                  {Point(-3, -1), Point(-1, -1), Point(-1, 1.5), Point(-3, 2.5)});
+}
+
+void angle_seam_check() {
+    Polygon square{Point(0, -1), Point(1, -1), Point(1, 0), Point(0, 0)};
+    for (double tilt : {0.0, EPS / 4}) {
+        for (double upper : {0.0, -0.25, 0.25, EPS / 2}) {
+            auto lines = polygon_half_planes(square);
+            lines[2].b.y = -tilt;
+            lines.emplace_back(Point(1, upper), Point(0, upper + tilt));
+            double top = min(0.0, upper);
+            check_polygon(half_plane_intersection(lines),
+                          {Point(0, -1), Point(1, -1), Point(1, top), Point(0, top)});
+            if (tilt == 0) {
+                for (double lower : {top, top + 0.25}) {
+                    auto opposing = lines;
+                    opposing.emplace_back(Point(0, lower), Point(1, lower));
+                    assert(half_plane_intersection(opposing).empty());
+                }
+            }
+        }
+    }
+
+    auto lines = polygon_half_planes(square);
+    lines.emplace_back(Point(0, -1), Point(1, 0));
+    lines.emplace_back(Point(1, 0), Point(0, -1));
+    lines.emplace_back(Point(-1, -2), Point(-2, -3 + EPS / 4));
+    assert(half_plane_intersection(lines).empty());
+}
+
 void large_coordinate_check() {
     mt19937 rng(300);
     vector<Polygon> polygons{
@@ -185,5 +258,7 @@ int main() {
     self_check();
     regression_check();
     parallel_check();
+    direction_scale_check();
+    angle_seam_check();
     large_coordinate_check();
 }

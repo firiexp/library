@@ -16,7 +16,7 @@ int main() {
     int n;
     ll k;
     sc.read(n, k);
-    matrix<SemiRing> a(n);
+    matrix<SemiRing<mint>> a(n);
     for (int i = 0; i < n; ++i) for (int j = 0; j < n; ++j) {
         int x;
         sc.read(x);

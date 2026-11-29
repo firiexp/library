@@ -13,9 +13,9 @@ documentation_of: //tree/centroid/range_contour_sum.cpp
 - `RangeContourSum(g, values)`
   無向木の隣接リスト `g` と `vector<long long>` の初期値から構築する。時間・領域は $O(V\log V)$
 - `void add(int v, long long x)`
-  頂点 `v` の値に `x` を加える。時間は $O(\log^2(V))$
+  頂点 `v` の値に `x` を加える。時間は $O(\log^2 V)$
 - `long long query(int v, int l, int r)`
-  頂点 `v` からの距離が `[l, r)` の頂点値の和を返す。空区間は `0`。時間は $O(\log^2(V))$
+  頂点 `v` からの距離が `[l, r)` の頂点値の和を返す。時間は $O(\log^2 V)$
 
 ## 使い方
 `g.size() == values.size()` とし、頂点番号は `0` 以上 `g.size()` 未満とする。
@@ -24,5 +24,5 @@ documentation_of: //tree/centroid/range_contour_sum.cpp
 空の木は構築できるが、頂点を指定する操作は行わない。
 
 ## 実装上の補足
-重心ごとの和から同じ子枝に含まれる和を引き、二重計上を避ける。
+頂点 `v` から重心木の根に向かって和を足す。親重心に移るたびに、直前の子重心の枝に含まれる分を引き、二重計上を避ける。
 初期値は距離ごとに集めてから BIT を線形構築する。木の深さに比例する再帰は使わない。

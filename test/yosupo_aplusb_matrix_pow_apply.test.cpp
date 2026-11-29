@@ -9,7 +9,7 @@ static const int MOD = 998244353;
 #include "../math/modular/modint.cpp"
 #include "../math/linear_algebra/matrix.cpp"
 
-struct MintRing : SemiRing {
+struct MintRing : SemiRing<mint> {
     static T sample(mt19937 &rng) { return rng() % MOD; }
 };
 

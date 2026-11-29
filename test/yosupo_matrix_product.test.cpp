@@ -35,7 +35,7 @@ int main() {
         }
         return 0;
     }
-    matrix<SemiRing> A(n, m), B(m, k);
+    matrix<SemiRing<mint>> A(n, m), B(m, k);
     for (int i = 0; i < n; ++i) {
         for (int j = 0; j < m; ++j) {
             int x;

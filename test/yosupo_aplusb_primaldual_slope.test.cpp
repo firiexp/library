@@ -5,6 +5,7 @@ using namespace std;
 template<class T> constexpr T INF = numeric_limits<T>::max() / 32 * 15 + 208;
 #include "../util/fastio.cpp"
 #include "../flow/primaldual.cpp"
+#include "../flow/minimum_cost_b_flow.cpp"
 
 void check_edges(const PrimalDual<int, long long> &mf, int n,
                  const vector<array<int, 4>> &input, int amount, long long cost) {
@@ -52,11 +53,22 @@ void check(int n, const vector<array<int, 4>>& edges) {
     enumerate(enumerate, 0, 0);
     int maximum = total;
     while (best[maximum] == INF<long long>) --maximum;
+    MinimumCostBFlow<int, long long> bflow(n);
+    for (auto [u, v, cap, cost] : edges) bflow.add_edge(u, v, 0, cap, cost);
+    for (int amount = 0; amount <= maximum + 1; ++amount) {
+        auto fixed = bflow;
+        fixed.add_supply(0, amount);
+        fixed.add_demand(n - 1, amount);
+        auto [feasible, cost] = fixed.solve();
+        assert(feasible == (amount <= maximum));
+        if (feasible) assert(cost == best[amount]);
+    }
     for (int limit = 0; limit <= maximum + 2; ++limit) {
         PrimalDual<int, long long> mf(n);
         for (int id = 0; id < int(edges.size()); ++id) {
             auto [u, v, cap, cost] = edges[id];
-            assert(mf.add_edge(u, v, cap, cost) == id);
+            int added = mf.add_edge(u, v, cap, cost);
+            assert(added == id);
         }
         check_edges(mf, n, edges, 0, 0);
         auto legacy = mf;
@@ -66,19 +78,20 @@ void check(int n, const vector<array<int, 4>>& edges) {
         assert((curve.front() == pair<int, long long>{0, 0}));
         assert((curve.back() == pair<int, long long>{amount, best[amount]}));
         check_edges(mf, n, edges, amount, best[amount]);
-        long long previous = -1;
+        long long previous = 0;
         for (int i = 1; i < (int)curve.size(); ++i) {
             auto [l, c1] = curve[i - 1];
             auto [r, c2] = curve[i];
-            assert(l < r && c1 <= c2);
+            assert(l < r);
             assert((c2 - c1) % (r - l) == 0);
             long long marginal = (c2 - c1) / (r - l);
-            assert(previous < marginal);
+            assert(i == 1 || previous < marginal);
             previous = marginal;
             for (int f = l; f <= r; ++f) assert(c1 + marginal * (f - l) == best[f]);
         }
         int ok = -1;
-        assert(legacy.flow(0, n - 1, limit, ok) == best[amount]);
+        auto cost = legacy.flow(0, n - 1, limit, ok);
+        assert(cost == best[amount]);
         assert(ok == (limit <= maximum));
         check_edges(legacy, n, edges, amount, best[amount]);
         for (int v = 0; v < n; ++v) for (int i = 0; i < (int)mf.G[v].size(); ++i) {
@@ -98,12 +111,22 @@ int main() {
               {0, 2, 1, 100}, {3, 2, 1, 0}});
     check(6, {{0, 1, 1, 0}, {0, 2, 1, 0}, {1, 3, 1, 1}, {1, 4, 1, 2},
               {2, 3, 1, 2}, {2, 4, 1, 100}, {3, 5, 1, 0}, {4, 5, 1, 0}});
+    check(2, {{0, 1, 1, -1}, {0, 1, 2, -1}, {0, 1, 1, 0}, {0, 1, 1, 3},
+              {1, 0, 0, -100}, {1, 1, 0, -100}});
+    check(6, {{0, 5, 1, 1}, {0, 3, 1, 5}, {3, 2, 1, -12}, {2, 5, 1, 2},
+              {2, 3, 1, 12}, {1, 0, 2, -15}, {4, 1, 1, -8}});
+    check(6, {{0, 1, 1, 0}, {0, 2, 1, 0}, {1, 3, 1, -9}, {1, 4, 1, -8},
+              {2, 3, 1, -8}, {2, 4, 1, 2}, {3, 5, 1, 0}, {4, 5, 1, 0}});
     mt19937 rng(94);
     for (int tc = 0; tc < 1000; ++tc) {
         int n = 2 + rng() % 4;
         vector<array<int, 4>> edges;
         for (int i = 0; i < 7; ++i)
             edges.push_back({(int)(rng() % n), (int)(rng() % n), (int)(rng() % 3), (int)(rng() % 7)});
+        check(n, edges);
+        vector<int> label(n);
+        for (int &x : label) x = int(rng() % 17) - 8;
+        for (auto &[u, v, cap, cost] : edges) cost += label[v] - label[u];
         check(n, edges);
     }
     for (long long limit : {0LL, 1LL, 1000000000001LL, INF<long long>}) {
@@ -133,6 +156,36 @@ int main() {
     distances.add_edge(2, 3, 1, 4);
     distances.dijkstra(0);
     assert((distances.min_cost == vector<long long>{0, 1, 3, 7, INF<long long>}));
+    PrimalDual<int, long long> signed_paths(5);
+    signed_paths.add_edge(0, 1, 1, -10);
+    signed_paths.add_edge(3, 1, 1, 2);
+    signed_paths.add_edge(3, 2, 1, 3);
+    signed_paths.add_edge(2, 1, 1, -7);
+    signed_paths.dijkstra(3, 1);
+    auto distance = [&](int v) {
+        return signed_paths.min_cost[v] + signed_paths.potential[v] - signed_paths.potential[3];
+    };
+    assert(distance(1) == -4);
+    signed_paths.add_edge(1, 4, 1, 1);
+    signed_paths.dijkstra(3);
+    assert(signed_paths.min_cost[0] == INF<long long>);
+    assert(distance(4) == -3);
+    assert((signed_paths.slope(3, 4).back() == pair<int, long long>{1, -3}));
+    const int length = 50000;
+    PrimalDual<int, int> chain(length + 1);
+    for (int i = 1; i <= length; ++i) chain.add_edge(i, i - 1, 1, -2);
+    chain.add_edge(0, length, 0, -1);
+    auto chain_curve = chain.slope(length, 0);
+    assert((chain_curve.back() == pair<int, int>{1, -2 * length}));
+    PrimalDual<unsigned long long, long long> unsigned_capacity(2);
+    unsigned_capacity.add_edge(0, 1, 1ULL << 63, -1);
+    auto negative = unsigned_capacity.slope(0, 1, 1ULL << 63);
+    assert(negative.back().first == 1ULL << 63 && negative.back().second == LLONG_MIN);
+    PrimalDual<int, double> fractional(3);
+    fractional.add_edge(2, 0, 1, -1.25);
+    fractional.add_edge(0, 1, 2, -0.75);
+    auto fractional_curve = fractional.slope(0, 1);
+    assert((fractional_curve.back() == pair<int, double>{2, -1.5}));
     PrimalDual<int, long long> wide(4);
     long long cost = INF<long long> / 8;
     wide.add_edge(0, 3, 1, cost);

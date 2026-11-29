@@ -12,6 +12,8 @@ const int MOD = 998244353;
 #include "../math/linear_algebra/squarematrix.cpp"
 #include "../math/linear_algebra/squarematrix_mint.cpp"
 
+using MintRing = SemiRing<mint>;
+
 struct MinPlus {
     using T = ll;
     static T zero() { return 1LL << 60; }
@@ -74,7 +76,7 @@ void check_semiring() {
                 assert(fp[i][j] == (i < n && j < n ? expected_power[i][j] : H::zero()));
                 assert(fs[i][j] == (i < n && j < n ? expected_sum[i][j] : H::zero()));
             }
-            if constexpr (is_same<H, SemiRing>::value) {
+            if constexpr (is_same<H, MintRing>::value) {
                 SquareMatrixMint<6> optimized;
                 optimized.A = fixed.A;
                 auto [mp, ms] = optimized.pow_sum(k, n);
@@ -92,8 +94,8 @@ void check_semiring() {
 }
 
 void check_large() {
-    matrix<SemiRing> a = matrix<SemiRing>::I(2);
-    SquareMatrix<SemiRing, 2> b = SquareMatrix<SemiRing, 2>::I();
+    matrix<MintRing> a = matrix<MintRing>::I(2);
+    SquareMatrix<MintRing, 2> b = SquareMatrix<MintRing, 2>::I();
     SquareMatrixMint<2> c = SquareMatrixMint<2>::I();
     a[0][1] = b[0][1] = c[0][1] = 1;
     for (ll k : {0LL, 1LL, 2LL, 1000000000000000000LL, LLONG_MAX}) {
@@ -118,7 +120,7 @@ void check_large() {
 }
 
 int main() {
-    check_semiring<SemiRing>();
+    check_semiring<MintRing>();
     check_semiring<MinPlus>();
     check_semiring<Boolean>();
     check_semiring<BlockRing>();

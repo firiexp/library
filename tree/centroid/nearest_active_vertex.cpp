@@ -1,7 +1,7 @@
 #include "centroid_decomposition_query_helper.cpp"
 
 class NearestActiveVertex {
-    vector<vector<int>> path, dist;
+    CentroidDecompositionQueryHelper::Rows path, dist;
     vector<set<pair<int, int>>> candidates;
     vector<char> active;
 
@@ -18,9 +18,10 @@ public:
     void set_active(int v, bool enabled) {
         if(active[v] == enabled) return;
         active[v] = enabled;
-        for(int i = 0; i < int(path[v].size()); ++i) {
-            int c = path[v][i];
-            pair<int, int> key{dist[v][i], v};
+        auto ancestors = path[v], distances = dist[v];
+        for(int i = 0; i < int(ancestors.size()); ++i) {
+            int c = ancestors[i];
+            pair<int, int> key{distances[i], v};
             if(enabled) candidates[c].insert(key);
             else candidates[c].erase(key);
         }
@@ -28,11 +29,12 @@ public:
 
     pair<int, int> nearest(int v) const {
         pair<int, int> result{-1, -1};
-        for(int i = 0; i < int(path[v].size()); ++i) {
-            int c = path[v][i];
+        auto ancestors = path[v], distances = dist[v];
+        for(int i = 0; i < int(ancestors.size()); ++i) {
+            int c = ancestors[i];
             if(candidates[c].empty()) continue;
             auto [distance, u] = *candidates[c].begin();
-            pair<int, int> candidate{dist[v][i] + distance, u};
+            pair<int, int> candidate{distances[i] + distance, u};
             if(result.second == -1 || candidate < result) result = candidate;
         }
         return result;

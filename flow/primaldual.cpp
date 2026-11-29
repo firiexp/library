@@ -19,6 +19,8 @@ struct PrimalDual {
     explicit PrimalDual(int n) : G(n), potential(n), min_cost(n), prevv(n), preve(n) {}
 
     int add_edge(int u, int v, F cap, C cost){
+        has_negative_cost |= cap > 0 && cost < 0;
+        need_potential = has_negative_cost;
         int from_id = G[u].size(), to_id = G[v].size();
         int id = positions.size();
         positions.push_back({u, from_id, cap});
@@ -48,7 +50,7 @@ struct PrimalDual {
         bool operator<(const P&a) const{return a.first<first;}
     };
     void dijkstra(int s, int t = -1){
-
+        if (need_potential) initialize_potential();
         priority_queue<P> Q;
         fill(min_cost.begin(),min_cost.end(), INF<C>);
         min_cost[s] = 0;
@@ -89,17 +91,54 @@ struct PrimalDual {
     }
 
 private:
+    bool has_negative_cost = false, need_potential = false;
     struct input_edge {
         int from, index;
         F capacity;
     };
     vector<input_edge> positions;
 
+    void initialize_potential() {
+        int n = G.size();
+        vector<int> indegree(n), order;
+        for (const auto &adj : G)
+            for (const auto &e : adj)
+                if (e.cap > 0) ++indegree[e.to];
+        for (int v = 0; v < n; ++v)
+            if (indegree[v] == 0) order.push_back(v);
+
+        auto relax = [&](int v, const edge &e) {
+            C next = potential[v] + e.cost;
+            if (next >= potential[e.to]) return false;
+            potential[e.to] = next;
+            return true;
+        };
+        for (int i = 0; i < int(order.size()); ++i) {
+            int v = order[i];
+            for (const auto &e : G[v]) {
+                if (e.cap == 0) continue;
+                relax(v, e);
+                if (--indegree[e.to] == 0) order.push_back(e.to);
+            }
+        }
+        order.clear();
+        for (int v = 0; v < n; ++v)
+            if (indegree[v] > 0) order.push_back(v);
+        for (int pass = 1; pass < int(order.size()); ++pass) {
+            bool changed = false;
+            for (int v : order)
+                for (const auto &e : G[v])
+                    if (e.cap > 0 && relax(v, e)) changed = true;
+            if (!changed) break;
+        }
+        need_potential = false;
+    }
+
     template<class Output>
     pair<F, C> run_flow(int s, int t, F limit, Output output) {
         F amount = 0;
         C res = 0;
-        fill(potential.begin(),potential.end(), 0);
+        if (need_potential) initialize_potential();
         while(amount < limit){
             dijkstra(s, t);
             if(min_cost[t] == INF<C>) break;
@@ -112,12 +151,14 @@ private:
                 d = min(d, G[prevv[v]][preve[v]].cap);
             }
             amount += d;
-            res += potential[t]*d;
+            C marginal = potential[t] - potential[s];
+            using ProductFlow = conditional_t<is_unsigned_v<F>, __int128_t, F>;
+            res += marginal * static_cast<ProductFlow>(d);
             for(int v = t; v != s; v = prevv[v]){
                 G[prevv[v]][preve[v]].cap -= d;
                 G[v][G[prevv[v]][preve[v]].rev].cap += d;
             }
-            output(amount, res, potential[t]);
+            output(amount, res, marginal);
         }
         return {amount, res};
     }

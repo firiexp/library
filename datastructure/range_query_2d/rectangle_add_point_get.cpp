@@ -1,23 +1,23 @@
 using namespace std;
 
-template<class T>
+template<class T, class Coord = int>
 struct RectangleAddPointGet {
     struct Operation {
         int type;
-        int l, d, r, u;
+        Coord l, d, r, u;
         T w;
     };
 
     vector<Operation> ops;
-    vector<int> xs;
+    vector<Coord> xs;
 
-    void add_rectangle(int l, int d, int r, int u, T w) {
+    void add_rectangle(Coord l, Coord d, Coord r, Coord u, T w) {
         ops.push_back({0, l, d, r, u, w});
         xs.push_back(l);
         xs.push_back(r);
     }
 
-    void add_query(int x, int y) {
+    void add_query(Coord x, Coord y) {
         ops.push_back({1, x, y, 0, 0, 0});
     }
 
@@ -25,7 +25,7 @@ struct RectangleAddPointGet {
         struct RectInfo {
             int start[4];
         };
-        vector<int> ord_x = xs;
+        vector<Coord> ord_x = xs;
         sort(ord_x.begin(), ord_x.end());
         ord_x.erase(unique(ord_x.begin(), ord_x.end()), ord_x.end());
 
@@ -40,12 +40,13 @@ struct RectangleAddPointGet {
                 x_index_upper[idx] = (int)(lower_bound(ord_x.begin(), ord_x.end(), ops[idx].r) - ord_x.begin()) + 1;
             }
         }
-        vector<vector<int>> ys(m + 1);
+        vector<vector<Coord>> ys(m + 1);
         vector<RectInfo> rect_info(ops.size());
         vector<int> add_yi;
         {
             struct Endpoint {
-                int y, xi, start;
+                Coord y;
+                int xi, start;
             };
             vector<Endpoint> endpoints;
             endpoints.reserve(2 * xs.size());
@@ -99,7 +100,7 @@ struct RectangleAddPointGet {
         }
         vector<int> sum_yi(total_sum_visits);
         int sum_ptr = 0;
-        auto encode_sum = [&](int xi, int y) {
+        auto encode_sum = [&](int xi, Coord y) {
             int start = sum_ptr;
             for (int i = xi; i > 0; i -= i & -i) {
                 sum_yi[sum_ptr++] = (int)(upper_bound(ys[i].begin(), ys[i].end(), y) - ys[i].begin());

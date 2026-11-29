@@ -8,29 +8,29 @@ documentation_of: //datastructure/range_query_2d/static_rectangle_add_rectangle_
 各更新では範囲内のすべての単位セルに `w` ずつ加算する。
 
 ## できること
-- `StaticRectangleAddRectangleSum<T> solver`
-  加算する値と結果の型を `T` とする計算器を作る。$O(1)$
-- `void add_rectangle(int l, int d, int r, int u, T w)`
-  半開長方形 $[l,r)\times[d,u)$ 内のすべての単位セルに `w` を加算する。償却 $O(1)$
-- `void add_query(int l, int d, int r, int u)`
-  半開長方形 $[l,r)\times[d,u)$ の総和を求めるクエリを登録する。償却 $O(1)$
+更新数を $N$、クエリ数を $Q$ とする。長方形の端点は `l <= r`、`d <= u` を満たすものとする。座標と重みは負でもよい。
+
+- `StaticRectangleAddRectangleSum<T, Coord = int> solver`
+  空の solver を作る。$O(1)$
+- `void add_rectangle(Coord l, Coord d, Coord r, Coord u, T w)`
+  半開長方形 $[l,r)\times[d,u)$ 内のすべての単位セルに `w` を加算する。面積が $0$ なら何もしない。償却 $O(1)$
+- `void add_query(Coord l, Coord d, Coord r, Coord u)`
+  半開長方形 $[l,r)\times[d,u)$ の総和を求めるクエリを登録する。面積が $0$ なら答えは `0`。償却 $O(1)$
 - `vector<T> solve() const`
-  登録されたすべての更新を反映し、クエリの登録順に答えを返す。更新数 $N$、クエリ数 $Q$ として時間 $O((N+Q)\log(N+Q))$、補助領域 $O(N+Q)$
+  登録されたすべての更新を反映し、クエリの登録順に答えを返す。時間 $O((N+Q)\log(N+Q))$、追加領域 $O(N+Q)$
 
 ## 使い方
-`l <= r`、`d <= u` とする。座標と加算する値は負でもよい。
-更新とクエリを登録してから `solve()` を呼ぶ。面積が $0$ の更新は影響せず、面積が $0$ のクエリの答えは `0` になる。
+座標型 `Coord` の既定は `int`。`long long` を指定すれば、64 ビット整数の端点をそのまま渡せる。
+
+座標を重みの型 `T` に変換してから積を計算する。整数和を求めるには、座標の積 $xy$ や重み $w$ を掛けた $xyw$、これらを足し引きする途中の値まで収まる型（`long long` や `__int128`）を選ぶ。剰余を求める場合は `modint` を使える。
 
 ```cpp
-StaticRectangleAddRectangleSum<long long> solver;
-solver.add_rectangle(0, 0, 2, 3, 5);
-solver.add_query(0, 0, 2, 3);
-solver.add_query(1, 1, 3, 4);
-auto ans = solver.solve();
+StaticRectangleAddRectangleSum<__int128, long long> solver;
+long long n = 1'000'000'000'000'000'000LL;
+solver.add_rectangle(-n, 0, n, n, 3);
+solver.add_query(0, 0, n, n);
+auto sums = solver.solve();  // {3 * (__int128)n * n}
 ```
-
-この例の答えは `30, 10` となる。
-`T` には `long long`、`__int128`、`modint` などを使える。座標と加算する値の積や総和を含め、途中の計算も表現できる型を選ぶ。
 
 ## 実装上の補足
 更新の4隅を符号付きの点に分解し、$x$ 座標の順に走査する。

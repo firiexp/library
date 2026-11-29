@@ -11,9 +11,9 @@ using ull = unsigned long long;
 #include "../datastructure/range_query_2d/point_add_rectangle_sum.cpp"
 #include "../datastructure/range_query_2d/fenwick_tree_2d.cpp"
 
-template<class T>
-void check(bool modular) {
-    PointAddRectangleSum<T> dense;
+template<class T, class Coord>
+void check(bool modular, Coord bound) {
+    PointAddRectangleSum<T, Coord> dense;
     for (int w = -15; w <= 16; ++w) dense.add_point(3, 4, T(w));
     assert(dense.solve().empty());
     dense.add_query(3, 4, 4, 5);
@@ -22,11 +22,11 @@ void check(bool modular) {
     dense.add_query(-2, 1, 4, 5);
     assert((dense.solve() == vector<T>{T(16), T(3)}));
 
-    const vector<int> coords = {-1000000000, -16777217, -1, 0, 1, 16777215, 16777216, 16777217, 1000000000};
+    const vector<Coord> coords = {-bound, -bound + 1, -16777217, -1, 0, 1, 16777215, 16777216, 16777217, bound - 1, bound};
     mt19937 rng(63);
     for (int tc = 0; tc < 100; ++tc) {
-        PointAddRectangleSum<T> solver;
-        vector<tuple<int, int, ll>> points;
+        PointAddRectangleSum<T, Coord> solver;
+        vector<tuple<Coord, Coord, ll>> points;
         vector<T> expected;
         assert(solver.solve().empty());
         const int prefix_lengths[] = {0, 4, 64, 100};
@@ -35,7 +35,7 @@ void check(bool modular) {
             auto coord = [&]() { return coords[rng() % coords.size()]; };
             bool update = step < prefix || (step > prefix && (prefix == 0 ? step % 2 : rng() % 2));
             if (update) {
-                int x = coord(), y = coord();
+                Coord x = coord(), y = coord();
                 if (tc % 4 == 1 || tc % 4 == 3) x = -1;
                 if (tc % 4 == 2 || tc % 4 == 3) y = 0;
                 ll w = int(rng() % 21) - 10;
@@ -43,7 +43,7 @@ void check(bool modular) {
                 solver.add_point(x, y, T(w));
                 points.emplace_back(x, y, w);
             } else {
-                int l = coord(), r = coord(), d = coord(), u = coord();
+                Coord l = coord(), r = coord(), d = coord(), u = coord();
                 if (l > r) swap(l, r);
                 if (d > u) swap(d, u);
                 solver.add_query(l, d, r, u);
@@ -80,7 +80,8 @@ int main() {
     floating.add_point(0, 16777216, 1.0f);
     floating.add_query(0, 16777216, 1, 16777217);
     assert(floating.solve() == vector<float>{1.0f});
-    check<modint<998244353>>(true);
-    check<float>(false);
-    check<long long>(false);
+    check<modint<998244353>>(true, 1000000000);
+    check<float>(false, 1000000000);
+    check<long long>(false, 1000000000);
+    check<long long>(false, 1000000000000000000LL);
 }

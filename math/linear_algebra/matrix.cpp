@@ -51,7 +51,7 @@ struct matrix {
         return (*this);
     }
 
-    matrix pow(ll n) const {
+    matrix pow(long long n) const {
         if (n == 0) return I(height());
         matrix a = *this, res;
         bool started = false;
@@ -65,7 +65,7 @@ struct matrix {
         }
         return res;
     }
-    vector<T> pow_apply(ll n, const vector<T> &v) const {
+    vector<T> pow_apply(long long n, const vector<T> &v) const {
         assert(n >= 0 && height() == width() && v.size() == width());
         if (n == 0) return v;
         auto apply = [](const matrix &a, const vector<T> &x) {
@@ -85,7 +85,7 @@ struct matrix {
         }
         return result;
     }
-    pair<matrix, matrix> pow_sum(ll n) const {
+    pair<matrix, matrix> pow_sum(long long n) const {
         assert(n >= 0 && height() == width());
         if (n == 0) return {I(height()), matrix(height())};
         matrix power = *this, sum = I(height());
@@ -102,47 +102,15 @@ struct matrix {
     matrix operator+(const matrix &B) const {return matrix(*this) += B;}
     matrix operator-(const matrix &B) const {return matrix(*this) -= B;}
     matrix operator*(const matrix &B) const {return matrix(*this) *= B;}
-
-    mint detarminant(){
-        mint res = 1;
-        int rank = 0;
-        for (int c = 0; c < width(); ++c) {
-            int k = -1;
-            for (int i = rank; i < height(); ++i) {
-                if(A[i][c] != H::zero()){
-                    k = i;
-                    break;
-                }
-            }
-            if(!~k) continue;
-            if(k != rank) res = -res;
-            swap(A[k], A[rank]);
-            res *= A[rank][c];
-            T x = T(1)/A[rank][c];
-            for (int j = 0; j < width(); ++j) A[rank][j] *= x;
-            for (int i = 0; i < height(); ++i) {
-                if(i != rank && A[i][c] != H::zero()){
-                    T coeff = A[i][c];
-                    for (int j = 0; j < width(); ++j) {
-                        A[i][j] -= A[rank][j]*coeff;
-                    }
-                }
-            }
-            rank++;
-        }
-        for (int i = 0; i < min(width(), height()); ++i) {
-            res *= A[i][i];
-        }
-        return res;
-    }
 };
 
+template<class Value>
 struct SemiRing {
-    using T = mint;
-    static inline T mul(T x, T y){ return x * y; }
-    static inline void add(T &x, T y){ x += y; }
-    static inline T one(){ return 1; }
-    static inline T zero(){ return 0; }
+    using T = Value;
+    static T mul(T x, T y) { return x * y; }
+    static void add(T &x, T y) { x += y; }
+    static T one() { return T(1); }
+    static T zero() { return T(0); }
 };
 
 /**

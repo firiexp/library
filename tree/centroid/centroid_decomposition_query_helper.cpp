@@ -1,8 +1,43 @@
+#ifndef FIRIEXP_LIBRARY_TREE_CENTROID_DECOMPOSITION_QUERY_HELPER_CPP
+#define FIRIEXP_LIBRARY_TREE_CENTROID_DECOMPOSITION_QUERY_HELPER_CPP
+
 using namespace std;
 
 struct CentroidDecompositionQueryHelper {
+    class Rows {
+        friend struct CentroidDecompositionQueryHelper;
+        vector<size_t> offset;
+        vector<int> values;
+
+    public:
+        struct Row {
+            vector<int>::const_iterator first, last;
+            auto begin() const { return first; }
+            auto end() const { return last; }
+            size_t size() const { return last - first; }
+            bool empty() const { return first == last; }
+            int operator[](size_t i) const { return first[i]; }
+            int front() const { return *first; }
+            int back() const { return last[-1]; }
+        };
+
+        Rows() = default;
+        explicit Rows(size_t n) : offset(n + 1) {}
+
+        size_t size() const { return offset.empty() ? 0 : offset.size() - 1; }
+
+        Row operator[](size_t v) const {
+            return {values.begin() + offset[v], values.begin() + offset[v + 1]};
+        }
+
+        bool operator==(const Rows &other) const {
+            return offset == other.offset && values == other.values;
+        }
+    };
+
     int n, root;
-    vector<vector<int>> G, tree, path, dist;
+    vector<vector<int>> G, tree;
+    Rows path, dist;
     vector<int> sz, parent, depth;
     vector<char> used;
 
@@ -16,28 +51,47 @@ struct CentroidDecompositionQueryHelper {
 
     int build(int start = 0) {
         tree.assign(n, {});
-        path.assign(n, {});
-        dist.assign(n, {});
         fill(parent.begin(), parent.end(), -1);
         fill(depth.begin(), depth.end(), 0);
         fill(used.begin(), used.end(), 0);
         dfs_parent.resize(n);
         order.reserve(n);
-        if (n == 0) return root = -1;
-        int levels = 0;
-        for (int size = n; size > 0; size /= 2) ++levels;
-        buffers.resize(levels);
-        return root = decompose(start, -1, 0);
+        path.offset.resize(size_t(n) + 1);
+        if (n == 0) {
+            dist.offset = path.offset;
+            return root = -1;
+        }
+        int total = dfs_size(start);
+        vector<pair<int, int>> edges;
+        edges.reserve(total - 1);
+        for (int i = 1; i < total; ++i) {
+            int v = order[i];
+            edges.emplace_back(dfs_parent[v], v);
+        }
+        root = decompose(start, -1, 0, total);
+        for (int v = 0; v < n; ++v)
+            path.offset[v + 1] = path.offset[v] + (used[v] ? depth[v] + 1 : 0);
+        dist.offset = path.offset;
+        path.values.resize(path.offset.back());
+        dist.values.assign(path.offset.back(), n - 1);
+        for (int v = 0; v < n; ++v) {
+            if (!used[v]) continue;
+            size_t i = path.offset[v];
+            dist.values[i] = 0;
+            for (int c = v; c != -1; c = parent[c]) path.values[i++] = c;
+        }
+        for (auto it = edges.rbegin(); it != edges.rend(); ++it) relax(it->second, it->first);
+        for (auto [p, v] : edges) relax(p, v);
+        return root;
     }
 
 private:
     vector<int> dfs_parent, order;
-    vector<vector<pair<int, int>>> buffers;
 
-    int dfs_size(int v, int p) {
+    int dfs_size(int v) {
         order.clear();
         order.push_back(v);
-        dfs_parent[v] = p;
+        dfs_parent[v] = -1;
         for (int i = 0; i < (int)order.size(); ++i) {
             int x = order[i];
             sz[x] = 1;
@@ -67,37 +121,22 @@ private:
         }
     }
 
-    void collect(int v, int p, int d, vector<pair<int, int>> &buf) {
-        buf.emplace_back(v, d);
-        dfs_parent[v] = p;
-        for (int i = 0; i < (int)buf.size(); ++i) {
-            auto [x, distance] = buf[i];
-            for (int u : G[x]) {
-                if (u == dfs_parent[x] || used[u]) continue;
-                dfs_parent[u] = x;
-                buf.emplace_back(u, distance + 1);
-            }
-        }
+    void relax(int from, int to) {
+        int count = min(depth[from], depth[to]) + 1;
+        const int *src = dist.values.data() + dist.offset[from + 1] - count;
+        int *dst = dist.values.data() + dist.offset[to + 1] - count;
+        for (int i = 0; i < count; ++i) dst[i] = min(dst[i], src[i] + 1);
     }
 
-    int decompose(int start, int p, int dep) {
-        int centroid = find_centroid(start, -1, dfs_size(start, -1) / 2);
+    int decompose(int start, int p, int dep, int total) {
+        int centroid = find_centroid(start, -1, total / 2);
         used[centroid] = 1;
         parent[centroid] = p;
         depth[centroid] = dep;
-        path[centroid].push_back(centroid);
-        dist[centroid].push_back(0);
-        for (auto &&u : G[centroid]) {
+        for (int u : G[centroid]) {
             if (used[u]) continue;
-            auto &buf = buffers[dep];
-            buf.clear();
-            collect(u, centroid, 1, buf);
-            int child = decompose(u, centroid, dep + 1);
+            int child = decompose(u, centroid, dep + 1, dfs_size(u));
             tree[centroid].push_back(child);
-            for (auto &&[v, d] : buf) {
-                path[v].push_back(centroid);
-                dist[v].push_back(d);
-            }
         }
         return centroid;
     }
@@ -106,3 +145,5 @@ private:
 /**
  * @brief 重心分解クエリ補助(Centroid Query Helper)
  */
+
+#endif
