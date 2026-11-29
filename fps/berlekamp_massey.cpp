@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_FPS_BERLEKAMP_MASSEY_CPP
+#define FIRIEXP_LIBRARY_FPS_BERLEKAMP_MASSEY_CPP
+
 template<class T>
 vector<T> berlekamp_massey(const vector<T> &s) {
     vector<T> c(1, T(1)), b(1, T(1));
@@ -28,6 +31,8 @@ vector<T> berlekamp_massey(const vector<T> &s) {
     for (auto &x : c) x = -x;
     return c;
 }
+
+#endif
 
 /**
  * @brief Berlekamp-Massey法
