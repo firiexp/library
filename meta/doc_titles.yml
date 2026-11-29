@@ -26,6 +26,7 @@ graph/spanning_tree/mst_sensitivity.cpp: "最小全域木の辺別制約コス�
 graph/spanning_tree/count_spanning_trees.cpp: "無向グラフの全域木数"
 graph/spanning_tree/count_directed_spanning_trees.cpp: "有向グラフの全域木数"
 geometry/segment_intersection.cpp: "整数座標の線分交差判定"
+geometry/any_segment_intersection.cpp: "整数線分の交差ペア探索"
 string/ahocorasick.cpp: "Aho-Corasick法"
 datastructure/heap/binaryheap.cpp: "二分ヒープ(Binary Heap)"
 datastructure/heap/double_ended_priority_queue.cpp: "両端優先度付きキュー"
