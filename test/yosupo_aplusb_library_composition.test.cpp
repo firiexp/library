@@ -22,6 +22,7 @@ using ull = unsigned long long;
 #include "../graph/shortest_path/dijkstra_restore.cpp"
 #include "../graph/shortest_path/bfs01.cpp"
 #include "../graph/shortest_path/bellman_ford.cpp"
+#include "../graph/shortest_path/bellman_ford_negative_loop.cpp"
 
 #include "../graph/connectivity/SCC.cpp"
 #include "../graph/twosat.cpp"
@@ -79,6 +80,7 @@ void check_composed_libraries() {
     assert(dijkstra_restore(0, 3, es).dist == expected);
     assert(bfs01(0, g) == expected);
     assert(bellman_ford(0, 3, es) == expected);
+    assert(bellman_ford_negative_loop(0, 3, es) == expected);
 
     SCC scc(3);
     scc.add_edge(0, 1);

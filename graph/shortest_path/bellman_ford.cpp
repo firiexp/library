@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_GRAPH_SHORTEST_PATH_BELLMAN_FORD_CPP
+#define FIRIEXP_LIBRARY_GRAPH_SHORTEST_PATH_BELLMAN_FORD_CPP
+
 #include "../edge.cpp"
 
 template <typename T>
@@ -54,6 +57,8 @@ vector<int> bellman_ford_negative_cycle(int s, int n, const vector<edge<T>> &edg
     } while (v != last);
     return {cycle.rbegin(), cycle.rend()};
 }
+
+#endif
 
 /**
  * @brief Bellman-Ford法

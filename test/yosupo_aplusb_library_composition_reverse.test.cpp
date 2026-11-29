@@ -10,6 +10,9 @@ using ull = unsigned long long;
 
 #include "../util/fastio.cpp"
 
+#include "../graph/shortest_path/bellman_ford_negative_loop.cpp"
+#include "../graph/shortest_path/bellman_ford_negative_loop.cpp"
+#include "../graph/shortest_path/bellman_ford.cpp"
 #include "../graph/shortest_path/bellman_ford.cpp"
 #include "../graph/shortest_path/bfs01.cpp"
 #include "../graph/shortest_path/dijkstra.cpp"
