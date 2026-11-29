@@ -10,8 +10,9 @@ template<class T> constexpr T INF = numeric_limits<T>::max() / 32 * 15 + 208;
 using Edge = tuple<int, int, ll, ll>;
 
 void check_result(int n, int s, int t, const vector<Edge> &edges, ll minimum, ll maximum) {
-    MaxFlowLowerBound<ll> g(n);
-    for (auto [u, v, lower, upper] : edges) g.add_edge(u, v, lower, upper);
+    MaxFlowLowerBound<ll> graph(n);
+    for (auto [u, v, lower, upper] : edges) graph.add_edge(u, v, lower, upper);
+    const auto &g = graph;
     auto validate = [&](const auto &result, ll expected) {
         assert(result.exists == (expected >= 0));
         assert(result.value == max(0LL, expected));
@@ -33,8 +34,11 @@ void check_result(int n, int s, int t, const vector<Edge> &edges, ll minimum, ll
     };
     auto result = g.max_flow_with_edges(s, t);
     validate(result, maximum);
+    auto circulation = g.circulation();
+    validate(circulation, minimum == 0 ? 0 : -1);
     auto min_result = g.min_flow_with_edges(s, t);
     validate(min_result, minimum);
+    assert(g.min_flow(s, t) == make_pair(min_result.exists, min_result.value));
     auto again = g.max_flow_with_edges(s, t);
     assert(again.exists == result.exists && again.value == result.value);
     assert(again.edge_flow == result.edge_flow);
@@ -42,6 +46,9 @@ void check_result(int n, int s, int t, const vector<Edge> &edges, ll minimum, ll
     auto min_again = g.min_flow_with_edges(s, t);
     validate(min_again, minimum);
     assert(min_again.edge_flow == min_result.edge_flow);
+    auto circulation_again = g.circulation();
+    validate(circulation_again, minimum == 0 ? 0 : -1);
+    assert(circulation_again.edge_flow == circulation.edge_flow);
 }
 
 void check(int n, int s, int t, const vector<Edge> &edges) {
@@ -71,10 +78,18 @@ void check(int n, int s, int t, const vector<Edge> &edges) {
 }
 
 int main() {
+    const MaxFlowLowerBound<int> empty_graph;
+    auto empty = empty_graph.circulation();
+    assert(empty.exists && empty.value == 0 && empty.edge_flow.empty());
     check(2, 0, 1, {});
+    check(2, 0, 1, {{0, 1, 1, 1}});
+    check(2, 0, 1, {{0, 0, 2, 2}, {0, 1, 1, 1}, {0, 1, 2, 2},
+                    {1, 0, 0, 3}, {1, 1, 0, 0}});
     check(3, 0, 2, {{0, 1, 1, 1}});
     check(2, 0, 1, {{1, 0, 1, 2}});
     check(2, 0, 1, {{0, 1, 2, 4}, {1, 0, 0, 3}});
+    check(3, 0, 2, {{0, 0, 2, 2}, {0, 1, 1, 1}, {0, 1, 2, 2},
+                    {1, 2, 0, 4}, {2, 0, 3, 3}, {2, 2, 0, 0}});
     check(3, 0, 2, {{0, 1, 2, 3}, {1, 2, 2, 3}, {2, 0, 0, 1}});
     check(3, 0, 2, {{0, 0, 2, 3}, {0, 1, 1, 3}, {0, 1, 2, 2},
                     {1, 2, 3, 6}, {2, 2, 1, 1}, {0, 2, 0, 0}});

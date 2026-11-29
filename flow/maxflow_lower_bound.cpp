@@ -2,11 +2,15 @@
 
 template<class T>
 class MaxFlowLowerBound {
+    static_assert(numeric_limits<T>::is_integer && numeric_limits<T>::is_signed,
+                  "MaxFlowLowerBound requires a signed integer capacity type");
 
     struct raw_edge {
         int from{}, to{};
         T lower{}, upper{};
     };
+
+    enum class Goal { maximum, minimum, circulation };
 
 public:
     struct Result {
@@ -15,7 +19,7 @@ public:
         vector<T> edge_flow;
     };
 
-    int n;
+    int n = 0;
     vector<raw_edge> edges;
     MaxFlowLowerBound() = default;
     explicit MaxFlowLowerBound(int n) : n(n) {}
@@ -24,21 +28,30 @@ public:
         edges.push_back({from, to, lower, upper});
     }
 
-    pair<bool, T> max_flow(int s, int t) {
+    pair<bool, T> max_flow(int s, int t) const {
         auto result = max_flow_with_edges(s, t);
         return {result.exists, result.value};
     }
 
-    Result max_flow_with_edges(int s, int t) {
-        return solve(s, t, false);
+    pair<bool, T> min_flow(int s, int t) const {
+        auto result = min_flow_with_edges(s, t);
+        return {result.exists, result.value};
     }
 
-    Result min_flow_with_edges(int s, int t) {
-        return solve(s, t, true);
+    Result max_flow_with_edges(int s, int t) const {
+        return solve(Goal::maximum, s, t);
+    }
+
+    Result min_flow_with_edges(int s, int t) const {
+        return solve(Goal::minimum, s, t);
+    }
+
+    Result circulation() const {
+        return solve(Goal::circulation);
     }
 
 private:
-    Result solve(int s, int t, bool minimize) {
+    Result solve(Goal goal, int s = -1, int t = -1) const {
         int ss = n, tt = n + 1;
         Dinic<T, true> mf(n + 2);
         vector<T> b(n, 0);
@@ -48,24 +61,25 @@ private:
             b[e.to] += e.lower;
         }
 
-        int ts = mf.add_edge(t, s, INF<T>);
         T req = 0;
-        int last_auxiliary = ts;
         for(int v = 0; v < n; ++v) {
             if(b[v] > 0) {
                 req += b[v];
-                last_auxiliary = mf.add_edge(ss, v, b[v]);
+                mf.add_edge(ss, v, b[v]);
             } else if(b[v] < 0) {
-                last_auxiliary = mf.add_edge(v, tt, -b[v]);
+                mf.add_edge(v, tt, -b[v]);
             }
         }
 
-        if(mf.flow(ss, tt) != req) return {false, 0, {}};
+        int ts = goal == Goal::circulation ? -1 : mf.add_edge(t, s, INF<T>);
+        if(mf.flow(ss, tt, req) != req) return {false, 0, {}};
 
-        T base = mf.get_edge(ts).flow;
-        for(int id = ts; id <= last_auxiliary; ++id) mf.change_edge(id, 0, 0);
-
-        T value = minimize ? base - mf.flow(t, s, base) : base + mf.flow(s, t);
+        T value = 0;
+        if(ts >= 0) {
+            T base = mf.get_edge(ts).flow;
+            for(int id = edges.size(); id <= ts; ++id) mf.change_edge(id, 0, 0);
+            value = goal == Goal::minimum ? base - mf.flow(t, s, base) : base + mf.flow(s, t);
+        }
         Result result{true, value, {}};
         result.edge_flow.reserve(edges.size());
         for(size_t i = 0; i < edges.size(); ++i) {
@@ -76,5 +90,5 @@ private:
 };
 
 /**
- * @brief 下限制約付きs-t流
+ * @brief 下限制約付きフロー
  */
