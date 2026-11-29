@@ -50,6 +50,8 @@ $N$ は bitset の長さとする。
   `bs |= bs << s` と同じ更新を行い、自身への参照を返す。時間 $O(\lceil N/64 \rceil)$、追加領域 $O(1)$
 - `DynamicBitset &or_shift_right(int s)`
   `bs |= bs >> s` と同じ更新を行い、自身への参照を返す。時間 $O(\lceil N/64 \rceil)$、追加領域 $O(1)$
+- `DynamicBitset &xor_shift_left(int s)`, `DynamicBitset &xor_shift_right(int s)`
+  それぞれ `bs ^= bs << s`、`bs ^= bs >> s` をその場で行い、自身への参照を返す。$s \le 0$ なら全 bit を 0 にし、$s \ge N$ なら変更しない。時間 $O(\lceil N/64 \rceil)$、追加領域 $O(1)$
 
 ## 使い方
 例えば `bs.reset(limit, bs.size())` で `limit` 以上の候補をまとめて消せる。
@@ -57,6 +59,7 @@ $N$ は bitset の長さとする。
 `find_first`, `find_next` を使うと立っている bit だけを前から走査できる。
 `find_last`, `find_prev` を使うと後ろからも走査できる。
 部分和 DP は `reachable.set(0)` で初期化し、各重み `w` に対して `reachable.or_shift_left(w)` で更新できる。
+部分集合を和ごとに mod 2 で数えるときは、同じ初期状態から `reachable.xor_shift_left(w)` で更新する。
 
 ## 実装上の補足
 `count()`、`count_and()`、`count_xor()` は短い配列では scalar、長い配列では対応 CPU に応じた SIMD 集計を使う。

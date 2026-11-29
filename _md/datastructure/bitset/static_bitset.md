@@ -48,12 +48,15 @@ $N$ は bitset の長さとする。
   shift する。$O(\lceil N/64 \rceil)$
 - `bs.or_shift_left(s)`, `bs.or_shift_right(s)`
   `bs |= bs << s` / `bs |= bs >> s` をその場で行い、自身への参照を返す。`s <= 0` または `s >= N` なら変更しない。時間 $O(\lceil N/64 \rceil)$、追加領域 $O(1)$
+- `bs.xor_shift_left(s)`, `bs.xor_shift_right(s)`
+  それぞれ `bs ^= bs << s`、`bs ^= bs >> s` をその場で行い、自身への参照を返す。$s \le 0$ なら全 bit を 0 にし、$s \ge N$ なら変更しない。時間 $O(\lceil N/64 \rceil)$、追加領域 $O(1)$
 
 ## 使い方
 例えば `bs.reset(limit, bs.size())` で `limit` 以上の候補をまとめて消せる。
 長さが同じ bitset 同士で演算する。
 `StaticBitset<2048> bs;` のように長さをテンプレート引数で指定する。
 部分和 DP では `bs.set(0)` で初期化し、各重み `w` に対して `bs.or_shift_left(w)` で更新する。
+部分集合を和ごとに mod 2 で数えるときは、同じ初期状態から `bs.xor_shift_left(w)` で更新する。
 
 ## 実装上の補足
 `count()`、`count_and()`、`count_xor()` は短い配列では scalar、長い配列では対応 CPU に応じた SIMD 集計を使う。

@@ -15,6 +15,7 @@ using namespace std;
 #include <charconv>
 #include "../util/fastio.cpp"
 #include "../datastructure/bitset/dynamic_bitset.cpp"
+#include "bitset_shift_xor_self_check.cpp"
 
 vector<int> to_vec(const DynamicBitset &bs) {
     vector<int> res(bs.size());
@@ -294,6 +295,11 @@ void shift_or_check() {
 }
 
 int main() {
+    for (int n = 0; n <= 10; ++n) check_shift_xor(DynamicBitset(n));
+    for (int n : {63, 64, 65, 127, 128, 129, 511, 512, 513, 8193}) check_shift_xor(DynamicBitset(n));
+    mt19937 rng(329);
+    for (int i = 0; i < 16; ++i) check_shift_xor(DynamicBitset(11 + rng() % 2048));
+    check_subset_sum_parity(DynamicBitset(257));
     deterministic_check();
     xor_from_word_check();
     random_check();
