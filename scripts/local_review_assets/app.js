@@ -76,17 +76,23 @@ async function apiGet(url) {
   return data;
 }
 
+let pendingPosts = 0;
 async function apiPost(url, payload) {
-  const resp = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  const data = await resp.json();
-  if (!resp.ok) {
-    throw new Error(data.error || `HTTP ${resp.status}`);
+  pendingPosts++;
+  try {
+    const resp = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+      throw new Error(data.error || `HTTP ${resp.status}`);
+    }
+    return data;
+  } finally {
+    pendingPosts--;
   }
-  return data;
 }
 
 function getSelectedItem() {
@@ -872,6 +878,20 @@ function renderSidebar() {
   if (sidebarEl) sidebarEl.scrollTop = prevScrollTop;
 }
 
+function otherReadyItems() {
+  return state.overview.items.filter((entry) =>
+    entry.status === "ready" && entry.branch_exists && entry.branch !== state.selectedBranch
+  );
+}
+
+function renderNextReadyButton(item) {
+  const nextBtn = document.getElementById("btn-next-ready");
+  const count = otherReadyItems().length;
+  const canAdvance = ["approved", "integrated", "merged"].includes(item?.status);
+  nextBtn.classList.toggle("hidden", !canAdvance || count === 0);
+  nextBtn.textContent = `次のレビューへ（残り ${count} 件）`;
+}
+
 function renderPrHeader(item) {
   const badge = document.getElementById("pr-status-badge");
   badge.className = `status-badge status-${item.status}`;
@@ -978,6 +998,7 @@ function renderPrHeader(item) {
   integratedBar.classList.toggle("merged-bar", isMerged);
   reviewActionBar.classList.toggle("hidden", isTerminal || (isApprovedActive && !state.reopenReviewForm));
   reopenBtn.textContent = state.reopenReviewForm ? "レビュー変更を閉じる" : "レビューを変更";
+  renderNextReadyButton(item);
 
   if (isTerminal) {
     const sha = (item.integrated_sha || "").slice(0, 7);
@@ -990,12 +1011,6 @@ function renderPrHeader(item) {
         ? `${item.batch}${sha ? ` (${sha})` : ""} に統合しました`
         : "バッチブランチに統合しました";
     document.getElementById("integrated-bar-detail").textContent = detail;
-    const readyItems = (state.overview?.items || []).filter((entry) => entry.status === "ready");
-    const nextBtn = document.getElementById("btn-next-ready");
-    nextBtn.classList.toggle("hidden", readyItems.length === 0);
-    if (readyItems.length > 0) {
-      nextBtn.textContent = `次のレビューへ（残り ${readyItems.length} 件）`;
-    }
     document.getElementById("btn-go-batch-ship").classList.toggle("hidden", isMerged || !item.batch);
   }
 
@@ -1934,25 +1949,34 @@ async function submitReviewAction(action) {
       author: "human",
     });
     state.reviewDrafts.delete(item.branch);
-    if (state.selectedBranch === item.branch) bodyEl.value = "";
+    if (state.selectedBranch === item.branch) {
+      bodyEl.value = "";
+      if (action === "approve") state.reopenReviewForm = false;
+    }
     if (action === "approve") {
-      state.reopenReviewForm = false;
       showToast(`${item.branch} を承認しました。統合先バッチを選んで統合できます`);
     } else {
       showToast(`Marked ${item.branch} as ${action}`);
     }
-    await refreshAll(item.branch);
+    await refreshAll();
   } catch (err) {
     showToast(err.message, true);
   }
 }
 
-let overviewRequest = 0;
+let pendingOverview = null;
 async function refreshAll(preferBranch = null, background = false) {
-  const request = ++overviewRequest;
+  if (background && (pendingOverview || pendingPosts)) return;
   const selection = state.selectedBranch;
-  const overview = await apiGet("/api/overview");
-  if (request !== overviewRequest || (background && editingReview())) return;
+  const request = apiGet("/api/overview");
+  pendingOverview = request;
+  let overview;
+  try {
+    overview = await request;
+    if (request !== pendingOverview || (background && (pendingPosts || editingReview()))) return;
+  } finally {
+    if (request === pendingOverview) pendingOverview = null;
+  }
   if (background && state.diffData && JSON.stringify(state.overview) === JSON.stringify(overview)) return;
 
   const prevOverview = state.overview;
@@ -1962,20 +1986,8 @@ async function refreshAll(preferBranch = null, background = false) {
   if (background) {
     renderSidebar();
     renderBatchView();
-    const openBatches = (overview.batches || []).filter((b) => !b.is_merged);
-    if (state.activeTab === "batch") {
-      if (state.selectedBatch && overview.batches.some((b) => b.branch === state.selectedBatch)) {
-        const prevBatch = prevOverview?.batches?.find((b) => b.branch === state.selectedBatch) || null;
-        const nextBatch = overview.batches.find((b) => b.branch === state.selectedBatch) || null;
-        if (JSON.stringify(prevBatch) !== JSON.stringify(nextBatch)) {
-          await selectBatch(state.selectedBatch, { preserveDraftWhileLoading: true });
-        }
-      } else if (openBatches.length > 0) {
-        await selectBatch(openBatches[0].branch);
-      }
-    }
-
     if (state.selectedBranch) {
+      renderNextReadyButton(getWorkspaceItem());
       const freshItem = overview.items.find((item) => item.branch === state.selectedBranch) || null;
       const displayedSig = workspaceItemSignature(state.workspaceItem, state.workspaceBaseSha);
       const freshSig = workspaceItemSignature(freshItem, overview.base_sha || "");
@@ -1996,6 +2008,18 @@ async function refreshAll(preferBranch = null, background = false) {
         };
       }
       renderExternalUpdateBanner();
+    }
+    const openBatches = (overview.batches || []).filter((b) => !b.is_merged);
+    if (state.activeTab === "batch") {
+      if (state.selectedBatch && overview.batches.some((b) => b.branch === state.selectedBatch)) {
+        const prevBatch = prevOverview?.batches?.find((b) => b.branch === state.selectedBatch) || null;
+        const nextBatch = overview.batches.find((b) => b.branch === state.selectedBatch) || null;
+        if (JSON.stringify(prevBatch) !== JSON.stringify(nextBatch)) {
+          await selectBatch(state.selectedBatch, { preserveDraftWhileLoading: true });
+        }
+      } else if (openBatches.length > 0) {
+        await selectBatch(openBatches[0].branch);
+      }
     }
     return;
   }
@@ -2160,7 +2184,7 @@ function bindEvents() {
   });
 
   document.getElementById("btn-next-ready").addEventListener("click", () => {
-    const next = (state.overview?.items || []).find((entry) => entry.status === "ready");
+    const [next] = otherReadyItems();
     if (!next) return;
     if (state.statusFilter !== "active" && state.statusFilter !== "ready") {
       state.statusFilter = "ready";

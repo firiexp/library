@@ -326,6 +326,7 @@ class LocalReviewWorkflowTest(unittest.TestCase):
         path.write_text(path.read_text().replace("a + b", "a - b"))
         git(self.root, "commit", "-am", "Change operator")
         lr.submit_branch(branch, repo_dir=self.root)
+        git(self.root, "branch", "issue/404-next", branch)
 
         assets = Path(self.tmp.name) / "assets"
         shutil.copytree(lr.ASSETS_DIR, assets)

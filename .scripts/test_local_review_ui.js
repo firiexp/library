@@ -173,13 +173,52 @@
       "apply external update did not clear banner"
     );
 
-    await submitReviewAction("approve");
+    const reviewedBranch = state.selectedBranch;
+    const nextBranch = "issue/404-next";
+    await apiPost("/api/submit", { branch: nextBranch, base: "master" });
+
+    const realFetch = window.fetch;
+    let releaseReview;
+    let releaseOverview;
+    let holdNextOverview = false;
+    window.fetch = async (url, options) => {
+      const response = await realFetch(url, options);
+      if (url === "/api/review") {
+        await new Promise((resolve) => { releaseReview = resolve; });
+      } else if (url === "/api/overview" && holdNextOverview) {
+        holdNextOverview = false;
+        await new Promise((resolve) => { releaseOverview = resolve; });
+      }
+      return response;
+    };
+    find("#btn-approve").click();
+    await waitFor(() => releaseReview, "approval was not recorded");
+    await refreshAll(null, true);
+    check(find("#external-update-banner").classList.contains("hidden"),
+      "auto refresh reported own approval before the review response arrived");
+    holdNextOverview = true;
+    releaseReview();
+    await waitFor(() => releaseOverview, "approval did not refresh the overview");
+    await refreshAll(null, true);
+    releaseOverview();
+    window.fetch = realFetch;
+    await waitFor(() => find("#pr-status-badge").textContent === "approved",
+      "auto refresh prevented the approval from being displayed");
+    check(find("#external-update-banner").classList.contains("hidden"),
+      "own approval should not show an external update");
     check(!find("#integrate-bar").classList.contains("hidden"), "integrate bar should show after approve");
     check(find("#review-action-bar").classList.contains("hidden"),
       "review action bar should collapse after approve");
     find("#btn-reopen-review").click();
     check(!find("#review-action-bar").classList.contains("hidden"),
       "reopen review button should restore review action bar");
+
+    check(find("#btn-next-ready").getClientRects().length > 0, "missing next review after approve");
+    find("#btn-next-ready").click();
+    await waitFor(() => find("#pr-branch-name").textContent === nextBranch && find(".diff-table"),
+      "next ready review did not open");
+    check(find("#btn-next-ready").getClientRects().length === 0, "next button visible on a ready review");
+    await selectBranch(reviewedBranch);
 
     const batchName = resolveTargetBatchName();
     await integrateSingle(state.selectedBranch, batchName, state.deleteBranchOnIntegrate);
@@ -190,6 +229,10 @@
       "existing batch select should show after a batch branch is created");
     check(find("#integrate-batch-select").value === batchName,
       "created batch should become selected existing batch");
+    check(find("#btn-next-ready").getClientRects().length > 0, "missing next review after integration");
+    await apiPost("/api/review", { branch: nextBranch, action: "approve" });
+    await refreshAll(null, true);
+    check(find("#btn-next-ready").getClientRects().length === 0, "next button visible for an empty ready queue");
     document.body.dataset.reviewTest = "passed";
   } catch (err) {
     document.body.dataset.reviewTest = String(err);
