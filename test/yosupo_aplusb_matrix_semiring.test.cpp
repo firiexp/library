@@ -7,7 +7,7 @@ using uint = unsigned;
 using ull = unsigned long long;
 static const int MOD = 998244353;
 #include "../util/fastio.cpp"
-#include "../math/modular/modint.cpp"
+#include "../math/linear_algebra/matrix_determinant.cpp"
 #include "../math/linear_algebra/matrix.cpp"
 #include "../math/linear_algebra/squarematrix.cpp"
 #include "../math/linear_algebra/squarematrix_mint.cpp"
@@ -149,7 +149,7 @@ void mint_binary_power_check() {
     }
 }
 
-mint permutation_determinant(const matrix<SemiRing> &a) {
+mint permutation_determinant(const matrix<SemiRing<mint>> &a) {
     int n = a.height();
     vector<int> p(n);
     iota(p.begin(), p.end(), 0);
@@ -172,17 +172,17 @@ void determinant_check() {
         vector<int> p(n);
         iota(p.begin(), p.end(), 0);
         do {
-            matrix<SemiRing> a(n);
+            matrix<SemiRing<mint>> a(n);
             for (int i = 0; i < n; ++i) a[i][p[i]] = 1;
             mint expected = permutation_determinant(a);
-            assert(a.detarminant() == expected);
+            assert(matrix_determinant(a.A) == expected);
         } while (next_permutation(p.begin(), p.end()));
         for (int tc = 0; tc < 200; ++tc) {
-            matrix<SemiRing> a(n);
+            matrix<SemiRing<mint>> a(n);
             for (auto &row : a.A) for (auto &x : row) x = int(rng() % 7) - 3;
             if (n > 1 && tc % 3 == 0) a[0] = a[1];
             mint expected = permutation_determinant(a);
-            assert(a.detarminant() == expected);
+            assert(matrix_determinant(a.A) == expected);
         }
     }
 }
@@ -190,7 +190,7 @@ void determinant_check() {
 int main() {
     tropical_check<false>();
     tropical_check<true>();
-    power_check<SemiRing>();
+    power_check<SemiRing<mint>>();
     power_check<Tropical<false>>();
     power_check<Tropical<true>>();
     power_check<BooleanRing>();
