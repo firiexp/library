@@ -3,8 +3,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 using ll = long long;
-#include "../util/fastio.cpp"
-#include "../datastructure/wavelet_matrix/static_range_distinct.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../datastructure/range_statistics/static_range_distinct.cpp"
 
 int main() {
     Scanner in;

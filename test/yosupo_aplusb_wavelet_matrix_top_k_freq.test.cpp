@@ -17,7 +17,7 @@ using ll = long long;
 
 #include "../datastructure/wavelet_matrix/wavelet_matrix.cpp"
 #include <charconv>
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 
 vector<pair<int, ll>> brute_top_k_freq(const vector<ll> &a, int l, int r, int k) {
     map<ll, int> cnt;

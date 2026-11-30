@@ -25,8 +25,8 @@ template<class T> constexpr T INF = ::numeric_limits<T>::max()/32*15+208;
 
 #define ERROR "1e-4"
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../geometry/geometry.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../geometry/basic/geometry.cpp"
 #include "../datastructure/unionfind/unionfind.cpp"
 template <typename T>
 struct edge {

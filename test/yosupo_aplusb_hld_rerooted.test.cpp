@@ -3,8 +3,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 using ll = long long;
-#include "../util/fastio.cpp"
-#include "../tree/hld.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../tree/path/hld.cpp"
 #include "../datastructure/segmenttree/lazysegtree.cpp"
 
 struct SumAdd {

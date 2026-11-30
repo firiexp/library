@@ -2,7 +2,7 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../datastructure/unionfind/persistent_unionfind.cpp"
 
 int root(const vector<int> &p, int v) {

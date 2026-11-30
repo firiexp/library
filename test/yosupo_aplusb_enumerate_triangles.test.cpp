@@ -3,8 +3,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../util/fastio.cpp"
-#include "../graph/enumerate_triangles.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../graph/subgraph/enumerate_triangles.cpp"
 
 void check(int n, vector<pair<int, int>> edges, mt19937 &rng) {
     vector<vector<bool>> adjacent(n, vector<bool>(n));

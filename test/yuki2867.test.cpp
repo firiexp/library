@@ -7,9 +7,9 @@ using ull = unsigned long long;
 static const int MOD = 998244353;
 
 #include "../math/modular/modint.cpp"
-#include "../util/fastio.cpp"
-#include "../math/digit_dp.cpp"
-#include "../string/avoid_patterns.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../dp/digit_dp.cpp"
+#include "../string/automaton/avoid_patterns.cpp"
 
 int main() {
     Scanner sc;

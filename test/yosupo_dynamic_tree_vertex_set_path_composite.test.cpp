@@ -8,7 +8,7 @@ using ull = unsigned long long;
 using namespace std;
 
 #include <charconv>
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../math/modular/modint.cpp"
 #include "../tree/dynamic_tree/link_cut_tree.cpp"
 

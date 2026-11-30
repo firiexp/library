@@ -3,8 +3,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../util/fastio.cpp"
-#include "../datastructure/persistent_queue.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../datastructure/container/persistent_queue.cpp"
 
 int main() {
     Scanner in;

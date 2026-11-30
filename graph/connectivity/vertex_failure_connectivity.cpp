@@ -1,5 +1,5 @@
 #include "block_cut_tree.cpp"
-#include "../../tree/hld.cpp"
+#include "../../tree/path/hld.cpp"
 
 class VertexFailureConnectivity {
     BlockCutTree bct;

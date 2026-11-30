@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TITLE_FILE = ROOT / "meta" / "doc_titles.yml"
 CORE_DIRS = (
     "datastructure",
+    "dp",
     "graph",
     "math",
     "string",

@@ -4,7 +4,7 @@
 using namespace std;
 using ll = long long;
 
-#include "../math/count_mod_linear.cpp"
+#include "../math/integer/count_mod_linear.cpp"
 
 ll brute(ll n, ll m, ll a, ll b, ll l, ll r) {
     ll count = 0;

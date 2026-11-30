@@ -3,8 +3,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../util/fastio.cpp"
-#include "../util/biginteger.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../math/integer/biginteger.cpp"
 
 string native_string(__int128 value, int base) {
     if (value == 0) return "0";

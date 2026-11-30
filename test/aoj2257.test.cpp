@@ -21,7 +21,7 @@ using namespace std;
 template<class T> constexpr T INF = ::numeric_limits<T>::max()/32*15+208;
 
 #include "../math/modular/modint.cpp"
-#include "../string/ahocorasick.cpp"
+#include "../string/trie/ahocorasick.cpp"
 
 mint dp[32][501][601][2];
 int to[601][501];

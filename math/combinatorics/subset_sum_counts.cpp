@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_MATH_SUBSET_SUM_COUNTS_CPP
 #define FIRIEXP_LIBRARY_MATH_SUBSET_SUM_COUNTS_CPP
 
-#include "../../fps/ntt.cpp"
+#include "../../fps/core/ntt.cpp"
 
 vector<mint> subset_sum_counts(const vector<int>& weights, int max_sum) {
     assert(0 <= max_sum && max_sum < ntt_mod);

@@ -3,8 +3,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../util/fastio.cpp"
-#include "../geometry/geometry.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../geometry/basic/geometry.cpp"
 
 void check(Polygon points, int l = 0, int r = -1) {
     auto original = points;

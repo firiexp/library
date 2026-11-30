@@ -2,7 +2,7 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/rle.cpp"
+#include "../util/basic/rle.cpp"
 
 template<class Sequence>
 void check(const Sequence& input) {

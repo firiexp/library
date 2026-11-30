@@ -2,8 +2,8 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
-#include "../string/enumerate_runs.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../string/suffix/enumerate_runs.cpp"
 
 int main() {
     Scanner sc;

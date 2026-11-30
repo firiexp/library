@@ -4,8 +4,8 @@
 using namespace std;
 using ll = long long;
 
-#include "../util/fastio.cpp"
-#include "../datastructure/li_chao_tree.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../datastructure/cht/li_chao_tree.cpp"
 
 int main() {
     Scanner in;

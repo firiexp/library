@@ -15,8 +15,8 @@ using ull = unsigned long long;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../math/prime/eulerphi.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../math/multiplicative/eulerphi.cpp"
 #include "../math/prime/divisor.cpp"
 #include "../math/prime/primefactor_ll.cpp"
 

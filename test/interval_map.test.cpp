@@ -2,8 +2,8 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../datastructure/interval_map.cpp"
-#include "../datastructure/interval_map.cpp"
+#include "../datastructure/interval/interval_map.cpp"
+#include "../datastructure/interval/interval_map.cpp"
 
 using Run = tuple<long long, long long, int>;
 

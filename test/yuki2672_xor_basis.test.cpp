@@ -14,8 +14,8 @@ using ull = unsigned long long;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../math/linear_algebra/xor_basis.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../math/gf2/xor_basis.cpp"
 
 int main() {
     Scanner sc;

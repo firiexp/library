@@ -7,7 +7,7 @@ using uint = unsigned;
 using ull = unsigned long long;
 
 #include "../math/combinatorics/many_factorials.cpp"
-#include "../fps/sample_point_shift.cpp"
+#include "../fps/evaluation/sample_point_shift.cpp"
 
 int main() {
     const int direct_limit = 2 * (ntt_mod / 512);

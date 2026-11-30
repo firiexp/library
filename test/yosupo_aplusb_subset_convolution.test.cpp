@@ -5,7 +5,7 @@ using namespace std;
 using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../math/convolution/subset_convolution.cpp"
 #include "../math/modular/modint_arbitrary.cpp"
 

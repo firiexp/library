@@ -10,8 +10,8 @@ using namespace std;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../graph/cycle_detection_undirected.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../graph/basic/cycle_detection_undirected.cpp"
 
 int main() {
     Scanner sc;

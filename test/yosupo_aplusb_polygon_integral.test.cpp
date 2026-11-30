@@ -3,9 +3,9 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../util/fastio.cpp"
-#include "../geometry/polygon_integral.cpp"
-#include "../geometry/convex_hull.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../geometry/polygon/polygon_integral.cpp"
+#include "../geometry/convex/convex_hull.cpp"
 
 void same(PolygonIntegral::RationalPoint a, PolygonIntegral::RationalPoint b) {
     assert(a.x_num == b.x_num && a.y_num == b.y_num && a.den == b.den);

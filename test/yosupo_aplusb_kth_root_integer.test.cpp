@@ -4,7 +4,7 @@
 #include <climits>
 #include <initializer_list>
 using ull = unsigned long long;
-#include "../math/kth_root_integer.cpp"
+#include "../math/integer/kth_root_integer.cpp"
 
 __uint128_t power(ull base, int k) {
     __uint128_t value = 1;

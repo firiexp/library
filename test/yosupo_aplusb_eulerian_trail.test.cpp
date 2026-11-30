@@ -2,7 +2,7 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../graph/eulerian_trail.cpp"
+#include "../graph/basic/eulerian_trail.cpp"
 
 template<bool directed>
 vector<bool> brute_starts(int n, const vector<pair<int, int>> &edges) {

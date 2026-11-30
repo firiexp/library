@@ -5,11 +5,11 @@ using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
 
-#include "../string/count_words.cpp"
-#include "../string/avoid_patterns.cpp"
-#include "../math/digit_dfa.cpp"
-#include "../string/dfa_minimize.cpp"
-#include "../util/fastio.cpp"
+#include "../string/automaton/count_words.cpp"
+#include "../string/automaton/avoid_patterns.cpp"
+#include "../dp/digit_dfa.cpp"
+#include "../string/automaton/dfa_minimize.cpp"
+#include "../util/basic/fastio.cpp"
 
 template<int W>
 vector<mint> direct(const DFA<W>& a, int length) {

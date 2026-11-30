@@ -2,7 +2,7 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../graph/cycle_detection_directed.cpp"
+#include "../graph/directed/cycle_detection_directed.cpp"
 
 void check(int n, const vector<pair<int, int>> &edges, bool has_cycle) {
     vector<vector<int>> g(n);

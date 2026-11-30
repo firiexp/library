@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_GRAPH_SHORTEST_PATH_BELLMAN_FORD_NEGATIVE_LOOP_CPP
 #define FIRIEXP_LIBRARY_GRAPH_SHORTEST_PATH_BELLMAN_FORD_NEGATIVE_LOOP_CPP
 
-#include "../edge.cpp"
+#include "../basic/edge.cpp"
 
 template <typename T>
 vector<T> bellman_ford_negative_loop(int s, int n, const vector<edge<T>> &edges) {

@@ -4,7 +4,7 @@
 using namespace std;
 using ll = long long;
 
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../graph/shortest_path/k_shortest_walk.cpp"
 
 vector<ll> naive(int s, int t, int k, const vector<vector<edge<ll>>> &g) {

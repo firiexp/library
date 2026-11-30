@@ -12,8 +12,8 @@ using ll = long long;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../math/stern_brocot_tree.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../math/integer/stern_brocot_tree.cpp"
 
 int main() {
     using namespace SternBrocotTree;

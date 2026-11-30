@@ -14,7 +14,7 @@ using ull = unsigned long long;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../math/prime/get_prime_wheel.cpp"
 
 int main() {

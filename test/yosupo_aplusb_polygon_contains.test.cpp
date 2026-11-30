@@ -3,8 +3,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../geometry/polygon_contains.cpp"
-#include "../geometry/convex_hull.cpp"
+#include "../geometry/polygon/polygon_contains.cpp"
+#include "../geometry/convex/convex_hull.cpp"
 
 int rational_contains(const vector<IntPoint> &polygon, IntPoint p) {
     int crossings = 0, n = polygon.size();

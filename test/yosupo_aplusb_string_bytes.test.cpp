@@ -6,10 +6,10 @@ using ll = long long;
 using ull = unsigned long long;
 constexpr ull M = (1ULL << 61) - 1;
 enum { MASK30, MASK31, rd };
-#include "../util/fastio.cpp"
-#include "../string/rolling_hash.cpp"
-#include "../string/rolling_hash_ull.cpp"
-#include "../string/lyndon_factorization.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../string/rolling_hash/rolling_hash.cpp"
+#include "../string/rolling_hash/rolling_hash_ull.cpp"
+#include "../string/suffix/lyndon_factorization.cpp"
 
 constexpr int MOD = 1000000007;
 

@@ -11,7 +11,7 @@ using uint = unsigned;
 using ull = unsigned long long;
 using namespace std;
 
-#include "../fps/linear_recurrence.cpp"
+#include "../fps/recurrence/linear_recurrence.cpp"
 
 int main() {
     int d;

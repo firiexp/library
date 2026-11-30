@@ -1,6 +1,6 @@
 const NEW_BATCH_OPTION = "__new__";
 const ACTIVE_STATUSES = new Set(["doc_review", "ready", "changes_requested", "approved"]);
-const TITLE_SYNC_CORE_DIR_RE = /^_md\/(datastructure|graph|math|string|tree|geometry|flow|fps|util)\/.*\.md$/;
+const TITLE_SYNC_CORE_DIR_RE = /^_md\/(datastructure|dp|graph|math|string|tree|geometry|flow|fps|util)\/.*\.md$/;
 
 const state = {
   overview: null,

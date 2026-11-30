@@ -16,7 +16,7 @@ using namespace std;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../datastructure/segmenttree/lazysegtree.cpp"
 #include "../math/modular/modint.cpp"
 

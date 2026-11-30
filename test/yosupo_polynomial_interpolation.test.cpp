@@ -15,8 +15,8 @@ using namespace std;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../fps/polynomial_interpolation.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../fps/evaluation/polynomial_interpolation.cpp"
 
 int main() {
     Scanner in;

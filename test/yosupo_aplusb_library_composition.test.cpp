@@ -10,10 +10,10 @@ using uint = unsigned;
 using ull = unsigned long long;
 
 #include <charconv>
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 
 #include "../math/modular/modint.cpp"
-#include "../fps/ntt.cpp"
+#include "../fps/core/ntt.cpp"
 
 #include "../datastructure/range_query_2d/point_add_rectangle_sum.cpp"
 #include "../datastructure/range_query_2d/static_rectangle_sum.cpp"
@@ -24,9 +24,9 @@ using ull = unsigned long long;
 #include "../graph/shortest_path/bellman_ford.cpp"
 #include "../graph/shortest_path/bellman_ford_negative_loop.cpp"
 
-#include "../graph/connectivity/SCC.cpp"
-#include "../graph/twosat.cpp"
-#include "../graph/connectivity/offline_reachability.cpp"
+#include "../graph/directed/SCC.cpp"
+#include "../graph/directed/twosat.cpp"
+#include "../graph/directed/offline_reachability.cpp"
 
 #include "../graph/connectivity/biconnected_components.cpp"
 #include "../graph/connectivity/block_cut_tree.cpp"
@@ -48,14 +48,14 @@ using ull = unsigned long long;
 #include "../math/prime/miller_rabin.cpp"
 #include "../math/prime/primefactor_ll.cpp"
 
-#include "../geometry/dualgraph.cpp"
-#include "../geometry/half_plane_intersection.cpp"
+#include "../geometry/polygon/dualgraph.cpp"
+#include "../geometry/convex/half_plane_intersection.cpp"
 
-#include "../tree/LCA.cpp"
-#include "../tree/auxtree.cpp"
-#include "../tree/virtual_tree_helper.cpp"
-#include "../tree/hld.cpp"
-#include "../tree/hld_edge.cpp"
+#include "../tree/path/LCA.cpp"
+#include "../tree/subtree/auxtree.cpp"
+#include "../tree/subtree/virtual_tree_helper.cpp"
+#include "../tree/path/hld.cpp"
+#include "../tree/path/hld_edge.cpp"
 
 void check_composed_libraries() {
     assert(get_prime(10) == vector<int>({2, 3, 5, 7}));

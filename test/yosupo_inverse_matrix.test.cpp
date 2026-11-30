@@ -15,7 +15,7 @@ using ull = unsigned long long;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../math/linear_algebra/inverse_matrix.cpp"
 
 int main() {

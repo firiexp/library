@@ -12,7 +12,7 @@ using namespace std;
 #include <string>
 
 #include <charconv>
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 
 int main() {
     Scanner in;

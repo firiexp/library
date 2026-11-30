@@ -2,11 +2,11 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../datastructure/bitset/dynamic_bitset.cpp"
-#include "../math/linear_algebra/solve_linear_system_mod2.cpp"
+#include "../math/gf2/solve_linear_system_mod2.cpp"
 #include "../datastructure/bitset/dynamic_bitset.cpp"
-#include "../math/linear_algebra/solve_linear_system_mod2.cpp"
+#include "../math/gf2/solve_linear_system_mod2.cpp"
 
 int scalar_rank(const vector<DynamicBitset>& a, int m) {
     int n = (int)a.size(), rank = 0;

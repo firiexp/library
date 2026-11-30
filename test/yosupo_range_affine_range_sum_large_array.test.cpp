@@ -6,7 +6,7 @@ using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
 static constexpr int MOD = 998244353;
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../math/modular/modint.cpp"
 #include "../datastructure/segmenttree/dynamic_lazy_segtree.cpp"
 

@@ -4,7 +4,7 @@
 using namespace std;
 using ll = long long;
 using ull = unsigned long long;
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../math/combinatorics/binom_mod.cpp"
 
 int main() {

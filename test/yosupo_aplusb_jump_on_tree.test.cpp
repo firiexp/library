@@ -3,8 +3,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../util/fastio.cpp"
-#include "../tree/jump_on_tree.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../tree/path/jump_on_tree.cpp"
 
 void check(JumpOnTree &jt, int root) {
     jt.build(root);

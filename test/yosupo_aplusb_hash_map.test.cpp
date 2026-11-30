@@ -3,7 +3,7 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../datastructure/hash_map.cpp"
+#include "../datastructure/container/hash_map.cpp"
 
 struct GroupedKey {
     int id;

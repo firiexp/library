@@ -3,9 +3,9 @@
 #include <bits/stdc++.h>
 using namespace std;
 using ll = long long;
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../datastructure/wavelet_matrix/wavelet_matrix.cpp"
-#include "../datastructure/wavelet_matrix/static_range_distinct.cpp"
+#include "../datastructure/range_statistics/static_range_distinct.cpp"
 #include "../datastructure/wavelet_matrix/wavelet_matrix.cpp"
 
 template<class T>

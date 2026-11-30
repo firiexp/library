@@ -7,8 +7,8 @@ using uint = unsigned int;
 using ull = unsigned long long;
 constexpr int MOD = 1000000007;
 
-#include "../util/fastio.cpp"
-#include "../fps/fft.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../fps/core/fft.cpp"
 
 vector<uint> naive(const vector<uint> &a, const vector<uint> &b) {
     if (a.empty() || b.empty()) return {};

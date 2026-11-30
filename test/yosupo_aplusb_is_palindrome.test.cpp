@@ -3,8 +3,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../util/fastio.cpp"
-#include "../string/is_palindrome.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../string/palindrome/is_palindrome.cpp"
 
 bool brute_palindrome(string s, char wildcard) {
     auto pos = s.find(wildcard);

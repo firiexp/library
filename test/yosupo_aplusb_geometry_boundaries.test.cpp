@@ -2,9 +2,9 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
-#include "../geometry/geometry.cpp"
-#include "../geometry/area_of_union_of_rectangles.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../geometry/basic/geometry.cpp"
+#include "../geometry/point_set/area_of_union_of_rectangles.cpp"
 #include "../graph/spanning_tree/manhattanmst.cpp"
 
 void hull_check() {

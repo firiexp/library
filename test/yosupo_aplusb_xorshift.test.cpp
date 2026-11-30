@@ -2,8 +2,8 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
-#include "../util/xorshift.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../util/basic/xorshift.cpp"
 
 int reference(xor_shift &rng, int a, int b) {
     if (a > b) swap(a, b);

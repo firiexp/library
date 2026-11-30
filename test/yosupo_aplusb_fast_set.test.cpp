@@ -3,8 +3,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../util/fastio.cpp"
-#include "../datastructure/fast_set.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../datastructure/ordered_set/fast_set.cpp"
 
 void self_check() {
     mt19937 rng(101);

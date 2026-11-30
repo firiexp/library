@@ -2,8 +2,8 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
-#include "../util/mo.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../util/offline/mo.cpp"
 
 void check_sum_and_distinct() {
     mt19937 rng(227);

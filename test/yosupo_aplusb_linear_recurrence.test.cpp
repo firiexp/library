@@ -5,8 +5,8 @@ using namespace std;
 using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
-#include "../util/fastio.cpp"
-#include "../fps/linear_recurrence.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../fps/recurrence/linear_recurrence.cpp"
 
 void self_check() {
     mt19937 random(214);

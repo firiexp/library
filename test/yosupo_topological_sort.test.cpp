@@ -11,8 +11,8 @@ using namespace std;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../graph/topological_sort.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../graph/directed/topological_sort.cpp"
 
 int main() {
     Scanner sc;

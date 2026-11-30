@@ -3,8 +3,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../util/fastio.cpp"
-#include "../datastructure/dynamic_cht.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../datastructure/cht/dynamic_cht.cpp"
 
 int main() {
     Scanner in;

@@ -2,8 +2,8 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
-#include "../graph/twosat.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../graph/directed/twosat.cpp"
 
 bool valid(int mask, int n, const vector<pair<int, int>>& clauses, const vector<vector<int>>& groups) {
     auto value = [&](int literal) { return bool((mask >> (literal % n)) & 1) != (literal >= n); };

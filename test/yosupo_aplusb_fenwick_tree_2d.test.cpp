@@ -2,7 +2,7 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../datastructure/range_query_2d/fenwick_tree_2d.cpp"
 
 struct Weight {

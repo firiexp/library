@@ -18,8 +18,8 @@ using ull = unsigned long long;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../fps/nth_term.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../fps/recurrence/nth_term.cpp"
 
 void self_check() {
     auto check = [](const vector<mint> &p, const vector<mint> &q) {

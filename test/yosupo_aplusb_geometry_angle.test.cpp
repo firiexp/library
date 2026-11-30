@@ -2,8 +2,8 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
-#include "../geometry/geometry.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../geometry/basic/geometry.cpp"
 
 void check(Point a, Point b) {
     long double cross_value = (long double)a.x * b.y - (long double)a.y * b.x;

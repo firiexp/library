@@ -6,7 +6,7 @@ using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
 const int MOD = 3;
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../math/linear_algebra/matrix_rank.cpp"
 #include "../math/linear_algebra/gauss_jordan_mint.cpp"
 

@@ -2,11 +2,11 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../string/kth_word.cpp"
-#include "../string/kth_word.cpp"
-#include "../string/dfa_kth_word.cpp"
-#include "../string/dfa_kth_word.cpp"
-#include "../string/avoid_patterns.cpp"
+#include "../string/automaton/kth_word.cpp"
+#include "../string/automaton/kth_word.cpp"
+#include "../string/automaton/dfa_kth_word.cpp"
+#include "../string/automaton/dfa_kth_word.cpp"
+#include "../string/automaton/avoid_patterns.cpp"
 
 template<int W>
 bool accepts(const DFA<W>& a, const vector<int>& word) {

@@ -16,8 +16,8 @@ using ull = unsigned long long;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../math/linear_algebra/xor_basis.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../math/gf2/xor_basis.cpp"
 
 vector<uint16_t> enumerate(const vector<uint16_t> &values) {
     vector<uint16_t> result{0};

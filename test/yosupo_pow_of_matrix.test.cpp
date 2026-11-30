@@ -18,7 +18,7 @@ using ull = unsigned long long;
 #include <utility>
 
 #include <charconv>
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../math/linear_algebra/squarematrix_mint.cpp"
 
 using mat = SquareMatrixMint<200>;

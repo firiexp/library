@@ -2,7 +2,7 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../math/prime/totient_mobius_sum.cpp"
+#include "../math/multiplicative/totient_mobius_sum.cpp"
 
 int main() {
     const int limit = 1025;

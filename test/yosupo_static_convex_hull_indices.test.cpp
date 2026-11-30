@@ -2,8 +2,8 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
-#include "../geometry/convex_hull.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../geometry/convex/convex_hull.cpp"
 
 int main() {
     Scanner sc;

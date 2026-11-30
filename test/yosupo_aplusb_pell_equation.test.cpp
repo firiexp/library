@@ -4,8 +4,8 @@
 using namespace std;
 using ll = long long;
 using ull = unsigned long long;
-#include "../util/fastio.cpp"
-#include "../math/pell_equation.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../math/integer/pell_equation.cpp"
 
 pair<__int128, __int128> oracle(ll n) {
     ll a0 = 0;

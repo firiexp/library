@@ -3,8 +3,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../util/fastio.cpp"
-#include "../string/lex_trie.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../string/trie/lex_trie.cpp"
 
 int main() {
     Scanner sc;

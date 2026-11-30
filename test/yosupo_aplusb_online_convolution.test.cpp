@@ -5,7 +5,7 @@ using namespace std;
 using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
-#include "../fps/online_convolution.cpp"
+#include "../fps/core/online_convolution.cpp"
 
 void check_products(mt19937 &rng) {
     const int n = 1025;

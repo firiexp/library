@@ -1,4 +1,4 @@
-#include "../../fps/sample_point_shift.cpp"
+#include "../../fps/evaluation/sample_point_shift.cpp"
 #include "../modular/batch_inverse.cpp"
 
 namespace {

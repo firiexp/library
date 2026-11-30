@@ -3,7 +3,7 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../datastructure/segmenttree/static_range_mex.cpp"
+#include "../datastructure/range_statistics/static_range_mex.cpp"
 
 template<class T>
 int brute(const vector<T>& a, int l, int r) {

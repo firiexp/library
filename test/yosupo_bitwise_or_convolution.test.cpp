@@ -14,7 +14,7 @@ using namespace std;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../math/modular/modint.cpp"
 #include "../math/convolution/or_convolution.cpp"
 

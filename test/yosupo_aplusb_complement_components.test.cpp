@@ -2,7 +2,7 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../graph/connectivity/complement_components.cpp"
 
 void check(const vector<vector<int>> &g) {

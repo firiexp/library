@@ -3,7 +3,7 @@
 #include <bits/stdc++.h>
 using namespace std;
 using ll = long long;
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../datastructure/segmenttree/dynamic_segtree.cpp"
 
 struct Sum {

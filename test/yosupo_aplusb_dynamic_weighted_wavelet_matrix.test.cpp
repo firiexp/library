@@ -17,7 +17,7 @@ using ll = long long;
 
 #include "../datastructure/wavelet_matrix/dynamic_weighted_wavelet_matrix.cpp"
 #include <charconv>
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 
 struct BruteResult {
     int count;

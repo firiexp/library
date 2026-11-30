@@ -5,7 +5,7 @@ using namespace std;
 using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../math/modular/modint_base.cpp"
 #include "../math/linear_algebra/matrix_determinant_mod.cpp"
 

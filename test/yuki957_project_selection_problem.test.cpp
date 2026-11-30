@@ -18,8 +18,8 @@ constexpr T INF = numeric_limits<T>::max() / 32 * 15 + 208;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../flow/project_selection_problem.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../flow/min_cut/project_selection_problem.cpp"
 
 int main() {
     Scanner in;

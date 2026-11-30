@@ -4,10 +4,10 @@
 using namespace std;
 using ll = long long;
 using ull = unsigned long long;
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../math/combinatorics/binom_mod.cpp"
 #include "../math/combinatorics/binom_mod.cpp"
-#include "../util/biginteger.cpp"
+#include "../math/integer/biginteger.cpp"
 
 void check_prime_powers() {
     mt19937_64 random(266);

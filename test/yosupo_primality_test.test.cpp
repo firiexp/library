@@ -13,7 +13,7 @@ using namespace std;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../math/prime/miller_rabin.cpp"
 
 int main() {

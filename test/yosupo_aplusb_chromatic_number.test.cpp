@@ -3,7 +3,7 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../graph/chromatic_number.cpp"
+#include "../graph/subgraph/chromatic_number.cpp"
 
 int brute_chromatic_number(int n, const vector<pair<int, int>> &edges) {
     vector<vector<int>> earlier(n);

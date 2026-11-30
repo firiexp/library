@@ -15,8 +15,8 @@ using namespace std;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../datastructure/li_chao_tree.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../datastructure/cht/li_chao_tree.cpp"
 
 int main() {
     Scanner in;

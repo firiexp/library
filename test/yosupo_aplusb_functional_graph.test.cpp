@@ -16,8 +16,8 @@ using ll = long long;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../graph/functional_graph.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../graph/directed/functional_graph.cpp"
 
 tuple<vector<int>, int, int> walk_info(const vector<int> &to, int start) {
     int n = to.size();

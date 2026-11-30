@@ -13,8 +13,8 @@
 using namespace std;
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../util/ndvec.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../util/basic/ndvec.cpp"
 
 template <size_t N>
 long long brute_index(const array<int, N> &dim, const array<int, N> &idx) {

@@ -1,4 +1,4 @@
-#include "../edge.cpp"
+#include "../basic/edge.cpp"
 
 template <typename T>
 vector<T> bfs01(int s, const vector<vector<edge<T>>> &G) {

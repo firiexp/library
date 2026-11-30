@@ -5,7 +5,7 @@ using namespace std;
 using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../math/combinatorics/subset_sum_counts.cpp"
 
 void check(const vector<int>& weights, int t) {

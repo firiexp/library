@@ -1,4 +1,4 @@
-#include "./gauss_jordan_mint.cpp"
+#include "gauss_jordan_mint.cpp"
 
 struct LinearSystemSolution {
     int rank;

@@ -3,7 +3,7 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../util/coordinate_compression.cpp"
+#include "../util/basic/coordinate_compression.cpp"
 #include "../datastructure/segmenttree/segtree.cpp"
 
 struct Sum {

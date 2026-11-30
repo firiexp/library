@@ -2,7 +2,7 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../tree/dynamic_tree/link_cut_tree.cpp"
 
 struct Monoid {

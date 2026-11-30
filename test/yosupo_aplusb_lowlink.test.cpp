@@ -3,7 +3,7 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../graph/connectivity/lowlink.cpp"
 
 int components(int n, const vector<pair<int, int>> &edges, int vertex, int edge) {

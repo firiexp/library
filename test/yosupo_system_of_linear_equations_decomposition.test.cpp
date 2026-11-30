@@ -6,7 +6,7 @@ const int MOD = 998244353;
 using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../math/linear_algebra/linear_system_decomposition.cpp"
 
 int main() {

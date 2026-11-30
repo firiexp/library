@@ -3,8 +3,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../util/fastio.cpp"
-#include "../graph/enumerate_triangles.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../graph/subgraph/enumerate_triangles.cpp"
 
 int main() {
     Scanner in;

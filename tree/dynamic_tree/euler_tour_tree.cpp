@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_TREE_EULER_TOUR_TREE_CPP
 #define FIRIEXP_LIBRARY_TREE_EULER_TOUR_TREE_CPP
 
-#include "../../datastructure/hash_map.cpp"
+#include "../../datastructure/container/hash_map.cpp"
 
 struct EulerTourTree {
     struct SubtreeInfo {

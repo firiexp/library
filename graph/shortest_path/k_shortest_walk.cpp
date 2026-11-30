@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_GRAPH_K_SHORTEST_WALK_CPP
 #define FIRIEXP_LIBRARY_GRAPH_K_SHORTEST_WALK_CPP
 
-#include "../edge.cpp"
+#include "../basic/edge.cpp"
 
 template <class T>
 vector<T> k_shortest_walk(int s, int t, int k, const vector<vector<edge<T>>> &g) {

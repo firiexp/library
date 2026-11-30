@@ -10,7 +10,7 @@
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../datastructure/range_query_2d/point_add_rectangle_sum.cpp"
 
 int main() {

@@ -3,7 +3,7 @@
 #include <bits/stdc++.h>
 using namespace std;
 using ll = long long;
-#include "../math/stern_brocot_tree.cpp"
+#include "../math/integer/stern_brocot_tree.cpp"
 
 using Fraction = pair<ll, ll>;
 

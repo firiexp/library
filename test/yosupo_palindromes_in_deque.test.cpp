@@ -2,8 +2,8 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
-#include "../string/palindromic_tree_deque.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../string/palindrome/palindromic_tree_deque.cpp"
 
 int main() {
     Scanner sc;

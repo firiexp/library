@@ -3,9 +3,9 @@
 #include <bits/stdc++.h>
 using namespace std;
 template<class T> constexpr T INF = numeric_limits<T>::max() / 32 * 15 + 208;
-#include "../util/fastio.cpp"
-#include "../flow/primaldual.cpp"
-#include "../flow/minimum_cost_b_flow.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../flow/min_cost_flow/primaldual.cpp"
+#include "../flow/min_cost_flow/minimum_cost_b_flow.cpp"
 
 void check_edges(const PrimalDual<int, long long> &mf, int n,
                  const vector<array<int, 4>> &input, int amount, long long cost) {

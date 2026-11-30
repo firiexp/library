@@ -2,7 +2,7 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../datastructure/range_query_2d/static_rectangle_sum.cpp"
 
 void check(const StaticRectangleSum<long long>& solver) {

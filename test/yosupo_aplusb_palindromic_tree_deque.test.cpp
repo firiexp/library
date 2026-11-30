@@ -2,7 +2,7 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../string/palindromic_tree_deque.cpp"
+#include "../string/palindrome/palindromic_tree_deque.cpp"
 
 struct Oracle {
     PalindromicTreeDeque tree;

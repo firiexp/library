@@ -10,7 +10,7 @@
 #include <vector>
 using namespace std;
 
-#include "../datastructure/implicit_treap.cpp"
+#include "../datastructure/ordered_set/implicit_treap.cpp"
 
 struct StringAffine {
     using T = string;

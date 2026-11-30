@@ -4,9 +4,9 @@
 using namespace std;
 using ll = long long;
 
-#include "../util/fastio.cpp"
-#include "../geometry/convex_hull.cpp"
-#include "../geometry/minkowski_sum.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../geometry/convex/convex_hull.cpp"
+#include "../geometry/convex/minkowski_sum.cpp"
 
 vector<IntPoint> brute_hull(vector<IntPoint> points) {
     sort(points.begin(), points.end());

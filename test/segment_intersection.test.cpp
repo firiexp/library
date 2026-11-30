@@ -2,8 +2,8 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../geometry/segment_intersection.cpp"
-#include "../geometry/convex_hull.cpp"
+#include "../geometry/basic/segment_intersection.cpp"
+#include "../geometry/convex/convex_hull.cpp"
 
 bool brute(IntPoint a, IntPoint b, IntPoint c, IntPoint d) {
     long long ux = b.x - a.x, uy = b.y - a.y;

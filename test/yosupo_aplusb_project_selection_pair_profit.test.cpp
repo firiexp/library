@@ -4,8 +4,8 @@
 using namespace std;
 using ll = long long;
 template<class T> constexpr T INF = numeric_limits<T>::max() / 32 * 15 + 208;
-#include "../util/fastio.cpp"
-#include "../flow/project_selection_problem.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../flow/min_cut/project_selection_problem.cpp"
 
 template<class Score>
 void check(ProjectSelectionProblem<ll> &psp, int n, Score score, int fixed = -1) {

@@ -2,8 +2,8 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
-#include "../datastructure/interval_set.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../datastructure/interval/interval_set.cpp"
 
 void check(const IntervalSet<int>& st, const set<int>& points) {
     vector<pair<int, int>> expected;

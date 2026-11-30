@@ -3,8 +3,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../util/fastio.cpp"
-#include "../math/linear_algebra/matrix_mod2.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../math/gf2/matrix_mod2.cpp"
 
 int main() {
     Scanner in;

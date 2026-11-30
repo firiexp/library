@@ -13,7 +13,7 @@ documentation_of: //math/combinatorics/subset_sum_counts.cpp
 
 ## 使い方
 `math/combinatorics/subset_sum_counts.cpp` を読み込み、重み列と和の上限を渡す。
-この実装の法は依存先の `fps/ntt.cpp` に合わせて `998244353` 固定。
+この実装の法は依存先の `fps/core/ntt.cpp` に合わせて `998244353` 固定。
 重みは非負、$0\leq T<998244353$ かつ内部 NTT の対応長に収まる範囲を前提とする。
 
 ```cpp

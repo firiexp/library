@@ -3,7 +3,7 @@
 
 #include "kruskal.cpp"
 #include "../../datastructure/unionfind/unionfind.cpp"
-#include "../../tree/hld.cpp"
+#include "../../tree/path/hld.cpp"
 
 template<class T>
 class KruskalReconstructionTree {

@@ -6,7 +6,7 @@ using ll = long long;
 using ull = unsigned long long;
 using uint = unsigned;
 constexpr int MOD = 998244353;
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../math/linear_algebra/inverse_matrix.cpp"
 
 bool nonsingular(vector<vector<mint>> a) {

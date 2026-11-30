@@ -3,7 +3,7 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../util/mo_with_updates.cpp"
+#include "../util/offline/mo_with_updates.cpp"
 
 struct Moves {
     int apply_inside = 0, apply_outside = 0, undo_inside = 0, undo_outside = 0;

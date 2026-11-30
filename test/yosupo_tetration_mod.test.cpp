@@ -10,8 +10,8 @@ using ull = unsigned long long;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../math/modular/tetration.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../math/modular_equation/tetration.cpp"
 
 int main() {
     Scanner sc;

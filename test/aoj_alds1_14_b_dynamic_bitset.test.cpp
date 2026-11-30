@@ -13,7 +13,7 @@ using ull = unsigned long long;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../datastructure/bitset/dynamic_bitset.cpp"
 
 int main() {

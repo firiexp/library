@@ -2,9 +2,9 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
-#include "../util/mo.cpp"
-#include "../tree/tree_mo.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../util/offline/mo.cpp"
+#include "../tree/path/tree_mo.cpp"
 
 int main() {
     tree_mo_solve({}, {}, [](int) { assert(false); }, [](int) { assert(false); },

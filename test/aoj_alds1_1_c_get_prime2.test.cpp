@@ -12,7 +12,7 @@ using uint = unsigned;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../math/prime/get_prime2.cpp"
 
 bool is_prime_number(uint x, const vector<ExactDiv<uint>> &primes) {

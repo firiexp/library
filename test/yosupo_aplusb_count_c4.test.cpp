@@ -3,7 +3,7 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../graph/count_c4.cpp"
+#include "../graph/subgraph/count_c4.cpp"
 
 long long brute_force(int n, const vector<pair<int, int>> &edges) {
     vector<vector<bool>> adj(n, vector<bool>(n));

@@ -2,8 +2,8 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../datastructure/static_range_mode.cpp"
-#include "../util/fastio.cpp"
+#include "../datastructure/range_statistics/static_range_mode.cpp"
+#include "../util/basic/fastio.cpp"
 
 int main() {
     Scanner sc;

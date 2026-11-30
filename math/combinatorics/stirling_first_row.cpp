@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_MATH_STIRLING_FIRST_ROW_CPP
 #define FIRIEXP_LIBRARY_MATH_STIRLING_FIRST_ROW_CPP
 
-#include "../../fps/taylor_shift.cpp"
+#include "../../fps/evaluation/taylor_shift.cpp"
 
 vector<mint> stirling_first_row_unsigned(int n) {
     assert(0 <= n && n < (1 << 23));

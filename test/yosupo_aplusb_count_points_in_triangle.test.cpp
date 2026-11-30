@@ -3,7 +3,7 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../geometry/count_points_in_triangle.cpp"
+#include "../geometry/polygon/count_points_in_triangle.cpp"
 
 __int128 signed_area(IntPoint a, IntPoint b, IntPoint c) {
     return (__int128)a.x * (b.y - c.y) + (__int128)b.x * (c.y - a.y) +

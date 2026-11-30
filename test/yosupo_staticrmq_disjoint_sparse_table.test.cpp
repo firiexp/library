@@ -11,8 +11,8 @@ using namespace std;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../datastructure/disjoint_sparse_table.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../datastructure/static_range/disjoint_sparse_table.cpp"
 
 struct F {
     using T = int;

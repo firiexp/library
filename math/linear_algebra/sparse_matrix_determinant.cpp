@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_MATH_LINEAR_ALGEBRA_SPARSE_MATRIX_DETERMINANT_CPP
 #define FIRIEXP_LIBRARY_MATH_LINEAR_ALGEBRA_SPARSE_MATRIX_DETERMINANT_CPP
 
-#include "../../fps/berlekamp_massey.cpp"
+#include "../../fps/recurrence/berlekamp_massey.cpp"
 #include "../modular/modint.cpp"
 
 using SparseMatrix = vector<vector<pair<int, mint>>>;

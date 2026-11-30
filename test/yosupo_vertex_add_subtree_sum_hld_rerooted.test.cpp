@@ -12,8 +12,8 @@ using ll = long long;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../tree/hld.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../tree/path/hld.cpp"
 #include "../datastructure/segmenttree/segtree.cpp"
 
 struct SumMonoid {

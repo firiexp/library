@@ -18,9 +18,9 @@ template<class T> constexpr T INF = numeric_limits<T>::max() / 32 * 15 + 208;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../math/modular/modint.cpp"
-#include "../tree/hld_edge.cpp"
+#include "../tree/path/hld_edge.cpp"
 #include "../datastructure/segmenttree/segtree.cpp"
 
 struct MatMonoidL {

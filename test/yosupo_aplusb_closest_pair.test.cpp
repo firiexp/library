@@ -10,8 +10,8 @@ using namespace std;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../geometry/closest_pair.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../geometry/point_set/closest_pair.cpp"
 
 void check(const vector<IntPoint> &points) {
     auto input = points;

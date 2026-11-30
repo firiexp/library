@@ -2,8 +2,8 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
-#include "../tree/hld.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../tree/path/hld.cpp"
 
 int main() {
     Scanner sc;

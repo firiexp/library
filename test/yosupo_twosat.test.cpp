@@ -3,8 +3,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../util/fastio.cpp"
-#include "../graph/twosat.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../graph/directed/twosat.cpp"
 
 int main() {
     Scanner in;

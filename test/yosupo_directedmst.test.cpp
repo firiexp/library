@@ -10,7 +10,7 @@ using namespace std;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../graph/spanning_tree/chu_liu_edmonds.cpp"
 
 int main() {

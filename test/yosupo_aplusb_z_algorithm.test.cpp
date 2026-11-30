@@ -2,8 +2,8 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../string/z-algorithm.cpp"
-#include "../string/z-algorithm.cpp"
+#include "../string/pattern_matching/z-algorithm.cpp"
+#include "../string/pattern_matching/z-algorithm.cpp"
 
 template<class Sequence>
 vector<int> naive_match(const Sequence& pattern, const Sequence& text) {

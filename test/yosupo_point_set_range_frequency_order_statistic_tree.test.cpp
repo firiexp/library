@@ -3,8 +3,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../datastructure/point_set_range_frequency.cpp"
-#include "../util/fastio.cpp"
+#include "../datastructure/range_statistics/point_set_range_frequency.cpp"
+#include "../util/basic/fastio.cpp"
 
 int main() {
     Scanner sc;

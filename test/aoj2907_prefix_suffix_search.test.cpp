@@ -12,8 +12,8 @@ using namespace std;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../string/trie.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../string/trie/trie.cpp"
 
 struct Fenwick {
     int n;

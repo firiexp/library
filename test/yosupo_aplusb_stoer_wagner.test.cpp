@@ -3,8 +3,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 template<class T> constexpr T INF = numeric_limits<T>::max() / 2;
-#include "../flow/gomory_hu_tree.cpp"
-#include "../flow/stoer_wagner.cpp"
+#include "../flow/min_cut/gomory_hu_tree.cpp"
+#include "../flow/min_cut/stoer_wagner.cpp"
 
 using Tree = GomoryHuTree<long long>;
 using Edge = Tree::Edge;

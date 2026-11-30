@@ -2,8 +2,8 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
-#include "../util/parallel_binary_search.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../util/offline/parallel_binary_search.cpp"
 #include "../datastructure/unionfind/unionfind.cpp"
 
 int main() {

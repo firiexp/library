@@ -4,7 +4,7 @@
 using namespace std;
 
 #include "../graph/connectivity/three_edge_connected_components.cpp"
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 
 int main() {
     Scanner sc;

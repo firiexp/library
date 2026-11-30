@@ -11,8 +11,8 @@ using namespace std;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../graph/cycle_detection_directed.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../graph/directed/cycle_detection_directed.cpp"
 
 int main() {
     Scanner sc;

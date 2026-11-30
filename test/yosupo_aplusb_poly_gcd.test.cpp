@@ -5,7 +5,7 @@ using namespace std;
 using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
-#include "../fps/poly_gcd.cpp"
+#include "../fps/core/poly_gcd.cpp"
 
 using Coeffs = vector<mint>;
 

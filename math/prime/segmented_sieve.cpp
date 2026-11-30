@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_MATH_PRIME_SEGMENTED_SIEVE_CPP
 #define FIRIEXP_LIBRARY_MATH_PRIME_SEGMENTED_SIEVE_CPP
 
-#include "../isqrt.cpp"
+#include "../integer/isqrt.cpp"
 #include "get_prime.cpp"
 
 namespace segmented_sieve_detail {

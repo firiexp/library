@@ -2,11 +2,11 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
-#include "../string/suffix_array.cpp"
-#include "../string/suffix_array_query.cpp"
-#include "../string/suffix_array.cpp"
-#include "../string/suffix_array_query.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../string/suffix/suffix_array.cpp"
+#include "../string/suffix/suffix_array_query.cpp"
+#include "../string/suffix/suffix_array.cpp"
+#include "../string/suffix/suffix_array_query.cpp"
 
 template<class Sequence>
 void check(const Sequence& s, const vector<int>& values) {

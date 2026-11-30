@@ -18,8 +18,8 @@ using ull = unsigned long long;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../math/prime/primitive_root.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../math/modular_equation/primitive_root.cpp"
 
 int main() {
     Scanner in;

@@ -3,8 +3,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../datastructure/hash_map.cpp"
-#include "../util/fastio.cpp"
+#include "../datastructure/container/hash_map.cpp"
+#include "../util/basic/fastio.cpp"
 
 int main() {
     Scanner in;

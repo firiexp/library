@@ -6,9 +6,9 @@ using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
 const int MOD = 998244353;
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../math/modular/modint.cpp"
-#include "../tree/hld.cpp"
+#include "../tree/path/hld.cpp"
 #include "../datastructure/segmenttree/segtree.cpp"
 
 struct Affine {

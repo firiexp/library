@@ -10,8 +10,8 @@ using namespace std;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../tree/cartesian_tree.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../tree/structure/cartesian_tree.cpp"
 
 int main() {
     Scanner sc;

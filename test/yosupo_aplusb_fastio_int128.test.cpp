@@ -6,7 +6,7 @@
 #include <unistd.h>
 
 namespace library_io {
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 }
 
 template<class S, class P, class T>

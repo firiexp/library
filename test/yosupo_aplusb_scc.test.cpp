@@ -3,8 +3,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../util/fastio.cpp"
-#include "../graph/connectivity/SCC.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../graph/directed/SCC.cpp"
 
 void check(SCC &g, int n, const vector<pair<int, int>> &edges) {
     int components = g.build(false);

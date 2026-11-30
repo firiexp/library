@@ -15,8 +15,8 @@ using ull = unsigned long long;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../string/ahocorasick.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../string/trie/ahocorasick.cpp"
 
 int main() {
     Scanner sc;

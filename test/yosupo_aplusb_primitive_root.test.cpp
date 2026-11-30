@@ -5,7 +5,7 @@ using namespace std;
 using ll = long long;
 using ull = unsigned long long;
 
-#include "../math/prime/primitive_root.cpp"
+#include "../math/modular_equation/primitive_root.cpp"
 
 ll pow_mod(ll x, ll e, ll mod) {
     ll result = 1;

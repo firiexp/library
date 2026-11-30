@@ -16,8 +16,8 @@ template<class T> constexpr T INF = ::numeric_limits<T>::max() / 32 * 15 + 208;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../tree/virtual_tree_helper.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../tree/subtree/virtual_tree_helper.cpp"
 
 template <typename T>
 using GPQ = priority_queue<T, vector<T>, greater<T>>;

@@ -1,5 +1,5 @@
 #include "segtree.cpp"
-#include "../fast_set.cpp"
+#include "../ordered_set/fast_set.cpp"
 
 template<class M>
 class SortableSegmentTree {

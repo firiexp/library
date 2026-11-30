@@ -18,8 +18,8 @@ using ull = unsigned long long;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../tree/tree_hash.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../tree/structure/tree_hash.cpp"
 
 string canonical_dfs(int v, const vector<vector<int>> &ch) {
     vector<string> subs;

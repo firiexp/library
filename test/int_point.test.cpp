@@ -2,7 +2,7 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../geometry/int_point.cpp"
+#include "../geometry/basic/int_point.cpp"
 
 static_assert(is_same_v<decltype(cross_i128({}, {}, {})), __int128>);
 static_assert(is_same_v<decltype(cross_ll({}, {}, {})), long long>);

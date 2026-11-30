@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_UTIL_MODINT_BASE_CPP
 #define FIRIEXP_LIBRARY_UTIL_MODINT_BASE_CPP
 
-#include "../extgcd.cpp"
+#include "../integer/extgcd.cpp"
 
 template <uint Mod>
 struct modint {

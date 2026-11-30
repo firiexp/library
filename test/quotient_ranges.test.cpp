@@ -2,7 +2,7 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../math/quotient_ranges.cpp"
+#include "../math/integer/quotient_ranges.cpp"
 
 void check(long long n, long long first, bool enumerate) {
     long long previous = first - 1, previous_q = 0;

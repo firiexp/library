@@ -4,8 +4,8 @@
 using namespace std;
 using ull = unsigned long long;
 
-#include "../util/fastio.cpp"
-#include "../math/prime/two_square_sum.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../math/integer/two_square_sum.cpp"
 
 int main() {
     Scanner in;

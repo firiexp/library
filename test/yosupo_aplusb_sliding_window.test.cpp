@@ -2,8 +2,8 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
-#include "../datastructure/slidingwindow.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../datastructure/static_range/slidingwindow.cpp"
 
 template<class T>
 void check() {

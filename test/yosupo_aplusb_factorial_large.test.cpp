@@ -8,7 +8,7 @@ using ull = unsigned long long;
 const int MOD = 998244353;
 
 #include "../math/combinatorics/factorial.cpp"
-#include "../util/biginteger.cpp"
+#include "../math/integer/biginteger.cpp"
 
 template <uint P>
 void check() {

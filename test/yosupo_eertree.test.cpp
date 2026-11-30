@@ -10,8 +10,8 @@ using namespace std;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../string/palindromic_tree.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../string/palindrome/palindromic_tree.cpp"
 
 int main() {
     Scanner sc;

@@ -2,8 +2,8 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
-#include "../datastructure/sparsetable.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../datastructure/static_range/sparsetable.cpp"
 
 struct Min {
     using T = int;

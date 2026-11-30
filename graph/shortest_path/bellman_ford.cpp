@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_GRAPH_SHORTEST_PATH_BELLMAN_FORD_CPP
 #define FIRIEXP_LIBRARY_GRAPH_SHORTEST_PATH_BELLMAN_FORD_CPP
 
-#include "../edge.cpp"
+#include "../basic/edge.cpp"
 
 template <typename T>
 vector<T> bellman_ford(int s, int V, const vector<edge<T>> &G) {

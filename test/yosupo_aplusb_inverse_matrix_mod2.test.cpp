@@ -2,8 +2,8 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../math/linear_algebra/inverse_matrix_mod2.cpp"
-#include "../math/linear_algebra/inverse_matrix_mod2.cpp"
+#include "../math/gf2/inverse_matrix_mod2.cpp"
+#include "../math/gf2/inverse_matrix_mod2.cpp"
 
 bool invertible_by_enumeration(const vector<DynamicBitset> &a) {
     int n = a.size();

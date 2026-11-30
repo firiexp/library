@@ -3,7 +3,7 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../datastructure/dynamic_cht.cpp"
+#include "../datastructure/cht/dynamic_cht.cpp"
 
 template<class T>
 void check_prefixes(const vector<pair<T, T>> &lines, const vector<T> &xs) {

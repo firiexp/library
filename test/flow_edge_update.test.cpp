@@ -3,8 +3,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 template<class T> constexpr T INF = numeric_limits<T>::max() / 32 * 15 + 208;
-#include "../flow/dinic.cpp"
-#include "../flow/costscalingdinic.cpp"
+#include "../flow/max_flow/dinic.cpp"
+#include "../flow/max_flow/costscalingdinic.cpp"
 
 template<template<class, bool> class Flow, bool Directed>
 void check() {

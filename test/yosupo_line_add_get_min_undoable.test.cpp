@@ -3,8 +3,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../util/fastio.cpp"
-#include "../datastructure/undoable_li_chao_tree.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../datastructure/cht/undoable_li_chao_tree.cpp"
 
 int main() {
     Scanner in;

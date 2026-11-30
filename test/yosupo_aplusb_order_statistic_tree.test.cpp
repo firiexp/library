@@ -22,8 +22,8 @@ using ll = long long;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../datastructure/order_statistic_tree.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../datastructure/ordered_set/order_statistic_tree.cpp"
 
 template<class Compare>
 vector<int> sorted_values(vector<int> a, Compare comp) {

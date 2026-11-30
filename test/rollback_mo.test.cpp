@@ -2,9 +2,9 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/rollback_mo.cpp"
-#include "../util/mo.cpp"
-#include "../util/rollback_mo.cpp"
+#include "../util/offline/rollback_mo.cpp"
+#include "../util/offline/mo.cpp"
+#include "../util/offline/rollback_mo.cpp"
 
 struct DistanceState {
     struct Change { int value, first, last, best; };

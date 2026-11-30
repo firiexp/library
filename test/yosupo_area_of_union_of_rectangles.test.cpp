@@ -9,8 +9,8 @@
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../geometry/area_of_union_of_rectangles.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../geometry/point_set/area_of_union_of_rectangles.cpp"
 
 int main() {
     Scanner sc;

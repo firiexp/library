@@ -19,7 +19,7 @@ using namespace std;
 
 template<class T> constexpr T INF = ::numeric_limits<T>::max()/32*15+208;
 
-#include "../geometry/dualgraph.cpp"
+#include "../geometry/polygon/dualgraph.cpp"
 
 void solve(int n, int m){
     Polygon v(n);

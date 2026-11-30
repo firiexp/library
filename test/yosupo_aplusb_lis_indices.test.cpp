@@ -4,8 +4,8 @@
 using namespace std;
 using ll = long long;
 using ull = unsigned long long;
-#include "../util/fastio.cpp"
-#include "../util/lis.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../dp/lis.cpp"
 #include "../math/modular/modint_base.cpp"
 
 template<class T>

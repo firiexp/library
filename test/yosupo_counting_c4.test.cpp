@@ -3,8 +3,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../util/fastio.cpp"
-#include "../graph/count_c4.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../graph/subgraph/count_c4.cpp"
 
 int main() {
     Scanner in;

@@ -3,7 +3,7 @@
 #include <bits/stdc++.h>
 using namespace std;
 using ull = unsigned long long;
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../math/prime/get_prime_wheel.cpp"
 #include "../math/prime/get_prime.cpp"
 #include "../math/prime/linear_sieve.cpp"

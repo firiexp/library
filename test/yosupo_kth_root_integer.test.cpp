@@ -7,8 +7,8 @@
 using ull = unsigned long long;
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../math/kth_root_integer.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../math/integer/kth_root_integer.cpp"
 
 int main() {
     Scanner sc;

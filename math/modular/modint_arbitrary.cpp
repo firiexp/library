@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_UTIL_MODINT_ARBITRARY_CPP
 #define FIRIEXP_LIBRARY_UTIL_MODINT_ARBITRARY_CPP
 
-#include "../extgcd.cpp"
+#include "../integer/extgcd.cpp"
 
 class modint {
     static uint &mod() { static uint mod_ = 0; return mod_; }

@@ -3,8 +3,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 using ll = long long;
-#include "../util/fastio.cpp"
-#include "../math/stern_brocot_tree.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../math/integer/stern_brocot_tree.cpp"
 
 int main() {
     Scanner sc;

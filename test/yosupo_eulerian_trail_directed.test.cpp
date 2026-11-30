@@ -10,8 +10,8 @@ using namespace std;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../graph/eulerian_trail.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../graph/basic/eulerian_trail.cpp"
 
 int main() {
     Scanner in;

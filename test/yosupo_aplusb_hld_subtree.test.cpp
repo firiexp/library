@@ -2,8 +2,8 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
-#include "../tree/hld_edge.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../tree/path/hld_edge.cpp"
 
 int main() {
     mt19937 rng(20261003);

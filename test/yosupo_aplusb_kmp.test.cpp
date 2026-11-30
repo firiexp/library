@@ -2,8 +2,8 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
-#include "../string/kmp.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../string/pattern_matching/kmp.cpp"
 
 vector<long long> naive(const string &text, const string &pattern) {
     vector<long long> result;

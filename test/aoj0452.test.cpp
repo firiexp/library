@@ -19,10 +19,10 @@ template<class T> constexpr T INF = ::numeric_limits<T>::max() / 32 * 15 + 208;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../tree/centroid/centroid_decomposition.cpp"
 
-#include "../fps/ntt.cpp"
+#include "../fps/core/ntt.cpp"
 #include "../math/combinatorics/factorial.cpp"
 
 

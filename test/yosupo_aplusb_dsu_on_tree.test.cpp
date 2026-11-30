@@ -13,8 +13,8 @@ using ll = long long;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../tree/dsu_on_tree.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../tree/subtree/dsu_on_tree.cpp"
 
 bool is_ancestor(const vector<int> &parent, int a, int v) {
     while (v != -1) {

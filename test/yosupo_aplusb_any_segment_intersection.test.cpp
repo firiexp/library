@@ -2,7 +2,7 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../geometry/any_segment_intersection.cpp"
+#include "../geometry/basic/any_segment_intersection.cpp"
 
 using Segment = pair<IntPoint, IntPoint>;
 

@@ -3,8 +3,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../geometry/convex_hull.cpp"
-#include "../geometry/convex_layers.cpp"
+#include "../geometry/convex/convex_hull.cpp"
+#include "../geometry/convex/convex_layers.cpp"
 
 vector<int> repeated_hull(const vector<IntPoint> &points) {
     vector<int> result(points.size());

@@ -15,7 +15,7 @@
 
 ## Project Structure
 
-- ライブラリ: `datastructure/`, `graph/`, `math/`, `string/`, `tree/`, `geometry/`, `flow/`, `fps/`, `util/`
+- ライブラリ: `datastructure/`, `dp/`, `graph/`, `math/`, `string/`, `tree/`, `geometry/`, `flow/`, `fps/`, `util/`
 - verify: `test/*.test.cpp`
 - コンポーネント別 docs: `_md/<domain>/*.md`
 - docs タイトルの正: `meta/doc_titles.yml`
@@ -46,7 +46,7 @@
 - ファイル名は lowercase、空白なし、`.cpp` とする。
 - interface は小さく再利用可能に保ち、問題固有ロジックを library に入れない。
 - 利用側の記述量を重視する。成功が保証される問題では返り値をそのまま使える API を優先し、失敗を空配列や番兵値で自然に表せるならそれを使う。`optional` を一律には採用しない。
-- 入出力は原則 `util/fastio.cpp` の `Scanner` / `Printer` を使う。
+- 入出力は原則 `util/basic/fastio.cpp` の `Scanner` / `Printer` を使う。
 - `assert` の条件式は無効時には評価されないため、必要な更新処理を入れない。
 - test 名は `<judge>_<problem>.test.cpp` または `yosupo_<task>.test.cpp` を基本とする。
 - test の先頭付近に `#define PROBLEM "<url>"` または `#define STANDALONE` を1つ置く。自己テストは STANDALONE とし、A+B の入出力を付けない。
@@ -98,7 +98,7 @@ python3 scripts/run_verify.py -j 8 test/<name>.test.cpp
 - test のみ: fast self-check と変更した test。共通 library を触っていなければ全件は不要。
 - `scripts/` / `.scripts/`: fast self-checkに加え、変更した CLI の `--help`、list/dry-run、代表的な非破壊実行を確認する。
 - dashboard の asset / renderer / screenshot script: `python3 scripts/codex_self_check.py --full` を使う。Chromium がない環境では skip を明記する。
-- 共通基盤 (`util/fastio.cpp` など)、compiler 設定、広い include graph: 影響テスト一覧を確認し、代表 verify で早く失敗を検出した後、必要なら全件へ進む。
+- 共通基盤 (`util/basic/fastio.cpp` など)、compiler 設定、広い include graph: 影響テスト一覧を確認し、代表 verify で早く失敗を検出した後、必要なら全件へ進む。
 
 編集が一まとまりになった時点で self-check を1回通してから judge verify へ進む。途中で self-check 対象を変えていなければ、各 verify の前に繰り返す必要はない。
 

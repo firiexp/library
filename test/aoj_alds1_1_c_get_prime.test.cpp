@@ -13,7 +13,7 @@ using ull = unsigned long long;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../math/prime/get_prime.cpp"
 
 bool is_prime_number(int x, const vector<int> &primes) {

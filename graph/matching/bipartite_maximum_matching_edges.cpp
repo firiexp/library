@@ -1,5 +1,5 @@
 #include "hopcroft_karp.cpp"
-#include "../connectivity/SCC.cpp"
+#include "../directed/SCC.cpp"
 
 pair<int, vector<int>> bipartite_maximum_matching_edges(
     int l, int r, const vector<pair<int, int>> &edges) {

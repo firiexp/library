@@ -3,8 +3,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 using ll = long long;
-#include "../util/fastio.cpp"
-#include "../math/min_of_mod_of_linear.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../math/integer/min_of_mod_of_linear.cpp"
 
 __int128 sum_floor(__int128 n, __int128 m, __int128 a, __int128 b) {
     __int128 ans = 0;

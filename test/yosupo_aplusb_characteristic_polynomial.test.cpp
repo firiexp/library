@@ -5,7 +5,7 @@ using namespace std;
 using ll = long long;
 using ull = unsigned long long;
 using uint = unsigned;
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../math/modular/modint_base.cpp"
 #include "../math/linear_algebra/characteristic_polynomial.cpp"
 

@@ -5,7 +5,7 @@ using namespace std;
 using ll = long long;
 using ull = unsigned long long;
 
-#include "../math/prime/two_square_sum.cpp"
+#include "../math/integer/two_square_sum.cpp"
 
 void check_count(ll n, size_t expected_size) {
     auto pairs = two_square_sum(n);

@@ -3,7 +3,7 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../tree/LCA.cpp"
+#include "../tree/path/LCA.cpp"
 
 void check_roots(LCA &tree) {
     for (int root = 0; root < tree.n; ++root) {

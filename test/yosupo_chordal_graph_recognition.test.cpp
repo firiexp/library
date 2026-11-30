@@ -2,8 +2,8 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
-#include "../graph/chordal_graph.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../graph/subgraph/chordal_graph.cpp"
 
 int main() {
     Scanner in;

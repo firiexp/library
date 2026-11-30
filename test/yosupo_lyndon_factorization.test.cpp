@@ -10,8 +10,8 @@ using namespace std;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../string/lyndon_factorization.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../string/suffix/lyndon_factorization.cpp"
 
 int main() {
     Scanner sc;

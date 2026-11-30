@@ -5,7 +5,7 @@ using namespace std;
 using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
-#include "../fps/product_polynomials.cpp"
+#include "../fps/core/product_polynomials.cpp"
 
 void check(const vector<poly>& factors) {
     vector<mint> expected{1};

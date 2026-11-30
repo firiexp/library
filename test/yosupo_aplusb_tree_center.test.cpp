@@ -2,8 +2,8 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
-#include "../tree/tree_center.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../tree/structure/tree_center.cpp"
 
 void check(const vector<vector<int>> &g) {
     auto original = g;

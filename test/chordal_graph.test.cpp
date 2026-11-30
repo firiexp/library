@@ -2,8 +2,8 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../graph/chordal_graph.cpp"
-#include "../graph/chordal_graph.cpp"
+#include "../graph/subgraph/chordal_graph.cpp"
+#include "../graph/subgraph/chordal_graph.cpp"
 
 bool oracle(const vector<vector<bool>> &adjacent) {
     int n = adjacent.size();

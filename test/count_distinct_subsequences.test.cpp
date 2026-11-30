@@ -6,8 +6,8 @@ using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
 #include "../math/modular/modint_base.cpp"
-#include "../string/count_distinct_subsequences.cpp"
-#include "../string/count_distinct_subsequences.cpp"
+#include "../string/subsequence/count_distinct_subsequences.cpp"
+#include "../string/subsequence/count_distinct_subsequences.cpp"
 
 struct AdditiveCount {
     long long value;

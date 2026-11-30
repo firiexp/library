@@ -2,8 +2,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../util/fastio.cpp"
-#include "../geometry/minimum_enclosing_circle.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../geometry/point_set/minimum_enclosing_circle.cpp"
 
 int main() {
     Scanner sc;

@@ -5,8 +5,8 @@ using namespace std;
 using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
-#include "../util/fastio.cpp"
-#include "../fps/multipoint_evaluation_geometric.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../fps/evaluation/multipoint_evaluation_geometric.cpp"
 
 void check(const poly& f, mint a, mint r, int m) {
     auto original = f.v;

@@ -11,8 +11,8 @@ using ll = long long;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../datastructure/binarytrie.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../datastructure/ordered_set/binarytrie.cpp"
 
 constexpr int B = 8;
 constexpr unsigned MASK = (1u << B) - 1;

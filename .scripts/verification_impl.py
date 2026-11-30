@@ -19,7 +19,7 @@ from competitive_verifier.verify.verifier import content_hash
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 STATE = ROOT / '.competitive-verifier'
 CONFIG = STATE / 'config.toml'
-SOURCE_DIRS = ('datastructure', 'flow', 'fps', 'geometry', 'graph', 'math', 'string', 'tree', 'util', 'snippets', 'test')
+SOURCE_DIRS = ('datastructure', 'dp', 'flow', 'fps', 'geometry', 'graph', 'math', 'string', 'tree', 'util', 'snippets', 'test')
 VERIFY_INPUTS = ('.competitive-verifier/config.toml', 'requirements-dev.txt', '.scripts/verification_impl.py',
                  '.scripts/download_testdata_impl.py', '.scripts/verify_command_impl.py')
 

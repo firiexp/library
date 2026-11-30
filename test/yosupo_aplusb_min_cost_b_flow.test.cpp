@@ -3,8 +3,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 using ll = long long;
-#include "../util/fastio.cpp"
-#include "../flow/minimum_cost_b_flow.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../flow/min_cost_flow/minimum_cost_b_flow.cpp"
 
 struct InputEdge { int from, to, lower, upper, cost; };
 

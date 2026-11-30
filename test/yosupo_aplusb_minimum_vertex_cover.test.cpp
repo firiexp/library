@@ -2,7 +2,7 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../graph/matching/hopcroft_karp.cpp"
 
 void check(HopcroftKarp &hk, const vector<unsigned> &edges, int r) {

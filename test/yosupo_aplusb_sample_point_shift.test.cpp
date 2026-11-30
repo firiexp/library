@@ -5,7 +5,7 @@ using namespace std;
 using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
-#include "../fps/sample_point_shift.cpp"
+#include "../fps/evaluation/sample_point_shift.cpp"
 
 int main() {
     mt19937 rng(392);

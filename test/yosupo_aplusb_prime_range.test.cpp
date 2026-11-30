@@ -3,7 +3,7 @@
 #include <bits/stdc++.h>
 using namespace std;
 using ull = unsigned long long;
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../math/prime/primefactor_ll.cpp"
 
 ull power(ull a, ull k, ull n) {

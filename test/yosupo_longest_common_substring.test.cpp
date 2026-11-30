@@ -2,8 +2,8 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
-#include "../string/suffix_automaton.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../string/suffix/suffix_automaton.cpp"
 
 int main() {
     Scanner sc;

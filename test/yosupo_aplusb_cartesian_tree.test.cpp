@@ -2,7 +2,7 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../tree/cartesian_tree.cpp"
+#include "../tree/structure/cartesian_tree.cpp"
 
 void check(const vector<int> &a) {
     auto tree = cartesian_tree(a);

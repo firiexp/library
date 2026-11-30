@@ -23,7 +23,7 @@ struct edge {
     edge(int to, T cost, T cost2) : to(to), cost(cost), cost2(cost2) {}
 };
 
-#include "../util/makev.cpp"
+#include "../util/basic/makev.cpp"
 
 int main() {
     int n, m;

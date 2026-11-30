@@ -2,8 +2,8 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
-#include "../datastructure/implicit_treap.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../datastructure/ordered_set/implicit_treap.cpp"
 
 struct StringXor {
     using T = string;

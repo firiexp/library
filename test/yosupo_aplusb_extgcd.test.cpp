@@ -2,8 +2,8 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../math/extgcd.cpp"
-#include "../util/biginteger.cpp"
+#include "../math/integer/extgcd.cpp"
+#include "../math/integer/biginteger.cpp"
 
 template<class T>
 void check(T a, T b, T expected) {

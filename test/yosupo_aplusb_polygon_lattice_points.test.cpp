@@ -3,10 +3,10 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../geometry/polygon_lattice_points.cpp"
-#include "../geometry/polygon_contains.cpp"
-#include "../geometry/convex_hull.cpp"
-#include "../geometry/polygon_integral.cpp"
+#include "../geometry/polygon/polygon_lattice_points.cpp"
+#include "../geometry/polygon/polygon_contains.cpp"
+#include "../geometry/convex/convex_hull.cpp"
+#include "../geometry/polygon/polygon_integral.cpp"
 
 void check_count(vector<IntPoint> polygon, long long interior, long long boundary) {
     for (int orientation = 0; orientation < 2; ++orientation) {

@@ -3,8 +3,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../util/fastio.cpp"
-#include "../geometry/argsort.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../geometry/basic/argsort.cpp"
 
 int main() {
     Scanner in;

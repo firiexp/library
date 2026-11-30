@@ -2,8 +2,8 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../string/suffix_array.cpp"
-#include "../string/suffix_array.cpp"
+#include "../string/suffix/suffix_array.cpp"
+#include "../string/suffix/suffix_array.cpp"
 
 template<class Sequence, class Pattern>
 void check(const SuffixArray<Sequence>& index, const Pattern& pattern,

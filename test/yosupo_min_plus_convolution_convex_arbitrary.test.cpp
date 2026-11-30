@@ -12,7 +12,7 @@ using namespace std;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../math/convolution/min_plus_convolution.cpp"
 
 int main() {

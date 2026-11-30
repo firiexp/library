@@ -16,8 +16,8 @@ using ll = long long;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../datastructure/top_k_sum.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../datastructure/ordered_set/top_k_sum.cpp"
 
 template<bool Largest>
 ll brute_sum_topk(const vector<ll>& a, int k) {

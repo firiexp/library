@@ -17,9 +17,9 @@ using namespace std;
 
 template<class T> constexpr T INF = ::numeric_limits<T>::max()/32*15+208;
 
-#include "../util/makev.cpp"
+#include "../util/basic/makev.cpp"
 
-#include "../flow/primaldual.cpp"
+#include "../flow/min_cost_flow/primaldual.cpp"
 
 void solve(int d, int k, int l){
     vector<vector<int>> v(d, vector<int>(k, 0));

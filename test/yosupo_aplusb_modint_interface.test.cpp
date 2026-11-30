@@ -11,8 +11,8 @@ using uint = unsigned;
 using ull = unsigned long long;
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../math/extgcd.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../math/integer/extgcd.cpp"
 
 namespace fixed_modint_test {
 static constexpr uint MOD = 998244353;

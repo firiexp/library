@@ -2,9 +2,9 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
-#include "../tree/tree_center.cpp"
-#include "../tree/tree_isomorphism.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../tree/structure/tree_center.cpp"
+#include "../tree/structure/tree_isomorphism.cpp"
 
 using Graph = vector<vector<int>>;
 

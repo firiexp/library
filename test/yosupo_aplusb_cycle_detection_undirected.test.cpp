@@ -3,7 +3,7 @@
 #include <bits/stdc++.h>
 using namespace std;
 #include "../datastructure/unionfind/unionfind.cpp"
-#include "../graph/cycle_detection_undirected.cpp"
+#include "../graph/basic/cycle_detection_undirected.cpp"
 
 void check(int n, const vector<pair<int, int>> &edges) {
     UnionFind components(n);

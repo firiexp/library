@@ -2,10 +2,10 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../string/dfa_minimize.cpp"
-#include "../string/avoid_patterns.cpp"
-#include "../math/digit_dfa.cpp"
-#include "../util/fastio.cpp"
+#include "../string/automaton/dfa_minimize.cpp"
+#include "../string/automaton/avoid_patterns.cpp"
+#include "../dp/digit_dfa.cpp"
+#include "../util/basic/fastio.cpp"
 
 template<int W>
 void equivalent(const DFA<W>& a, const DFA<W>& b) {

@@ -10,8 +10,8 @@ using namespace std;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../flow/minimum_cost_b_flow.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../flow/min_cost_flow/minimum_cost_b_flow.cpp"
 
 void write_i128(Printer& pr, __int128_t x) {
     if(x == 0) {

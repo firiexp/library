@@ -15,7 +15,7 @@ using namespace std;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../datastructure/bitset/static_bitset.cpp"
 #include "bitset_shift_xor_self_check.cpp"
 

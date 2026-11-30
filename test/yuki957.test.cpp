@@ -16,8 +16,8 @@ constexpr T INF = ::numeric_limits<T>::max() / 32 * 15 + 208;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../flow/dinic.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../flow/max_flow/dinic.cpp"
 
 int main() {
     Scanner in;

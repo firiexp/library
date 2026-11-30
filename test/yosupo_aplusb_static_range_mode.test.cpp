@@ -2,7 +2,7 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../datastructure/static_range_mode.cpp"
+#include "../datastructure/range_statistics/static_range_mode.cpp"
 
 template<class T>
 void check(const vector<T> &a) {

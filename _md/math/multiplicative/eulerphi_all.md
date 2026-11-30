@@ -1,0 +1,16 @@
+---
+title: オイラーのφ関数テーブル
+documentation_of: //math/multiplicative/eulerphi_all.cpp
+---
+
+## 説明
+`0..M-1` の Euler の totient function をまとめて求める。
+線形篩で前計算する。
+
+## できること
+- `vector<int> eulerphi_all(int M)`
+  `phi[i] = phi(i)` を満たす長さ `M` の配列を返す。$O(M)$
+
+## 使い方
+`phi[0] = 0`, `phi[1] = 1` になる。
+前計算して prefix sum を取れば totient の総和にも使える。

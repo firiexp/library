@@ -6,7 +6,7 @@ using ll = long long;
 using ull = unsigned long long;
 #include "../math/modular/modint_base.cpp"
 #include "../datastructure/wavelet_matrix/weighted_wavelet_matrix.cpp"
-#include "../datastructure/wavelet_matrix/static_range_distinct_sum.cpp"
+#include "../datastructure/range_statistics/static_range_distinct_sum.cpp"
 #include "../datastructure/wavelet_matrix/weighted_wavelet_matrix.cpp"
 
 template<class U, class T, class F>

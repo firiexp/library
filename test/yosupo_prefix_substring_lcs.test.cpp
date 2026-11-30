@@ -3,8 +3,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../string/prefix_substring_lcs.cpp"
-#include "../util/fastio.cpp"
+#include "../string/subsequence/prefix_substring_lcs.cpp"
+#include "../util/basic/fastio.cpp"
 
 int main() {
     Scanner sc;

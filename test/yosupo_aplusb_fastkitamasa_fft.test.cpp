@@ -7,9 +7,9 @@ using uint = unsigned;
 using ull = unsigned long long;
 constexpr int MOD = 1000000007;
 
-#include "../util/fastio.cpp"
-#include "../fps/fft.cpp"
-#include "../fps/fastkitamasa.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../fps/core/fft.cpp"
+#include "../fps/recurrence/fastkitamasa.cpp"
 #include "fastkitamasa_self_check.cpp"
 
 int main() {

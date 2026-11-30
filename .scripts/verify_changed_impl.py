@@ -14,6 +14,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CORE_DIRS = {
     "datastructure",
+    "dp",
     "flow",
     "fps",
     "geometry",

@@ -7,8 +7,8 @@
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../math/modular/mod_sqrt.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../math/modular_equation/mod_sqrt.cpp"
 
 int main() {
     Scanner sc;

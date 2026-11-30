@@ -2,8 +2,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../util/biginteger.cpp"
-#include "../geometry/minimum_enclosing_circle.cpp"
+#include "../math/integer/biginteger.cpp"
+#include "../geometry/point_set/minimum_enclosing_circle.cpp"
 using Big = BigInteger;
 
 struct ExactCircle {

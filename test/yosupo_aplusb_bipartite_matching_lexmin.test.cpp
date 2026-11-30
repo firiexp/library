@@ -3,7 +3,7 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../graph/matching/bipartite_matching_lexmin.cpp"
 
 void check(int l, int r, const vector<pair<int, int>> &edges) {

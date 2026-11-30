@@ -2,8 +2,8 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../string/minimum_rotation.cpp"
-#include "../string/minimum_rotation.cpp"
+#include "../string/suffix/minimum_rotation.cpp"
+#include "../string/suffix/minimum_rotation.cpp"
 
 template<class Sequence, class T>
 void check(const Sequence& s, const vector<T>& values) {

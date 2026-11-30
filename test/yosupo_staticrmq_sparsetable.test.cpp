@@ -10,8 +10,8 @@ using namespace std;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../datastructure/sparsetable.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../datastructure/static_range/sparsetable.cpp"
 
 struct F {
     using T = int;

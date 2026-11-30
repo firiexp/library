@@ -2,10 +2,10 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../string/avoid_patterns.cpp"
-#include "../string/ahocorasick.cpp"
-#include "../math/digit_dfa.cpp"
-#include "../util/fastio.cpp"
+#include "../string/automaton/avoid_patterns.cpp"
+#include "../string/trie/ahocorasick.cpp"
+#include "../dp/digit_dfa.cpp"
+#include "../util/basic/fastio.cpp"
 
 vector<string> words(int max_length) {
     vector<string> result;

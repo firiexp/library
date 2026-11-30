@@ -10,8 +10,8 @@ using namespace std;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../string/manacher.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../string/palindrome/manacher.cpp"
 
 int main() {
     Scanner sc;

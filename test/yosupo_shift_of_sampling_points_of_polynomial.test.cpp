@@ -14,8 +14,8 @@ using namespace std;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../fps/sample_point_shift.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../fps/evaluation/sample_point_shift.cpp"
 
 int main() {
     Scanner in;

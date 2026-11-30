@@ -3,7 +3,7 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../string/lex_trie.cpp"
+#include "../string/trie/lex_trie.cpp"
 
 size_t allocations = 0;
 

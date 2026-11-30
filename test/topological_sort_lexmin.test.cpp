@@ -3,7 +3,7 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../graph/topological_sort.cpp"
+#include "../graph/directed/topological_sort.cpp"
 
 vector<int> brute(const vector<vector<int>> &g) {
     int n = g.size();

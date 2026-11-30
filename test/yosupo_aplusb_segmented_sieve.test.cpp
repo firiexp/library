@@ -4,7 +4,7 @@
 using namespace std;
 using ull = unsigned long long;
 
-#include "../math/isqrt.cpp"
+#include "../math/integer/isqrt.cpp"
 #include "../math/prime/primefactor_ll.cpp"
 #include "../math/prime/segmented_sieve.cpp"
 

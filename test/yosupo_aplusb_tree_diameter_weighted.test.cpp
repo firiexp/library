@@ -3,7 +3,7 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../tree/diameter_weighted.cpp"
+#include "../tree/structure/diameter_weighted.cpp"
 
 using Tree = vector<vector<pair<int, long long>>>;
 

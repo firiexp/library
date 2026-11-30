@@ -10,7 +10,7 @@ using namespace std;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../tree/centroid/frequency_table_of_tree_distance.cpp"
 
 int main() {

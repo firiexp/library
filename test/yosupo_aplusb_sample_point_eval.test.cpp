@@ -6,9 +6,9 @@ using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
 const int MOD = 1000000007;
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../math/combinatorics/factorial.cpp"
-#include "../fps/sample_point_eval.cpp"
+#include "../fps/evaluation/sample_point_eval.cpp"
 #include "../math/combinatorics/factorial.cpp"
 
 template <class Mint>

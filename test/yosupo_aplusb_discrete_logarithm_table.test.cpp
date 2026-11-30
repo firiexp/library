@@ -4,8 +4,8 @@
 using namespace std;
 using ll = long long;
 
-#include "../math/modular/discrete_logarithm_table.cpp"
-#include "../math/modular/discrete_logarithm.cpp"
+#include "../math/modular_equation/discrete_logarithm_table.cpp"
+#include "../math/modular_equation/discrete_logarithm.cpp"
 
 vector<ll> first_exponents(ll x, int mod) {
     vector<ll> first(mod, -1);

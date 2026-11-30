@@ -2,8 +2,8 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
-#include "../util/offline_time_intervals.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../util/offline/offline_time_intervals.cpp"
 #include "../datastructure/unionfind/undoable_weighted_unionfind.cpp"
 
 struct XorGroup {

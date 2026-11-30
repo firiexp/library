@@ -5,8 +5,8 @@ using namespace std;
 using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
-#include "../util/fastio.cpp"
-#include "../fps/ntt.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../fps/core/ntt.cpp"
 
 void check(poly f, poly g) {
     auto original_f = f.v, original_g = g.v;

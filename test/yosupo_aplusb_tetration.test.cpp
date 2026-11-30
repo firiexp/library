@@ -8,7 +8,7 @@ using std::vector;
 using ll = long long;
 using ull = unsigned long long;
 
-#include "../math/modular/tetration.cpp"
+#include "../math/modular_equation/tetration.cpp"
 
 void check(ll a, ll n, ll mod, ll residue, bool reaches_mod) {
     assert(tetration(a, n, mod) == residue);

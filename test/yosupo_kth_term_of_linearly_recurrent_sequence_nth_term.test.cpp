@@ -17,8 +17,8 @@ using ull = unsigned long long;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../fps/nth_term.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../fps/recurrence/nth_term.cpp"
 
 int main() {
     Scanner sc;

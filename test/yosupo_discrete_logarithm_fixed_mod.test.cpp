@@ -4,8 +4,8 @@
 using namespace std;
 using ll = long long;
 
-#include "../util/fastio.cpp"
-#include "../math/modular/discrete_logarithm_table.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../math/modular_equation/discrete_logarithm_table.cpp"
 
 int main() {
     Scanner sc;

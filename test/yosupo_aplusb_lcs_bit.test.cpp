@@ -9,9 +9,9 @@ using namespace std;
 
 template<class T> constexpr T INF = ::numeric_limits<T>::max() / 32 * 15 + 208;
 
-#include "../string/lcs_bit.cpp"
+#include "../string/subsequence/lcs_bit.cpp"
 
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 
 void self_check() {
     const string a = "abc", b = "ac";

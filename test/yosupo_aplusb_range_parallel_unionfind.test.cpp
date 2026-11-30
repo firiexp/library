@@ -2,7 +2,7 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../datastructure/unionfind/range_parallel_unionfind.cpp"
 
 void check(int n, mt19937& rng) {

@@ -4,9 +4,9 @@
 using namespace std;
 using ll = long long;
 
-#include "../util/fastio.cpp"
-#include "../geometry/convex_hull.cpp"
-#include "../geometry/furthest_pair.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../geometry/convex/convex_hull.cpp"
+#include "../geometry/point_set/furthest_pair.cpp"
 
 __int128 distance_squared(IntPoint a, IntPoint b) {
     __int128 dx = a.x;

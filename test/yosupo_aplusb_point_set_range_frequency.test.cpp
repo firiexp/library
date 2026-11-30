@@ -3,7 +3,7 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../datastructure/point_set_range_frequency.cpp"
+#include "../datastructure/range_statistics/point_set_range_frequency.cpp"
 
 int main() {
     PointSetRangeFrequency<long long> empty({});

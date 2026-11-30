@@ -12,7 +12,7 @@ using ll = long long;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../graph/shortest_path/bellman_ford.cpp"
 
 int main() {

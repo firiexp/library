@@ -2,8 +2,8 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../string/ahocorasick_matcher.cpp"
-#include "../string/ahocorasick_matcher.cpp"
+#include "../string/trie/ahocorasick_matcher.cpp"
+#include "../string/trie/ahocorasick_matcher.cpp"
 
 using Match = pair<int, long long>;
 

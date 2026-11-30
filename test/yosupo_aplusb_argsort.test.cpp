@@ -3,8 +3,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../util/fastio.cpp"
-#include "../geometry/argsort.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../geometry/basic/argsort.cpp"
 
 int compare(IntPoint a, IntPoint b) {
     return geometry_argsort_detail::compare<__int128>(a.x, a.y, b.x, b.y);

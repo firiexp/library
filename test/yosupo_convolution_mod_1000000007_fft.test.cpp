@@ -14,8 +14,8 @@ using namespace std;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../fps/fft.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../fps/core/fft.cpp"
 
 int main() {
     Scanner sc;

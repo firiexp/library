@@ -10,9 +10,9 @@
 #include <type_traits>
 #include <charconv>
 using namespace std;
-#include "../util/fastio.cpp"
-#include "../datastructure/swag.cpp"
-#include "../datastructure/swag_deque.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../datastructure/static_range/swag.cpp"
+#include "../datastructure/static_range/swag_deque.cpp"
 
 struct Affine {
     using T = pair<long long, long long>;

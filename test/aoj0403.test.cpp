@@ -13,7 +13,7 @@ using ll = long long;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../graph/spanning_tree/manhattanmst.cpp"
 #include "../datastructure/unionfind/unionfind.cpp"
 

@@ -3,8 +3,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../util/fastio.cpp"
-#include "../graph/chromatic_number.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../graph/subgraph/chromatic_number.cpp"
 
 int main() {
     Scanner in;

@@ -9,7 +9,7 @@ using namespace std;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../graph/matching/bipartite_matching_lexmin.cpp"
 
 int main() {

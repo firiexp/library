@@ -10,8 +10,8 @@ using namespace std;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../datastructure/interval_set.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../datastructure/interval/interval_set.cpp"
 
 int main() {
     Scanner sc;

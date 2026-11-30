@@ -2,9 +2,9 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
-#include "../string/wildcard_pattern_matching.cpp"
-#include "../string/wildcard_pattern_matching.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../string/pattern_matching/wildcard_pattern_matching.cpp"
+#include "../string/pattern_matching/wildcard_pattern_matching.cpp"
 
 void check(const string& s, const string& t, char wildcard = '*') {
     vector<int> expected;

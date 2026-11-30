@@ -2,9 +2,9 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../math/digit_dfa.cpp"
-#include "../string/dfa_minimize.cpp"
-#include "../util/fastio.cpp"
+#include "../dp/digit_dfa.cpp"
+#include "../string/automaton/dfa_minimize.cpp"
+#include "../util/basic/fastio.cpp"
 
 template<int W>
 bool accepts(const DFA<W>& a, const string& s, char start) {

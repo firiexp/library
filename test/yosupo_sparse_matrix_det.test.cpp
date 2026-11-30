@@ -7,7 +7,7 @@ using ull = unsigned long long;
 using uint = unsigned;
 constexpr int MOD = 998244353;
 
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../math/linear_algebra/sparse_matrix_determinant.cpp"
 
 int main() {

@@ -10,8 +10,8 @@ using namespace std;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../tree/diameter_weighted.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../tree/structure/diameter_weighted.cpp"
 
 int main() {
     Scanner sc;

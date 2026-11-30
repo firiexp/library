@@ -2,9 +2,9 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../string/suffix_automaton.cpp"
-#include "../string/longest_common_substring.cpp"
-#include "../string/longest_common_substring.cpp"
+#include "../string/suffix/suffix_automaton.cpp"
+#include "../string/suffix/longest_common_substring.cpp"
+#include "../string/suffix/longest_common_substring.cpp"
 
 template<int W = 3, char start = 'a'>
 void check(const vector<string>& strings) {

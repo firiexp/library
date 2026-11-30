@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_MATH_PARTITION_NUMBERS_CPP
 #define FIRIEXP_LIBRARY_MATH_PARTITION_NUMBERS_CPP
 
-#include "../../fps/ntt.cpp"
+#include "../../fps/core/ntt.cpp"
 
 vector<mint> partition_numbers(int n) {
     assert(0 <= n && n < (1 << 23));

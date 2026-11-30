@@ -17,7 +17,7 @@ using uint = unsigned;
 using ull = unsigned long long;
 using namespace std;
 
-#include "../string/rolling_hash.cpp"
+#include "../string/rolling_hash/rolling_hash.cpp"
 
 vector<rolling_hash<MOD1>> hashs1;
 vector<rolling_hash<MOD2>> hashs2;

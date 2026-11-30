@@ -3,8 +3,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 using ll = long long;
-#include "../util/fastio.cpp"
-#include "../math/min_of_mod_of_linear.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../math/integer/min_of_mod_of_linear.cpp"
 
 int main() {
     Scanner in;

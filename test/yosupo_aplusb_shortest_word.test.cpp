@@ -2,9 +2,9 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../string/shortest_word.cpp"
-#include "../string/shortest_word.cpp"
-#include "../string/avoid_patterns.cpp"
+#include "../string/automaton/shortest_word.cpp"
+#include "../string/automaton/shortest_word.cpp"
+#include "../string/automaton/avoid_patterns.cpp"
 
 template<int W>
 optional<vector<int>> brute(const DFA<W>& a) {

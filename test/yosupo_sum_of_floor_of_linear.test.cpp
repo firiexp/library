@@ -7,8 +7,8 @@ using ll = long long;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../math/floor_sum.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../math/integer/floor_sum.cpp"
 
 int main() {
     Scanner in;

@@ -2,8 +2,8 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
-#include "../tree/hld_edge.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../tree/path/hld_edge.cpp"
 
 vector<int> parents(const vector<vector<int>> &g, int root) {
     vector<int> p(g.size(), -1), q{root};

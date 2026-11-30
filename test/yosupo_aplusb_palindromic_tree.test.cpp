@@ -3,8 +3,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../util/fastio.cpp"
-#include "../string/palindromic_tree.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../string/palindrome/palindromic_tree.cpp"
 
 void verify_count(const PalindromicTree<2>& pt) {
     vector<int> expected(pt.nodes.size());

@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_GRAPH_SHORTEST_PATH_FLOYD_WARSHALL_CPP
 #define FIRIEXP_LIBRARY_GRAPH_SHORTEST_PATH_FLOYD_WARSHALL_CPP
 
-#include "../edge.cpp"
+#include "../basic/edge.cpp"
 
 template <class T>
 vector<vector<T>> floyd_warshall(int n, const vector<edge<T>> &edges) {

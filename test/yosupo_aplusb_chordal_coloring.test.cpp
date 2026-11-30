@@ -2,7 +2,7 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../graph/chordal_graph.cpp"
+#include "../graph/subgraph/chordal_graph.cpp"
 
 void check(int n, const vector<pair<int, int>> &edges, int expected = -1) {
     auto copy = edges;

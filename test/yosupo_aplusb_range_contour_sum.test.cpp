@@ -3,7 +3,7 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../tree/centroid/range_contour_sum.cpp"
 
 void check(int n, int mode, mt19937 &rng) {

@@ -4,8 +4,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../util/fastio.cpp"
-#include "../geometry/geometry.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../geometry/basic/geometry.cpp"
 
 int main() {
     Scanner in;

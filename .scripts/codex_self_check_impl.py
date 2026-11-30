@@ -15,6 +15,7 @@ from urllib.parse import urlparse
 ROOT = Path(__file__).resolve().parents[1]
 CORE_DIRS = (
     "datastructure",
+    "dp",
     "graph",
     "math",
     "string",
@@ -79,7 +80,7 @@ def check_library_files() -> list[str]:
                 for match in pattern.finditer(text):
                     if name == "standard include" and match.group(0).strip() == "#include <immintrin.h>":
                         continue
-                    if (name == "standard include" and relpath == "datastructure/swag.cpp"
+                    if (name == "standard include" and relpath == "datastructure/static_range/swag.cpp"
                             and match.group(0).strip() == "#include <optional>"):
                         continue
                     lineno = line_of(text, match.start())

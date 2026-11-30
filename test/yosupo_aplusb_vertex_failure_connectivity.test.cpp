@@ -3,7 +3,7 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../graph/connectivity/vertex_failure_connectivity.cpp"
 
 void check(VertexFailureConnectivity &solver, int n, const vector<pair<int, int>> &edges) {

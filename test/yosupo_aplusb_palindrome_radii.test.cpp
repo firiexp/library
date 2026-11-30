@@ -2,8 +2,8 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
-#include "../string/manacher.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../string/palindrome/manacher.cpp"
 
 void check(const string &s) {
     const PalindromeRadii radii(s);

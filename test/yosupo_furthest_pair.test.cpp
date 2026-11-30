@@ -4,8 +4,8 @@
 using namespace std;
 using ll = long long;
 
-#include "../util/fastio.cpp"
-#include "../geometry/furthest_pair.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../geometry/point_set/furthest_pair.cpp"
 
 int main() {
     Scanner in;

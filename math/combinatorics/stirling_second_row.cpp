@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_MATH_STIRLING_SECOND_ROW_CPP
 #define FIRIEXP_LIBRARY_MATH_STIRLING_SECOND_ROW_CPP
 
-#include "../../fps/ntt.cpp"
+#include "../../fps/core/ntt.cpp"
 #include "factorial.cpp"
 #include "../modular/powk_all.cpp"
 

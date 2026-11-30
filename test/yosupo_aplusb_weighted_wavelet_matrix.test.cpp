@@ -15,7 +15,7 @@ using namespace std;
 #include <cstring>
 
 #include <charconv>
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 
 using ll = long long;
 

@@ -10,8 +10,8 @@ using namespace std;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../tree/rerooting.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../tree/subtree/rerooting.cpp"
 
 struct Monoid {
     using T = long long;

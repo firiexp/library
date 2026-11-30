@@ -2,9 +2,9 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../datastructure/unionfind/weightedunionfind.cpp"
-#include "../tree/rerooting.cpp"
+#include "../tree/subtree/rerooting.cpp"
 
 struct Permutations {
     using T = array<int, 4>;

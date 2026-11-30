@@ -2,8 +2,8 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../string/active_pattern_matcher.cpp"
-#include "../string/active_pattern_matcher.cpp"
+#include "../string/trie/active_pattern_matcher.cpp"
+#include "../string/trie/active_pattern_matcher.cpp"
 
 long long oracle(const vector<string> &patterns, const vector<long long> &weight, const string &text) {
     __int128 answer = 0;

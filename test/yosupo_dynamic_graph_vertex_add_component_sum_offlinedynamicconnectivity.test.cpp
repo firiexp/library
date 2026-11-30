@@ -14,8 +14,8 @@ using namespace std;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../graph/connectivity/offlinedynamicconnectivity.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../graph/dynamic/offlinedynamicconnectivity.cpp"
 
 struct RollbackUnionFindComponentSum {
     struct History {

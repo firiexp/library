@@ -3,8 +3,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 using ll = long long;
-#include "../util/fastio.cpp"
-#include "../math/floor_sum.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../math/integer/floor_sum.cpp"
 
 __int128 brute(ll n, ll m, ll a, ll b) {
     __int128 ans = 0;

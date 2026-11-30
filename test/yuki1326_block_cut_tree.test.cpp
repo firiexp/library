@@ -10,9 +10,9 @@
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../graph/connectivity/block_cut_tree.cpp"
-#include "../tree/hld.cpp"
+#include "../tree/path/hld.cpp"
 
 int main() {
     Scanner sc;

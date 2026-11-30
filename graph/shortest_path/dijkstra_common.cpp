@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_GRAPH_DIJKSTRA_COMMON_CPP
 #define FIRIEXP_LIBRARY_GRAPH_DIJKSTRA_COMMON_CPP
 
-#include "../edge.cpp"
+#include "../basic/edge.cpp"
 
 template <typename T>
 struct DijkstraPriorityQueue {

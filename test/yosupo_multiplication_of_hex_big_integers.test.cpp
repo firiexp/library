@@ -12,8 +12,8 @@
 #include <vector>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../util/biginteger.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../math/integer/biginteger.cpp"
 
 int main() {
     Scanner sc;

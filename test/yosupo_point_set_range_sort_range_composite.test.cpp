@@ -6,7 +6,7 @@ using uint = unsigned;
 using ull = unsigned long long;
 
 static const int MOD = 998244353;
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../math/modular/modint.cpp"
 #include "../datastructure/segmenttree/sortable_segtree.cpp"
 

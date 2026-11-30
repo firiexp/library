@@ -3,8 +3,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../util/fastio.cpp"
-#include "../geometry/count_points_in_triangle.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../geometry/polygon/count_points_in_triangle.cpp"
 
 int main() {
     Scanner in;

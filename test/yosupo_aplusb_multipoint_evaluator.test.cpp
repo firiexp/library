@@ -6,8 +6,8 @@ using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
 
-#include "../fps/multipoint_evaluation.cpp"
-#include "../fps/polynomial_interpolation.cpp"
+#include "../fps/evaluation/multipoint_evaluation.cpp"
+#include "../fps/evaluation/polynomial_interpolation.cpp"
 
 int main() {
     mt19937 rng(261);

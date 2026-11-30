@@ -10,8 +10,8 @@ using namespace std;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../string/z-algorithm.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../string/pattern_matching/z-algorithm.cpp"
 
 int main() {
     Scanner sc;

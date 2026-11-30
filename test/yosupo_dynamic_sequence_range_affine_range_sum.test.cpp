@@ -17,9 +17,9 @@ using ull = unsigned long long;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../math/modular/modint.cpp"
-#include "../datastructure/implicit_treap.cpp"
+#include "../datastructure/ordered_set/implicit_treap.cpp"
 
 struct AffineSumMonoid {
     using T = array<mint, 2>;

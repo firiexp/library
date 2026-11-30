@@ -17,8 +17,8 @@ using ll = long long;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../geometry/half_plane_intersection.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../geometry/convex/half_plane_intersection.cpp"
 
 vector<Line> polygon_half_planes(const Polygon &poly) {
     vector<Line> ls;

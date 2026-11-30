@@ -1,0 +1,16 @@
+---
+title: Floor Sum
+documentation_of: //math/integer/floor_sum.cpp
+---
+
+## 説明
+$\sum_{i=0}^{n-1} \lfloor (ai+b)/m \rfloor$ を返す。
+
+## できること
+- `ll floor_sum(ll n, ll m, ll a, ll b)`
+  床関数の和を返す。時間 $O(\log m)$、追加領域 $O(1)$
+
+## 使い方
+$0 \le n < 2^{32}$、$1 \le m < 2^{32}$、答えが `long long` に収まる入力を扱う。
+`a`, `b` は `long long` の全範囲を受け取り、負の値や `m` 以上でもそのまま渡せる。
+途中の積と負の係数の正規化には `__int128` を使う。

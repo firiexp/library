@@ -4,7 +4,7 @@
 using namespace std;
 using ll = long long;
 
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../graph/spanning_tree/chu_liu_edmonds.cpp"
 
 ll brute_cost(const ChuLiuEdmonds<ll> &g) {

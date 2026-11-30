@@ -5,7 +5,7 @@ using namespace std;
 using ll = long long;
 using ull = unsigned long long;
 constexpr int MOD = 998244353;
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../graph/spanning_tree/count_directed_spanning_trees.cpp"
 
 int main() {

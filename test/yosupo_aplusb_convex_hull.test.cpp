@@ -15,8 +15,8 @@ using ll = long long;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../geometry/convex_hull.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../geometry/convex/convex_hull.cpp"
 
 vector<IntPoint> brute_hull(vector<IntPoint> points) {
     using Wide = __int128;

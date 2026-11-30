@@ -1,8 +1,8 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/discrete_logarithm_mod"
 
 #include <bits/stdc++.h>
-#include "../util/fastio.cpp"
-#include "../math/modular/discrete_logarithm.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../math/modular_equation/discrete_logarithm.cpp"
 
 int main() {
     Scanner sc;

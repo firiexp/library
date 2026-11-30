@@ -12,8 +12,8 @@ using namespace std;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../math/prime/eulerphi.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../math/multiplicative/eulerphi.cpp"
 
 int main() {
     Scanner sc;

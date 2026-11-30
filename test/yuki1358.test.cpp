@@ -17,8 +17,8 @@ using namespace std;
 
 template<class T> constexpr T INF = ::numeric_limits<T>::max() / 32 * 15 + 208;
 
-#include "../math/extgcd.cpp"
-#include "../util/ifloor.cpp"
+#include "../math/integer/extgcd.cpp"
+#include "../util/basic/ifloor.cpp"
 
 void solve(){
     ll a, b, c, y;

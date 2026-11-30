@@ -3,12 +3,12 @@
 #include <bits/stdc++.h>
 using namespace std;
 using ll = long long;
-#include "../util/fastio.cpp"
-#include "../math/modular/crt.cpp"
-#include "../math/extgcd.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../math/modular_equation/crt.cpp"
+#include "../math/integer/extgcd.cpp"
 #include "../math/modular/modinv.cpp"
 #include "../math/modular/pow.cpp"
-#include "../math/modular/garner.cpp"
+#include "../math/modular_equation/garner.cpp"
 
 void self_check() {
     auto check = [](vector<pair<ll, ll>> equations) {

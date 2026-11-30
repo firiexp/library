@@ -3,8 +3,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 using ull = unsigned long long;
-#include "../util/fastio.cpp"
-#include "../graph/independentset.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../graph/subgraph/independentset.cpp"
 
 pair<int, ull> brute(int n, const vector<pair<int, int>> &edges) {
     vector<ull> adjacent(n);

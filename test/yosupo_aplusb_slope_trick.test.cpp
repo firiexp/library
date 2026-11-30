@@ -2,8 +2,8 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
-#include "../datastructure/slope_trick.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../datastructure/cht/slope_trick.cpp"
 
 template<class T>
 void verify(const SlopeTrick<T> &st, T x) {

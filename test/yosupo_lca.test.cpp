@@ -10,8 +10,8 @@ using namespace std;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../tree/LCA.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../tree/path/LCA.cpp"
 
 int main() {
     Scanner sc;

@@ -3,7 +3,7 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../string/prefix_substring_lcs.cpp"
+#include "../string/subsequence/prefix_substring_lcs.cpp"
 
 void check(const string &s, const string &t) {
     const PrefixSubstringLCS lcs(s, t);

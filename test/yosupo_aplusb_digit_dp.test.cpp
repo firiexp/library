@@ -6,11 +6,11 @@ using uint = unsigned;
 using ull = unsigned long long;
 
 #include "../math/modular/modint_base.cpp"
-#include "../util/fastio.cpp"
-#include "../math/digit_dp.cpp"
-#include "../math/digit_dfa.cpp"
-#include "../string/avoid_patterns.cpp"
-#include "../string/dfa_minimize.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../dp/digit_dp.cpp"
+#include "../dp/digit_dfa.cpp"
+#include "../string/automaton/avoid_patterns.cpp"
+#include "../string/automaton/dfa_minimize.cpp"
 
 struct AddOnly {
     long long value;

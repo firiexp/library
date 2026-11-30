@@ -33,4 +33,4 @@ documentation_of: //math/modular/modint.cpp
 `math/modular/modint.cpp` を読み込む前に `MOD` を定義すると、`mint` を `modint<MOD>` の別名として使える。
 `snippets/template.cpp` の `MOD` は `int` 型で、既定値は `998244353`。
 
-`util/fastio.cpp` の `Scanner in` と `Printer out` では `in >> x` と `out << x` で `mint` を読み書きできる。
+`util/basic/fastio.cpp` の `Scanner in` と `Printer out` では `in >> x` と `out << x` で `mint` を読み書きできる。

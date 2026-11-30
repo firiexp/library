@@ -5,8 +5,8 @@ using namespace std;
 using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
-#include "../util/fastio.cpp"
-#include "../fps/product_polynomials.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../fps/core/product_polynomials.cpp"
 
 int main() {
     Scanner sc;

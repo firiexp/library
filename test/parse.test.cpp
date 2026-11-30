@@ -2,7 +2,7 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/parse.cpp"
+#include "../util/misc/parse.cpp"
 
 void check(const string& s, int expected) {
     const string original = s;

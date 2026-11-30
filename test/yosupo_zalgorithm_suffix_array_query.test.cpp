@@ -2,8 +2,8 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
-#include "../string/suffix_array_query.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../string/suffix/suffix_array_query.cpp"
 
 int main() {
     Scanner sc;

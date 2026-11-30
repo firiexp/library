@@ -4,8 +4,8 @@
 using namespace std;
 template<class T> constexpr T INF = numeric_limits<T>::max() / 32 * 15 + 208;
 
-#include "../util/fastio.cpp"
-#include "../graph/range_edge_graph.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../graph/basic/range_edge_graph.cpp"
 #include "../graph/shortest_path/bfs01.cpp"
 #include "../graph/shortest_path/dijkstra.cpp"
 

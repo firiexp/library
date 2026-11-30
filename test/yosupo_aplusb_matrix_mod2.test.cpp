@@ -3,7 +3,7 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../math/linear_algebra/matrix_mod2.cpp"
+#include "../math/gf2/matrix_mod2.cpp"
 
 vector<DynamicBitset> random_matrix(int n, int m, mt19937 &rng) {
     vector<DynamicBitset> a(n, DynamicBitset(m));

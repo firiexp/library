@@ -4,9 +4,9 @@
 using namespace std;
 using ll = long long;
 
-#include "../util/fastio.cpp"
-#include "../util/biginteger.cpp"
-#include "../datastructure/monotoniccht.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../math/integer/biginteger.cpp"
+#include "../datastructure/cht/monotoniccht.cpp"
 
 void check_products() {
     CHT<ll, false> cht;

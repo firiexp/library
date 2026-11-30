@@ -2,7 +2,7 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../string/lcs_restore.cpp"
+#include "../string/subsequence/lcs_restore.cpp"
 
 void check(const string &a, const string &b) {
     int n = a.size(), m = b.size();

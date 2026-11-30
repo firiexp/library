@@ -13,7 +13,7 @@ using namespace std;
 
 #include "../datastructure/wavelet_matrix/dynamic_weighted_wavelet_matrix.cpp"
 #include <charconv>
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 
 int main() {
     Scanner sc;

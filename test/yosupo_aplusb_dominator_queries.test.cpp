@@ -2,8 +2,8 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
-#include "../graph/connectivity/dominatortree.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../graph/directed/dominatortree.cpp"
 
 vector<bool> bfs(const vector<vector<int>> &g, int root, int removed) {
     vector<bool> seen(g.size());

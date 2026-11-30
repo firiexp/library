@@ -21,7 +21,7 @@ template<class T> constexpr T INF = ::numeric_limits<T>::max()/32*15+208;
 
 #include "../math/modular/modint.cpp"
 
-#include "../datastructure/swag.cpp"
+#include "../datastructure/static_range/swag.cpp"
 
 struct SemiGroup {
     using T = pair<mint, mint>;

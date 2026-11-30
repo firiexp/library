@@ -6,9 +6,9 @@ using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
 
-#include "../math/modular/mod_sqrt.cpp"
+#include "../math/modular_equation/mod_sqrt.cpp"
 #include "../math/modular/pow.cpp"
-#include "../fps/ntt.cpp"
+#include "../fps/core/ntt.cpp"
 
 ll mod_pow(ll a, ll exponent, ll p) {
     return pow_(a, exponent, p);

@@ -2,8 +2,8 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
-#include "../geometry/dualgraph.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../geometry/polygon/dualgraph.cpp"
 
 void check(const Polygon &points, const vector<pair<int, int>> &edges) {
     int n = points.size(), m = edges.size();

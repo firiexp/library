@@ -3,8 +3,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../geometry/convex_hull.cpp"
-#include "../geometry/convex_hull_support.cpp"
+#include "../geometry/convex/convex_hull.cpp"
+#include "../geometry/convex/convex_hull_support.cpp"
 
 __int128 dot(IntPoint p, IntPoint d) {
     return __int128(p.x) * d.x + __int128(p.y) * d.y;

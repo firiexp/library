@@ -2,7 +2,7 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../graph/spanning_tree/kruskal.cpp"
 #include "../graph/spanning_tree/mst_sensitivity.cpp"
 

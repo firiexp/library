@@ -4,7 +4,7 @@
 using namespace std;
 
 #include "../graph/connectivity/st_numbering.cpp"
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 
 int main() {
     Scanner in;

@@ -5,8 +5,8 @@ using namespace std;
 using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
-#include "../util/fastio.cpp"
-#include "../fps/polynomial_interpolation.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../fps/evaluation/polynomial_interpolation.cpp"
 
 mint horner(const vector<mint> &coefficients, mint x) {
     mint result = 0;

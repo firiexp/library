@@ -21,8 +21,8 @@ using namespace std;
 
 template<class T> constexpr T INF = ::numeric_limits<T>::max()/32*15+208;
 
-#include "../string/rolling_hash_ull.cpp"
-#include "../util/makev.cpp"
+#include "../string/rolling_hash/rolling_hash_ull.cpp"
+#include "../util/basic/makev.cpp"
 
 int main() {
     int n, m;

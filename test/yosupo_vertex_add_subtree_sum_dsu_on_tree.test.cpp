@@ -11,9 +11,9 @@ using ll = long long;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../datastructure/segmenttree/binaryindexedtree.cpp"
-#include "../tree/dsu_on_tree.cpp"
+#include "../tree/subtree/dsu_on_tree.cpp"
 
 struct Query {
     int time, type;

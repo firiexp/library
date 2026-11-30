@@ -15,8 +15,8 @@ using namespace std;
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
-#include "../fps/multipoint_evaluation.cpp"
+#include "../util/basic/fastio.cpp"
+#include "../fps/evaluation/multipoint_evaluation.cpp"
 
 int main() {
     Scanner in;

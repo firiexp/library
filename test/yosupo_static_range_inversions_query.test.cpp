@@ -11,9 +11,9 @@
 #include <type_traits>
 
 #include <charconv>
-#include "../util/fastio.cpp"
+#include "../util/basic/fastio.cpp"
 #include "../datastructure/segmenttree/binaryindexedtree.cpp"
-#include "../util/mo.cpp"
+#include "../util/offline/mo.cpp"
 
 int main() {
     Scanner sc;

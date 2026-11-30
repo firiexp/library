@@ -2,7 +2,7 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../geometry/perimeter_of_union_of_rectangles.cpp"
+#include "../geometry/point_set/perimeter_of_union_of_rectangles.cpp"
 
 using Rect = array<int, 4>;
 

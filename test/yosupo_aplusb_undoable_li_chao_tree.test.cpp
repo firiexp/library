@@ -3,8 +3,8 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../datastructure/undoable_li_chao_tree.cpp"
-#include "../util/offline_time_intervals.cpp"
+#include "../datastructure/cht/undoable_li_chao_tree.cpp"
+#include "../util/offline/offline_time_intervals.cpp"
 
 struct TestLine {
     long long a, b;
