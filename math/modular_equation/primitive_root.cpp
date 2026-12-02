@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_MATH_PRIME_PRIMITIVE_ROOT_CPP
+#define FIRIEXP_LIBRARY_MATH_PRIME_PRIMITIVE_ROOT_CPP
+
 #include "../prime/primefactor_ll.cpp"
 ll primitive_root(ll m) {
     if (m == 2) return 1;
@@ -25,6 +28,8 @@ ll primitive_root(ll m) {
         if (ok) return g;
     }
 }
+
+#endif
 
 /**
  * @brief 原始根(Primitive Root)
