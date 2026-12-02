@@ -1,34 +1,31 @@
 ---
-title: Dynamic Graph Vertex Add Component Sum
+title: 動的グラフの頂点加算・連結成分総和 (オフライン)
 documentation_of: //graph/dynamic/dynamic_graph_vertex_add_component_sum.cpp
 ---
 
 ## 説明
-辺の追加・削除、頂点加算、連結成分和取得をオフラインで処理する。
-時間区間セグメント木と rollback Union-Find を使う。
+辺の追加・削除と頂点への加算を含むクエリ列をオフラインで処理し、指定した頂点を含む連結成分の総和を求める。
 
 ## できること
-頂点数を $N$、クエリ数を $Q$ とする。
+頂点数を $N$、クエリ数を $Q$、そのうち辺を追加する回数を $M$ とする。
 
-- `DynamicGraphVertexAddComponentSum(const vector<long long>& a, int q)`
+- `DynamicGraphVertexAddComponentSum<T> graph(const vector<T>& a, int q)`
   初期頂点値 `a` とクエリ数 `q` を受け取って初期化する。$O(N+Q)$
 - `void add_edge(int u, int v)`
-  辺追加クエリを登録する。償却 $O(1)$
+  現在存在しない辺 $(u,v)$ の追加を登録する。償却 $O(1)$
 - `void erase_edge(int u, int v)`
-  辺削除クエリを登録する。償却 $O(1)$
-- `void add_vertex(int v, long long x)`
+  現在存在する辺 $(u,v)$ の削除を登録する。償却 $O(1)$
+- `void add_vertex(int v, T x)`
   頂点 `v` に `x` を足すクエリを登録する。償却 $O(1)$
 - `void add_component_query(int v)`
   頂点 `v` が属する連結成分の総和クエリを登録する。償却 $O(1)$
-- `vector<long long> solve()`
-  クエリ順に各総和クエリの答えを返す。時間 $O(N+Q\log Q\log N)$、領域 $O(N+Q\log Q)$
+- `vector<T> solve()`
+  各総和クエリの答えを登録順に返す。間 $O(N+(Q+M\log Q)\log N)$、領域 $O(N+Q+M\log Q)$
 
 ## 使い方
-クエリを時系列順に積み、最後に `solve()` を呼ぶ。
-登録数はコンストラクタに渡した `q` と一致させる。存在しない辺だけを追加し、存在する辺だけを削除する。
-rollback のため経路圧縮は使わず、union-by-size により根探索を $O(\log N)$ に抑える。
+`T` の既定は `long long`。それより大きな総和を求める場合は、例えば `DynamicGraphVertexAddComponentSum<__int128>` を使う。
+クエリを時系列順に `q` 個登録してから `solve()` を呼ぶ。同じクエリ列で `solve()` を繰り返し呼んでも結果は変わらない。
 
 ## 実装上の補足
-時間木の各ノードには辺と頂点加算の開始位置を持ち、イベント本体はそれぞれ連続配列に格納する。
-区間を2回分解し、個数の集計後に必要数だけ確保する。開始位置には `size_t` を使う。
-`q == 0` も扱い、同じ登録内容で `solve()` を再度呼んでも同じ答えを返す。
+辺が存在する期間を時間区間セグメント木に登録し、rollback Union-Find で連結成分を管理する。
+頂点加算は時刻順に葉で1回ずつ処理し、対象の頂点から根までの各ノードの部分木和を更新する。
