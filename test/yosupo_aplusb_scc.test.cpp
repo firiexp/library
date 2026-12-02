@@ -30,6 +30,16 @@ void check(SCC &g, int n, const vector<pair<int, int>> &edges) {
         for (int v = 0; v < n; ++v)
             assert((g[u] == g[v]) == (reachable[u][v] && reachable[v][u]));
     }
+    vector<vector<int>> adj(n);
+    for (auto [u, v] : edges) adj[u].push_back(v);
+    vector<int> visited(n), finished;
+    auto dfs = [&](auto &&self, int v) -> void {
+        visited[v] = 1;
+        for (int u : adj[v]) if (!visited[u]) self(self, u);
+        finished.push_back(v);
+    };
+    for (int v = 0; v < n; ++v) if (!visited[v]) dfs(dfs, v);
+    assert(g.vs == finished && g.used == visited);
     assert(g.sz == sizes);
     for (int size : sizes) assert(size > 0);
     vector<set<int>> dag(k);
@@ -101,4 +111,13 @@ void check_scc() {
 
 int main() {
     check_scc();
+    int n = 300000;
+    SCC chain(n);
+    for (int v = 1; v < n; ++v) chain.add_edge(v - 1, v);
+    int count = chain.build(false);
+    assert(count == n && chain.G_out.empty());
+    for (int v = 0; v < n; ++v) assert(chain[v] == v);
+    chain.add_edge(n - 1, 0);
+    count = chain.build();
+    assert(count == 1 && chain.sz[0] == n && chain.G_out[0].empty());
 }

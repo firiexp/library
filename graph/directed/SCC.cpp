@@ -1,26 +1,83 @@
 #ifndef FIRIEXP_LIBRARY_GRAPH_SCC_CPP
 #define FIRIEXP_LIBRARY_GRAPH_SCC_CPP
 
-class SCC {
-    struct CSR {
-        vector<int> start, elist;
+namespace scc_detail {
+struct CSR {
+    vector<int> start, elist;
 
-        CSR() = default;
-
-        CSR(int n, const vector<pair<int, int>> &edges, bool rev) : start(n + 1), elist(edges.size()) {
-            for (auto &&[a, b] : edges) {
-                ++start[(rev ? b : a) + 1];
-            }
-            for (int i = 0; i < n; ++i) start[i + 1] += start[i];
-            auto counter = start;
-            for (auto &&[a, b] : edges) {
-                int from = rev ? b : a;
-                int to = rev ? a : b;
-                elist[counter[from]++] = to;
-            }
+    CSR() = default;
+    CSR(int n, const vector<pair<int, int>> &edges, bool reverse = false)
+        : start(n + 1), elist(edges.size()) {
+        for (auto [u, v] : edges) ++start[reverse ? v : u];
+        for (int i = 1; i <= n; ++i) start[i] += start[i - 1];
+        for (auto it = edges.rbegin(); it != edges.rend(); ++it) {
+            auto [u, v] = *it;
+            if (reverse) swap(u, v);
+            elist[--start[u]] = v;
         }
-    };
+    }
+};
 
+inline int decompose(const CSR &g, vector<int> &vs, vector<int> &used, vector<int> &cmp) {
+    int n = int(g.start.size()) - 1;
+    struct Frame {
+        int v, next, low;
+    };
+    vector<Frame> dfs;
+    vector<int> active;
+    int max_depth = min<size_t>(n, g.elist.size() + 1);
+    dfs.reserve(max_depth);
+    active.reserve(max_depth);
+    vs.clear();
+    vs.reserve(n);
+    used.assign(n, -1);
+    cmp.resize(n);
+    int order = 0, count = 0;
+    auto enter = [&](int v) {
+        used[v] = order++;
+        active.push_back(v);
+        return Frame{v, g.start[v], used[v]};
+    };
+    for (int root = 0; root < n; ++root) {
+        if (used[root] != -1) continue;
+        Frame frame = enter(root);
+        while (true) {
+            auto &[v, next, low] = frame;
+            if (next < g.start[v + 1]) {
+                int u = g.elist[next++];
+                if (used[u] == -1) {
+                    dfs.push_back(frame);
+                    frame = enter(u);
+                } else {
+                    low = min(low, used[u]);
+                }
+                continue;
+            }
+            if (low == used[v]) {
+                int u;
+                do {
+                    u = active.back();
+                    active.pop_back();
+                    used[u] = n;
+                    cmp[u] = count;
+                } while (u != v);
+                ++count;
+            }
+            vs.push_back(v);
+            if (dfs.empty()) break;
+            int child_low = low;
+            frame = dfs.back();
+            dfs.pop_back();
+            frame.low = min(frame.low, child_low);
+        }
+    }
+    for (int &c : cmp) c = count - 1 - c;
+    fill(used.begin(), used.end(), 1);
+    return count;
+}
+}
+
+class SCC {
     int n = 0;
     vector<pair<int, int>> edges;
 
@@ -35,67 +92,29 @@ public:
     }
 
     int build(bool build_dag = true) {
-        CSR G(n, edges, false), G_r(n, edges, true);
-        vs.clear();
-        vs.reserve(n);
-        fill(used.begin(), used.end(), 0);
-        vector<int> stack, cursor = G.start;
-        for (int start = 0; start < n; ++start) {
-            if (used[start]) continue;
-            used[start] = 1;
-            stack.push_back(start);
-            while (!stack.empty()) {
-                int v = stack.back();
-                if (cursor[v] == G.start[v + 1]) {
-                    vs.push_back(v);
-                    stack.pop_back();
-                    continue;
-                }
-                int u = G.elist[cursor[v]++];
-                if (used[u]) continue;
-                used[u] = 1;
-                stack.push_back(u);
-            }
-        }
-        fill(used.begin(), used.end(), 0);
-        sz.resize(n);
-        fill(sz.begin(), sz.end(), 0);
-        int k = 0;
-        for (int i = n - 1; i >= 0; --i) {
-            int start = vs[i];
-            if (used[start]) continue;
-            used[start] = 1;
-            stack.push_back(start);
-            while (!stack.empty()) {
-                int v = stack.back();
-                stack.pop_back();
-                cmp[v] = k;
-                ++sz[k];
-                for (int ei = G_r.start[v]; ei < G_r.start[v + 1]; ++ei) {
-                    int u = G_r.elist[ei];
-                    if (used[u]) continue;
-                    used[u] = 1;
-                    stack.push_back(u);
-                }
-            }
-            ++k;
-        }
+        scc_detail::CSR g(n, edges);
+        int k = scc_detail::decompose(g, vs, used, cmp);
+        sz.assign(k, 0);
+        for (int c : cmp) ++sz[c];
         G_out.assign(build_dag ? k : 0, {});
-        sz.resize(k);
         if (!build_dag || k <= 1) return k;
-        vector<int> head(k, -1), next(n), seen(k, -1);
-        for (int v = 0; v < n; ++v) {
-            next[v] = head[cmp[v]];
-            head[cmp[v]] = v;
+        auto &start = g.start;
+        fill(start.begin(), start.begin() + k + 1, 0);
+        for (auto [u, v] : edges) {
+            if (cmp[u] != cmp[v]) ++start[cmp[v]];
         }
+        for (int i = 1; i <= k; ++i) start[i] += start[i - 1];
+        for (auto [u, v] : edges) {
+            int from = cmp[u], to = cmp[v];
+            if (from != to) g.elist[--start[to]] = from;
+        }
+        vector<int> seen(k, -1);
         for (int to = 0; to < k; ++to) {
-            for (int v = head[to]; v != -1; v = next[v]) {
-                for (int ei = G_r.start[v]; ei < G_r.start[v + 1]; ++ei) {
-                    int from = cmp[G_r.elist[ei]];
-                    if (from == to || seen[from] == to) continue;
-                    seen[from] = to;
-                    G_out[from].push_back(to);
-                }
+            for (int i = start[to]; i < start[to + 1]; ++i) {
+                int from = g.elist[i];
+                if (seen[from] == to) continue;
+                seen[from] = to;
+                G_out[from].push_back(to);
             }
         }
         return k;
