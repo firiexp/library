@@ -33,7 +33,7 @@ poly composition(const poly &f, const poly &g, int n) {
 
     int size = 1;
     while (size < n) size *= 2;
-    assert(constant == mint(0));
+    assert(constant == mint(0) || f.size() <= (1 << 22));
     poly values = constant == mint(0) ? f.pre(size) : taylor_shift(f, constant).pre(size);
     vector<mint> denominator(size);
     for (int i = 1; i < min(n, g.size()); ++i) denominator[i] = -g[i];
