@@ -73,10 +73,8 @@ struct PrimalDual {
         }
     }
 
-    C flow(int s, int t, F fl, int &ok){
-        auto result = run_flow(s, t, fl, [](F, C, C) {});
-        ok = result.first == fl;
-        return result.second;
+    pair<F, C> flow(int s, int t, F limit = INF<F>) {
+        return run_flow(s, t, limit, [](F, C, C) {});
     }
 
     vector<pair<F, C>> slope(int s, int t, F limit = INF<F>) {
