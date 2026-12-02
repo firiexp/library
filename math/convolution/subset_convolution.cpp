@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_MATH_SUBSET_CONVOLUTION_CPP
+#define FIRIEXP_LIBRARY_MATH_SUBSET_CONVOLUTION_CPP
+
 namespace subset_convolution_detail {
 template<class T>
 constexpr unsigned firiexp_canonical_modulus(const T *) { return 0; }
@@ -93,6 +96,8 @@ vector<T> subset_convolution(vector<T> a, vector<T> b){
     }
     return c;
 }
+
+#endif
 
 /**
  * @brief 部分集合畳み込み(Subset Convolution)
