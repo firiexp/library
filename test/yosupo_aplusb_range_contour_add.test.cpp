@@ -1,0 +1,87 @@
+#define STANDALONE
+
+#include <bits/stdc++.h>
+using namespace std;
+
+#include "../tree/centroid/range_contour_add.cpp"
+
+void check(const vector<vector<int>> &g, mt19937 &rng) {
+    int n = g.size();
+    vector<vector<int>> distance(n, vector<int>(n, -1));
+    for (int v = 0; v < n; ++v) {
+        queue<int> q;
+        distance[v][v] = 0;
+        q.push(v);
+        while (!q.empty()) {
+            int u = q.front();
+            q.pop();
+            for (int w : g[u]) {
+                if (distance[v][w] != -1) continue;
+                distance[v][w] = distance[v][u] + 1;
+                q.push(w);
+            }
+        }
+    }
+    vector<long long> values(n);
+    for (auto &x : values) x = int(rng() % 101) - 50;
+    RangeContourAdd contour(g, values);
+    for (int u = 0; u < n; ++u) assert(contour.get(u) == values[u]);
+    auto update = [&](int v, int l, int r, long long x) {
+        contour.add(v, l, r, x);
+        for (int u = 0; u < n; ++u) {
+            if (l <= distance[v][u] && distance[v][u] < r) values[u] += x;
+            assert(contour.get(u) == values[u]);
+        }
+    };
+    for (int v = 0; v < n; ++v) {
+        update(v, INT_MIN, INT_MAX, 10000000000LL);
+        update(v, INT_MIN, 0, 10);
+        update(v, 1, 1, 5);
+        update(v, 2, 1, 5);
+        update(v, n, INT_MAX, 5);
+        int radius = *max_element(distance[v].begin(), distance[v].end());
+        for (int d = 0; d <= radius; ++d) update(v, d, d + 1, -3);
+    }
+    for (int step = 0; step < 100; ++step) {
+        int l = int(rng() % (n + 5)) - 2;
+        int r = int(rng() % (n + 5)) - 2;
+        update(rng() % n, l, r, int(rng() % 201) - 100);
+    }
+}
+
+int main() {
+    mt19937 rng(547);
+    for (int n : {1, 2, 7, 16, 31, 64}) {
+        vector<vector<int>> path(n), star(n), binary(n);
+        for (int i = 1; i < n; ++i) {
+            path[i - 1].push_back(i);
+            path[i].push_back(i - 1);
+            star[0].push_back(i);
+            star[i].push_back(0);
+            binary[(i - 1) / 2].push_back(i);
+            binary[i].push_back((i - 1) / 2);
+        }
+        check(path, rng);
+        check(star, rng);
+        check(binary, rng);
+    }
+    for (int tc = 0; tc < 200; ++tc) {
+        int n = 1 + rng() % 40;
+        vector<vector<int>> g(n);
+        vector<int> order(n);
+        iota(order.begin(), order.end(), 0);
+        shuffle(order.begin(), order.end(), rng);
+        for (int i = 1; i < n; ++i) {
+            int p = order[rng() % i], v = order[i];
+            g[p].push_back(v);
+            g[v].push_back(p);
+        }
+        check(g, rng);
+    }
+    RangeContourAdd extremes({{1}, {0, 2}, {1}}, {0, 0, 0});
+    extremes.add(0, 0, 2, LLONG_MIN);
+    extremes.add(2, 0, 2, LLONG_MAX);
+    assert(extremes.get(0) == LLONG_MIN);
+    assert(extremes.get(1) == -1);
+    assert(extremes.get(2) == LLONG_MAX);
+}
