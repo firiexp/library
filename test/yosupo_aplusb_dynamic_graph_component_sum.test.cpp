@@ -70,4 +70,54 @@ int main() {
     path.add_vertex(0, -1000);
     path.add_component_query(999);
     assert(path.solve() == vector<long long>{0});
+
+    long long hi = numeric_limits<long long>::max();
+    DynamicGraphVertexAddComponentSum cycle({-20, 0, hi - 2, 0}, 16);
+    cycle.add_edge(0, 1);
+    cycle.add_edge(2, 3);
+    cycle.add_edge(0, 2);
+    cycle.add_component_query(2);
+    cycle.add_vertex(3, 3);
+    cycle.add_component_query(1);
+    cycle.add_edge(1, 3);
+    cycle.erase_edge(0, 2);
+    cycle.add_component_query(1);
+    cycle.add_vertex(3, -2);
+    cycle.erase_edge(1, 3);
+    cycle.add_component_query(2);
+    cycle.add_component_query(0);
+    cycle.add_edge(0, 2);
+    cycle.add_component_query(0);
+    cycle.add_component_query(3);
+    vector<long long> expected{hi - 22, hi - 19, hi - 19, hi - 1, -20, hi - 21, hi - 21};
+    assert(cycle.solve() == expected);
+    assert(cycle.solve() == expected);
+
+    long long lo = numeric_limits<long long>::min();
+    RollbackUnionFindComponentSum<> uf(3, {lo, -1, 1});
+    int snapshot = uf.snapshot();
+    uf.unite(0, 1);
+    uf.unite(0, 2);
+    uf.unite(1, 2);
+    static_assert(is_same_v<decltype(uf.get_sum(0)), long long>);
+    assert(uf.get_sum(0) == lo);
+    uf.add_value(1, 1);
+    uf.rollback(snapshot);
+    assert(uf.get_sum(0) == lo && uf.get_sum(1) == 0 && uf.get_sum(2) == 1);
+
+    using Wide = __int128;
+    Wide large = Wide(1) << 90;
+    DynamicGraphVertexAddComponentSum<Wide> wide({large, -large}, 8);
+    wide.add_component_query(0);
+    wide.add_edge(0, 1);
+    wide.add_vertex(1, -large);
+    wide.add_component_query(0);
+    wide.erase_edge(0, 1);
+    wide.add_component_query(1);
+    wide.add_vertex(0, large);
+    wide.add_component_query(0);
+    static_assert(is_same_v<decltype(wide.solve()), vector<Wide>>);
+    vector<Wide> sums{large, -large, -2 * large, 2 * large};
+    assert(wide.solve() == sums);
+    assert(wide.solve() == sums);
 }

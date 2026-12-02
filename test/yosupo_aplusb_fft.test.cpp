@@ -74,6 +74,115 @@ void self_check() {
     assert(empty.size() == 0);
 }
 
+void check_series(poly f, int deg) {
+    int n = f.size();
+    auto prefix = f.v;
+    prefix.resize(deg);
+    assert(f.pre(deg).v == prefix);
+    reverse(prefix.begin(), prefix.end());
+    assert(f.rev(deg).v == prefix);
+    assert(f.rev().v == vector<mint>(f.v.rbegin(), f.v.rend()));
+    vector<mint> derivative(max(0, n - 1));
+    for (int i = 1; i < n; ++i) derivative[i - 1] = f[i] * mint(i);
+    assert(f.diff().v == derivative);
+    if (n < MOD) {
+        vector<mint> primitive(n + 1);
+        for (int i = 1; i <= n; ++i) primitive[i] = f[i - 1] / mint(i);
+        assert(f.integral().v == primitive);
+    }
+
+    vector<mint> power(deg);
+    if (deg > 0) power[0] = 1;
+    for (int k = 0; k <= 4; ++k) {
+        assert(f.pow(k, deg).v == power);
+        if (deg == n) assert(f.pow(k).v == power);
+        vector<mint> next(deg);
+        for (int i = 0; i < deg; ++i)
+            for (int j = 0; j < min(n, deg - i); ++j) next[i + j] += power[i] * f[j];
+        power.swap(next);
+    }
+    if (n == 0) {
+        vector<mint> one(deg);
+        if (deg > 0) one[0] = 1;
+        if (deg <= MOD) assert(f.exp(deg).v == one);
+        return;
+    }
+
+    if (f[0] == mint(0)) f[0] = 1;
+    vector<mint> inverse(deg);
+    if (deg > 0) inverse[0] = f[0].inv();
+    for (int i = 1; i < deg; ++i) {
+        for (int j = 1; j <= i && j < n; ++j) inverse[i] -= f[j] * inverse[i - j];
+        inverse[i] *= inverse[0];
+    }
+    assert(f.inv(deg).v == inverse);
+    if (deg == n) assert(f.inv().v == inverse);
+    if (deg > MOD) return;
+
+    vector<mint> logarithm(deg), exponential(deg);
+    if (deg > 0) exponential[0] = 1;
+    for (int i = 1; i < deg; ++i) {
+        mint log_term = i < n ? mint(i) * f[i] : mint(0), exp_term = 0;
+        for (int j = 1; j <= i && j < n; ++j) {
+            log_term -= f[j] * mint(i - j) * logarithm[i - j];
+            exp_term += mint(j) * f[j] * exponential[i - j];
+        }
+        logarithm[i] = log_term / mint(i);
+        exponential[i] = exp_term / mint(i);
+    }
+    f[0] = 1;
+    assert(f.log(deg).v == logarithm);
+    if (deg == n) assert(f.log().v == logarithm);
+    f[0] = 0;
+    assert(f.exp(deg).v == exponential);
+    if (deg == n) assert(f.exp().v == exponential);
+}
+
+void check_division(const poly &f, const poly &g) {
+    auto a = f.v, b = g.v;
+    while (!a.empty() && a.back() == mint(0)) a.pop_back();
+    while (!b.empty() && b.back() == mint(0)) b.pop_back();
+    vector<mint> quotient(max(0, int(a.size()) - int(b.size()) + 1));
+    for (int i = int(quotient.size()) - 1; i >= 0; --i) {
+        quotient[i] = a[i + b.size() - 1] / b.back();
+        for (int j = 0; j < int(b.size()); ++j) a[i + j] -= quotient[i] * b[j];
+    }
+    while (!a.empty() && a.back() == mint(0)) a.pop_back();
+    auto [q, r] = f.divmod(g);
+    assert(q.v == quotient && r.v == a);
+    assert(f.mod(g).v == a);
+}
+
+void check_fps() {
+    mt19937 rng(537);
+    for (int n : {0, 1, 2, 5, 17, 32, 71, 259, 513}) {
+        poly f(n);
+        for (auto &x : f.v) x = rng() % MOD;
+        for (int deg : {0, 1, n / 2, n, n + 1}) check_series(f, deg);
+        for (int i = 0; i < min(n, 3); ++i) f[i] = 0;
+        check_series(f, n + 3);
+        for (int m : {1, 4, 33, 189}) {
+            poly g(m);
+            for (auto &x : g.v) x = rng() % MOD;
+            g[m - 1] = MOD - 1;
+            g.v.resize(m + 2);
+            check_division(f, g);
+            check_division(g, g);
+        }
+    }
+    poly shifted(vector<mint>{0, 0, 3});
+    assert(shifted.pow(LLONG_MAX, 17).v == vector<mint>(17));
+    poly constant(vector<mint>{3});
+    assert(constant.pow(LLONG_MAX, 2).v == vector<mint>({mint(3).pow(LLONG_MAX), 0}));
+    poly binomial(vector<mint>{1, 1});
+    constexpr int precision = 19;
+    vector<mint> frobenius(precision);
+    frobenius[0] = 1;
+    if constexpr (MOD < precision) frobenius[MOD] = 1;
+    assert(binomial.pow(MOD, precision).v == frobenius);
+}
+
 int main() {
     self_check();
+    check_fps();
 }

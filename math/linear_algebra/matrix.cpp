@@ -1,3 +1,25 @@
+template<class Value>
+struct SemiRing {
+    using T = Value;
+    static T mul(T x, T y) { return x * y; }
+    static void add(T &x, T y) { x += y; }
+    static T one() { return T(1); }
+    static T zero() { return T(0); }
+};
+
+namespace matrix_product_detail {
+#include "../internal/fixed_mod_dot_product.cpp"
+
+template<class T>
+constexpr unsigned firiexp_canonical_modulus(const T *) { return 0; }
+
+template<class H>
+constexpr unsigned modulus = 0;
+
+template<class T>
+constexpr unsigned modulus<SemiRing<T>> = firiexp_canonical_modulus(static_cast<const T *>(nullptr));
+}
+
 template<class H>
 struct matrix {
     using T = typename H::T;
@@ -40,6 +62,21 @@ struct matrix {
     matrix &operator*=(const matrix &B) {
         size_t n = height(), m = B.width(), p = width();
         matrix C(n, m);
+        constexpr unsigned mod = matrix_product_detail::modulus<H>;
+        if constexpr (mod != 0) {
+            if (n >= 8 && p >= 8 && m != 0) {
+                vector<unsigned> transposed(p * m), row(p);
+                using DotProduct = matrix_product_detail::FixedModDotProduct<mod>;
+                DotProduct::transpose_raw(B.A, transposed.data(), p, m, p);
+                for (size_t i = 0; i < n; ++i) {
+                    for (size_t k = 0; k < p; ++k) row[k] = A[i][k].value();
+                    DotProduct::row(
+                        row.data(), transposed.data(), p, p, m, C[i].data());
+                }
+                A.swap(C.A);
+                return *this;
+            }
+        }
         for (size_t i = 0; i < n; ++i) {
             for (size_t k = 0; k < p; ++k) {
                 for (size_t j = 0; j < m; ++j) {
@@ -101,16 +138,11 @@ struct matrix {
     }
     matrix operator+(const matrix &B) const {return matrix(*this) += B;}
     matrix operator-(const matrix &B) const {return matrix(*this) -= B;}
-    matrix operator*(const matrix &B) const {return matrix(*this) *= B;}
-};
-
-template<class Value>
-struct SemiRing {
-    using T = Value;
-    static T mul(T x, T y) { return x * y; }
-    static void add(T &x, T y) { x += y; }
-    static T one() { return T(1); }
-    static T zero() { return T(0); }
+    matrix operator*(const matrix &B) const {
+        matrix result = *this;
+        result *= B;
+        return result;
+    }
 };
 
 /**

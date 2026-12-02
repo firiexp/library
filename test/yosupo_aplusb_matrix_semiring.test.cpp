@@ -2,6 +2,10 @@
 
 #include <bits/stdc++.h>
 using namespace std;
+namespace nested_matrix {
+#include "../math/linear_algebra/matrix.cpp"
+}
+
 using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
@@ -187,7 +191,87 @@ void determinant_check() {
     }
 }
 
+template<unsigned Mod>
+using FixedMatrix = matrix<SemiRing<modint<Mod>>>;
+
+template<unsigned Mod>
+FixedMatrix<Mod> reference_product(const FixedMatrix<Mod> &a, const FixedMatrix<Mod> &b) {
+    FixedMatrix<Mod> result(a.height(), b.width());
+    for (size_t i = 0; i < a.height(); ++i) {
+        for (size_t j = 0; j < b.width(); ++j) {
+            ull sum = 0;
+            for (size_t k = 0; k < a.width(); ++k) {
+                sum = (sum + ull(a[i][k].value()) * b[k][j].value()) % Mod;
+            }
+            result[i][j].value() = sum;
+        }
+    }
+    return result;
+}
+
+template<unsigned Mod>
+void fixed_product_check() {
+    mt19937 rng(484);
+    auto fill = [&](auto &a) {
+        for (auto &row : a.A) for (auto &x : row) x.value() = rng() % Mod;
+    };
+    for (int p : {0, 1, 3, 4, 5, 7, 8, 9, 17, 18, 19, 35, 36, 37, 63, 64, 65, 127, 128, 129}) {
+        for (int m : {0, 1, 2, 5}) {
+            FixedMatrix<Mod> a(9, p), b(p, m);
+            fill(a);
+            fill(b);
+            assert((a * b).A == reference_product(a, b).A);
+            for (auto &row : a.A) for (auto &x : row) x.value() = Mod - 1;
+            for (auto &row : b.A) for (auto &x : row) x.value() = Mod - 1;
+            assert((a * b).A == reference_product(a, b).A);
+        }
+    }
+    FixedMatrix<Mod> a(19);
+    fill(a);
+    auto expected = FixedMatrix<Mod>::I(19);
+    for (int k = 0; k <= 8; ++k) {
+        assert(a.pow(k).A == expected.A);
+        expected = reference_product(expected, a);
+    }
+    for (int i = 0; i < 4; ++i) {
+        expected = reference_product(a, a);
+        a *= a;
+        assert(a.A == expected.A);
+    }
+    FixedMatrix<Mod> lhs(67, 193), rhs(193, 83);
+    fill(lhs);
+    fill(rhs);
+    assert((lhs * rhs).A == reference_product(lhs, rhs).A);
+    constexpr auto batch = matrix_product_detail::FixedModDotProduct<Mod>::batch;
+    for (auto &row : lhs.A) {
+        for (size_t j = 0; j < row.size(); ++j) row[j].value() = j < batch ? 0 : Mod - 1;
+        row[0] = 1;
+    }
+    for (auto &row : rhs.A) for (auto &x : row) x.value() = Mod - 1;
+    assert((lhs * rhs).A == reference_product(lhs, rhs).A);
+}
+
+struct NegativeProduct : SemiRing<mint> {
+    static mint mul(mint a, mint b) { return -(a * b); }
+    static mint one() { return -1; }
+};
+
+void custom_mint_ring_check() {
+    matrix<NegativeProduct> a(19), b(19);
+    for (auto &row : a.A) for (auto &x : row) x = 1;
+    for (auto &row : b.A) for (auto &x : row) x = 2;
+    auto c = a * b;
+    for (const auto &row : c.A) for (auto x : row) assert(x == mint(-38));
+}
+
 int main() {
+    assert(nested_matrix::matrix<nested_matrix::SemiRing<mint>>::I(1)[0][0] == 1);
+    fixed_product_check<1>();
+    fixed_product_check<2>();
+    fixed_product_check<998244353>();
+    fixed_product_check<1000000007>();
+    fixed_product_check<(1u << 31)>();
+    custom_mint_ring_check();
     tropical_check<false>();
     tropical_check<true>();
     power_check<SemiRing<mint>>();

@@ -20,7 +20,7 @@ documentation_of: //math/linear_algebra/matrix.cpp
 - `A -= B`
   同じサイズの行列を減算する。$n$ 行 $m$ 列に対して $O(nm)$
 - `A *= B`
-  `A` を行列積に置き換える。`A` が $n$ 行 $p$ 列、`B` が $p$ 行 $m$ 列なら $O(npm)$
+  `A` を行列積に置き換える。`A` が $n$ 行 $p$ 列、`B` が $p$ 行 $m$ 列なら $O(npm)$。固定 mod の `modint` を通常の加算・乗算で使う場合は、右辺の転置に $O(pm)$ の追加領域を使うことがある
 - `A.pow(k)`
   $n$ 次正方行列の非負整数 $k$ 乗を返す。$O(n^3 \log k)$
 - `A.pow_sum(k)`

@@ -50,6 +50,7 @@ directory_titles:
   math/combinatorics/: 組合せ・二項係数・数え上げ
   math/convolution/: 畳み込み・ゼータ/メビウス変換
   math/gf2/: mod 2 行列・XOR基底
+  math/internal/: 内部部品
   math/integer/: 整数演算・Floor Sum・不定方程式
   math/linear_algebra/: 行列・連立一次方程式
   math/modular/: modint・冪乗・逆元

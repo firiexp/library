@@ -152,4 +152,20 @@ void self_check() {
 
 int main() {
     self_check();
+    TwoSAT auxiliary(1);
+    auxiliary.at_most_one({0, 0, 0});
+    int x = 2 * auxiliary.n;
+    auxiliary.add_if(x, auxiliary.negate(x));
+    auxiliary.add_if(auxiliary.negate(x), x);
+    auto contradiction = auxiliary.build();
+    assert(contradiction.empty() && auxiliary.scc[0] != auxiliary.scc[1]);
+    int n = 300000;
+    TwoSAT sat(n);
+    for (int i = 1; i < n; ++i) sat.add_if(i - 1, i);
+    sat.fix(0, true);
+    auto witness = sat.build();
+    assert(witness == vector<int>(n, 1));
+    sat.fix(n - 1, false);
+    auto impossible = sat.build();
+    assert(impossible.empty());
 }

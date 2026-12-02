@@ -17,6 +17,6 @@ int main() {
         sc.read(u, v, cap, cost);
         mf.add_edge(u, v, cap, cost);
     }
-    auto curve = mf.slope(0, n - 1, amount);
-    pr.println(curve.back().first == amount ? curve.back().second : -1);
+    auto [sent, cost] = mf.flow(0, n - 1, amount);
+    pr.println(sent == amount ? cost : -1);
 }

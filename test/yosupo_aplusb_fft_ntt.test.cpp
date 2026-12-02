@@ -1,0 +1,46 @@
+#define STANDALONE
+
+#include <bits/stdc++.h>
+using namespace std;
+using ll = long long;
+using uint = unsigned int;
+using ull = unsigned long long;
+constexpr int MOD = 998244353;
+
+#include "../fps/core/fft.cpp"
+namespace fixed_modulus {
+#include "../fps/core/ntt.cpp"
+}
+
+int main() {
+    mt19937 rng(998);
+    for (int n : {1, 2, 31, 67, 128, 129, 259, 513}) {
+        poly f(n);
+        for (auto &x : f.v) x = rng() % MOD;
+        fixed_modulus::poly g(f.v);
+        for (int deg : {0, 1, n / 2, n, n + 1}) {
+            assert(f.pre(deg).v == g.pre(deg).v);
+            assert(f.rev(deg).v == g.rev(deg).v);
+            f[0] = g[0] = 3;
+            assert(f.inv(deg).v == g.inv(deg).v);
+            f[0] = g[0] = 1;
+            assert(f.log(deg).v == g.log(deg).v);
+            f[0] = g[0] = 0;
+            assert(f.exp(deg).v == g.exp(deg).v);
+            for (long long k : {0LL, 1LL, 3LL, 65LL, LLONG_MAX}) {
+                assert(f.pow(k, deg).v == g.pow(k, deg).v);
+            }
+            f[0] = g[0] = 2;
+            assert(f.pow(LLONG_MAX, deg).v == g.pow(LLONG_MAX, deg).v);
+        }
+        assert(f.diff().v == g.diff().v);
+        assert(f.integral().v == g.integral().v);
+        poly divisor(n / 2 + 2);
+        for (int i = 0; i + 1 < divisor.size(); ++i) divisor[i] = 1 + rng() % (MOD - 1);
+        fixed_modulus::poly fixed_divisor(divisor.v);
+        auto [q, r] = f.divmod(divisor);
+        auto [fixed_q, fixed_r] = g.divmod(fixed_divisor);
+        assert(q.v == fixed_q.v && r.v == fixed_r.v);
+        assert(f.mod(divisor).v == g.mod(fixed_divisor).v);
+    }
+}

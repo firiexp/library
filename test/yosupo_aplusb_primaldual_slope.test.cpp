@@ -63,16 +63,16 @@ void check(int n, const vector<array<int, 4>>& edges) {
         assert(feasible == (amount <= maximum));
         if (feasible) assert(cost == best[amount]);
     }
+    PrimalDual<int, long long> graph(n);
+    for (int id = 0; id < int(edges.size()); ++id) {
+        auto [u, v, cap, cost] = edges[id];
+        int added = graph.add_edge(u, v, cap, cost);
+        assert(added == id);
+    }
+    check_edges(graph, n, edges, 0, 0);
     for (int limit = 0; limit <= maximum + 2; ++limit) {
-        PrimalDual<int, long long> mf(n);
-        for (int id = 0; id < int(edges.size()); ++id) {
-            auto [u, v, cap, cost] = edges[id];
-            int added = mf.add_edge(u, v, cap, cost);
-            assert(added == id);
-        }
-        check_edges(mf, n, edges, 0, 0);
-        auto legacy = mf;
-        auto initial = mf.G;
+        auto mf = graph;
+        auto flow_solver = graph;
         auto curve = mf.slope(0, n - 1, limit);
         int amount = min(limit, maximum);
         assert((curve.front() == pair<int, long long>{0, 0}));
@@ -89,19 +89,23 @@ void check(int n, const vector<array<int, 4>>& edges) {
             previous = marginal;
             for (int f = l; f <= r; ++f) assert(c1 + marginal * (f - l) == best[f]);
         }
-        int ok = -1;
-        auto cost = legacy.flow(0, n - 1, limit, ok);
-        assert(cost == best[amount]);
-        assert(ok == (limit <= maximum));
-        check_edges(legacy, n, edges, amount, best[amount]);
+        auto result = flow_solver.flow(0, n - 1, limit);
+        assert(result == curve.back());
+        check_edges(flow_solver, n, edges, result.first, result.second);
         for (int v = 0; v < n; ++v) for (int i = 0; i < (int)mf.G[v].size(); ++i) {
             auto e = mf.G[v][i];
             auto rev = mf.G[e.to][e.rev];
             assert(rev.to == v && rev.rev == i && e.cap >= 0);
-            assert(e.cap + rev.cap == initial[v][i].cap + initial[e.to][e.rev].cap);
+            assert(e.cap + rev.cap == graph.G[v][i].cap + graph.G[e.to][e.rev].cap);
             if (e.cap) assert(e.cost + mf.potential[v] - mf.potential[e.to] >= 0);
         }
     }
+    auto unlimited = graph;
+    auto result = unlimited.flow(0, n - 1);
+    auto curve = graph.slope(0, n - 1);
+    assert((result == pair<int, long long>{maximum, best[maximum]}));
+    assert(result == curve.back());
+    check_edges(unlimited, n, edges, result.first, result.second);
 }
 
 int main() {
@@ -133,11 +137,14 @@ int main() {
         PrimalDual<long long, long long> mf(2);
         mf.add_edge(0, 1, 1000000000000LL, 7);
         mf.add_edge(0, 1, 1000000000000LL, 7);
+        auto flow_solver = mf;
+        auto result = flow_solver.flow(0, 1, limit);
         auto curve = mf.slope(0, 1, limit);
         long long amount = min(limit, 2000000000000LL);
         vector<pair<long long, long long>> expected{{0, 0}};
         if (amount) expected.emplace_back(amount, amount * 7);
         assert(curve == expected);
+        assert(result == expected.back());
         auto edges = mf.edges();
         assert(edges.size() == 2);
         assert(edges[0].flow + edges[1].flow == amount);
@@ -146,9 +153,14 @@ int main() {
             assert(0 <= e.flow && e.flow <= e.capacity);
         }
     }
-    PrimalDual<int, long long> unlimited(2);
-    unlimited.add_edge(0, 1, 3, 5);
-    assert((unlimited.slope(0, 1) == vector<pair<int, long long>>{{0, 0}, {3, 15}}));
+    PrimalDual<int, long long> capped(2);
+    int capacity = INF<int> + 1;
+    capped.add_edge(0, 1, capacity, 5);
+    auto full = capped;
+    auto implicit_limit = capped.flow(0, 1);
+    auto explicit_limit = full.flow(0, 1, capacity);
+    assert((implicit_limit == pair<int, long long>{INF<int>, 5LL * INF<int>}));
+    assert((explicit_limit == pair<int, long long>{capacity, 5LL * capacity}));
     PrimalDual<int, long long> distances(5);
     distances.add_edge(0, 1, 1, 1);
     distances.add_edge(0, 2, 1, 100);
@@ -205,8 +217,8 @@ int main() {
     int d = assignment.add_edge(2, 4, 1, 100);
     assignment.add_edge(3, 5, 1, 0);
     assignment.add_edge(4, 5, 1, 0);
-    int ok;
-    assert(assignment.flow(0, 5, 2, ok) == 4 && ok);
+    auto result = assignment.flow(0, 5, 2);
+    assert((result == pair<int, long long>{2, 4}));
     assert(assignment.get_edge(a).flow == 0 && assignment.get_edge(d).flow == 0);
     assert(assignment.get_edge(b).flow == 1 && assignment.get_edge(c).flow == 1);
 }

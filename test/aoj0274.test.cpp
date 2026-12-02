@@ -79,10 +79,8 @@ void solve(int d, int k, int l){
             }
         }
     }
-    int ok = 0;
-    auto res = G.flow(0, 1, n, ok);
-    if(!ok) puts("-1");
-    else cout << res << "\n";
+    auto [amount, cost] = G.flow(0, 1, n);
+    cout << (amount == n ? cost : -1) << "\n";
 }
 
 int main() {

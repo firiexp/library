@@ -174,10 +174,10 @@ void mincost_check() {
             for (auto [u, v, cap, cost] : edges) g.add_edge(u, v, cap, cost);
             auto initial = g.G;
             check_residual(g.G, initial);
-            int ok = -1;
-            int cost = g.flow(0, n - 1, amount, ok);
-            assert(ok == (best[amount] != INT_MAX));
-            if (ok) assert(cost == best[amount]);
+            auto [sent, cost] = g.flow(0, n - 1, amount);
+            int expected = amount;
+            while (best[expected] == INT_MAX) --expected;
+            assert(sent == expected && cost == best[expected]);
             check_residual(g.G, initial);
             for (const auto &adj : g.G)
                 for (const auto &e : adj) assert(e.cost == -g.G[e.to][e.rev].cost);
