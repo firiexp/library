@@ -264,6 +264,7 @@ string/pattern_matching/wildcard_pattern_matching.cpp: "ワイルドカード付
 tree/path/LCA.cpp: "最近共通祖先(LCA)"
 tree/subtree/auxtree.cpp: "補助木(Aux Tree)"
 tree/structure/cartesian_tree.cpp: "Cartesian Tree"
+tree/structure/common_interval_decomposition_tree.cpp: "順列の共通区間分解木"
 tree/centroid/centroid_decomposition.cpp: "重心分解(Centroid Decomposition)"
 tree/centroid/centroid_decomposition_query_helper.cpp: "重心分解クエリ補助(Centroid Query Helper)"
 tree/centroid/range_contour_add.cpp: "木の距離区間加算・頂点値取得"

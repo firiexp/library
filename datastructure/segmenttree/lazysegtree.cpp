@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_LAZYSEGTREE_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_LAZYSEGTREE_CPP
+
 template <class M>
 struct LazySegmentTree{
     using T = typename M::T;
@@ -145,6 +148,8 @@ struct Monoid{
     static L l() { return {1, 0}; }
 };
 */
+
+#endif
 
 /**
  * @brief 遅延セグメント木(Lazy Segment Tree)
