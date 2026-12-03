@@ -11,8 +11,10 @@ documentation_of: //util/basic/ndvec.cpp
 
 - `NdVec<T, N> a`
   空の `NdVec` を作る。$O(N)$
-- `NdVec<T, N> a(dim, init)`
+- `NdVec<T, N> a(dim, init = T())`
   各次元長 `dim` の配列を作り、全要素を `init` で初期化する。$O(N+S)$
+- `void a.assign(dim, init = T())`
+  各次元の長さを `dim` に設定し、全要素を `init` で初期化し直す。$O(N+S)$
 - `long long a.size()`
   確保した総要素数を返す。$O(1)$
 - `long long a.index(i0, i1, ..., i{N-1})`
