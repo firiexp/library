@@ -1,5 +1,6 @@
 #define PROBLEM "https://yukicoder.me/problems/no/2672"
 
+#include <array>
 #include <cassert>
 #include <cstdint>
 #include <limits>
