@@ -6,8 +6,11 @@ using namespace std;
 #include "../datastructure/container/hash_map.cpp"
 
 struct GroupedKey {
+    inline static int copies = 0, moves = 0;
     int id;
     explicit GroupedKey(int id) : id(id) {}
+    GroupedKey(const GroupedKey &other) : id(other.id) { ++copies; }
+    GroupedKey(GroupedKey &&other) noexcept : id(exchange(other.id, -1)) { ++moves; }
     bool operator==(const GroupedKey &other) const { return id == other.id; }
 };
 
@@ -15,6 +18,66 @@ template<>
 struct std::hash<GroupedKey> {
     size_t operator()(const GroupedKey &key) const { return key.id / 16; }
 };
+
+void check_key_ownership() {
+    HashMap<GroupedKey, int> table;
+    const GroupedKey first(1);
+    GroupedKey second(2);
+    GroupedKey::copies = GroupedKey::moves = 0;
+    table[first] = 10;
+    assert(GroupedKey::copies == 1 && GroupedKey::moves == 0);
+    table[std::move(second)] = 20;
+    assert(GroupedKey::copies == 1 && GroupedKey::moves == 1 && second.id == -1);
+    table[GroupedKey(3)] = 30;
+    table[GroupedKey(4)] = 40;
+
+    GroupedKey hit(1);
+    GroupedKey::copies = GroupedKey::moves = 0;
+    assert(table[first] == 10 && table[std::move(hit)] == 10);
+    assert(hit.id == 1 && GroupedKey::copies == 0 && GroupedKey::moves == 0);
+    const GroupedKey fifth(5);
+    table[fifth] = 50;
+    assert(GroupedKey::copies == 1);
+    for (int i = 1; i <= 5; ++i) assert(table[GroupedKey(i)] == 10 * i);
+
+    const string key(128, 'x');
+    for (bool move_key : {false, true}) {
+        HashMap<string, string> strings;
+        for (const char *s : {"a", "b", "c", "d"}) strings[s] = key;
+        if (move_key) strings[std::move(strings["a"])] = "inserted";
+        else strings[strings["a"]] = "inserted";
+        assert(strings.size() == 5 && *strings.find(key) == "inserted");
+        if (!move_key) assert(strings["a"] == key);
+    }
+}
+
+void check_traversal() {
+    HashMap<int, int> table;
+    const auto &view = table;
+    auto check = [&](const vector<pair<int, int>> &expected) {
+        vector<pair<int, int>> entries;
+        view.for_each([&](auto &key, auto &value) {
+            static_assert(is_same_v<decltype(key), const int &>);
+            static_assert(is_same_v<decltype(value), const int &>);
+            entries.emplace_back(key, value);
+        });
+        sort(entries.begin(), entries.end());
+        assert(entries == expected && view.empty() == expected.empty());
+    };
+    check({});
+    for (int i : {1, 2, 3}) table[i] = 10 * i;
+    table.erase(2);
+    table.reserve(128);
+    table[4] = 40;
+    table.for_each([](auto &key, auto &value) {
+        static_assert(is_same_v<decltype(key), const int &>);
+        static_assert(is_same_v<decltype(value), int &>);
+        value += key;
+    });
+    check({{1, 11}, {3, 33}, {4, 44}});
+    table.clear();
+    check({});
+}
 
 void check_wrapped_cluster() {
     HashMap<GroupedKey, int> table;
@@ -171,6 +234,8 @@ void check_value_lifetime() {
 }
 
 int main() {
+    check_key_ownership();
+    check_traversal();
     check_wrapped_cluster();
     check_reserve();
     check_against_map();
