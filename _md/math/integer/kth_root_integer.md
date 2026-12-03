@@ -8,7 +8,7 @@ documentation_of: //math/integer/kth_root_integer.cpp
 
 ## できること
 - `ull kth_root_integer(ull a, ull k)`
-  $r^k \le a$ を満たす最大の整数 $r$ を返す。$a$ のビット数を $B$ として $O((B/k)\log k)$
+  $k \ge 1$ に対し、$r^k \le a$ を満たす最大の整数 $r$ を返す。$a$ のビット数を $B$ として $O((B/k)\log k)$
 
 ## 使い方
 ```cpp
