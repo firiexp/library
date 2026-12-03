@@ -14,6 +14,14 @@ using ull = unsigned long long;
 
 #include "../math/modular/modint.cpp"
 #include "../fps/core/ntt.cpp"
+#include "../fps/recurrence/nth_term.cpp"
+#include "../fps/recurrence/linear_recurrence.cpp"
+#include "../string/automaton/count_words.cpp"
+
+#include "../flow/max_flow/maxflow_lower_bound.cpp"
+#include "../flow/min_cut/project_selection_problem.cpp"
+#include "../flow/min_cut/gomory_hu_tree.cpp"
+#include "../flow/max_flow/dinic.cpp"
 
 #include "../datastructure/range_query_2d/point_add_rectangle_sum.cpp"
 #include "../datastructure/range_query_2d/static_rectangle_sum.cpp"
