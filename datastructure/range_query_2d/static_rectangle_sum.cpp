@@ -1,4 +1,5 @@
-using namespace std;
+using std::min;
+using std::vector;
 
 #include "../segmenttree/binaryindexedtree.cpp"
 
@@ -20,30 +21,26 @@ struct StaticRectangleSum {
 
     vector<Point> points;
     vector<Event> events;
-    vector<Coord> ys;
 
     void add_point(Coord x, Coord y, T w) {
         points.push_back({x, y, w});
-        ys.push_back(y);
     }
 
     void add_query(Coord l, Coord d, Coord r, Coord u) {
         int id = (int)events.size() / 2;
         events.push_back({r, d, u, id, 1});
         events.push_back({l, d, u, id, -1});
-        ys.push_back(d);
-        ys.push_back(u);
     }
 
     vector<T> solve() const {
         vector<Coord> ord_y;
         ord_y.reserve(points.size());
         for (const auto& p : points) ord_y.push_back(p.y);
-        sort(ord_y.begin(), ord_y.end());
-        ord_y.erase(unique(ord_y.begin(), ord_y.end()), ord_y.end());
+        std::sort(ord_y.begin(), ord_y.end());
+        ord_y.erase(std::unique(ord_y.begin(), ord_y.end()), ord_y.end());
 
         auto get_y = [&](Coord y) {
-            return (int)(lower_bound(ord_y.begin(), ord_y.end(), y) - ord_y.begin());
+            return (int)(std::lower_bound(ord_y.begin(), ord_y.end(), y) - ord_y.begin());
         };
 
         struct RankedPoint {
@@ -63,8 +60,8 @@ struct StaticRectangleSum {
         for (const auto& e : events) es.push_back({e.x, get_y(e.d), get_y(e.u), e.id, e.sign});
 
         auto by_x = [](const auto& a, const auto& b) { return a.x < b.x; };
-        sort(ps.begin(), ps.end(), by_x);
-        sort(es.begin(), es.end(), by_x);
+        std::sort(ps.begin(), ps.end(), by_x);
+        std::sort(es.begin(), es.end(), by_x);
 
         int q = (int)events.size() / 2;
         vector<T> ans(q, 0);
@@ -75,7 +72,8 @@ struct StaticRectangleSum {
                 bit.add(ps[i].y, ps[i].w);
                 ++i;
             }
-            ans[e.id] += (bit.sum(e.u) - bit.sum(e.d)) * e.sign;
+            T lower = bit.sum(e.d), upper = bit.sum(e.u);
+            ans[e.id] += e.sign == 1 ? upper - lower : lower - upper;
         }
         return ans;
     }
