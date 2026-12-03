@@ -7,10 +7,11 @@ documentation_of: //graph/matching/bipartite_edge_coloring.cpp
 二部グラフの辺を最小色数で塗り分ける。同じ頂点に接する辺には異なる色を割り当てる。
 
 ## できること
-左右の頂点数を $L, R$、辺数を $M$。
+左右の頂点数を $L, R$、辺数を $M$ とする。
 
 - `pair<int, vector<int>> bipartite_edge_coloring(int l, int r, const vector<pair<int, int>> &edges)`
-  最大次数 $\Delta$ 色での塗りわけた結果の配列 `color` の組を返す。最悪時間 $O(L + R + M \log M)$。領域 $O(L + R + M)$
+  色数と各辺の色を `{k, color}` で返す。`k` は最大次数 $\Delta$、`color[i]` は入力辺 `edges[i]` の色番号（`0` 以上 `k` 未満）。辺がなければ `{0, {}}` を返す。
+  最悪時間 $O(L + R + M \log M)$。領域 $O(L + R + M)$
 
 ## 使い方
 `edges` の各要素を、左側の頂点番号 $0 \le u < L$ と右側の頂点番号 $0 \le v < R$ の組とする。色ごとに辺を集めると、各色が 1 つのマッチングになる。
