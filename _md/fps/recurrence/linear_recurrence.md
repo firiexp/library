@@ -10,14 +10,14 @@ $$
 a_n = c_0 a_{n-1} + c_1 a_{n-2} + \cdots + c_{k-1} a_{n-k}
 $$
 
-の第 `n` 項を求める。
+の第 `n` 項を求める。mod $998244353$ 固定。
 
 ## できること
 漸化式の次数を $k$、入力列の長さを $N$ とする。
 
-- `linear_recurrence(a, c, n)`
+- `mint linear_recurrence(const vector<mint>& a, const vector<mint>& c, long long n)`
   初項 `a` と係数 `c` から第 `n` 項を返す。$O(k\log k\log n)$
-- `linear_recurrence(a, n)`
+- `mint linear_recurrence(const vector<mint>& a, long long n)`
   Berlekamp-Massey で `a` の最小線形漸化式を推定し、第 `n` 項を返す。$O(N^2+k\log k\log n)$
 
 ## 使い方
