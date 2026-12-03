@@ -141,6 +141,7 @@ public:
     SquareMatrixMint &operator*=(const SquareMatrixMint &B) { return mul_assign(B); }
 
     SquareMatrixMint pow(ll n, size_t dim = SIZE) const {
+        assert(n >= 0 && dim <= SIZE);
         if (n == 0) return I(dim);
         const ull exp = (ull)n;
         MatrixMulScratch scratch;
@@ -172,11 +173,16 @@ public:
             PreparedMul prepared;
         };
         array<PowEntry, window_size> odd;
-        odd[0].mat = *this;
+        if (dim == SIZE) {
+            odd[0].mat = *this;
+        } else {
+            for (size_t i = 0; i < dim; ++i)
+                copy_n(A[i].begin(), dim, odd[0].mat[i].begin());
+        }
         odd[0].mat.prepare_mul(odd[0].prepared, dim);
         if constexpr (window_size > 1) {
-            SquareMatrixMint base2 = *this;
-            base2.mul_assign(*this, scratch, dim);
+            SquareMatrixMint base2 = odd[0].mat;
+            base2.mul_assign_prepared(odd[0].prepared, scratch, dim, false);
             base2.prepare_mul(scratch, dim);
             for (size_t i = 1; i < window_size; ++i) {
                 odd[i].mat = odd[i - 1].mat;
