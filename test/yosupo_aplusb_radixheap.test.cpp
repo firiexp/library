@@ -22,7 +22,6 @@ struct NonAssignable {
     explicit NonAssignable(int id) : id(id) { ++live; }
     NonAssignable(const NonAssignable &other) : id(other.id) { ++live; }
     ~NonAssignable() { --live; }
-    bool operator<(const NonAssignable &other) const { return id < other.id; }
 };
 
 template<class V>
@@ -55,34 +54,29 @@ template<class K>
 void check_random() {
     mt19937_64 rng(74);
     RadixHeap<K, int> q;
-    map<K, deque<int>> expected;
+    using Entry = pair<K, int>;
+    priority_queue<Entry, vector<Entry>, greater<Entry>> expected;
     K last = 0;
     int next_id = 0;
-    size_t count = 0;
     auto pop = [&] {
-        auto [key, id] = q.top();
-        auto it = expected.begin();
-        assert(key == it->first && id == it->second.front());
-        assert(q.top() == make_pair(key, id));
-        it->second.pop_front();
-        if (it->second.empty()) expected.erase(it);
-        last = key;
+        assert(q.top() == expected.top());
+        last = expected.top().first;
+        expected.pop();
         q.pop();
-        --count;
     };
     for (int step = 0; step < 100000; ++step) {
-        if (expected.empty() || (count < 1024 && rng() % 2)) {
+        if (!expected.empty()) assert(q.top() == expected.top());
+        if (expected.empty() || (expected.size() < 1024 && rng() % 2)) {
             K key = last + (rng() % 3 ? rng() % 10000 : 0);
             q.emplace(key, next_id);
-            expected[key].push_back(next_id++);
-            ++count;
+            expected.emplace(key, next_id++);
         } else {
             pop();
         }
-        assert(q.size() == count && q.empty() == expected.empty());
+        assert(q.size() == expected.size() && q.empty() == expected.empty());
     }
     while (!q.empty()) pop();
-    assert(count == 0 && expected.empty());
+    assert(expected.empty());
     q.emplace(numeric_limits<K>::max(), next_id);
     assert(q.top() == make_pair(numeric_limits<K>::max(), next_id));
     q.pop();
@@ -90,6 +84,17 @@ void check_random() {
 }
 
 int main() {
+    for (bool peek : {false, true}) {
+        RadixHeap<int, int> q;
+        q.emplace(3, 0);
+        q.emplace(12, 1);
+        q.pop();
+        if (peek) (void)q.top();
+        q.emplace(7, 2);
+        assert(q.top() == make_pair(7, 2));
+        q.pop();
+        assert(q.top() == make_pair(12, 1));
+    }
     check_slide<Tracked>();
     check_slide<NonAssignable>();
     check_random<int>();
