@@ -44,6 +44,8 @@ $N$ は bitset の長さとする。
   $0 \le k \le N$。位置 $k-1$（$k=N$ なら末尾）から降順に探し、最初に立っている bit の位置を返す。なければ `-1`。$O(\lceil N/64 \rceil)$
 - `bs &= other`, `bs |= other`, `bs ^= other`
   bitset 同士の演算をその場で行う。$O(\lceil N/64 \rceil)$
+- `bs & other`, `bs | other`, `bs ^ other`
+  bit ごとの論理積、論理和、排他的論理和をそれぞれ新しい bitset として返す。$O(\lceil N/64 \rceil)$
 - `bs << s`, `bs >> s`, `bs <<= s`, `bs >>= s`
   shift する。$O(\lceil N/64 \rceil)$
 - `DynamicBitset &or_shift_left(int s)`
