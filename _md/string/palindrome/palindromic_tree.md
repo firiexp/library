@@ -63,7 +63,6 @@ reverse(ranges.begin(), ranges.end());
 回文木の `add` / `build` 後は再度 `min_partitions()` を呼べば更新後の結果を取得できる。
 
 ### PalindromicPartition
-
 次の例では `add(c)` を呼び、文字を追加するたびに得られる個数を出力する。
 
 ```cpp
@@ -79,14 +78,15 @@ const auto &result = dp.partitions();
 `partitions()` の配列要素への参照や iterator は、追加や `reserve` によって無効になることがある。
 
 ## 実装上の補足
-
 回文木は eertree とも呼ぶ。根は 2 個あり、`0` が長さ `-1`、`1` が長さ `0` を表す。
 回文に対応するノードは `2` 以降に追加される。
 `nodes[v].len` は回文の長さ、`nodes[v].link` は suffix link。
+`nodes[v].first_pos` はその回文が初めて現れたときの末尾位置（0 始まり）で、根では `-1`。
 `path[i]` は接頭辞 `s[0..i]` の最長回文接尾辞のノード番号を持つ。
+`nodes[v].occ` は `path[i] == v` となる位置 `i` の個数。
 
 通常ノードの suffix link は先に作られたノードを指し、`nodes[v].link < v` が成り立つ。
-`count()` はノード番号の逆順に出現回数を伝播する。
+`count()` は `occ` を初期値とし、ノード番号の逆順に suffix link に沿って出現回数を伝播する。
 返り値のうち、根 `0` の出現回数は $0$、根 `1` の出現回数は文字列長となる。
 
 `min_partitions()` は `path` を接頭辞の短い順に走査する。
