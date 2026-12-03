@@ -69,7 +69,7 @@ documentation_of: //geometry/basic/geometry.cpp
 - `double diameter(const Polygon& v)`
   反時計回りの凸多角形の直径を返す。空・1点では `0`、全点が共線の場合は両端の距離を返す。$O(N)$
 - `Polygon convexCut(const Polygon& v, Line l)`
-  反時計回りの凸多角形を直線 `l` の左側で切断した多角形を返す。$O(N)$
+  反時計回りの凸多角形を有向直線 `l` で切り、左側に残る部分の頂点列を返す。切断線上の頂点は1回ずつ残す。$O(N)$
 - `double closest_pair(Polygon& v, int l = 0, int r = -1)`
   2点以上の区間 `[l, r)` の最近点間距離を返す。重複点があれば `0`。時間 $O(N\log N)$、追加領域 $O(N)$（`r` を指定する場合の $N$ は `r - l`）
 
