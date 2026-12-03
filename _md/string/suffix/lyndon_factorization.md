@@ -4,7 +4,7 @@ documentation_of: //string/suffix/lyndon_factorization.cpp
 ---
 
 ## 説明
-文字列を Lyndon word の非増加列に一意に分解する。
+文字を符号なしバイトとして比較し、文字列を辞書順で非増加となる Lyndon word の列に一意に分解する。
 
 ## できること
 - `vector<pair<int, int>> lyndon_factorization(const string& s)`

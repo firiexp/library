@@ -13,7 +13,7 @@ key と値を一緒に区間ソートし、区間積を求める。
 - `SortableSegmentTree<M> seg(keys, values, key_upper = uint64_t(1) << 31)`
   同じ長さの `vector<int>` と `vector<T>` から構築する。`key_upper` は `1` 以上、各 key は相異なる非負整数とする。$O(N \log U)$ 時間、$O(N \log U)$ 領域。
 - `void set(int i, int key, const T& value)`
-  位置 `i` の key と値を置き換える。新しい key は $[0,U)$ に収まる非負の `int` で、ほかの位置の key と異なるものとする。$O(\log N+W)$。
+  位置 `i` の key と値を置き換える。新しい key は $[0,U)$ に収まる非負の `int` で、ほかの位置の key と異なるものとする。$O(\log N+\log U)$。
 - `void sort_ascending(int l, int r)`
   `[l,r)` を key の昇順にソートする。$Q$ 回の操作通算で構築と合わせて償却 $O((N+Q)(\log N+\log U))$。
 - `void sort_descending(int l, int r)`

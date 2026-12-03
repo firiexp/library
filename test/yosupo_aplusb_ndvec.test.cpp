@@ -15,6 +15,7 @@ using namespace std;
 #include <charconv>
 #include "../util/basic/fastio.cpp"
 #include "../util/basic/ndvec.cpp"
+#include "../util/basic/ndvec.cpp"
 
 template <size_t N>
 long long brute_index(const array<int, N> &dim, const array<int, N> &idx) {
@@ -79,6 +80,34 @@ void deterministic_check() {
     assert(scalar() == 8);
 }
 
+void assign_check() {
+    NdVec<string, 2> a;
+    a.assign({2, 3}, "first");
+    assert((a.dim == array<int, 2>{2, 3}));
+    assert((a.stride == array<long long, 2>{3, 1}));
+    assert(a.data == vector<string>(6, "first"));
+
+    a(1, 2) = "last";
+    a.assign({4, 2}, a(1, 2));
+    assert(a.index(3, 1) == 7 && a.data == vector<string>(8, "last"));
+    a(3, 1) = "retained";
+    a.assign({2, 2}, a(3, 1));
+    assert(a.data == vector<string>(4, "retained"));
+    a.assign(a.dim);
+    assert(a.size() == 4 && a(1, 1).empty());
+
+    a.assign({3, 0});
+    assert(a.size() == 0 && a.stride[0] == 0);
+    a.assign({1, 2}, "new");
+    assert(a.size() == 2 && a(0, 1) == "new");
+
+    NdVec<int, 0> scalar;
+    scalar.assign({});
+    assert(scalar.size() == 1 && scalar() == 0);
+    scalar.assign({}, 9);
+    assert(scalar() == 9);
+}
+
 void random_check() {
     mt19937 rng(0);
     for (int tc = 0; tc < 200; ++tc) {
@@ -139,6 +168,9 @@ void reference_check() {
     b.fill(false);
     for (int i = 0; i < 2; ++i)
         for (int j = 0; j < 3; ++j) assert(!cb(i, j));
+    b(1, 2) = true;
+    b.assign({3, 2}, b(1, 2));
+    assert(b.index(1, 0) == 2 && b.data == vector<bool>(6, true));
 
     NdVec<bool, 3> c({2, 3, 4}, false);
     const auto &cc = c;
@@ -156,6 +188,7 @@ void reference_check() {
 
 int main() {
     deterministic_check();
+    assign_check();
     random_check();
     reference_check();
 

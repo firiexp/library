@@ -5,7 +5,6 @@ documentation_of: //datastructure/range_query_2d/static_rectangle_sum.cpp
 
 ## 説明
 静的な重み付き点集合に対して、長方形内の重み和をまとめて処理する。
-`x` 方向の sweep と `y` 上の BIT を使う。
 
 ## できること
 点数を $N$、クエリ数を $Q$ とする。
@@ -15,12 +14,13 @@ documentation_of: //datastructure/range_query_2d/static_rectangle_sum.cpp
 - `void add_point(Coord x, Coord y, T w)`
   点 `(x, y)` に重み `w` を追加する。償却 $O(1)$
 - `void add_query(Coord l, Coord d, Coord r, Coord u)`
-  半開長方形 `[l, r) x [d, u)` のクエリを追加する。償却 $O(1)$
+  `l <= r`、`d <= u` とし、半開長方形 `[l, r) x [d, u)` のクエリを追加する。償却 $O(1)$
 - `vector<T> solve() const`
   登録したすべての点を反映し、クエリの登録順に重み和を返す。時間 $O((N+Q)\log(N+Q))$、作業領域 $O(N+Q)$
 
 ## 使い方
-重みの型を `T`、座標の型を `Coord` で指定する。`Coord` の既定は `int`。
+重みの型 `T` には `+=` と二項 `-` が使える可換群を指定し、`T{}` と `T(0)` が単位元になるようにする。
+座標型 `Coord` の既定は `int`。
 
 ```cpp
 StaticRectangleSum<long long, long long> solver;

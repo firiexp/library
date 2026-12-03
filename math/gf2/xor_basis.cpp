@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_MATH_GF2_XOR_BASIS_CPP
+#define FIRIEXP_LIBRARY_MATH_GF2_XOR_BASIS_CPP
+
 template<class T>
 struct XorBasis {
     static_assert(is_integral_v<T>, "XorBasis requires integral T");
@@ -5,10 +8,8 @@ struct XorBasis {
     using U = make_unsigned_t<T>;
     static constexpr int B = numeric_limits<U>::digits;
 
-    vector<U> basis;
+    std::array<U, B> basis{};
     int rank = 0;
-
-    XorBasis() : basis(B, 0) {}
 
     int size() const {
         return rank;
@@ -89,8 +90,7 @@ struct XorBasis {
     }
 
     XorBasis intersection(const XorBasis &other) const {
-        U row[B], from_a[B];
-        for (int i = 0; i < B; ++i) row[i] = from_a[i] = basis[i];
+        auto row = basis, from_a = basis;
         XorBasis result;
         for (int i = 0; i < B; ++i) {
             U x = other.basis[i], y = 0;
@@ -119,6 +119,8 @@ private:
         return x;
     }
 };
+
+#endif
 
 /**
  * @brief XOR基底(Linear Basis)

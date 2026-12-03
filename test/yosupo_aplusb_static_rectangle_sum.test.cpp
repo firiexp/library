@@ -8,7 +8,6 @@ using namespace std;
 void check(const StaticRectangleSum<long long>& solver) {
     auto points = solver.points;
     auto events = solver.events;
-    auto ys = solver.ys;
     vector<long long> expected(events.size() / 2);
     for (auto e : events) {
         for (auto p : points) {
@@ -19,7 +18,6 @@ void check(const StaticRectangleSum<long long>& solver) {
     }
     for (int repeat = 0; repeat < 3; ++repeat) {
         assert(solver.solve() == expected);
-        assert(solver.ys == ys);
         assert(solver.points.size() == points.size());
         assert(solver.events.size() == events.size());
         for (int i = 0; i < (int)points.size(); ++i) {
@@ -33,9 +31,16 @@ void check(const StaticRectangleSum<long long>& solver) {
     }
 }
 
+struct Weight {
+    long long value;
+    Weight(long long value = 0) : value(value) {}
+    void operator+=(Weight other) { value += other.value; }
+    Weight operator-(Weight other) const { return value - other.value; }
+};
+
 void wide_coordinate_check() {
     constexpr long long b = 1000000000000000000LL;
-    StaticRectangleSum<long long, long long> solver;
+    StaticRectangleSum<Weight, long long> solver;
     const vector<tuple<long long, long long, int>> points{
         {-b, b - 1, 7}, {-b, b - 1, -2}, {b - 1, -b, 11}, {b, b, 13}, {0, 0, -3}
     };
@@ -52,7 +57,9 @@ void wide_coordinate_check() {
         }
     }
     for (auto [x, y, w] : points) solver.add_point(x, y, w);
-    assert(solver.solve() == expected);
+    auto sums = solver.solve();
+    assert(sums.size() == expected.size());
+    for (size_t i = 0; i < sums.size(); ++i) assert(sums[i].value == expected[i]);
 }
 
 int main() {
