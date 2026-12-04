@@ -3,7 +3,7 @@
 #include <bits/stdc++.h>
 using namespace std;
 #include "../util/basic/fastio.cpp"
-#include "../tree/path/hld_edge.cpp"
+#include "../tree/path/hld.cpp"
 
 vector<int> parents(const vector<vector<int>> &g, int root) {
     vector<int> p(g.size(), -1), q{root};
@@ -20,11 +20,8 @@ vector<int> parents(const vector<vector<int>> &g, int root) {
 void check_tree(const vector<vector<int>> &g, vector<int> roots) {
     int n = g.size();
     HeavyLightDecomposition hld(g);
-    HeavyLightDecompositionEdge edges(g);
     hld.build(roots);
-    edges.build(roots);
     const auto &ordered = hld;
-    const auto &ordered_edges = edges;
     vector<int> parent(n);
     for (int root : roots) {
         auto p = parents(g, root);
@@ -33,11 +30,13 @@ void check_tree(const vector<vector<int>> &g, vector<int> roots) {
     vector<long long> values[2] = {vector<long long>(n), vector<long long>(n)};
     vector<long long> expected_values[2] = {vector<long long>(n), vector<long long>(n)};
     for (int u = 0; u < n; ++u) {
+        assert(ordered.edge_index(u) == (u == parent[u] ? -1 : hld.id[u]));
         auto p = parents(g, u);
         for (int v = 0; v < n; ++v) {
+            int child = u == v ? -1 : parent[u] == v ? u : parent[v] == u ? v : -1;
+            assert(ordered.edge_index(u, v) == (child == -1 ? -1 : hld.id[child]));
             auto check_jump = [&](int k, int expected) {
                 assert(ordered.jump(u, v, k) == expected);
-                assert(ordered_edges.jump(u, v, k) == expected);
             };
             check_jump(INT_MIN, -1);
             check_jump(-1, -1);
@@ -53,25 +52,15 @@ void check_tree(const vector<vector<int>> &g, vector<int> roots) {
             if (parent[v] == v) {
                 for (auto [k, expected] : {pair{-1, -1}, {0, u}, {length, v}, {length + 1, -1}}) {
                     assert(ordered.ancestor(u, k) == expected);
-                    assert(ordered_edges.ancestor(u, k) == expected);
                 }
             }
             for (int k = 0; k <= length; ++k) check_jump(k, path[k]);
             check_jump(length + 1, -1);
             int up = 0;
             while (up < length && parent[path[up]] == path[up + 1]) ++up;
-            assert(ordered_edges.lca(u, v) == path[up]);
-            assert(ordered_edges.ancestor(u, up) == path[up]);
-            assert(ordered_edges.distance(u, v) == length);
-            auto check_length = [&](const auto &index, int expected) {
-                int size = 0;
-                index.path(u, v, [&](int l, int r) { size += r - l; });
-                assert(size == expected);
-                auto count = [](int l, int r) { return r - l; };
-                assert(index.path_query(u, v, 0, count, plus<int>()) == expected);
-            };
-            check_length(ordered, length + 1);
-            check_length(ordered_edges, length);
+            assert(ordered.lca(u, v) == path[up]);
+            assert(ordered.ancestor(u, up) == path[up]);
+            assert(ordered.distance(u, v) == length);
             for (bool edge : {false, true}) {
                 vector<int> expected;
                 if (!edge) expected = path;
@@ -79,6 +68,24 @@ void check_tree(const vector<vector<int>> &g, vector<int> roots) {
                     int a = path[i - 1], b = path[i];
                     expected.push_back(parent[a] == b ? a : b);
                 }
+                vector<int> covered;
+                ordered.path(u, v, [&](int l, int r) {
+                    assert(0 <= l && l < r && r <= n);
+                    covered.insert(covered.end(), hld.id_inv.begin() + l, hld.id_inv.begin() + r);
+                }, edge);
+                auto sorted = expected;
+                sort(sorted.begin(), sorted.end());
+                sort(covered.begin(), covered.end());
+                assert(covered == sorted);
+                auto count_range = [&](int l, int r) {
+                    assert(0 <= l && l < r && r <= n);
+                    return r - l;
+                };
+                auto combine = [&](int a, int b) {
+                    assert(!expected.empty());
+                    return a + b;
+                };
+                assert(ordered.path_query(u, v, 0, count_range, combine, edge) == (int)expected.size());
                 vector<int> actual;
                 string text, expected_text;
                 int offset = 0;
@@ -104,27 +111,19 @@ void check_tree(const vector<vector<int>> &g, vector<int> roots) {
                 assert(offset == (int)expected.size());
                 assert(values[edge] == expected_values[edge]);
                 auto ql = [&](int l, int r) {
+                    assert(0 <= l && l < r && r <= n);
                     string result;
                     for (int i = l; i < r; ++i) result += to_string(hld.id_inv[i]) + ",";
                     return result;
                 };
                 auto qr = [&](int l, int r) {
+                    assert(0 <= l && l < r && r <= n);
                     string result;
                     for (int i = r; i-- > l;) result += to_string(hld.id_inv[i]) + ",";
                     return result;
                 };
                 assert(ordered.path_query_ordered(u, v, string(), ql, qr,
-                    [](const string &a, const string &b) { return a + b; }, edge) == text);
-                if (edge) {
-                    assert(ordered_edges.path_query_ordered(u, v, string(), ql, qr, plus<string>()) == text);
-                    vector<int> wrapped;
-                    ordered_edges.path_ordered(u, v, [&](int l, int r, bool reversed) {
-                        for (int i = 0; i < r - l; ++i) {
-                            wrapped.push_back(edges.hld.id_inv[reversed ? r - 1 - i : l + i]);
-                        }
-                    });
-                    assert(wrapped == expected);
-                }
+                    [&](const string &a, const string &b) { assert(!expected.empty()); return a + b; }, edge) == text);
             }
         }
     }

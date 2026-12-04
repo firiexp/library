@@ -20,7 +20,7 @@ template<class T> constexpr T INF = numeric_limits<T>::max() / 32 * 15 + 208;
 #include <charconv>
 #include "../util/basic/fastio.cpp"
 #include "../math/modular/modint.cpp"
-#include "../tree/path/hld_edge.cpp"
+#include "../tree/path/hld.cpp"
 #include "../datastructure/segmenttree/segtree.cpp"
 
 struct MatMonoidL {
@@ -55,7 +55,7 @@ int main() {
 
     int n;
     sc.read(n);
-    HeavyLightDecompositionEdge hld(n);
+    HeavyLightDecomposition hld(n);
     vector<pair<int, int>> edges(n - 1);
     for (int i = 0; i < n - 1; ++i) {
         int a, b;
@@ -68,11 +68,10 @@ int main() {
     SegmentTree<MatMonoidL> segl(n);
     SegmentTree<MatMonoidR> segr(n);
 
-    vector<int> child(n - 1);
+    vector<int> position(n - 1);
     for (int i = 0; i < n - 1; ++i) {
         auto [a, b] = edges[i];
-        child[i] = (hld.parent(a) == b ? a : b);
-        int p = hld.edge_index(child[i]);
+        int p = position[i] = hld.edge_index(a, b);
         segl.set(p, MatMonoidL::e());
         segr.set(p, MatMonoidR::e());
     }
@@ -93,14 +92,14 @@ int main() {
         if (type == 'x') {
             int i, x00, x01, x10, x11;
             sc.read(i, x00, x01, x10, x11);
-            int p = hld.edge_index(child[i]);
+            int p = position[i];
             array<mint, 4> mat = {x00, x01, x10, x11};
             segl.update(p, mat);
             segr.update(p, mat);
         } else {
             int i, j;
             sc.read(i, j);
-            auto ans = hld.path_query_ordered(i, j, MatMonoidL::e(), ql, qr, merge);
+            auto ans = hld.path_query_ordered(i, j, MatMonoidL::e(), ql, qr, merge, true);
             pr.println(ans[0].val, ans[1].val, ans[2].val, ans[3].val);
         }
     }
