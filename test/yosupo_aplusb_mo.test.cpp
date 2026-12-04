@@ -26,7 +26,7 @@ void check_sum_and_distinct() {
         const int widths[] = {0, 1, 7, INT_MAX};
         int width = widths[tc / 4 % 4];
         int block = width ? width : max(1, int(n / sqrt(max(1, count))));
-        Query::B = block;
+        Query::Order order{block};
         auto run = [&](bool symmetric) {
             int sum = 0, distinct = 0, previous = -1;
             vector<int> freq(16), seen(count);
@@ -43,7 +43,7 @@ void check_sum_and_distinct() {
                 int i = -no - 1;
                 assert(0 <= i && i < count);
                 answers[i] = {sum, distinct};
-                if (previous != -1) assert(!(queries[i] < queries[previous]));
+                if (previous != -1) assert(!order(queries[i], queries[previous]));
                 previous = i;
                 ++seen[i];
             };
@@ -56,8 +56,24 @@ void check_sum_and_distinct() {
         auto directional = run(false);
         auto symmetric = run(true);
         assert(directional == expected && symmetric == directional);
-        assert(Query::bucket_size == block);
     }
+}
+
+void check_manual_sort() {
+    vector<Query> qs{ {0, 2, 0}, {0, 6, 1}, {1, 5, 2}, {2, 6, 3}, {3, 5, 4}, {2, 4, 5} };
+    auto ids = [&] {
+        vector<int> result;
+        for (const auto &q : qs) result.push_back(q.no);
+        return result;
+    };
+    Query::Order one{1}, two{2};
+    sort(qs.begin(), qs.end(), two);
+    assert(ids() == vector<int>({1, 2, 0, 5, 4, 3}));
+    sort(qs.begin(), qs.end(), one);
+    assert(ids() == vector<int>({1, 0, 2, 3, 5, 4}));
+    reverse(qs.begin(), qs.end());
+    sort(qs.begin(), qs.end());
+    assert(ids() == vector<int>({1, 0, 2, 3, 5, 4}));
 }
 
 void check_shared_callbacks() {
@@ -76,6 +92,7 @@ void check_shared_callbacks() {
 }
 
 int main() {
+    check_manual_sort();
     check_sum_and_distinct();
     check_shared_callbacks();
     mt19937 rng(87);
@@ -94,7 +111,6 @@ int main() {
         }
         shuffle(qs.begin(), qs.end(), rng);
         auto original = qs;
-        Query::bucket_size = 7;
         int l = 0, r = 0, inv = 0;
         auto add_left = [&](int i) {
             assert(i == l - 1);
@@ -126,7 +142,6 @@ int main() {
         int width = tc % 3 == 0 ? 0 : tc % 3 == 1 ? 1 : n + 2;
         if (width) mo_solve(n, qs, add_left, add_right, erase_left, erase_right, output, width);
         else mo_solve(n, qs, add_left, add_right, erase_left, erase_right, output);
-        assert(Query::bucket_size == 7);
         assert(qs.size() == original.size());
         for (int i = 0; i < q; ++i) {
             assert(seen[i] == 1);
