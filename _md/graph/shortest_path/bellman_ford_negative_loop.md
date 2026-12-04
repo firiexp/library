@@ -13,7 +13,7 @@ documentation_of: //graph/shortest_path/bellman_ford_negative_loop.cpp
   頂点数 `n`、有向辺の列 `edges` のグラフで、始点 `s` から各頂点への最短距離を返す。未到達の頂点は `INF<T>`、始点から到達できる負閉路上の頂点と、そこから到達できる頂点は `-INF<T>`。時間 $O(VE)$、追加領域 $O(V+E)$
 
 ## 使い方
-辺は `edge<T>{from, to, cost}` で与える。
+辺は `edge<T>{from, to, cost}` で与える。最短距離が `±INF<T>` と重ならない型を選ぶ。
 
 ```cpp
 vector<edge<long long>> edges = {

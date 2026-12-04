@@ -6,13 +6,17 @@
 template <typename T>
 vector<T> bellman_ford_negative_loop(int s, int n, const vector<edge<T>> &edges) {
     vector<T> dist(n, INF<T>);
+    vector<char> reached(n);
     dist[s] = 0;
+    reached[s] = true;
     for (int i = 0; i < n - 1; ++i) {
         bool updated = false;
         for (const auto &e : edges) {
-            if (dist[e.from] == INF<T>) continue;
-            if (dist[e.to] > dist[e.from] + e.cost) {
-                dist[e.to] = dist[e.from] + e.cost;
+            if (!reached[e.from]) continue;
+            auto next = dist[e.from] + e.cost;
+            if (!reached[e.to] || dist[e.to] > next) {
+                reached[e.to] = true;
+                dist[e.to] = next;
                 updated = true;
             }
         }
@@ -22,7 +26,7 @@ vector<T> bellman_ford_negative_loop(int s, int n, const vector<edge<T>> &edges)
     vector<char> negative(n);
     vector<int> q;
     for (const auto &e : edges) {
-        if (dist[e.from] == INF<T> || negative[e.to]) continue;
+        if (!reached[e.from] || negative[e.to]) continue;
         if (dist[e.to] > dist[e.from] + e.cost) {
             negative[e.to] = true;
             q.push_back(e.to);
