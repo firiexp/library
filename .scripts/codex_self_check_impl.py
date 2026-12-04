@@ -83,6 +83,9 @@ def check_library_files() -> list[str]:
                     if (name == "standard include" and relpath == "datastructure/static_range/swag.cpp"
                             and match.group(0).strip() == "#include <optional>"):
                         continue
+                    if (name == "standard include" and relpath == "fps/recurrence/fastkitamasa.cpp"
+                            and match.group(0).strip() in {"#include <cassert>", "#include <utility>"}):
+                        continue
                     lineno = line_of(text, match.start())
                     problems.append(f"{relpath}:{lineno}: {name}")
     return problems

@@ -29,10 +29,9 @@ vector<mint> power(const vector<mint> &f, long long exponent) {
 }
 
 void self_check() {
-    vector<int> fibonacci{-1, -1, 1};
-    Fast_Kitamasa legacy(fibonacci, mint::get_mod());
-    assert((legacy.kitamasa(10).v == vector<mint>{34, 55}));
-    assert((fibonacci == vector<int>{-1, -1, 1}));
+    const poly fibonacci(vector<mint>{-1, -1, 1});
+    const FastKitamasa solver(fibonacci);
+    assert((solver.kitamasa(10).v == vector<mint>{34, 55}));
     mt19937 rng(60);
     for (int n : {1, 2, 3, 4, 5, 7, 8, 9, 15, 16, 17, 63, 64, 65}) {
         for (int tc = 0; tc < 8; ++tc) {
@@ -41,7 +40,7 @@ void self_check() {
             f[n] = 1 + rng() % 7;
             if (tc == 0) fill(f.begin(), f.begin() + n, mint(0));
             if (tc == 1) f[0] = 0;
-            const Fast_Kitamasa solver(f);
+            const FastKitamasa solver{poly(f)};
             auto original = f;
             for (long long exponent : {0LL, 1LL, (long long)n - 1, (long long)n, (long long)n + 1, (long long)(rng() % 1000), LLONG_MAX}) {
                 auto actual = solver.kitamasa(exponent);
@@ -51,22 +50,20 @@ void self_check() {
             vector<mint> a(n), b(n);
             for (auto &x : a) x = rng();
             for (auto &x : b) x = rng();
-            poly value(a);
-            solver.multiply_mod(value, poly(b));
-            assert(value.v == multiply(a, b, f));
-            value = poly(a);
-            solver.multiply_mod(value, value);
-            assert(value.v == multiply(a, a, f));
-            value = poly();
-            solver.multiply_mod(value, poly(b));
-            assert(value.v == vector<mint>(n));
+            const poly left(a), right(b);
+            assert(solver.multiply_mod(left, right).v == multiply(a, b, f));
+            assert(solver.multiply_mod(left, left).v == multiply(a, a, f));
+            assert(solver.multiply_mod(poly(), right).v == vector<mint>(n));
+            a.resize(rng() % (n + 1));
+            b.resize(rng() % (n + 1));
+            assert(solver.multiply_mod(poly(a), poly(b)).v == multiply(a, b, f));
         }
     }
     for (int n = 1; n <= 12; ++n) {
         vector<mint> f(n + 1);
         f[n] = 1;
         for (int i = 0; i < n; ++i) f[i] = int(rng() % 11) - 5;
-        Fast_Kitamasa solver(f);
+        const FastKitamasa solver{poly(f)};
         vector<mint> expected(n);
         expected[0] = 1;
         for (int exponent = 0; exponent < 100; ++exponent) {

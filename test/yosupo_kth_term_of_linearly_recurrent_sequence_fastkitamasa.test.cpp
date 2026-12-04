@@ -16,7 +16,8 @@ int main() {
     int d;
     long long n;
     in.read(d, n);
-    vector<mint> a(d), f(d + 1);
+    vector<mint> a(d);
+    poly f(d + 1);
     for (auto &x : a) {
         int value;
         in.read(value);
@@ -28,7 +29,7 @@ int main() {
         f[d - 1 - i] = -mint(value);
     }
     f[d] = 1;
-    auto coefficients = Fast_Kitamasa(f).kitamasa(n);
+    auto coefficients = FastKitamasa(std::move(f)).kitamasa(n);
     mint answer = 0;
     for (int i = 0; i < d; ++i) answer += coefficients[i] * a[i];
     out.println(answer.val);
