@@ -21,9 +21,9 @@ documentation_of: //datastructure/segmenttree/range_add_range_sum_bit.cpp
   $[l,r)$ に `x` を加える。$O(\log N)$。
 - `void add(int l, int r, T a, T b)`
   各 $i\in[l,r)$ に $ai+b$ を加える。$O(\log N)$。
-- `T sum(int r)`
+- `T sum(int r) const`
   $[0,r)$ の和を返す。$O(\log N)$。
-- `T sum(int l, int r)`
+- `T sum(int l, int r) const`
   $[l,r)$ の和を返す。$O(\log N)$。
 
 ## 使い方

@@ -11,7 +11,7 @@ constexpr int MOD = 998244353;
 #include "../datastructure/segmenttree/range_add_range_sum_bit.cpp"
 
 template<class T>
-void check_all(RangeAddRangeSumBIT<T> &bit, const vector<T> &a) {
+void check_all(const RangeAddRangeSumBIT<T> &bit, const vector<T> &a) {
     int n = a.size();
     for (int l = 0; l <= n; ++l) {
         T expected = 0;
