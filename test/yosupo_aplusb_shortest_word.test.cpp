@@ -32,6 +32,7 @@ void check(const DFA<W>& a) {
     iota(alphabet.begin(), alphabet.end(), 'a');
     auto result = shortest_word(a, alphabet);
     auto expected = brute(a);
+    assert(shortest_word(a) == expected);
     assert(bool(result) == bool(expected));
     if (result) {
         string word;
@@ -49,6 +50,11 @@ void check(const DFA<W>& a) {
 }
 
 int main() {
+    DFA<300> wide{vector<array<int, 300>>(3), {false, false, true}, 0};
+    for (auto& row : wide.next) row.fill(-1);
+    wide.next[0][297] = wide.next[0][299] = 1;
+    wide.next[1][298] = 2;
+    assert(shortest_word(wide) == optional<vector<int>>({297, 298}));
     check(DFA<2>{});
     for (int edges = 0; edges < 81; ++edges) for (int mask = 0; mask < 4; ++mask) {
         DFA<2> a{vector<array<int, 2>>(2), vector<char>(2), -1};
