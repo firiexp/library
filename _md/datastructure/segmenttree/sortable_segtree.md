@@ -18,7 +18,7 @@ key と値を一緒に区間ソートし、区間積を求める。
   `[l,r)` を key の昇順にソートする。$Q$ 回の操作通算で構築と合わせて償却 $O((N+Q)(\log N+\log U))$。
 - `void sort_descending(int l, int r)`
   `[l,r)` を key の降順にソートする。$Q$ 回の操作通算で構築と合わせて償却 $O((N+Q)(\log N+\log U))$。
-- `T fold(int l, int r)`
+- `T fold(int l, int r) const`
   現在の配列の半開区間 `[l,r)` の値を左から順に合成する。$O(\log N+\log U)$。
 - `pair<int,T> get(int i) const`
   位置 `i` の key と値を返す。$O(\log N+\log U)$。

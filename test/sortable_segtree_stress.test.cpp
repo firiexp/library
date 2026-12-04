@@ -43,7 +43,7 @@ int main() {
             Affine::T expected{uint32_t(power[r - l]),
                 uint32_t((prefix[r] + mod - prefix[l] * power[r - l] % mod) % mod)};
             auto before = seg.node_stats();
-            assert(seg.fold(l, r) == expected);
+            assert(as_const(seg).fold(l, r) == expected);
             auto after = seg.node_stats();
             assert(before.allocations == after.allocations && before.releases == after.releases);
             assert(before.live == after.live && before.slots == after.slots);

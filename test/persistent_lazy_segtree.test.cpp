@@ -47,6 +47,13 @@ void exercise(vector<typename M::T> initial, Operation operation, mt19937 &rng) 
         const auto &immutable = seg;
         size_t size = seg.node.size(), capacity = seg.node.capacity();
         assert(immutable.query(t, l, r) == expected);
+        if (l == 0 && r == n) assert(immutable.all_query(t) == expected);
+        if (r - l == 1) assert(immutable.get(t, l) == expected);
+        if (t == seg.latest_version()) {
+            assert(immutable.query(l, r) == expected);
+            if (l == 0 && r == n) assert(immutable.all_query() == expected);
+            if (r - l == 1) assert(immutable.get(l) == expected);
+        }
         assert(seg.node.size() == size && seg.node.capacity() == capacity);
         assert(seg.versions() == (int)model.size());
     };
@@ -54,7 +61,7 @@ void exercise(vector<typename M::T> initial, Operation operation, mt19937 &rng) 
         auto values = model[t];
         for (int i = l; i < r; ++i) values[i] = M::g(values[i], op);
         size_t before = seg.node.size();
-        int id = seg.update(t, l, r, op);
+        int id = t == seg.latest_version() ? seg.update(l, r, op) : seg.update(t, l, r, op);
         assert(id == (int)model.size());
         model.push_back(std::move(values));
         assert(seg.node.size() - before <= (size_t)(8 * height + 1));
@@ -65,7 +72,7 @@ void exercise(vector<typename M::T> initial, Operation operation, mt19937 &rng) 
         auto values = model[dst];
         for (int i = l; i < r; ++i) values[i] = model[src][i];
         size_t before = seg.node.size();
-        int id = seg.copy_range(dst, src, l, r);
+        int id = dst == seg.latest_version() ? seg.copy_range(src, l, r) : seg.copy_range(dst, src, l, r);
         assert(id == (int)model.size());
         model.push_back(std::move(values));
         assert(seg.node.size() - before <= (size_t)(8 * height + 1));
@@ -129,7 +136,35 @@ void shared_copy_check() {
     }
 }
 
+struct AssignMax {
+    using T = int;
+    using L = int;
+    static T e() { return 0; }
+    static L l() { return -1; }
+    static T f(T a, T b) { return max(a, b); }
+    static T g(T a, L b) { return b == l() ? a : b; }
+    static L h(L a, L b) { return b == l() ? a : b; }
+};
+
+void size_constructor_check() {
+    PersistentLazySegmentTree<AssignMax> empty(0);
+    int e = empty.update(0, 0, 4);
+    assert(empty.all_query(e) == 0 && empty.get(0) == 0);
+    int n = INT_MAX;
+    PersistentLazySegmentTree<AssignMax> seg(n);
+    int a = seg.update(0, n, 4);
+    int b = seg.update(0, n - 3, n, 9);
+    int c = seg.copy_range(a, 0, n - 2);
+    assert(seg.get(0, n - 1) == 0 && seg.all_query(a) == 4);
+    assert(seg.get(b, n - 4) == 0 && seg.get(b, n - 1) == 9);
+    assert(seg.get(n - 3) == 4 && seg.get(n - 2) == 9 && seg.all_query(c) == 9);
+    auto at_most_four = [](int value) { return value <= 4; };
+    assert(seg.search_right(0, at_most_four) == n - 2);
+    assert(seg.search_left(n, at_most_four) == n);
+}
+
 int main() {
+    size_constructor_check();
     shared_copy_check();
     for (unsigned seed : {39u, 2026u, 998244353u}) {
         mt19937 rng(seed);

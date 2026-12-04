@@ -206,7 +206,7 @@ public:
     void sort_ascending(int l, int r) { sort_range(l, r, false); }
     void sort_descending(int l, int r) { sort_range(l, r, true); }
 
-    T fold(int l, int r) {
+    T fold(int l, int r) const {
         assert(0 <= l && l <= r && r <= n);
         if (l == r) return M::e();
         int start = starts.prev(l), end = starts.next(start + 1);

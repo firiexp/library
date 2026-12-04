@@ -31,6 +31,8 @@ struct DynamicSegmentTree{
         return query_(root, a, b, 0, n);
     }
 
+    T all_query() const { return value(root); }
+
     T get(long long k) const {
         if(n == 0) return M::e();
         int id = root;

@@ -20,6 +20,8 @@ documentation_of: //datastructure/segmenttree/dynamic_segtree.cpp
   位置 `k` を `M::f(old, x)` で更新する。償却 $O(\log N)$
 - `T query(long long l, long long r)`
   半開区間 `[l, r)` の積を返す。空区間なら `M::e()`。$O(\log N)$
+- `T all_query() const`
+  配列全体の積を返す。$O(1)$
 - `T get(long long k)`
   位置 `k` の値を返す。$O(\log N)$
 - `T operator[](long long k)`
