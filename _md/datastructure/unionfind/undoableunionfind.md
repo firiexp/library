@@ -11,24 +11,24 @@ undo / rollback ができる Union-Find である。
 
 - `UndoableUnionFind uf(n)`
   頂点数 `n` の Union-Find を作る。$O(N)$
-- `int root(int v)`
+- `int root(int v) const`
   頂点 `v` の代表元を返す。$O(\log N)$
-- `bool same(int u, int v)`
+- `bool same(int u, int v) const`
   `u` と `v` が同じ集合かを返す。$O(\log N)$
 - `bool unite(int u, int v)`
   `u` と `v` を併合する。すでに同じ集合なら `false`。償却 $O(\log N)$
-- `int size()`
+- `int count() const`
   連結成分数を返す。$O(1)$
-- `int size(int v)`
+- `int size(int v) const`
   `v` が属する集合サイズを返す。$O(\log N)$
 - `void undo()`
   直前の `unite` 1 回を取り消す。履歴が空でないことを前提とする。$O(1)$
 - `void snapshot()`
-  現在状態を保存する。$O(1)$
-- `int get_state()`
-  現在の履歴深さを返す。$O(1)$
+  現在の履歴長を保存する。$O(1)$
+- `int get_state() const`
+  これまでの `unite` のうち、取り消していない回数を返す。同じ集合の併合も1回と数える。$O(1)$
 - `void rollback(int state = -1)`
-  指定状態まで巻き戻す。`-1` なら直前の `snapshot()` に戻す。戻す `unite` の回数を $k$ として $O(k)$
+  履歴長が `state` になるまで取り消す。引数を省いたときは、最後に保存した履歴長（初期値0）を超えた分だけ取り消す。戻す `unite` の回数を $k$ として $O(k)$
 
 ## 使い方
 分岐探索や offline dynamic connectivity の DFS で、辺を追加して潜ってから `rollback(state)` で戻す形で使う。

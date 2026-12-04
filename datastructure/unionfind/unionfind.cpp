@@ -29,7 +29,7 @@ public:
         forest_size--;
         return {a, b};
     }
-    int size(){ return forest_size; }
+    int count() const { return forest_size; }
     int size(int i){ return -uni[root(i)]; }
     bool same(int a, int b) { return root(a) == root(b); }
 

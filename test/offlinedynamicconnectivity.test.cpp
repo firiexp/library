@@ -4,7 +4,7 @@
 using namespace std;
 #include "../graph/dynamic/offlinedynamicconnectivity.cpp"
 
-void check(int n, const vector<vector<int>> &count, UndoableUnionFind &uf) {
+void check(int n, const vector<vector<int>> &count, const UndoableUnionFind &uf) {
     vector<int> component(n, -1);
     for (int s = 0; s < n; ++s) {
         if (component[s] != -1) continue;
@@ -19,12 +19,31 @@ void check(int n, const vector<vector<int>> &count, UndoableUnionFind &uf) {
             }
         }
     }
+    assert(uf.count() == (int)set<int>(component.begin(), component.end()).size());
     for (int u = 0; u < n; ++u) {
+        assert(uf.size(u) == std::count(component.begin(), component.end(), component[u]));
         for (int v = 0; v < n; ++v) assert(uf.same(u, v) == (component[u] == component[v]));
     }
 }
 
 int main() {
+    UndoableUnionFind uf(4);
+    uf.unite(0, 1);
+    uf.snapshot();
+    bool merged = uf.unite(1, 0);
+    assert(!merged && uf.get_state() == 2 && uf.count() == 3);
+    int inner = uf.get_state();
+    uf.unite(2, 3);
+    uf.rollback(inner);
+    uf.rollback();
+    assert(uf.get_state() == 1 && uf.count() == 3 && uf.size(1) == 2);
+    uf.undo();
+    uf.rollback();
+    assert(uf.get_state() == 0 && uf.count() == 4);
+    uf.unite(1, 2);
+    uf.unite(1, 3);
+    uf.rollback(-1);
+    assert(uf.get_state() == 1 && uf.same(1, 2) && !uf.same(1, 3));
     mt19937 rng(192);
     for (int trial = 0; trial < 400; ++trial) {
         int n = 2 + rng() % 12, q = trial < 10 ? trial : rng() % 150;
@@ -69,7 +88,7 @@ int main() {
             }, [&](int t) { assert(t == time++); });
             assert(stack.empty() && time == q);
             dc.uf.unite(0, n - 1);
-            auto before = dc.uf.uni;
+            auto before = dc.uf;
             int state = dc.uf.get_state();
             time = 0;
             dc.run([&](int t, UndoableUnionFind &uf) {
@@ -78,7 +97,10 @@ int main() {
                 ++active[0][n - 1];
                 check(n, active, uf);
             });
-            assert(time == q && dc.uf.uni == before && dc.uf.get_state() == state);
+            assert(time == q && dc.uf.get_state() == state && dc.uf.count() == before.count());
+            for (int v = 0; v < n; ++v) {
+                assert(dc.uf.root(v) == before.root(v) && dc.uf.size(v) == before.size(v));
+            }
             dc.uf.undo();
             time = 0;
             dc.run([&](int t) {

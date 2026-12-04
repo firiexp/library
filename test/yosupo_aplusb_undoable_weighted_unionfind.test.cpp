@@ -72,6 +72,7 @@ void check(const UndoableWeightedUnionFind<G> &uf, int n, const vector<Constrain
         }
         sizes[start] = (int)queue.size();
     }
+    assert(uf.count() == count_if(sizes.begin(), sizes.end(), [](int s) { return s != 0; }));
     bool consistent = true;
     for (int v = 0; v < n; ++v) {
         consistent &= valid[component[v]];
@@ -115,6 +116,18 @@ void check_group(typename G::T x, typename G::T y) {
         edges.pop_back();
         check(uf, 8, edges);
     }
+    uf.unite(0, 1, x);
+    uf.snapshot();
+    uf.unite(0, 0, x);
+    int inner = uf.get_state();
+    uf.unite(2, 3, y);
+    uf.rollback(inner);
+    assert(!uf.consistent() && uf.count() == 7);
+    uf.rollback();
+    assert(uf.consistent() && uf.diff(0, 1) == x && uf.count() == 7);
+    uf.rollback(0);
+    uf.rollback();
+    assert(uf.get_state() == 0 && uf.count() == 8);
     mt19937 rng(138);
     for (int i = 0; i < 10000; ++i) {
         if (edges.empty() || rng() % 4) {

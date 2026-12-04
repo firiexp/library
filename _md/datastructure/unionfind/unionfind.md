@@ -12,7 +12,7 @@ documentation_of: //datastructure/unionfind/unionfind.cpp
 - `UnionFind uf(n)` : `n` 頂点をそれぞれ独立した集合として作る。$O(N)$
 - `int root(int a)` : 頂点 `a` の代表元を返す。償却 $O(\alpha(N))$
 - `MergeResult unite(int a, int b)` : 頂点 `a` と `b` の属する集合を併合し、残った代表元 `keep` と吸収された代表元 `absorbed` を返す。既に同じ集合なら `{root(a), -1}`。償却 $O(\alpha(N))$
-- `int size()` : 集合の数を返す。$O(1)$
+- `int count() const` : 集合の数を返す。$O(1)$
 - `int size(int i)` : `i` の属する集合の大きさを返す。償却 $O(\alpha(N))$
 - `bool same(int a, int b)` : `a` と `b` が同じ集合に属するかどうかを返す。償却 $O(\alpha(N))$
 - `vector<vector<int>> groups()` : 各集合の頂点列を返す。集合は代表元の昇順、各集合内は頂点番号の昇順に並ぶ。時間・領域 $O(N)$

@@ -1,27 +1,32 @@
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_UNDOABLEUNIONFIND_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_UNDOABLEUNIONFIND_CPP
+
 class UndoableUnionFind {
-    stack<pair<int, int>> hist;
+    struct Change {
+        int a, b, size_a, size_b;
+    };
+    vector<int> uni;
+    vector<Change> hist;
     int forest_size;
-    int snap;
+    int snap = 0;
 
 public:
-    vector<int> uni;
 
-    explicit UndoableUnionFind(int sz) : forest_size(sz), snap(0), uni(sz, -1) {}
+    explicit UndoableUnionFind(int sz) : uni(sz, -1), forest_size(sz) {}
 
-    int root(int a) {
+    int root(int a) const {
         if (uni[a] < 0) return a;
         return root(uni[a]);
     }
 
-    bool same(int a, int b) {
+    bool same(int a, int b) const {
         return root(a) == root(b);
     }
 
     bool unite(int a, int b) {
         a = root(a);
         b = root(b);
-        hist.emplace(a, uni[a]);
-        hist.emplace(b, uni[b]);
+        hist.push_back({a, b, uni[a], uni[b]});
         if (a == b) return false;
         if (uni[a] > uni[b]) swap(a, b);
         uni[a] += uni[b];
@@ -30,23 +35,20 @@ public:
         return true;
     }
 
-    int size() { return forest_size; }
-    int size(int i) { return -uni[root(i)]; }
+    int count() const { return forest_size; }
+    int size(int i) const { return -uni[root(i)]; }
 
     int get_state() const {
-        return int(hist.size() >> 1);
+        return int(hist.size());
     }
 
     void undo() {
-        int a = hist.top().first;
-        int ua = hist.top().second;
-        hist.pop();
-        int b = hist.top().first;
-        int ub = hist.top().second;
-        hist.pop();
-        if (a != b) forest_size++;
-        uni[a] = ua;
-        uni[b] = ub;
+        assert(!hist.empty());
+        auto [a, b, size_a, size_b] = hist.back();
+        hist.pop_back();
+        if (a != b) ++forest_size;
+        uni[a] = size_a;
+        uni[b] = size_b;
     }
 
     void snapshot() {
@@ -54,10 +56,13 @@ public:
     }
 
     void rollback(int state = -1) {
-        if (state == -1) state = snap;
+        if (state == -1) state = min(snap, get_state());
+        assert(0 <= state && state <= get_state());
         while (get_state() > state) undo();
     }
 };
+
+#endif
 
 /**
  * @brief Undoable Union Find
