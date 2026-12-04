@@ -35,12 +35,49 @@ void check_sum_difference(const poly &f, const poly &g) {
     }
 }
 
+void check_scalars(const poly &f) {
+    for (mint c : {mint(0), mint(1), mint(-1), mint(7)}) {
+        auto difference = f.v, scaled = f.v, negated = f.v;
+        if (difference.empty()) difference.resize(1);
+        difference[0] -= c;
+        for (auto &x : scaled) x *= c;
+        for (auto &x : negated) x = -x;
+        assert((f - c).v == difference && (-f).v == negated);
+        assert((f * c).v == scaled && (c * f).v == scaled);
+        poly g = f;
+        g -= c;
+        assert(g.v == difference);
+        g = f;
+        g *= c;
+        assert(g.v == scaled);
+    }
+}
+
+void check_cut() {
+    static_assert(is_same_v<decltype(declval<poly&>().cut(1)), poly&>);
+    static_assert(is_same_v<decltype(declval<poly>().cut(1)), poly>);
+    poly f(vector<mint>{2, 3, 0});
+    f *= f[0];
+    assert((f.v == vector<mint>{4, 6, 0}));
+    const poly padded = f.pre(5);
+    assert((padded.v == vector<mint>{4, 6, 0, 0, 0}));
+    assert(f.pre(1).v == vector<mint>{4});
+    assert(&f.cut(5) == &f && f.size() == 3);
+    f.cut(2) -= 1;
+    assert((f.v == vector<mint>{3, 6}));
+    const auto *storage = f.v.data();
+    const auto &result = std::move(f).cut(1);
+    assert(result.v.data() == storage && result.v == vector<mint>{3});
+    assert((result * 2 - 1).cut(0).v.empty());
+}
+
 void self_check() {
     mt19937 random(21);
     const int sizes[] = {0, 1, 2, 16, 17, 48, 49, 64, 65, 4096};
     for (int n : sizes) {
         poly f(n);
         for (auto &x : f.v) x = random() % ntt_mod;
+        check_scalars(f);
         check_sum_difference(f, f);
         for (int m : sizes) {
             poly g(m);
@@ -51,5 +88,6 @@ void self_check() {
 }
 
 int main() {
+    check_cut();
     self_check();
 }

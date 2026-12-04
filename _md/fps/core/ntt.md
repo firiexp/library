@@ -18,6 +18,18 @@ $N$ を入力多項式の係数数の最大値、$D$ を要求する係数数 `d
   差を返す。$O(N)$
 - `poly operator*(const poly& g)`
   積を返す。$O(N\log N)$
+- `f += c`, `f -= c`
+  定数項に `mint` 型の `c` を加減する。$O(1)$
+- `f + c`, `f - c`
+  定数項に `mint` 型の `c` を加減した多項式を返す。$O(N)$
+- `f *= c`, `f * c`, `c * f`
+  各係数を `mint` 型の `c` 倍する。$O(N)$
+- `-f`
+  各係数の符号を反転した多項式を返す。$O(N)$
+- `cut(int len)`
+  係数数が `len` を超えるとき高次を削る（自身を変更）。一時オブジェクトにも連結できる。$O(N)$
+- `poly pre(int len) const`
+  下位 `len` 項を返す。足りない係数は 0 で埋める。$O(\mathrm{len})$
 - `poly middle_product(poly f, const poly& g)`
    $|f|\le |g|$ となる $f, g$ について、積 $fg$ の $|f|$ 次から $|g|$ 次までの係数を返す。時間 $O(m\log m)$、追加領域 $O(m)$。
 - `poly diff()`
