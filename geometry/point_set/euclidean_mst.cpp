@@ -16,7 +16,7 @@ inline vector<pair<int, int>> euclidean_mst(const vector<IntPoint> &points) {
         auto d = points[u] - points[v];
         candidates.emplace_back(u, v, d.x * d.x + d.y * d.y);
     }
-    auto mst = kruskal(move(candidates), (int)points.size());
+    auto mst = kruskal((int)points.size(), move(candidates));
     vector<pair<int, int>> tree;
     tree.reserve(mst.edge_id.size());
     for (int i : mst.edge_id) tree.push_back(mesh.edges[i]);

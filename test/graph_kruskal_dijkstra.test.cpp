@@ -15,9 +15,13 @@ int main() {
         graph[e.to].emplace_back(e.to, e.from, e.cost);
     }
     assert((dijkstra(0, graph) == vector<int>{0, 1, 4}));
-    auto mst = kruskal(edges, 3);
+    auto mst = kruskal(3, edges);
     assert(mst.exists && mst.cost == 4);
     assert((mst.edge_id == vector<int>{1, 2}));
+    vector<KruskalEdge<int>> tied{{0, 1, 2, 7}, {0, 2, 2}, {0, 1, 2, 3}, {1, 2, 2, 8}};
+    auto tree = kruskal(3, tied);
+    assert(tree.exists && tree.cost == 4);
+    assert((tree.edge_id == vector<int>{1, 3}));
     vector<KruskalEdge<long long>> weighted;
     for (const auto &e : edges) weighted.emplace_back(e.from, e.to, e.cost, 100);
     auto sensitivity = mst_sensitivity(3, weighted);

@@ -17,7 +17,7 @@ int main() {
         graph[e.to].emplace_back(e.from, e.cost);
     }
     assert((dijkstra(0, graph) == vector<long long>{0, 3, 1, 7}));
-    auto mst = kruskal(edges, 4);
+    auto mst = kruskal(4, edges);
     assert(mst.exists && mst.cost == 7);
     assert((mst.edge_id == vector<int>{1, 7, 3}));
     assert(edges[1].idx == -1 && edges[2].idx == 7);
@@ -26,5 +26,5 @@ int main() {
     assert(sensitivity.forced[0] == 10);
     assert(sensitivity.forbidden[1] == 11);
     assert(!sensitivity.forced[5] && sensitivity.forbidden[5] == 7);
-    assert(!kruskal(edges, 5).exists);
+    assert(!kruskal(5, edges).exists);
 }

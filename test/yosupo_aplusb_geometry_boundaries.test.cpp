@@ -298,7 +298,7 @@ long long prim(const vector<vector<long long>> &g) {
 void manhattan_check() {
     auto check = [](const auto &x, const auto &y) {
         int n = x.size();
-        auto edges = manhattanMST(x, y);
+        auto edges = manhattan_mst(x, y);
         assert(edges.size() <= 4 * x.size());
         vector<vector<long long>> complete(n, vector<long long>(n));
         auto sparse = vector<vector<long long>>(n, vector<long long>(n, LLONG_MAX));

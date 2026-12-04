@@ -1,3 +1,5 @@
+#include "../../datastructure/unionfind/unionfind.cpp"
+
 template<class T>
 struct ChuLiuEdmonds {
     struct Edge {
@@ -10,27 +12,6 @@ struct ChuLiuEdmonds {
         T cost;
         vector<int> parent;
         vector<int> edge_id;
-    };
-
-    struct UnionFind {
-        vector<int> p;
-
-        explicit UnionFind(int n) : p(n, -1) {}
-
-        int root(int x) {
-            if (p[x] < 0) return x;
-            return p[x] = root(p[x]);
-        }
-
-        bool unite(int a, int b) {
-            a = root(a);
-            b = root(b);
-            if (a == b) return false;
-            if (p[a] > p[b]) swap(a, b);
-            p[a] += p[b];
-            p[b] = a;
-            return true;
-        }
     };
 
     struct SkewHeapNode {
@@ -131,11 +112,9 @@ struct ChuLiuEdmonds {
                             come[p]->lazy -= from_cost[p];
                         }
                         if (p != cur) {
-                            int pv = p;
-                            int cv = cur;
-                            uf.unite(pv, cv);
-                            cur = uf.root(cv);
-                            come[cur] = meld(come[pv], come[cv]);
+                            auto merged = uf.unite(p, cur);
+                            come[merged.keep] = meld(come[p], come[cur]);
+                            cur = merged.keep;
                         }
                         p = uf.root(from[p]);
                         ++cycle;
