@@ -9,9 +9,7 @@ using ull = unsigned long long;
 #include "../math/modular/modint_base.cpp"
 #include "../math/linear_algebra/matrix_determinant_mod.cpp"
 
-namespace dynamic_modint_test {
 #include "../math/modular/modint_arbitrary.cpp"
-}
 
 ll permutation_determinant(const vector<vector<ll>>& a, int mod) {
     int n = a.size();
@@ -81,8 +79,8 @@ void self_check() {
     check_modint_cases<modint<998244353>>();
     check_modint_cases<modint<INT_MAX>>();
     for (int mod : {1, 6, 12, 998244353, INT_MAX}) {
-        dynamic_modint_test::mint::set_mod(mod);
-        check_modint_cases<dynamic_modint_test::mint>();
+        dynamic_mint::set_mod(mod);
+        check_modint_cases<dynamic_mint>();
     }
     assert(matrix_determinant_mod({{2, 1}, {3, 2}}, 6) == 1);
     for (int mod : {1, 2, 6, 12, 1000000000, INT_MAX}) {

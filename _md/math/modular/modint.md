@@ -8,7 +8,6 @@ documentation_of: //math/modular/modint.cpp
 `+ - * /`、累乗、逆元、インクリメントを持ち、合成数の MOD にも対応する。
 
 ## できること
- $1 \le \mathrm{MOD} \le 2^{31}$ について次の演算が可能
 
 - `modint<MOD> x`, `mint x`
   `MOD` 上の値を作る。負数もそのまま渡せる。$O(1)$
