@@ -9,6 +9,8 @@ enum { MASK30, MASK31, rd };
 #include "../util/basic/fastio.cpp"
 #include "../string/rolling_hash/rolling_hash.cpp"
 #include "../string/rolling_hash/rolling_hash_ull.cpp"
+#include "../string/rolling_hash/rolling_hash_ull.cpp"
+#include "../string/rolling_hash/rolling_hash.cpp"
 #include "../string/suffix/lyndon_factorization.cpp"
 
 constexpr int MOD = 1000000007;
@@ -51,22 +53,28 @@ void lyndon_check(const string &s) {
     assert(end == int(s.size()));
 }
 
+template<class Hash>
 void shared_powers_check() {
     string s(64, 'a');
-    rolling_hash_ull original(s);
-    ull expected = rolling_hash_ull::val(s);
-    size_t size = rolling_hash_ull::p().size();
+    const Hash original(s);
+    const auto expected = Hash::val(s);
+    size_t size = Hash::p().size();
     for (int n : {0, 1, 0, 32}) {
-        rolling_hash_ull precompute(n);
-        assert(rolling_hash_ull::p().size() == size);
+        Hash::reserve_powers(n);
+        assert(Hash::p().size() == size);
         assert(original.get(0, s.size()) == expected);
         assert(original.get(1, 2) == 'a');
     }
-    rolling_hash_ull grow(200);
-    assert(rolling_hash_ull::p().size() >= 201);
+    Hash::reserve_powers(size + 200);
+    assert(Hash::p().size() > size + 200);
+    bool too_large = false;
+    try {
+        Hash::reserve_powers(numeric_limits<size_t>::max());
+    } catch (const length_error&) {
+        too_large = true;
+    }
+    assert(too_large);
     assert(original.get(0, s.size()) == expected);
-    hash_check("abc");
-    hash_check(string(80, '\0'));
 }
 
 void standalone_hash_check() {
@@ -80,7 +88,7 @@ void standalone_hash_check() {
         }
         for (int prepared : {1, n + 20}) {
             rolling_hash_ull::p() = {1, rolling_hash_ull::B()};
-            rolling_hash_ull precompute(prepared);
+            rolling_hash_ull::reserve_powers(prepared);
             const auto powers = rolling_hash_ull::p();
             const auto capacity = rolling_hash_ull::p().capacity();
             assert(rolling_hash_ull::val(s) == expected);
@@ -88,7 +96,7 @@ void standalone_hash_check() {
             assert(rolling_hash_ull::p().capacity() == capacity);
             rolling_hash_ull rh(s);
             assert(rh.get(0, n) == expected);
-            rolling_hash_ull grow(n + 100);
+            rolling_hash_ull::reserve_powers(n + 100);
             assert(rolling_hash_ull::p().size() >= size_t(n + 101));
             assert(rh.get(0, n) == expected);
         }
@@ -159,7 +167,16 @@ void check_ranges(const string& a, const string& b) {
 
 template<class Hash>
 void api_check(ull mod) {
+    static_assert(is_default_constructible_v<Hash>);
+    static_assert(!is_constructible_v<Hash, int> && !is_constructible_v<Hash, size_t>);
+    static_assert(is_constructible_v<Hash, string_view> && !is_convertible_v<string_view, Hash>);
+    static_assert(is_constructible_v<Hash, const string&> && !is_convertible_v<const string&, Hash>);
+    static_assert(is_constructible_v<Hash, const char*> && !is_convertible_v<const char*, Hash>);
+    static_assert(is_constructible_v<Hash, vector<int>> && !is_convertible_v<vector<int>, Hash>);
+    const Hash empty;
     const Hash literal("abc");
+    assert(empty.get(0, 0) == 0 && empty.lcp(0, 0, empty, 0, 0) == 0);
+    assert(literal.lcp(0, 3, empty, 0, 0) == 0 && empty.lcp(0, 0, literal, 0, 3) == 0);
     assert(literal.get(0, 3) == Hash::val("abc"));
     const vector<int> numbers = {-1, 0, 1, -1};
     const vector<ull> residues = {mod - 1, 0, 1};
@@ -195,7 +212,6 @@ void api_check(ull mod) {
 }
 
 int main() {
-    static_assert(is_convertible_v<const string&, rolling_hash_ull>);
     using Other = rolling_hash<1000000009>;
     {
         const Other other("abc");
@@ -221,7 +237,10 @@ int main() {
     assert(rolling_hash_ull::val("ab") == 'a' * 127 + 'b');
     large_base_hash_check();
     standalone_hash_check();
-    shared_powers_check();
+    shared_powers_check<rolling_hash<MOD>>();
+    shared_powers_check<rolling_hash_ull>();
+    hash_check("abc");
+    hash_check(string(80, '\0'));
     hash_check(string{char(255), char(127), 1, 1, 1, 1, 1});
     string subtraction_case;
     for (int byte : {52, 238, 54, 138, 29, 92, 151, 22, 86, 21, 6, 9, 155, 217, 111, 94,

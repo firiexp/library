@@ -9,10 +9,12 @@ mod $2^{61}-1$ で文字列や整数列の区間のハッシュを求める。
 ## できること
 `s` は文字列（文字列リテラル・`string`・`string_view`）または 64 ビット以下の整数型の `vector<T>` とする。
 
+- `rolling_hash_ull rh`
+  空列のハッシュを構築する。$O(1)$
 - `rolling_hash_ull rh(s)`
   列 `s` の prefix hash を構築する。$O(|s|)$
-- `rolling_hash_ull rh(n)`
-  base の $n$ 乗までを共有の冪テーブルに用意する。$O(n)$
+- `static void reserve_powers(size_t n)`
+  base の $n$ 乗までを共有の冪テーブルに用意する。すでにあれば何もしない、拡張時は $O(n)$
 - `ull get(int l, int r) const`
   半開区間 `s[l, r)` のハッシュを返す。$O(1)$
 - `static ull val(s)`

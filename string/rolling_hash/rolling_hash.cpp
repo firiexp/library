@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_STRING_ROLLING_HASH_CPP
+#define FIRIEXP_LIBRARY_STRING_ROLLING_HASH_CPP
+
 #include "../../util/basic/xorshift.cpp"
 #include "rolling_hash_common.cpp"
 
@@ -19,7 +22,10 @@ struct rolling_hash {
 
     vector<ll> hash;
 
-    explicit rolling_hash(string_view s) { build(s); }
+    rolling_hash() : hash(1, 0) {}
+
+    template<class S, enable_if_t<is_convertible_v<const S&, string_view>, int> = 0>
+    explicit rolling_hash(const S& s) { build(string_view(s)); }
 
     template<class T>
     explicit rolling_hash(const vector<T>& s) { build(s); }
@@ -35,7 +41,7 @@ struct rolling_hash {
     static ll val(const vector<T>& s) { return value(s); }
 
     static ll concat(ll h1, ll h2, int len2) {
-        ensure_powers(len2);
+        reserve_powers(len2);
         return (h1 * p()[len2] + h2) % M;
     }
 
@@ -43,19 +49,19 @@ struct rolling_hash {
         return rolling_hash_detail::lcp(*this, l1, r1, other, l2, r2);
     }
 
-private:
-    static void ensure_powers(size_t n) {
+    static void reserve_powers(size_t n) {
         auto& powers = p();
         size_t first = powers.size();
         if (first > n) return;
         ll base = B();
-        powers.resize(n + 1);
+        powers.insert(powers.end(), n - first + 1, 0);
         for (size_t i = first; i <= n; ++i) powers[i] = powers[i - 1] * base % M;
     }
 
+private:
     template<class Sequence>
     void build(const Sequence& s) {
-        ensure_powers(s.size());
+        reserve_powers(s.size());
         hash.resize(s.size() + 1);
         uint64_t h = 0, base = B();
         for (size_t i = 0; i < s.size(); ++i) {
@@ -75,3 +81,5 @@ private:
 /**
  * @brief Rolling Hash
  */
+
+#endif

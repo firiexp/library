@@ -9,8 +9,12 @@ documentation_of: //string/rolling_hash/rolling_hash.cpp
 ## できること
 `s` は文字列（文字列リテラル・`string`・`string_view`）または 64 ビット以下の整数型の `vector<T>` とする。
 
+- `rolling_hash<M> rh`
+  空列のハッシュを構築する。$O(1)$
 - `rolling_hash<M> rh(s)`
   列 `s` の prefix hash を構築する。$O(|s|)$
+- `static void reserve_powers(size_t n)`
+  base の $n$ 乗までを共有の冪テーブルに用意する。すでにあれば何もしない。拡張時は $O(n)$
 - `ll get(int l, int r) const`
   半開区間 `s[l, r)` のハッシュを返す。$O(1)$
 - `static ll val(s)`
