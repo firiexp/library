@@ -35,8 +35,8 @@ using ull = unsigned long long;
 #include "../graph/connectivity/block_cut_tree.cpp"
 #include "../graph/connectivity/biconnected_components.cpp"
 
-#include "../tree/subtree/virtual_tree_helper.cpp"
 #include "../tree/subtree/auxtree.cpp"
+#include "../tree/path/lca.cpp"
 #include "../tree/path/hld_edge.cpp"
 #include "../tree/path/hld.cpp"
 

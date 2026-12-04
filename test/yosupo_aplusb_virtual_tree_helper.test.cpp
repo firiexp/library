@@ -2,12 +2,92 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../tree/subtree/virtual_tree_helper.cpp"
+#include "../tree/subtree/auxtree.cpp"
+#include "../tree/subtree/auxtree.cpp"
 
 struct F {};
 
+void check_subsets(const AuxTree& vt, const vector<vector<int>>& graph, int root) {
+    int n = graph.size();
+    vector<int> parent(n, -1), depth(n), order;
+    auto visit = [&](auto&& self, int v, int p) -> void {
+        order.push_back(v);
+        for (int u : graph[v]) if (u != p) {
+            parent[u] = v;
+            depth[u] = depth[v] + 1;
+            self(self, u, v);
+        }
+    };
+    visit(visit, root, -1);
+    vector<vector<int>> lca(n, vector<int>(n));
+    for (int u = 0; u < n; ++u) for (int v = 0; v < n; ++v) {
+        int a = u, b = v;
+        while (depth[a] > depth[b]) a = parent[a];
+        while (depth[b] > depth[a]) b = parent[b];
+        while (a != b) {
+            a = parent[a];
+            b = parent[b];
+        }
+        lca[u][v] = a;
+        assert(vt.lca(u, v) == a);
+        assert(vt.distance(u, v) == depth[u] + depth[v] - 2 * depth[a]);
+    }
+    for (int mask = 0; mask < (1 << n); ++mask) {
+        vector<int> input;
+        for (int v = n - 1; v >= 0; --v) if ((mask >> v) & 1) input.push_back(v);
+        if (!input.empty()) input.push_back(input.front());
+        vector<bool> retained(n);
+        for (int u : input) for (int v : input) retained[lca[u][v]] = true;
+        vector<int> vertices, parents;
+        for (int v : order) if (retained[v]) {
+            vertices.push_back(v);
+            int p = parent[v];
+            while (p != -1 && !retained[p]) p = parent[p];
+            parents.push_back(p);
+        }
+        auto result = vt.make(input);
+        assert(result.vertices == vertices && result.parent == parents);
+        assert(result.root == (vertices.empty() ? -1 : vertices.front()));
+    }
+}
+
+void check_all_small_trees() {
+    for (int n = 1; n <= 5; ++n) {
+        int count = 1;
+        for (int i = 0; i < n - 2; ++i) count *= n;
+        for (int code = 0; code < count; ++code) {
+            vector<vector<int>> graph(n);
+            vector<int> sequence(max(0, n - 2)), degree(n, 1);
+            int digits = code;
+            for (int& v : sequence) {
+                v = digits % n;
+                digits /= n;
+                ++degree[v];
+            }
+            for (int v : sequence) {
+                int u = find(degree.begin(), degree.end(), 1) - degree.begin();
+                graph[u].push_back(v);
+                graph[v].push_back(u);
+                --degree[u];
+                --degree[v];
+            }
+            if (n > 1) {
+                int u = find(degree.begin(), degree.end(), 1) - degree.begin();
+                int v = find(degree.begin() + u + 1, degree.end(), 1) - degree.begin();
+                graph[u].push_back(v);
+                graph[v].push_back(u);
+            }
+            AuxTree vt(graph, n - 1);
+            for (int root = n - 1; root >= 0; --root) {
+                if (root != n - 1) vt.build(root);
+                check_subsets(vt, graph, root);
+            }
+        }
+    }
+}
+
 void self_check() {
-    VirtualTreeHelper fixed(7);
+    AuxTree fixed(7);
     for (int v = 1; v < 7; ++v) fixed.add_edge((v - 1) / 2, v);
     fixed.build();
     auto check_fixed = [&](const vector<int> &input, int root, const vector<int> &vertices, const vector<int> &parent) {
@@ -15,16 +95,16 @@ void self_check() {
         assert(tr.root == root && tr.vertices == vertices && tr.parent == parent);
     };
     for (int repeat = 0; repeat < 3; ++repeat) {
-        check_fixed({6, 3, 5, 4, 3}, 0, {0, 2, 6, 5, 1, 4, 3}, {-1, 0, 2, 2, 0, 1, 1});
+        check_fixed({6, 3, 5, 4, 3}, 0, {0, 1, 3, 4, 2, 5, 6}, {-1, 0, 1, 1, 0, 2, 2});
         check_fixed({}, -1, {}, {});
         check_fixed(vector<int>(10000, 4), 4, {4}, {-1});
-        check_fixed({4, 3}, 1, {1, 4, 3}, {-1, 1, 1});
-        check_fixed({0, 4, 6}, 0, {0, 6, 4}, {-1, 0, 0});
+        check_fixed({4, 3}, 1, {1, 3, 4}, {-1, 1, 1});
+        check_fixed({0, 4, 6}, 0, {0, 4, 6}, {-1, 0, 0});
     }
     mt19937 rng(5);
     for (int tc = 0; tc < 200; ++tc) {
         int n = 1 + rng() % 30, root = rng() % n;
-        VirtualTreeHelper vt(n);
+        AuxTree vt(n);
         vector<vector<int>> g(n);
         for (int v = 1; v < n; ++v) {
             int p = tc % 3 == 0 ? 0 : tc % 3 == 1 ? v - 1 : rng() % v;
@@ -73,14 +153,26 @@ void self_check() {
             assert(tr.root == repeated.root && tr.vertices == repeated.vertices && tr.parent == repeated.parent);
         }
     }
-    AuxTree aux(1);
-    aux.buildLCA();
-    vector<int> empty;
-    aux.make(empty);
-    aux.clear(empty);
-    assert(empty.empty() && aux.out[0].empty());
+    AuxTree empty(0);
+    empty.build();
+    assert(empty.make({}).root == -1);
+    const AuxTree empty_graph(vector<vector<int>>{});
+    assert(empty_graph.make({}).vertices.empty());
+
+    int n = 200000;
+    AuxTree path(n);
+    for (int i = 1; i < n; ++i) path.add_edge(i - 1, i);
+    path.build(n - 1);
+    const auto saved = path.make({0, n / 2, n - 1, 0});
+    path.build(n / 2);
+    auto current = path.make({0, n - 1});
+    assert(current.vertices == vector<int>({n / 2, 0, n - 1}));
+    assert(current.parent == vector<int>({-1, n / 2, n / 2}));
+    assert(saved.vertices == vector<int>({n - 1, n / 2, 0}));
+    assert(saved.parent == vector<int>({-1, n - 1, n / 2}));
 }
 
 int main() {
+    check_all_small_trees();
     self_check();
 }

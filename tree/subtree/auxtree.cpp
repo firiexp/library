@@ -1,98 +1,66 @@
 #ifndef FIRIEXP_LIBRARY_TREE_AUXTREE_CPP
 #define FIRIEXP_LIBRARY_TREE_AUXTREE_CPP
 
-#include "../../datastructure/static_range/sparsetable.cpp"
+#include "../path/lca.cpp"
+
+struct VirtualTree {
+    int root;
+    vector<int> vertices;
+    vector<int> parent;
+};
 
 class AuxTree {
-    struct MinDepth {
-        using T = pair<int, int>;
-        static T f(T a, T b) { return min(a, b); }
-    };
+    LCA tree;
 
-    SparseTable<MinDepth> table;
-    void dfs_euler(int v, int p, int d, int &k, int &l){
-        id[v] = k;
-        vs[k] = v;
-        depth[k++] = d;
-        dep[v] = d;
-        fi[v] = l++;
-        for (auto &&u : G[v]) {
-            if(u != p){
-                dfs_euler(u, v, d+1, k, l);
-                vs[k] = v;
-                depth[k++] = d;
-            }
-        }
-    }
 public:
-    int n;
-    vector<vector<int>> G, out;
-    vector<int> vs, depth, dep, id, fi;
-    explicit AuxTree(int n) : table(), n(n), G(n), out(n), vs(2*n-1), depth(2*n-1), dep(n), id(n), fi(n) {};
-    void add_edge(int a, int b){
-        G[a].emplace_back(b);
-        G[b].emplace_back(a);
+    explicit AuxTree(int n) : tree(n) {}
+    explicit AuxTree(const vector<vector<int>>& graph, int root = 0) : tree(graph, root) {}
+
+    void add_edge(int u, int v) {
+        tree.add_edge(u, v);
     }
 
-    void eulertour(int root) {
-        int k = 0, l = 0;
-        dfs_euler(root, -1, 0, k, l);
+    void build(int root = 0) {
+        tree.build(root);
     }
 
-    void buildLCA(int root = 0){
-        eulertour(root);
-        vector<pair<int, int>> v(2*n-1);
-        for (int i = 0; i < 2*n-1; ++i) {
-            v[i] = make_pair(depth[i], vs[i]);
-        }
-        table.build(v);
+    int lca(int u, int v) const {
+        return tree.lca(u, v);
     }
 
-    void make(vector<int> &v){
-        if(v.empty()) return;
-        sort(v.begin(),v.end(), [&](int a, int b){ return fi[a] < fi[b]; });
-        v.erase(unique(v.begin(), v.end()), v.end());
-        int k = v.size();
-        stack<int> s;
-        s.emplace(v.front());
-        for (int i = 0; i+1 < k; ++i) {
-            int w = LCA(v[i], v[i+1]);
-            if(w != v[i]){
-                int u = s.top(); s.pop();
-                while(!s.empty() && dep[w] < dep[s.top()]){
-                    out[s.top()].emplace_back(u);
-                    out[u].emplace_back(s.top());
-                    u = s.top(); s.pop();
-                }
-                if(s.empty() || s.top() != w){
-                    s.emplace(w);
-                    v.emplace_back(w);
-                }
-                out[w].emplace_back(u);
-                out[u].emplace_back(w);
+    int distance(int u, int v) const {
+        return tree.dist(u, v);
+    }
+
+    VirtualTree make(vector<int> vertices) const {
+        if (vertices.empty()) return {-1, {}, {}};
+        sort(vertices.begin(), vertices.end(), [&](int u, int v) { return tree.id[u] > tree.id[v]; });
+        vertices.erase(unique(vertices.begin(), vertices.end()), vertices.end());
+
+        VirtualTree res;
+        vector<int> path{vertices.front()};
+        auto finish = [&](int parent) {
+            res.vertices.push_back(path.back());
+            res.parent.push_back(parent);
+            path.pop_back();
+        };
+        for (size_t i = 1; i < vertices.size(); ++i) {
+            int v = vertices[i], w = tree.lca(path.back(), v);
+            while (path.size() >= 2 && tree.depth[path[path.size() - 2]] >= tree.depth[w]) {
+                finish(path[path.size() - 2]);
             }
-            s.emplace(v[i+1]);
+            if (path.back() != w) {
+                finish(w);
+                path.push_back(w);
+            }
+            if (w != v) path.push_back(v);
         }
-        while(s.size() > 1){
-            int u = s.top(); s.pop();
-            out[s.top()].emplace_back(u);
-            out[u].emplace_back(s.top());
-        }
-    }
-
-    void clear(vector<int> &v){
-        for (auto &&i : v) {
-            out[i].clear();
-        }
-    }
-
-    int LCA(int u, int v){
-        if(id[u] > id[v]) swap(u, v);
-        return table.query(id[u], id[v]+1).second;
-    }
-
-    int distance(int u, int v){
-        return dep[u]+dep[v]-2*dep[LCA(u, v)];
+        while (path.size() >= 2) finish(path[path.size() - 2]);
+        res.root = path.back();
+        finish(-1);
+        reverse(res.vertices.begin(), res.vertices.end());
+        reverse(res.parent.begin(), res.parent.end());
+        return res;
     }
 };
 
