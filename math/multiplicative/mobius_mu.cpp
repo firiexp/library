@@ -1,13 +1,17 @@
+#ifndef FIRIEXP_LIBRARY_MATH_MULTIPLICATIVE_MOBIUS_MU_CPP
+#define FIRIEXP_LIBRARY_MATH_MULTIPLICATIVE_MOBIUS_MU_CPP
+
+#include "../prime/primefactor_ll.cpp"
+
 int mobius_mu(ll n) {
-	int res = 0;
-	for(ll d = 2; d*d <= n; d++) {
-		if(n % (d*d) == 0) return 0;
-		else if(n % d == 0) n /= d, res++;
-	}
-	if(n != 1) res++;
-	return res&1 ? -1 : 1;
+    assert(n >= 1);
+    auto factors = prime_factor(n);
+    if (adjacent_find(factors.begin(), factors.end()) != factors.end()) return 0;
+    return factors.size() % 2 ? -1 : 1;
 }
 
 /**
  * @brief メビウス関数(単一値)
  */
+
+#endif
