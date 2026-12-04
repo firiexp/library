@@ -1,11 +1,15 @@
 #ifndef FIRIEXP_LIBRARY_STRING_SUFFIX_ARRAY_CPP
 #define FIRIEXP_LIBRARY_STRING_SUFFIX_ARRAY_CPP
 
+namespace suffix_array_detail {
+
 vector<int> convert(string const& s){
     int n = s.size();
     std::vector<int> s2(n);
     for (int i = 0; i < n; i++) s2[i] = static_cast<unsigned char>(s[i]);
     return s2;
+}
+
 }
 
 vector<int> suffix_array(const vector<int> &s, int upper){
@@ -94,7 +98,7 @@ template<class T> vector<int> suffix_array(vector<T> const& s){
 }
 
 vector<int> suffix_array(const string& s){
-    return suffix_array(convert(s), 255);
+    return suffix_array(suffix_array_detail::convert(s), 255);
 }
 
 namespace suffix_array_detail {
@@ -137,6 +141,7 @@ vector<int> lcp(string const& s, vector<int> const& sa){
 
 template<class Sequence = string>
 class SuffixArray {
+    friend class SuffixArrayQuery;
     Sequence text;
     vector<int> sa;
     mutable vector<long long> distinct_prefix_sum;
