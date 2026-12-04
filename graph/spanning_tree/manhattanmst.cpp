@@ -1,5 +1,8 @@
+#ifndef FIRIEXP_LIBRARY_GRAPH_SPANNING_TREE_MANHATTANMST_CPP
+#define FIRIEXP_LIBRARY_GRAPH_SPANNING_TREE_MANHATTANMST_CPP
+
 template<typename T>
-vector<pair<int, int>> manhattanMST(vector<T> xs, vector<T> ys) {
+vector<pair<int, int>> manhattan_mst(const vector<T> &xs, const vector<T> &ys) {
     int n = xs.size();
     auto order_by = [&](auto key) {
         vector<pair<decltype(key(0)), int>> keys;
@@ -45,6 +48,8 @@ vector<pair<int, int>> manhattanMST(vector<T> xs, vector<T> ys) {
     sweep(diff_order, x_rank, sum_order);
     return edges;
 }
+
+#endif
 
 /**
  * @brief マンハッタンMST(Manhattan MST)

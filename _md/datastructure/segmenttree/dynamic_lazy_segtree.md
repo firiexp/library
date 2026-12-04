@@ -7,14 +7,24 @@ documentation_of: //datastructure/segmenttree/dynamic_lazy_segtree.cpp
 座標をあらかじめ圧縮せずとも区間更新と区間集約をオンラインで処理する。
 
 ## できること
-配列の添字は $[0,N)$ とする。計算量は `M` の各演算を $O(1)$ としたときのもの 
+配列長を $N$ とし、モノイドの各演算と述語の判定を $O(1)$ とする。
 
 - `DynamicLazySegmentTree<M> seg(n)`
   長さ `n` の配列を作る。長さ `len` の区間の初期集約値は `M::initial(len)`。時間・領域ともに $O(1)$
+- `long long size() const`
+  配列のサイズを返す。$O(1)$
 - `void update(long long l, long long r, const L &op)`
   半開区間 $[l,r)$ の各要素に作用 `op` を適用する。時間・追加ノード数ともに $O(\log N)$
 - `T query(long long l, long long r) const`
-  半開区間 $[l,r)$ の集約値を返す。クエリではノードを追加しない。$O(\log N)$
+  半開区間 $[l,r)$ の集約値を返す。$O(\log N)$
+- `T all_query() const`
+  配列全体の集約値を返す。$O(1)$
+- `T get(long long k) const`
+  位置 `k` の値を返す。$O(\log N)$
+- `long long search_right(long long l, F cond) const`
+  `cond(query(l, r))` を満たす最大の `r` を返す。末尾まで成立すれば `n`。$O(\log N)$
+- `long long search_left(long long r, F cond) const`
+  `cond(query(l, r))` を満たす最小の `l` を返す。先頭まで成立すれば `0`。$O(\log N)$
 
 ## 使い方
 `M` には `LazySegmentTree` と同じ形式で集約と作用を定義する。
@@ -41,4 +51,5 @@ struct AddSum {
 DynamicLazySegmentTree<AddSum> seg(1'000'000'000'000'000'000LL);
 seg.update(10, 20, 3);
 long long sum = seg.query(15, 25).sum; // 25
+long long r = seg.search_right(10, [](AddSum::T v) { return v.sum <= 16; }); // 14
 ```

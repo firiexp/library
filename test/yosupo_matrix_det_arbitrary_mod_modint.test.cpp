@@ -14,8 +14,8 @@ int main() {
     Printer out;
     int n, mod;
     in.read(n, mod);
-    mint::set_mod(mod);
-    vector<vector<mint>> a(n, vector<mint>(n));
+    dynamic_mint::set_mod(mod);
+    vector<vector<dynamic_mint>> a(n, vector<dynamic_mint>(n));
     for (auto& row : a) for (auto& x : row) {
         ll value;
         in.read(value);

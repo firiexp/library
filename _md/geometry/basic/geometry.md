@@ -23,7 +23,7 @@ documentation_of: //geometry/basic/geometry.cpp
 
 ### 交差・距離・射影・接線
 - `bool intersect(Segment s, Segment t)` / `bool intersect(Segment s, Line t)`
-  線分同士、または線分と直線が交差するかを返す。$O(1)$
+  線分同士、または線分と直線が交差するかを返す。線分同士の判定で一方が1点なら、その点ともう一方の線分との距離が `EPS` 以下のときに交差とする。$O(1)$
 - `int intersect(Circle c1, Circle c2)`
   2円の共通接線の本数に対応する位置関係を返す（`CONTAIN = 0`、`INSCRIBE = 1`、`INTERSECT = 2`、`CIRCUMSCRIBED = 3`、`SEPARATE = 4`）。$O(1)$
 - `double distance(Line l, Point c)` / `distance(Segment s, Point c)` / `distance(Segment s, Segment t)`

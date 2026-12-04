@@ -13,8 +13,8 @@ mint nth_term(const poly &p_input, const poly &q_input, ll n){
     poly q(vector<mint>(q_input.v.begin(), q_input.v.begin() + q_size));
     if(q[0] != mint(1)) {
         mint inv = q[0].inv();
-        for(auto &v : p.v) v *= inv;
-        for(auto &v : q.v) v *= inv;
+        p *= inv;
+        q *= inv;
     }
     int sz = 1, h = 0;
     int k = max(p.size(), q.size());

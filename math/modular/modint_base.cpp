@@ -5,6 +5,7 @@
 
 template <uint Mod>
 struct modint {
+    static_assert(Mod != 0, "modulus must be positive");
     uint val;
 public:
     static modint raw(int v) { modint x; x.val = v; return x; }
@@ -21,13 +22,32 @@ public:
     modint& operator--() { if (val == 0) val = Mod; val--; return *this; }
     modint operator++(int) { modint result = *this; ++*this; return result; }
     modint operator--(int) { modint result = *this; --*this; return result; }
-    modint& operator+=(const modint& b) { val += b.val; if (val >= Mod) val -= Mod; return *this; }
-    modint& operator-=(const modint& b) { val -= b.val; if (val >= Mod) val += Mod; return *this; }
+    modint& operator+=(const modint& b) {
+        assert(Mod <= (1U << 31));
+        val += b.val;
+        if (val >= Mod) val -= Mod;
+        return *this;
+    }
+    modint& operator-=(const modint& b) {
+        assert(Mod <= (1U << 31));
+        val -= b.val;
+        if (val >= Mod) val += Mod;
+        return *this;
+    }
     modint& operator*=(const modint& b) { ull z = val; z *= b.val; val = (uint)(z % Mod); return *this; }
     modint& operator/=(const modint& b) { return *this = *this * b.inv(); }
     modint operator+() const { return *this; }
     modint operator-() const { return modint() - *this; }
-    modint pow(long long n) const { modint x = *this, r = 1; while (n) { if (n & 1) r *= x; x *= x; n >>= 1; } return r; }
+    modint pow(long long n) const {
+        assert(n >= 0);
+        modint x = *this, r = 1;
+        while (n) {
+            if (n & 1) r *= x;
+            x *= x;
+            n >>= 1;
+        }
+        return r;
+    }
     modint inv() const {
         ll x, y;
         [[maybe_unused]] ll gcd = extgcd<ll>(val, Mod, x, y);

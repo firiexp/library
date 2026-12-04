@@ -14,21 +14,20 @@ documentation_of: //graph/matching/hopcroft_karp.cpp
 - `void add_edge(int a, int b)`
   左 `a` と右 `b` の間に辺を追加する。償却 $O(1)$
 - `int max_matching()`
-  最大マッチング数を返す。$O((L+R+M)\sqrt{L+R})$
-- `vector<pair<int, int>> get_pairs()`
-  現在のマッチングを `(左, 右)` の列で返す。$O(L)$
+  最大マッチングを求め、その辺数を返す。$O((L+R+M)\sqrt{L+R})$
+- `vector<int> match_left`
+  各左頂点に対応する右頂点番号。未マッチなら `-1`。
+- `vector<int> match_right`
+  各右頂点に対応する左頂点番号。未マッチなら `-1`。
+- `vector<pair<int, int>> get_pairs() const`
+  マッチした辺を `(左頂点番号, 右頂点番号)` の組として左頂点番号の昇順に返す。$O(L)$
 - `pair<vector<int>, vector<int>> minimum_vertex_cover()`
-  最小頂点被覆の左・右それぞれの頂点番号列を返す。番号は 0-indexed。必要なら内部で最大マッチングを更新する。最悪 $O((L+R+M)\sqrt{L+R})$、最大マッチング取得後は $O(L+R+M)$
+  最小頂点被覆を `(左頂点列, 右頂点列)` で返す。未計算なら内部で `max_matching()` を呼ぶ。計算済みなら $O(L+R+M)$
 
 ## 使い方
 辺をすべて追加してから `max_matching()` を呼ぶ。
-辺追加後に再度呼ぶと、保持しているマッチングから最大マッチングへ更新する。この場合も同じ計算量で、組の選ばれ方は保証しない。
-マッチ先は `match_left` と `match_right` に入り、必要なら `get_pairs()` で列挙できる。
-最小頂点被覆は辺の追加後に `minimum_vertex_cover()` を呼ぶ。繰り返し取得でき、事前の `max_matching()` は不要。
+辺追加後に再度呼ぶと、既存のマッチングから最大マッチングへ更新する。
+辞書順最小のマッチングが必要なときは `BipartiteMatchingLexMin` を使う。
 
 ## 実装上の補足
-左側だけに BFS/DFS の層グラフを持つ標準的な Hopcroft-Karp 法。
-マッチングが空なら、左頂点順に空いている隣接右頂点へ割り当て、長さ1の増加路を選ぶ初回の BFS を省く。
-既存のマッチングがある場合は、それを保って層別探索を始める。
-BFS で未マッチ右頂点までの最短距離を求め、各 phase ではその距離の増加路だけを使う。1 phase は $O(L + R + M)$。
-最大マッチング計算後の最小頂点被覆の抽出は $O(L + R + M)$、作業領域は $O(L + R)$。
+マッチングが空のときは、左頂点の番号順に空いている隣接右頂点と組にする。その後は BFS で最短の増加路の長さを求め、DFS でその長さの増加路を探す。

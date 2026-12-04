@@ -12,6 +12,30 @@ public:
         nodes.push_back({M::initial(n), M::l(), 0});
     }
 
+    long long size() const { return n; }
+
+    T all_query() const { return nodes[0].value; }
+
+    T get(long long k) const {
+        if (n == 0) return M::e();
+        assert(0 <= k && k < n);
+        return query(k, k + 1);
+    }
+
+    template<class F>
+    long long search_right(long long l, F cond) const {
+        assert(0 <= l && l <= n);
+        T acc = M::e();
+        return search_node<true>(&nodes[0], 0, n, l, acc, cond, M::l());
+    }
+
+    template<class F>
+    long long search_left(long long r, F cond) const {
+        assert(0 <= r && r <= n);
+        T acc = M::e();
+        return search_node<false>(&nodes[0], 0, n, r, acc, cond, M::l());
+    }
+
     void update(long long l, long long r, const L &op) {
         assert(0 <= l && l <= r && r <= n);
         if (l < r) update_node(nodes[0], 0, n, l, r, op);
@@ -58,6 +82,36 @@ private:
         if (a < mid) update_node(left, l, mid, a, b, op);
         if (mid < b) update_node(right, mid, r, a, b, op);
         node.value = M::f(left.value, right.value);
+    }
+
+    template<bool Right, class F>
+    long long search_node(const Node *node, long long l, long long r, long long start,
+                          T &acc, F &cond, const L &carry) const {
+        const long long end = Right ? n : 0;
+        if (Right ? r <= start : start <= l) return end;
+        if (Right ? start <= l : r <= start) {
+            T value = node ? node->value : M::initial(r - l);
+            if (!(carry == M::l())) value = M::g(value, carry);
+            T next = Right ? M::f(acc, value) : M::f(value, acc);
+            if (cond(next)) {
+                acc = std::move(next);
+                return end;
+            }
+            if (r - l == 1) return Right ? l : r;
+        }
+        long long mid = l + (r - l) / 2;
+        L down = node ? M::h(node->lazy, carry) : carry;
+        const Node *left = node && node->left ? &nodes[node->left] : nullptr;
+        const Node *right = node && node->left ? &nodes[node->left + 1] : nullptr;
+        if constexpr (Right) {
+            long long bound = search_node<Right>(left, l, mid, start, acc, cond, down);
+            if (bound != end) return bound;
+            return search_node<Right>(right, mid, r, start, acc, cond, down);
+        } else {
+            long long bound = search_node<Right>(right, mid, r, start, acc, cond, down);
+            if (bound != end) return bound;
+            return search_node<Right>(left, l, mid, start, acc, cond, down);
+        }
     }
 
     T query_node(const Node &node, long long l, long long r, long long a, long long b) const {

@@ -29,7 +29,7 @@ int main() {
         sc.read(x, y);
         xs[i] = x+y, ys[i] = x-y;
     }
-    auto res = manhattanMST(xs, ys);
+    auto res = manhattan_mst(xs, ys);
     vector<tuple<int, int, int>> r(res.size());
     for (int i = 0; i < (int)res.size(); ++i) {
         auto &&x = res[i];

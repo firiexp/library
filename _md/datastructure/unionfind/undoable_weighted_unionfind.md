@@ -15,10 +15,12 @@ documentation_of: //datastructure/unionfind/undoable_weighted_unionfind.cpp
 - `consistent()` / `consistent(v)`：全制約 / `v` の成分が整合するかを返す。全体は $O(1)$、成分指定は $O(\log N)$
 - `same(a, b)`：同じ成分かを返す。$O(\log N)$
 - `diff(a, b)`：同じ整合する成分なら差分を `optional<G::T>` で返す。それ以外は `nullopt`。$O(\log N)$
+- `count()`：連結成分数を返す。$O(1)$
 - `root(v)` / `size(v)`：成分の代表 / 頂点数を返す。$O(\log N)$
 - `get_state()`：現在の制約数を返す。$O(1)$
 - `undo()`：直前の1制約を取り消す。履歴が空でないことが前提。$O(1)$
-- `rollback(s)`：履歴長 `s` まで戻す。現在の履歴のprefix `0 <= s <= get_state()` を指定する。戻す制約数を $k$ として $O(k)$
+- `snapshot()`：現在の履歴を保存する。$O(1)$
+- `rollback(state = -1)`：履歴のサイズが `state` になるまで取り消す。引数を省いたときは、最後に保存した履歴長を超えた分だけ取り消す。戻す制約数を $k$ として $O(k)$
 
 ## 使い方
 `G` に `using T`、結合演算 `op(a,b)`、逆元 `inv(a)`、単位元 `e()` を定義し、`T` を等値比較できるようにする。

@@ -58,6 +58,14 @@ optional<vector<int>> restore(const DFA<W>& a, const vector<Count>& dp, int n, u
     return result;
 }
 
+inline optional<string> encode(const optional<vector<int>>& word, string_view alphabet) {
+    if (!word) return nullopt;
+    string text;
+    text.reserve(word->size());
+    for (int c : *word) text.push_back(alphabet[c]);
+    return text;
+}
+
 }
 
 template<int W>
@@ -65,6 +73,35 @@ optional<vector<int>> kth_word(const DFA<W>& a, int n, unsigned long long k) {
     auto dp = kth_word_detail::build(a, n, k);
     return kth_word_detail::restore(a, dp, n, k);
 }
+
+template<int W>
+optional<string> kth_word(const DFA<W>& a, int n, unsigned long long k, string_view alphabet) {
+    assert(alphabet.size() == W);
+    return kth_word_detail::encode(kth_word(a, n, k), alphabet);
+}
+
+template<int W>
+class DFAKthWord {
+    DFA<W> automaton;
+    int max_length;
+    unsigned long long max_rank;
+    vector<kth_word_detail::Count> dp;
+
+public:
+    DFAKthWord(const DFA<W>& a, int max_length, unsigned long long max_rank = ULLONG_MAX)
+        : automaton(a), max_length(max_length), max_rank(max_rank),
+          dp(kth_word_detail::build(automaton, max_length, max_rank)) {}
+
+    optional<vector<int>> kth(int n, unsigned long long k) const {
+        assert(0 <= n && n <= max_length && k <= max_rank);
+        return kth_word_detail::restore(automaton, dp, n, k);
+    }
+
+    optional<string> kth(int n, unsigned long long k, string_view alphabet) const {
+        assert(alphabet.size() == W);
+        return kth_word_detail::encode(kth(n, k), alphabet);
+    }
+};
 
 #endif
 

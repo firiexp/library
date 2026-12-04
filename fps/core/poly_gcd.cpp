@@ -76,9 +76,9 @@ PolyExtGcd poly_extgcd(poly f, poly g) {
     }
     if (f.size() == 0) return {};
     mint scale = f.v.back().inv();
-    for (poly* p : {&f, &bezout.a, &bezout.b}) {
-        for (auto& value : p->v) value *= scale;
-    }
+    f *= scale;
+    bezout.a *= scale;
+    bezout.b *= scale;
     return {move(f), move(bezout.a), move(bezout.b)};
 }
 

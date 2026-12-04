@@ -10,6 +10,7 @@ class UndoableWeightedUnionFind {
     vector<T> weight;
     vector<Change> history;
     int total_bad = 0;
+    int components, snap = 0;
 
     pair<int, T> root_weight(int v) const {
         T result = G::e();
@@ -21,7 +22,7 @@ class UndoableWeightedUnionFind {
     }
 
 public:
-    explicit UndoableWeightedUnionFind(int n) : parent(n, -1), bad(n), weight(n, G::e()) {}
+    explicit UndoableWeightedUnionFind(int n) : parent(n, -1), bad(n), weight(n, G::e()), components(n) {}
 
     int root(int v) const {
         while (parent[v] >= 0) v = parent[v];
@@ -29,6 +30,7 @@ public:
     }
 
     bool same(int a, int b) const { return root(a) == root(b); }
+    int count() const { return components; }
     int size(int v) const { return -parent[root(v)]; }
     bool consistent() const { return total_bad == 0; }
     bool consistent(int v) const { return bad[root(v)] == 0; }
@@ -60,6 +62,7 @@ public:
         parent[rb] = ra;
         weight[rb] = delta;
         bad[ra] += bad[rb];
+        --components;
         return true;
     }
 
@@ -74,10 +77,14 @@ public:
         bad[change.b] = change.bad_b;
         weight[change.b] = change.weight_b;
         total_bad = change.total_bad;
+        if (change.a != change.b) ++components;
         history.pop_back();
     }
 
-    void rollback(int state) {
+    void snapshot() { snap = get_state(); }
+
+    void rollback(int state = -1) {
+        if (state == -1) state = min(snap, get_state());
         assert(0 <= state && state <= get_state());
         while (get_state() > state) undo();
     }

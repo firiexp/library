@@ -61,7 +61,7 @@ poly product_polynomials(vector<poly> factors, int degree_limit = -1) {
     }
     auto& result = factors[heap[0]];
     if (remaining != -1) result.shrink();
-    for (auto& x : result.v) x *= constant_product;
+    result *= constant_product;
     if (shift) result.v.insert(result.v.begin(), shift, mint(0));
     return move(result);
 }

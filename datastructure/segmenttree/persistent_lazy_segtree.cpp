@@ -17,6 +17,12 @@ struct PersistentLazySegmentTree {
     vector<Node> node;
     vector<int> root;
 
+    explicit PersistentLazySegmentTree(int n) : n(n) {
+        assert(0 <= n);
+        if (n) node.push_back({M::e(), M::l(), 0, 0, false});
+        root.push_back(n ? 0 : -1);
+    }
+
     explicit PersistentLazySegmentTree(const vector<T> &values) : n(values.size()) {
         if (n) node.reserve(2 * (size_t)n - 1);
         root.push_back(n ? build(0, n, values) : -1);
@@ -33,6 +39,8 @@ struct PersistentLazySegmentTree {
         return latest_version();
     }
 
+    int update(int l, int r, const L &op) { return update(latest_version(), l, r, op); }
+
     int copy_range(int dst, int src, int l, int r) {
         assert(0 <= dst && dst < versions() && 0 <= src && src < versions());
         assert(0 <= l && l <= r && r <= n);
@@ -44,11 +52,29 @@ struct PersistentLazySegmentTree {
         return latest_version();
     }
 
+    int copy_range(int src, int l, int r) { return copy_range(latest_version(), src, l, r); }
+
     T query(int t, int l, int r) const {
         assert(0 <= t && t < versions() && 0 <= l && l <= r && r <= n);
         if (l == r) return M::e();
         return query_node(root[t], l, r, 0, n, M::l(), false);
     }
+
+    T query(int l, int r) const { return query(latest_version(), l, r); }
+
+    T all_query(int t) const {
+        assert(0 <= t && t < versions());
+        return n ? node[root[t]].val : M::e();
+    }
+    T all_query() const { return all_query(latest_version()); }
+
+    T get(int t, int k) const {
+        assert(0 <= t && t < versions());
+        if (n == 0) return M::e();
+        assert(0 <= k && k < n);
+        return query(t, k, k + 1);
+    }
+    T get(int k) const { return get(latest_version(), k); }
 
     template<class F>
     int search_right(int t, int l, F cond) const {
@@ -59,11 +85,21 @@ struct PersistentLazySegmentTree {
     }
 
     template<class F>
+    int search_right(int l, F cond) const {
+        return search_right(latest_version(), l, std::move(cond));
+    }
+
+    template<class F>
     int search_left(int t, int r, F cond) const {
         assert(0 <= t && t < versions() && 0 <= r && r <= n);
         if (r == 0) return 0;
         T acc = M::e();
         return search_left_node(root[t], r, 0, n, acc, cond, M::l(), false);
+    }
+
+    template<class F>
+    int search_left(int r, F cond) const {
+        return search_left(latest_version(), r, std::move(cond));
     }
 
 private:

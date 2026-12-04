@@ -4,33 +4,32 @@ documentation_of: //string/automaton/kth_word.cpp
 ---
 
 ## 説明
-`DFA<W>` が受理する固定長の文字列から、辞書順で $k$ 番目を復元する。
-文字の順序は $0,1,\ldots,W-1$ とし、先頭の $0$ も一文字として扱う。
+`DFA<W>` が受理する長さ $n$ の文字列から、辞書順で $k$ 番目を復元する。
 
 ## できること
-状態数を $S$、文字列長を $N$、文字種数を $W$ とする。
+状態数を $S$、復元する文字列の長さを $n$、文字種数を $W$ とする。順位は 0 始まり。
 
-- `optional<vector<int>> kth_word(const DFA<W>& a, int n, unsigned long long k)`
-  長さ `n` の受理文字列のうち、0-indexed で `k` 番目の文字番号列を返す。範囲外なら `nullopt`。時間 $O(NSW)$、領域 $O(NS)$
+- `optional<vector<int>> kth_word(a, n, k)`
+  長さ `n` の受理語のうち `k` 番目の文字番号列を返す。存在しなければ `nullopt`。時間 $O(nSW)$、領域 $O(nS)$
+- `optional<string> kth_word(a, n, k, alphabet)`
+  同じ受理語の文字番号 `c` を `alphabet[c]` に置き換えて返す。時間 $O(nSW)$、領域 $O(nS)$
+- `DFAKthWord index(a, max_length, max_rank = ULLONG_MAX)`
+  同じ DFA で複数回復元するために、残り長さと状態ごとの受理語数を前計算する。$N$ を `max_length` として、時間 $O(NSW)$、領域 $O(NS)$
+- `index.kth(n, k)`、`index.kth(n, k, alphabet)`
+  前計算を使い、`kth_word` と同じ文字番号列または文字列を返す。`0 <= n <= max_length`、`k <= max_rank` とする。時間 $O(nW)$
 
 ## 使い方
+`alphabet` は長さ $W$ の `string_view` で、並べた順が辞書順になる。
+禁止語の例には `string/automaton/avoid_patterns.cpp` も include する。
+
 ```cpp
 auto a = avoid_patterns<2, 'a'>({"aa"});
-auto word = kth_word(a, 3, 1);
-string text;
-if (word) for (int c : *word) text.push_back('a' + c);
+auto word = kth_word(a, 3, 1, "ab");  // "abb"
+DFAKthWord index(a, 100, 1000);
+auto first = index.kth(3, 0);         // {0, 1, 0}
+auto second = index.kth(3, 1, "ab");  // "abb"
 ```
 
-この例では `text` は `"abb"` となる。
-禁止語の例には `string/automaton/avoid_patterns.cpp` も include する。
-手書きの遷移表や `intersect` の結果もそのまま渡せる。
-
-同じ DFA で繰り返し復元する場合は、`string/automaton/dfa_kth_word.cpp` の `DFAKthWord` で前計算を再利用できる。
-
 ## 実装上の補足
-残り長さと状態ごとの受理個数を前計算し、各位置で文字順に候補の個数を引く。
-個数は `__uint128_t` で保持し、$k+1$ で飽和させる。mod を取った個数では大小を判定しない。
-各状態の個数が $k+1$ に達したら、その状態の残りの遷移は走査しない。復元時は文字順に調べる。
-`k == ULLONG_MAX` も指定できる。
-`n == 0` では、空列を受理しかつ `k == 0` なら空の `vector<int>` を返す。それ以外は `nullopt`。
-巨大な長さに対して個数だけを求める場合は `count_words` を使う。
+受理語数は `__uint128_t` で保持して $k+1$（前計算では `max_rank + 1`）で飽和させるため、`ULLONG_MAX` まで順位に指定できる。
+個数表は `16 * (max_length + 1) * S` バイトを使う。個数だけを求める場合は `count_words` を使う。

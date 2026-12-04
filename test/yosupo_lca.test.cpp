@@ -11,7 +11,7 @@ using namespace std;
 
 #include <charconv>
 #include "../util/basic/fastio.cpp"
-#include "../tree/path/LCA.cpp"
+#include "../tree/path/lca.cpp"
 
 int main() {
     Scanner sc;

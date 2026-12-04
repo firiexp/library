@@ -227,9 +227,14 @@ struct poly {
     void shrink() {
         while (!v.empty() && v.back() == mint(0)) v.pop_back();
     }
-    poly cut(int len){
-        if (len < (int)v.size()) v.resize(static_cast<unsigned long>(len));
+    poly& cut(int len) & {
+        assert(len >= 0);
+        if (len < size()) v.resize(len);
         return *this;
+    }
+    poly cut(int len) && {
+        cut(len);
+        return std::move(*this);
     }
     inline mint& operator[] (int i) {return v[i]; }
     inline const mint& operator[] (int i) const {return v[i]; }
@@ -243,9 +248,16 @@ struct poly {
         v[0] += r;
         return *this;
     }
+    poly& operator-=(mint scalar) {
+        return *this += -scalar;
+    }
     poly& operator-=(const poly &a) {
         this->v.resize(max(size(), a.size()));
         for (int i = 0; i < a.size(); ++i) this->v[i] -= a.v[i];
+        return *this;
+    }
+    poly& operator*=(mint scalar) {
+        for (auto &x : v) x *= scalar;
         return *this;
     }
     poly& operator*=(const poly &a) {
@@ -258,8 +270,7 @@ struct poly {
         if (n == 1 || m == 1) {
             const mint scalar = n == 1 ? v[0] : a.v[0];
             if (n == 1) v = a.v;
-            for (auto &x : v) x *= scalar;
-            return *this;
+            return *this *= scalar;
         }
         if (use_naive_mul(n, m)) {
             vector<mint> res(n + m - 1);
@@ -275,8 +286,7 @@ struct poly {
         multiply_ntt_unscaled(a, length);
         mint iz = ntt_inv_size(size());
         v.resize(length);
-        for (auto& x : v) x *= iz;
-        return *this;
+        return *this *= iz;
     }
 
     friend poly middle_product(poly left, const poly& right) {
@@ -329,10 +339,26 @@ public:
         ret += v;
         return ret;
     }
+    poly operator-() const {
+        poly ret(*this);
+        for (auto &x : ret.v) x = -x;
+        return ret;
+    }
+    poly operator-(mint scalar) const {
+        return *this + (-scalar);
+    }
     poly operator-(const poly &a) const {
         poly ret(*this);
         ret -= a;
         return ret;
+    }
+    friend poly operator*(poly f, mint scalar) {
+        f *= scalar;
+        return f;
+    }
+    friend poly operator*(mint scalar, poly f) {
+        f *= scalar;
+        return f;
     }
     poly operator*(const poly &a) const {
         poly ret(*this);
@@ -629,10 +655,10 @@ public:
         for (int i = 0; i < f.size(); ++i) f[i] = v[i + lead] * inv_lead;
         poly g = f.log(rem_deg);
         mint k_mint = mint(k);
-        for (int i = 0; i < g.size(); ++i) g[i] *= k_mint;
+        g *= k_mint;
         g = g.exp(rem_deg);
         mint coeff = v[lead].pow(k);
-        for (int i = 0; i < g.size(); ++i) g[i] *= coeff;
+        g *= coeff;
         for (int i = 0; i < g.size(); ++i) ret[i + shift] = g[i];
         return ret;
     }

@@ -4,8 +4,6 @@
 using namespace std;
 #include "../string/automaton/kth_word.cpp"
 #include "../string/automaton/kth_word.cpp"
-#include "../string/automaton/dfa_kth_word.cpp"
-#include "../string/automaton/dfa_kth_word.cpp"
 #include "../string/automaton/avoid_patterns.cpp"
 
 template<int W>
@@ -22,6 +20,8 @@ bool accepts(const DFA<W>& a, const vector<int>& word) {
 template<int W>
 void check(const DFA<W>& a, int max_length = 8) {
     auto original = a;
+    string alphabet(W, '\0');
+    for (int c = 0; c < W; ++c) alphabet[c] = char(W - 1 - c);
     DFAKthWord index(a, max_length);
     DFAKthWord bounded(a, max_length, 3);
     for (int n = 0; n <= max_length; ++n) {
@@ -43,11 +43,17 @@ void check(const DFA<W>& a, int max_length = 8) {
             assert(result && *result == words[k]);
             assert(index.kth(n, k) == result);
             if (k <= 3) assert(bounded.kth(n, k) == result);
+            string expected;
+            for (int c : words[k]) expected.push_back(alphabet[c]);
+            assert(kth_word(a, n, k, alphabet) == expected);
+            assert(index.kth(n, k, alphabet) == expected);
             assert(accepts(a, *result));
             if (k) assert(words[k - 1] < *result);
         }
         assert(!kth_word(a, n, words.size()));
         assert(!kth_word(a, n, ULLONG_MAX));
+        assert(!kth_word(a, n, words.size(), alphabet));
+        assert(!index.kth(n, words.size(), alphabet));
         assert(!index.kth(n, words.size()));
         assert(!index.kth(n, ULLONG_MAX));
         if (words.size() <= 3) assert(!bounded.kth(n, words.size()));
@@ -56,6 +62,13 @@ void check(const DFA<W>& a, int max_length = 8) {
 }
 
 int main() {
+    DFA<300> wide{vector<array<int, 300>>(2), {false, true}, 0};
+    for (auto& row : wide.next) row.fill(-1);
+    wide.next[0][256] = wide.next[0][299] = 1;
+    DFAKthWord wide_index(wide, 1, 2);
+    assert(wide_index.kth(1, 1) == optional<vector<int>>(vector<int>{299}));
+    assert(kth_word(wide, 1, 0) == optional<vector<int>>(vector<int>{256}));
+    assert(!wide_index.kth(1, 2));
     check(DFA<2>{});
     check(DFA<2>{{{-1, -1}}, {true}, 0});
     check(DFA<2>{{{0, 0}}, {false}, 0});

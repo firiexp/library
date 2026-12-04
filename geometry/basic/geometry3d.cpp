@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_GEOMETRY_BASIC_GEOMETRY3D_CPP
+#define FIRIEXP_LIBRARY_GEOMETRY_BASIC_GEOMETRY3D_CPP
+
 using Real3 = double;
 static constexpr Real3 EPS3 = 1e-10;
 
@@ -60,7 +63,7 @@ inline Point3 cross(Point3 a, Point3 b) {
     };
 }
 
-std::istream &operator>>(std::istream &s, Point3 &p) {
+inline std::istream &operator>>(std::istream &s, Point3 &p) {
     s >> p.x >> p.y >> p.z;
     return s;
 }
@@ -68,6 +71,7 @@ std::istream &operator>>(std::istream &s, Point3 &p) {
 struct Plane {
     Real3 a, b, c, d;
 
+    Plane() : Plane(0, 0, 1, 0) {}
     Plane(Real3 a, Real3 b, Real3 c, Real3 d) : a(a), b(b), c(c), d(d) {}
 
     Plane(Point3 p, Point3 q, Point3 r) {
@@ -77,18 +81,20 @@ struct Plane {
         c = n.z;
         d = -dot(n, p);
     }
-};
 
-inline Real3 eval(Plane p, Point3 x) {
-    return p.a * x.x + p.b * x.y + p.c * x.z + p.d;
-}
+    Real3 eval(const Point3 &p) const {
+        return a * p.x + b * p.y + c * p.z + d;
+    }
+};
 
 inline Point3 crossPoint(Point3 s, Point3 t, Plane p) {
     Point3 dir = t - s;
     Real3 den = p.a * dir.x + p.b * dir.y + p.c * dir.z;
-    Real3 num = eval(p, s);
+    Real3 num = p.eval(s);
     return s - dir * (num / den);
 }
+
+#endif
 
 /**
  * @brief 3次元幾何

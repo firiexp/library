@@ -7,7 +7,7 @@ using namespace std;
 
 int main() {
     UnionFind empty(0);
-    assert(empty.size() == 0);
+    assert(as_const(empty).count() == 0);
     assert(empty.groups().empty());
     UnionFind fixed(6);
     assert((fixed.groups() == vector<vector<int>>{{0}, {1}, {2}, {3}, {4}, {5}}));
@@ -16,7 +16,7 @@ int main() {
         assert(result.keep == keep && result.absorbed == absorbed);
         assert(bool(result) == (absorbed != -1));
         assert(fixed.root(a) == keep && fixed.root(b) == keep);
-        assert(fixed.size(a) == size && fixed.size() == components);
+        assert(fixed.size(a) == size && fixed.count() == components);
     };
     check_merge(0, 0, 0, -1, 1, 6);
     check_merge(0, 1, 0, 1, 2, 5);
@@ -56,7 +56,7 @@ int main() {
             int old_label = label[b], new_label = label[a];
             for (int& value : label) if (value == old_label) value = new_label;
             set<int> components(label.begin(), label.end());
-            assert(uf.size() == (int)components.size());
+            assert(uf.count() == (int)components.size());
             vector<vector<int>> expected_groups;
             for (int component : components) {
                 auto &members = expected_groups.emplace_back();

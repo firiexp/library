@@ -12,16 +12,11 @@ using ull = unsigned long long;
 
 #include <charconv>
 #include "../util/basic/fastio.cpp"
-#include "../math/integer/extgcd.cpp"
 
-namespace fixed_modint_test {
 static constexpr uint MOD = 998244353;
 #include "../math/modular/modint.cpp"
-}
 
-namespace dynamic_modint_test {
 #include "../math/modular/modint_arbitrary.cpp"
-}
 
 template <class Mint>
 void common_check() {
@@ -74,9 +69,9 @@ void check_division(uint a, uint b, uint inverse) {
 
 template<uint Mod>
 void check_both(uint a, uint b, uint inverse) {
-    dynamic_modint_test::mint::set_mod(Mod);
-    check_division<fixed_modint_test::modint<Mod>>(a, b, inverse);
-    check_division<dynamic_modint_test::mint>(a, b, inverse);
+    dynamic_mint::set_mod(Mod);
+    check_division<modint<Mod>>(a, b, inverse);
+    check_division<dynamic_mint>(a, b, inverse);
 }
 
 template<uint Mod>
@@ -90,12 +85,35 @@ void check_small_moduli() {
     if constexpr (Mod > 1) check_small_moduli<Mod - 1>();
 }
 
+template<class Mint>
+void check_wide_modulus() {
+    uint mod = Mint::M();
+    Mint a = -2;
+    assert(a.value() == mod - 2);
+    assert((a * a).value() == 4);
+    ull expected = 1;
+    for (int i = 0; i < 31; ++i) expected = expected * (mod - 2) % mod;
+    assert(a.pow(31).value() == expected && a.pow(0).value() == 1);
+}
+
 int main() {
-    dynamic_modint_test::mint::set_mod(998244353);
-    common_check<fixed_modint_test::mint>();
-    common_check<dynamic_modint_test::mint>();
+    dynamic_mint::set_mod(998244353);
+    common_check<mint>();
+    common_check<dynamic_mint>();
+    using Other = dynamic_modint<1>;
+    Other::set_mod(17);
+    Other saved = -2;
+    dynamic_mint::set_mod(12);
+    assert((saved * saved).val == 4 && (dynamic_mint(5) / 5).val == 1);
+    Other::set_mod(5);
+    assert(dynamic_mint::M() == 12 && Other(6).val == 1 && mint::M() == MOD);
     check_small_moduli<32>();
     check_both<1000000000>(999999998, 3, 666666667);
+    using Boundary = modint<1U << 31>;
+    assert((Boundary(-1) + Boundary(-1)).val == (1U << 31) - 2);
+    assert((Boundary(0) - Boundary(1)).val == (1U << 31) - 1);
     check_both<1U << 31>(2147483646, 2147483647, 2147483647);
     check_both<4294967295U>(4294967294U, 2, 2147483648U);
+    check_wide_modulus<modint<4294967295U>>();
+    check_wide_modulus<dynamic_mint>();
 }
