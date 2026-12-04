@@ -12,8 +12,8 @@ $N$ を入力の係数数の最大値、$D$ を `deg` で指定する係数数�
 
 - `vector<unsigned int> ArbitraryConvolution::convolution_mod(const vector<unsigned int>& a, const vector<unsigned int>& b)`
   各係数を $[0,\mathrm{MOD})$ の剰余で渡すと、`MOD` 上の畳み込みを返す。どちらかが空なら空配列を返す。$O(N\log N)$
-- `poly operator*(const poly& g) const`
-  多項式の積を返す。$O(N\log N)$
+- `f * g`, `f *= g`
+  多項式の積を求める。$O(N\log N)$
 - `poly pre(int deg) const`
   下位 $D$ 項を返す。不足する係数は $0$ で埋める。$O(D)$
 - `poly rev(int deg = -1) const`
@@ -45,6 +45,15 @@ auto g = f.inv(6);  // {1, 1, 2, 3, 5, 8}
 
 精度 $0$ の結果は空配列となる。このときも `inv`・`log`・`exp` の定数項の条件は同じ。
 整数値を保った畳み込みには `math/convolution/integer_convolution.cpp` を使う。
+
+### 商の求め方
+多項式の商は `f.divmod(g).first`、形式的冪級数の商の下位 $d$ 項は `(f.pre(d) * g.inv(d)).pre(d)` で求める。後者では `g` の定数項が `MOD` と互いに素である必要がある。
+
+```cpp
+poly f(vector<mint>{1, 2, 3, 4}), g(vector<mint>{1, 1});
+poly q = f.divmod(g).first;             // {3, -1, 4}
+poly h = (f.pre(4) * g.inv(4)).pre(4);  // {1, 1, 2, 2}
+```
 
 ## 実装上の補足
 短い方が $128$ 項以下なら直接掛ける。それ以外は原始根 $3$ の素数 $167772161,469762049,1224736769$ で NTT を行い、Garner で復元する。

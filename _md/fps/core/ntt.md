@@ -50,6 +50,15 @@ poly f(vector<mint>{1, -1});
 poly g = f.inv(101);  // 1 + x + ... + x^100
 ```
 
+### 商の求め方
+多項式の商は `f.divmod(g).first`、形式的冪級数の商の下位 $d$ 項は `(f.pre(d) * g.inv(d)).pre(d)` で求める。後者では `g` の定数項が非零である必要がある。
+
+```cpp
+poly f(vector<mint>{1, 2, 3, 4}), g(vector<mint>{1, 1});
+poly q = f.divmod(g).first;             // {3, -1, 4}
+poly h = (f.pre(4) * g.inv(4)).pre(4);  // {1, 1, 2, 2}
+```
+
 ## 実装上の補足
 NTT の変換長上限（$2^{23}$）により、通常は `inv`・`exp`・`sqrt` が $D\le 2^{23}$、`log`・`pow` が $D\le 2^{22}$ 程度まで扱える。
 非零項数が少ない疎な入力では、`inv`・`exp`・`pow` は NTT を使わない漸化式に切り替え、$O(D)$（`pow` は $O(D+\log k)$）で計算する。
