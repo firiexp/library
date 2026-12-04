@@ -7,8 +7,10 @@ documentation_of: //fps/recurrence/nth_term.cpp
 線形漸化式の第 `n` 項計算を Bostan-Mori 法で処理する。
 
 ## できること
+`p`、`q` の長さをそれぞれ $n+1$ で抑えたときの最大値を $D$ とする。
+
 - `mint nth_term(const poly &p, const poly &q, ll n)`
-  `P(x) / Q(x)` の `x^n` 係数を返す。$D$ を `p`, `q` の係数数の最大値として、時間 $O(D\log D\log n)$、追加領域 $O(D)$
+  `P(x) / Q(x)` の `x^n` 係数を返す。$D \le 2^{22}$。時間 $O(D\log D\log n)$、追加領域 $O(D)$
 
 ## 使い方
 `n >= 0`、`q[0] != 0` を満たす多項式 `p`, `q` を渡す。
@@ -24,5 +26,4 @@ mint ans = nth_term(p, q, n);
 ```
 
 ## 実装上の補足
-NTT を使うので法は `998244353` 固定である。
-必要な $x^{n+1}$ 未満の係数だけをコピーして使う。
+NTT を使うので mod `998244353` 固定。

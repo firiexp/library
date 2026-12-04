@@ -458,11 +458,13 @@ geometry_real diameter(const Polygon &v) {
 Polygon convexCut(const Polygon &v, Line l) {
     Polygon q;
     int n = v.size();
+    Point direction = l.b - l.a;
     for (int i = 0; i < n; ++i) {
         Point a = v[i], b = v[(i + 1) % n];
-        if (ccw(l.a, l.b, a) != -1)
+        geometry_real side_a = cross(direction, a - l.a), side_b = cross(direction, b - l.a);
+        if (side_a >= -EPS)
             q.push_back(a);
-        if (ccw(l.a, l.b, a) * ccw(l.a, l.b, b) < 0) {
+        if ((side_a > EPS && side_b < -EPS) || (side_a < -EPS && side_b > EPS)) {
             q.push_back(crossPoint(Line(a, b), l));
         }
     }

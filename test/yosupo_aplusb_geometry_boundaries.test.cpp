@@ -171,6 +171,30 @@ void diameter_check() {
     }
 }
 
+void convex_cut_check() {
+    auto check = [](const Polygon &polygon, Line line, const Polygon &expected) {
+        auto cut = convexCut(polygon, line);
+        assert(cut.size() == expected.size());
+        for (size_t i = 0; i < expected.size(); ++i)
+            assert(abs(cut[i] - expected[i]) < EPS);
+        return cut;
+    };
+    const Polygon square{Point(0, 0), Point(2, 0), Point(2, 2), Point(0, 2)};
+    for (int k : {1, 2}) {
+        auto cut = check(square, Line(square[0], Point(k, k)), {square[0], square[2], square[3]});
+        assert(fabs(diameter(cut) - sqrt(8.0)) < EPS);
+    }
+    Line bottom(Point(1, 0), Point(2, 0));
+    check(square, bottom, square);
+    check(square, Line(bottom.b, bottom.a), {square[0], square[1]});
+    check(square, Line(Point(2, -2), Point(1, -1)), {square[0]});
+    check(square, Line(Point(1, 0), Point(1, 1)), {square[0], Point(1, 0), Point(1, 2), square[3]});
+    check({}, bottom, {});
+    check({square[0]}, bottom, {square[0]});
+    check({square[3]}, bottom, {square[3]});
+    check({Point(0, -1)}, bottom, {});
+}
+
 void polygon_read_check() {
     const Polygon polygon{Point(0, 0), Point(4, 0), Point(4, 3), Point(0, 3)};
     const auto original = polygon;
@@ -338,6 +362,7 @@ int main() {
     circle_pair_check();
     circle_point_tangent_check();
     diameter_check();
+    convex_cut_check();
     polygon_read_check();
     contains_convex_check();
     rectangle_check();

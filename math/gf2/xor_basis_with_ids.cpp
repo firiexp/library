@@ -1,11 +1,12 @@
+#ifndef FIRIEXP_LIBRARY_MATH_GF2_XOR_BASIS_WITH_IDS_CPP
+#define FIRIEXP_LIBRARY_MATH_GF2_XOR_BASIS_WITH_IDS_CPP
+
 template<class T>
 struct XorBasisWithIds {
     static_assert(is_integral_v<T> && !is_same_v<T, bool>, "XorBasisWithIds requires integral T other than bool");
     using U = make_unsigned_t<T>;
     static constexpr int B = numeric_limits<U>::digits;
     static_assert(B <= 64, "XorBasisWithIds supports up to 64 bits");
-
-    XorBasisWithIds() : basis(B, 0), masks(B, 0) {}
 
     int size() const { return ids.size(); }
     bool empty() const { return ids.empty(); }
@@ -44,9 +45,11 @@ struct XorBasisWithIds {
     }
 
 private:
-    vector<U> basis, masks;
+    std::array<U, B> basis{}, masks{};
     vector<int> ids;
 };
+
+#endif
 
 /**
  * @brief 入力IDの復元付きXOR基底
