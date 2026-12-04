@@ -14,19 +14,21 @@ class SuffixArrayQuery {
     SparseTable<Minimum> rmq;
 
     template<class Sequence>
-    void initialize(const Sequence& s) {
+    void initialize(const Sequence& s, const vector<int>& sa) {
         n = (int)s.size();
-        auto sa = suffix_array(s);
         rank.resize(n);
         for (int i = 0; i < n; ++i) rank[sa[i]] = i;
         rmq.build(suffix_array_detail::lcp_with_rank(s, sa, rank));
     }
 
 public:
-    explicit SuffixArrayQuery(const string& s) { initialize(s); }
+    explicit SuffixArrayQuery(const string& s) { initialize(s, suffix_array(s)); }
 
     template<class T>
-    explicit SuffixArrayQuery(const vector<T>& s) { initialize(s); }
+    explicit SuffixArrayQuery(const vector<T>& s) { initialize(s, suffix_array(s)); }
+
+    template<class Sequence>
+    explicit SuffixArrayQuery(const SuffixArray<Sequence>& sa) { initialize(sa.text, sa.array()); }
 
     int suffix_rank(int i) const { return rank[i]; }
 

@@ -10,13 +10,13 @@ documentation_of: //fps/core/fft.cpp
 $N$ を入力の係数列の最大長、$D$ を `deg` で指定する項数とする。`deg = -1`（既定）では入力の係数列の長さを使う。
 
 - `vector<unsigned int> ArbitraryConvolution::convolution_mod(const vector<unsigned int>& a, const vector<unsigned int>& b)`
-  各係数を $[0,\mathrm{MOD})$ で渡すと、`MOD` 上の畳み込みを返す。どちらかが空なら空配列。$O(N\log N)$
+  各係数を $[0,\mathrm{MOD})$ の剰余で渡すと、`MOD` 上の畳み込みを返す。どちらかが空なら空配列を返す。$O(N\log N)$
+- `f * g`, `f *= g`
+  多項式の積を求める。$O(N\log N)$
 - `poly(int n)` / `poly(vector<mint> vv)`
   長さ `n` の零多項式、または係数列 `vv`（`vv[i]` が $x^i$ の係数）から多項式を作る。$O(N)$
 - `operator+` / `operator-` / `operator+=` / `operator-=`
   多項式の加減算を行う。$O(N)$
-- `operator*` / `operator*=`
-  多項式の積を求める。$O(N\log N)$
 - `poly& operator/=(const poly& g)`
   `g.inv()` を掛ける（多項式除算ではない）。$O(N\log N)$
 - `poly pre(int deg) const`
@@ -49,6 +49,15 @@ auto g = f.inv(6);  // {1, 1, 2, 3, 5, 8}
 ```
 
 整数値を保った畳み込みには `math/convolution/integer_convolution.cpp` を使う。
+
+### 商の求め方
+多項式の商は `f.divmod(g).first`、形式的冪級数の商の下位 $d$ 項は `(f.pre(d) * g.inv(d)).pre(d)` で求める。後者では `g` の定数項が `MOD` と互いに素である必要がある。
+
+```cpp
+poly f(vector<mint>{1, 2, 3, 4}), g(vector<mint>{1, 1});
+poly q = f.divmod(g).first;             // {3, -1, 4}
+poly h = (f.pre(4) * g.inv(4)).pre(4);  // {1, 1, 2, 2}
+```
 
 ## 実装上の補足
 短い方が $128$ 項以下なら直接掛け、それ以外は 3 つの素数（$167772161,469762049,1224736769$）での NTT と Garner で復元する。

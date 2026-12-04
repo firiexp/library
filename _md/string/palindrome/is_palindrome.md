@@ -4,12 +4,26 @@ documentation_of: //string/palindrome/is_palindrome.cpp
 ---
 
 ## 説明
-ワイルドカードを任意の文字に置き換えて、文字列を回文にできるかを判定する。
+文字列や配列が回文かを判定する。
 
 ## できること
-- `is_palindrome(s, c = '?')` : 文字列 `s` の文字 `c` をそれぞれ任意の文字に置き換えて回文にできるなら `true`、そうでなければ `false`。$O(|s|)$
+列 `s` の長さを $N$ とする。
+
+- `bool is_palindrome(string_view s)`：`'?'` も通常の文字として比較し、`s` が回文なら `true` を返す。$O(N)$
+- `bool is_palindrome(const vector<T>& s)`：要素を `==` で比較し、`s` が回文なら `true` を返す。$O(N)$
+- `bool is_palindrome(string_view s, char wildcard)`：`s` に含まれる `wildcard` をそれぞれ任意の文字に置き換えて回文にできるなら `true` を返す。$O(N)$
 
 ## 使い方
-既定のワイルドカードは `'?'`。`is_palindrome("a?")` は `true` を返す。
-ワイルドカードを使わずに判定する場合は、`s` に含まれない文字を第2引数に指定する。
-空文字列は `true` を返す。
+```cpp
+#include <bits/stdc++.h>
+#include "string/palindrome/is_palindrome.cpp"
+
+int main() {
+    std::string_view s = "ab?a";
+    assert(!is_palindrome(s));
+    assert(is_palindrome(s, '?'));
+
+    std::vector<int> a = {1, 2, 1};
+    assert(is_palindrome(a));
+}
+```

@@ -6,6 +6,8 @@ class BIT {
     vector<T> bit;
     int m, n;
 public:
+    BIT() : BIT(0) {}
+
     BIT(int n): bit(n), m(1), n(n) {
         while (m < n) m <<= 1;
     }
@@ -18,13 +20,15 @@ public:
         }
     }
 
-    T sum(int k){
+    int size() const { return n; }
+
+    T sum(int k) const {
         T ret = 0;
         for (; k > 0; k -= (k & -k)) ret += bit[k - 1];
         return ret;
     }
 
-    T sum(int l, int r) {
+    T sum(int l, int r) const {
         T positive = 0, negative = 0;
         for (; r > l; r -= r & -r) positive += bit[r - 1];
         for (; l > r; l -= l & -l) negative += bit[l - 1];
@@ -35,13 +39,13 @@ public:
         for (k++; k <= n; k += (k & -k)) bit[k - 1] += x;
     }
 
-    int lower_bound(T x) {
+    int lower_bound(T x) const {
         if (x <= 0) return 0;
         int i = 0;
         for (int j = m; j; j >>= 1) {
             if (i + j <= n && bit[i + j - 1] < x) x -= bit[i + j - 1], i += j;
         }
-        return min(i + 1, n);
+        return i + 1;
     }
 };
 

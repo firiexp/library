@@ -11,9 +11,9 @@ documentation_of: //math/linear_algebra/matrix_determinant_mod.cpp
 $N$ を行列の次数、$m$ を法とする。
 
 - `ll matrix_determinant_mod(vector<vector<ll>> A, int mod)`
-  行列式を `[0, mod)` に正規化して返す。空行列は `1 % mod`、mod 1 では常に0。時間 $O(N^3\log m)$、領域 $O(N^2)$
+  行列式を `[0, mod)` に正規化して返す。空行列は `1 % mod`、mod 1 では常に0。時間 $O(N^3+N^2\log m)$、領域 $O(N^2)$
 - `Mint matrix_determinant_mod(const vector<vector<Mint>>& A)`
-  `modint` 行列の行列式を同じ型で返す。mod は `Mint::get_mod()` から取得する。時間 $O(N^3\log m)$、領域 $O(N^2)$
+  `modint` 行列の行列式を同じ型で返す。mod は `Mint::get_mod()` から取得する。時間 $O(N^3+N^2\log m)$、領域 $O(N^2)$
 
 ## 使い方
 正方行列 `A` と $1 \le \mathrm{mod} \le \mathrm{INT\_MAX}$ を渡す。
@@ -36,3 +36,7 @@ Mint doubled = det * 2;
 ```
 
 `det` は1、`doubled` は2になる。
+
+## 実装上の補足
+下の行の要素 $x$ を正のピボット $p$ で消去すると、$g=\gcd(p,x)$ が新しいピボットになる。互除法に必要な行演算は $O(1+\log(p/g))$ 回で、次の行に $g$ を引き継ぐため、対数項の和は1列あたり $O(\log m)$ に収まる。
+1列の行演算は合計 $O(N+\log m)$ 回で、各回に更新する要素は高々 $N$ 個である。

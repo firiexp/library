@@ -11,7 +11,9 @@ using ull = unsigned long long;
 template<class T>
 void check(const vector<T> &a) {
     auto before = a;
-    BIT<T> bit(a), reference(a.size());
+    const BIT<T> bit(a);
+    assert(bit.size() == (int)a.size());
+    BIT<T> reference(a.size());
     for (int i = 0; i < (int)a.size(); ++i) reference.add(i, a[i]);
     T sum = 0;
     for (int i = 0; i <= (int)a.size(); ++i) {
@@ -28,6 +30,9 @@ void check(const vector<T> &a) {
 }
 
 int main() {
+    const BIT<long long> empty;
+    assert(empty.size() == 0 && empty.sum(0) == 0 && empty.sum(0, 0) == 0);
+    assert(empty.lower_bound(0) == 0 && empty.lower_bound(1) == 1);
     for (int n = 0, count = 1; n <= 8; ++n, count *= 3) {
         for (int mask = 0; mask < count; ++mask) {
             vector<long long> a(n);
@@ -35,12 +40,12 @@ int main() {
             for (auto &v : a) v = x % 3 - 1, x /= 3;
             check(a);
             for (auto &v : a) ++v;
-            BIT<long long> bit(a);
+            const BIT<long long> bit(a);
             for (long long target = -1; target <= 2 * n + 1; ++target) {
                 int k = 0;
                 long long sum = 0;
                 while (k < n && sum < target) sum += a[k++];
-                assert(bit.lower_bound(target) == k);
+                assert(bit.lower_bound(target) == (sum < target ? n + 1 : k));
             }
         }
     }

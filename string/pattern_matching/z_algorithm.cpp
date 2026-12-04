@@ -21,7 +21,7 @@ vector<int> z_array(const Sequence& s) {
 }
 
 template<class Sequence>
-vector<int> match(const Sequence& pattern, const Sequence& text) {
+vector<int> match(const Sequence& text, const Sequence& pattern) {
     int m = (int)pattern.size(), n = (int)text.size();
     auto z = z_array(pattern);
     vector<int> res(n);
@@ -38,22 +38,22 @@ vector<int> match(const Sequence& pattern, const Sequence& text) {
 
 }
 
-vector<int> Z_algorithm(const string& s) {
+inline vector<int> z_algorithm(string_view s) {
     return z_algorithm_detail::z_array(s);
 }
 
 template<class T>
-vector<int> Z_algorithm(const vector<T>& s) {
+vector<int> z_algorithm(const vector<T>& s) {
     return z_algorithm_detail::z_array(s);
 }
 
-vector<int> z_match(const string& pattern, const string& text) {
-    return z_algorithm_detail::match(pattern, text);
+inline vector<int> z_match(string_view text, string_view pattern) {
+    return z_algorithm_detail::match(text, pattern);
 }
 
 template<class T>
-vector<int> z_match(const vector<T>& pattern, const vector<T>& text) {
-    return z_algorithm_detail::match(pattern, text);
+vector<int> z_match(const vector<T>& text, const vector<T>& pattern) {
+    return z_algorithm_detail::match(text, pattern);
 }
 
 #endif

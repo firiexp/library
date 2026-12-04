@@ -1,0 +1,134 @@
+#define STANDALONE
+
+#include <bits/stdc++.h>
+using namespace std;
+#include "../tree/structure/common_interval_decomposition_tree.cpp"
+
+using Tree = CommonIntervalDecompositionTree;
+using Type = Tree::Type;
+using Interval = pair<int, int>;
+
+static_assert(Tree::Leaf == Type::Leaf && Tree::Cut == Type::Cut);
+static_assert(Tree::JoinAsc == Type::JoinAsc && Tree::JoinDesc == Type::JoinDesc);
+
+void check_small(const vector<int> &p) {
+    int n = p.size();
+    Tree tree(p);
+    if (n == 0) {
+        assert(tree.root == -1 && tree.nodes.empty());
+        return;
+    }
+    set<Interval> common;
+    for (int l = 0; l < n; ++l) {
+        for (int r = l + 1; r <= n; ++r) {
+            auto [mn, mx] = minmax_element(p.begin() + l, p.begin() + r);
+            if (*mx - *mn == r - l - 1) common.emplace(l, r);
+        }
+    }
+    vector<Interval> strong;
+    for (auto [l, r] : common) {
+        bool crossed = false;
+        for (auto [a, b] : common) {
+            if ((a < l && l < b && b < r) || (l < a && a < r && r < b)) crossed = true;
+        }
+        if (!crossed) strong.emplace_back(l, r);
+    }
+
+    map<Interval, int> id;
+    for (int v = 0; v < (int)tree.nodes.size(); ++v) {
+        const auto &node = tree.nodes[v];
+        id[{node.l, node.r}] = v;
+    }
+    assert(id.size() == strong.size() && tree.nodes.size() == strong.size());
+    vector<vector<int>> children(strong.size());
+    for (auto [l, r] : strong) {
+        int v = id.at({l, r}), parent = -1, shortest = n + 1;
+        for (auto [a, b] : strong) {
+            if (a <= l && r <= b && r - l < b - a && b - a < shortest) {
+                parent = id.at({a, b});
+                shortest = b - a;
+            }
+        }
+        assert(tree.nodes[v].parent == parent);
+        if (parent == -1) assert(tree.root == v);
+        else children[parent].push_back(v);
+    }
+    set<Interval> represented;
+    for (auto [l, r] : strong) {
+        int v = id.at({l, r});
+        const auto &node = tree.nodes[v];
+        auto [mn, mx] = minmax_element(p.begin() + l, p.begin() + r);
+        assert(node.mn == *mn && node.mx == *mx + 1);
+        assert(node.children == children[v]);
+        represented.emplace(l, r);
+        if (r == l + 1) {
+            assert(node.type == Type::Leaf);
+            continue;
+        }
+        bool linear = true;
+        for (int a = 0; a < (int)node.children.size(); ++a) {
+            for (int b = a; b < (int)node.children.size(); ++b) {
+                Interval span{tree.nodes[node.children[a]].l, tree.nodes[node.children[b]].r};
+                if (!common.count(span)) linear = false;
+                if (node.type == tree.JoinAsc || node.type == tree.JoinDesc) represented.insert(span);
+            }
+        }
+        if (linear) {
+            int second = tree.nodes[node.children[1]].l;
+            assert(node.type == (p[l] < p[second] ? Type::JoinAsc : Type::JoinDesc));
+        } else {
+            assert(node.type == Type::Cut);
+        }
+    }
+    assert(represented == common);
+}
+
+void check_wide(const vector<int> &p, Type type) {
+    Tree tree(p);
+    int n = p.size();
+    const auto &root = tree.nodes[tree.root];
+    assert((int)tree.nodes.size() == n + 1 && (int)root.children.size() == n);
+    assert(root.type == type && root.parent == -1);
+    assert(root.l == 0 && root.r == n && root.mn == 0 && root.mx == n);
+    for (int i = 0; i < n; ++i) {
+        const auto &leaf = tree.nodes[root.children[i]];
+        assert(leaf.l == i && leaf.r == i + 1 && leaf.mn == p[i] && leaf.mx == p[i] + 1);
+        assert(leaf.type == Type::Leaf && leaf.parent == tree.root && leaf.children.empty());
+    }
+}
+
+int main() {
+    for (int n = 0; n <= 8; ++n) {
+        vector<int> p(n);
+        iota(p.begin(), p.end(), 0);
+        do {
+            check_small(p);
+        } while (next_permutation(p.begin(), p.end()));
+    }
+    int n = 100000;
+    vector<int> p(n);
+    iota(p.begin(), p.end(), 0);
+    check_wide(p, Type::JoinAsc);
+    reverse(p.begin(), p.end());
+    check_wide(p, Type::JoinDesc);
+    for (int i = 0; i < n / 2; ++i) {
+        p[i] = 2 * i + 1;
+        p[n / 2 + i] = 2 * i;
+    }
+    check_wide(p, Type::Cut);
+
+    for (int i = 0; i < n; ++i) p[i] = n / 2 + (i % 2 ? -(i + 1) / 2 : i / 2);
+    Tree tree(p);
+    assert((int)tree.nodes.size() == 2 * n - 1);
+    int v = tree.root;
+    for (int i = n - 1; i >= 1; --i) {
+        const auto &node = tree.nodes[v];
+        assert(node.l == 0 && node.r == i + 1 && node.children.size() == 2);
+        assert(node.type == (i % 2 ? Type::JoinDesc : Type::JoinAsc));
+        const auto &leaf = tree.nodes[node.children[1]];
+        assert(leaf.type == Type::Leaf && leaf.l == i && leaf.mn == p[i] && leaf.parent == v);
+        assert(tree.nodes[node.children[0]].parent == v);
+        v = node.children[0];
+    }
+    assert(tree.nodes[v].type == Type::Leaf && tree.nodes[v].l == 0);
+}

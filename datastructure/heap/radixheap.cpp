@@ -3,7 +3,12 @@ class RadixHeap {
     static constexpr int bit_length = sizeof(K)*8;
     K last;
     size_t sz, cnt;
-    
+    int first = 0;
+
+    struct BucketMinimum {
+        size_t scanned = 0, index = 0;
+    };
+    array<BucketMinimum, bit_length> minima;
     array<vector<pair<K, V>>, bit_length> v;
     static inline int bsr(int x){
         return x ? bit_length-__builtin_clz(x) : 0;
@@ -12,28 +17,44 @@ class RadixHeap {
         return x ? bit_length-__builtin_clzll(x) : 0;
     }
 
-    void pull() {
-        if(cnt < v[0].size()) return;
-        int i = 1;
-        while(v[i].empty()) i++;
-        last = min_element(v[i].begin(),v[i].end())->first;
-        for (auto &&x : v[i]) v[bsr(x.first ^ last)].push_back(x);
-        v[i].clear();
+    int first_bucket() {
+        while (v[first].empty()) ++first;
+        return first;
+    }
+
+    size_t minimum_index(int i) {
+        const auto &bucket = v[i];
+        auto &minimum = minima[i];
+        for (size_t j = minimum.scanned; j < bucket.size(); ++j) {
+            if (bucket[j].first < bucket[minimum.index].first) minimum.index = j;
+        }
+        minimum.scanned = bucket.size();
+        return minimum.index;
     }
 public:
     RadixHeap() : last(0), sz(0), cnt(0) {}
     void emplace(K x, V val){
+        int i = bsr(x ^ last);
+        v[i].emplace_back(x, val);
+        first = min(first, i);
         sz++;
-        v[bsr(x^last)].emplace_back(x, val);
     }
 
     pair<K, V> top() {
-        pull();
-        return v[0][cnt];
+        int i = first_bucket();
+        return v[i][i == 0 ? cnt : minimum_index(i)];
     }
 
     void pop() {
-        pull();
+        if (v[0].empty()) {
+            int i = first_bucket();
+            auto &bucket = v[i];
+            last = bucket[minimum_index(i)].first;
+            for (const auto &x : bucket) v[bsr(x.first ^ last)].push_back(x);
+            bucket.clear();
+            minima[i] = {};
+            first = 0;
+        }
         sz--;
         cnt++;
         auto &bucket = v[0];

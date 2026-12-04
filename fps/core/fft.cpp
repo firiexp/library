@@ -84,7 +84,6 @@ struct poly {
         for (int i = 0; i < (int)z.size(); ++i) v[i] = z[i];
         return *this;
     }
-    poly& operator/=(const poly &a) { return (*this) *= a.inv(); }
     poly operator+(const poly &a) const { return poly(*this) += a; }
     poly operator-(const poly &a) const { return poly(*this) -= a; }
     poly operator*(const poly &a) const {

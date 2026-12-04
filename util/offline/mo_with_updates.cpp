@@ -40,6 +40,13 @@ void mo_with_updates_solve(int n, const vector<MoUpdateQuery> &queries,
     }
 }
 
+template<class Add, class Erase, class Apply, class Undo, class Output>
+void mo_with_updates_solve(int n, const vector<MoUpdateQuery> &queries, Add add, Erase erase,
+                           Apply apply, Undo undo, Output output, int bucket_size = 0) {
+    mo_with_updates_solve<Add&, Add&, Erase&, Erase&, Apply&, Undo&, Output&>(
+        n, queries, add, add, erase, erase, apply, undo, output, bucket_size);
+}
+
 #endif
 
 /**

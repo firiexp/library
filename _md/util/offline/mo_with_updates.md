@@ -11,14 +11,15 @@ documentation_of: //util/offline/mo_with_updates.cpp
 
 - `MoUpdateQuery(l, r, t, no)`
   先頭から `t` 件の更新を適用した時点の半開区間 `[l, r)` のクエリを作る。`no` はクエリ番号。$O(1)$
+- `void mo_with_updates_solve(n, queries, add, erase, apply, undo, output, bucket_size = 0)`
+  左右の端で共通の `add(i)` と `erase(i)` を使う。クエリを並べ替えて区間と時刻を移動し、各回答時に `output(no)` を呼ぶ。端点の追加・削除は合計 $O(QB + N^2/B)$ 回、更新の適用・取り消しは合計 $O(TN^2/B^2)$ 回、ソートは $O(Q\log Q)$。既定の $B \approx N^{2/3}$ で $N, Q, T$ が同程度かつ各操作が $O(1)$ なら $O(N^{5/3})$
 - `void mo_with_updates_solve(n, queries, add_left, add_right, erase_left, erase_right, apply, undo, output, bucket_size = 0)`
-  クエリを並べ替えて区間と時刻を移動し、各回答時に `output(no)` を呼ぶ。端点の追加・削除は合計 $O(QB + N^2/B)$ 回、更新の適用・取り消しは合計 $O(TN^2/B^2)$ 回、ソートは $O(Q\log Q)$。既定の $B \approx N^{2/3}$ で $N, Q, T$ が同程度かつ各操作が $O(1)$ なら $O(N^{5/3})$
+  左端と右端で別々の追加・削除操作を指定する。計算量は左右共通の形式と同じ。
 
 ## 使い方
 配列と集計は更新前の時刻 `0`、空区間 `[0, 0)` から始める。各クエリは `0 <= l <= r <= n`、`t >= 0` を満たすものとする。
 
-- `add_left(i)`・`add_right(i)`：添字 `i` の要素を左端・右端に追加する。
-- `erase_left(i)`・`erase_right(i)`：添字 `i` の要素を左端・右端から削除する。
+- `add(i)`・`erase(i)`（左右別なら `add_left`・`add_right`・`erase_left`・`erase_right`）：添字 `i` の要素を区間に追加・削除する。
 - `apply(k, l, r)`・`undo(k, l, r)`：0始まりの `k` 番目の更新を適用・取り消し、配列を更新する。更新位置が現在の区間 `[l, r)` に含まれる場合は集計も更新する。
 - `output(no)`：現在の集計結果をクエリ番号 `no` の回答として保存する。
 
@@ -39,7 +40,7 @@ auto change = [&](int k, int l, int r) {
     if (l <= pos && pos < r) sum += (long long)value - a[pos];
     swap(a[pos], value);
 };
-mo_with_updates_solve(a.size(), queries, add, add, erase, erase, change, change,
+mo_with_updates_solve(a.size(), queries, add, erase, change, change,
                       [&](int no) { ans[no] = sum; });  // ans = {10, 4}
 ```
 

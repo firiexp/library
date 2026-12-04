@@ -8,10 +8,13 @@ using namespace std;
 #include "../string/suffix/suffix_array.cpp"
 #include "../string/suffix/suffix_array_query.cpp"
 
+int convert(const string&) { return 42; }
+
 template<class Sequence>
 void check(const Sequence& s, const vector<int>& values) {
     auto original = s;
-    const SuffixArrayQuery q(s);
+    const SuffixArray sa(s);
+    const SuffixArrayQuery q(sa);
     assert(s == original);
     int n = (int)s.size();
     for (int i = 0; i < n; ++i) {
@@ -19,7 +22,29 @@ void check(const Sequence& s, const vector<int>& values) {
         for (int j = 0; j < n; ++j)
             rank += lexicographical_compare(values.begin() + j, values.end(), values.begin() + i, values.end());
         assert(q.suffix_rank(i) == rank);
+        assert(sa[rank] == i);
     }
+    set<vector<int>> substrings;
+    assert(sa.equal_range(Sequence{}) == make_pair(0, n));
+    for (int l = 0; l < n; ++l) for (int r = l + 1; r <= n; ++r) {
+        Sequence pattern(s.begin() + l, s.begin() + r);
+        vector<int> expected(values.begin() + l, values.begin() + r);
+        substrings.insert(expected);
+        auto [first, last] = sa.equal_range(pattern);
+        for (int i = 0; i < n; ++i) {
+            bool matches = i + r - l <= n && equal(expected.begin(), expected.end(), values.begin() + i);
+            int rank = q.suffix_rank(i);
+            assert(matches == (first <= rank && rank < last));
+        }
+    }
+    int k = 0;
+    for (const auto& expected : substrings) {
+        auto [l, r] = sa.kth_substring(k++);
+        assert(0 <= l && l < r && r <= n);
+        assert(vector<int>(values.begin() + l, values.begin() + r) == expected);
+    }
+    assert(sa.kth_substring(-1) == make_pair(-1, -1));
+    assert(sa.kth_substring(k) == make_pair(-1, -1));
     for (int i = 0; i <= n; ++i) for (int j = 0; j <= n; ++j) {
         int common = 0;
         while (i + common < n && j + common < n && values[i + common] == values[j + common]) ++common;
@@ -34,6 +59,9 @@ void check(const Sequence& s, const vector<int>& values) {
 }
 
 int main() {
+    assert(convert("banana") == 42);
+    const SuffixArrayQuery detached(SuffixArray("banana"));
+    assert(detached.lce(1, 3) == 3);
     for (int n = 0, total = 1; n <= 6; ++n, total *= 3) {
         for (int mask = 0; mask < total; ++mask) {
             string s;

@@ -319,7 +319,6 @@ private:
     }
 
 public:
-    poly& operator/=(const poly &a){ return (*this *= a.inv()); }
     poly operator+(const poly &a) const {
         poly ret(*this);
         ret += a;

@@ -11,7 +11,7 @@ documentation_of: //fps/evaluation/polynomial_interpolation.cpp
 
 - `poly polynomial_interpolation(const vector<mint>& xs, const vector<mint>& ys)`
   各点で `f(xs[i]) = ys[i]` を満たす次数 $N$ 未満の多項式を返す。返り値の係数数は $N$。$O(N\log^2 N)$
-- `poly MultipointEvaluator::interpolate(const vector<mint>& ys)`
+- `poly MultipointEvaluator::interpolate(const vector<mint>& ys) const`
   構築時の点列と `ys` から同じ形式で多項式を復元する。各回 $O(N\log^2 N)$
 
 ## 使い方

@@ -17,6 +17,7 @@ documentation_of: //datastructure/wavelet_matrix/wavelet_matrix.cpp
 - `freq(l, r, x)` : 区間 $[l, r)$ における `x` の出現回数を返す。$O(\log \sigma)$
 - `count_equal_index(l, r, xi)` : 区間 $[l, r)$ における圧縮 index `xi` の出現回数を返す。$O(\log \sigma)$
 - `top_k_freq(l, r, k)` : 区間 $[l, r)$ で頻度上位 `k` 個の `(頻度, 値)` を返す。同頻度なら値昇順。最悪 $O(\sigma\log \sigma)$
+- `top_k_freq_index(l, r, k)` : 区間 $[l, r)$ に現れる値の `(頻度, 圧縮 index)` を頻度の降順に最大 `k` 個返す。同頻度なら圧縮 index の昇順。最悪 $O(\sigma\log \sigma)$
 - `kth_smallest(l, r, k)` : 区間 $[l, r)$ の `k` 番目 (0-indexed) に小さい値を返す。`0 <= k < r-l` を前提とする。$O(\log \sigma)$
 - `kth_largest(l, r, k)` : 区間 $[l, r)$ の `k` 番目 (0-indexed) に大きい値を返す。`0 <= k < r-l` を前提とする。$O(\log \sigma)$
 - `bool majority(l, r, res)` : 区間 $[l, r)$ の半数より多く現れる値を `res` に返す。空区間や過半数がない場合は `res` を変更せず `false`。時間 $O(\log \sigma)$、追加領域 $O(1)$

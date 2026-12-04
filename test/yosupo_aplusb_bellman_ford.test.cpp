@@ -35,6 +35,17 @@ void check(int n, const vector<edge<ll>> &edges) {
 }
 
 void self_check() {
+    for (int w : {400000000, INF<int> - 600000000, 600000000}) {
+        int cost = 600000000 + w;
+        vector<edge<int>> edges{
+            {3, 4, 0}, {2, 3, -7}, {1, 2, w}, {0, 1, 600000000}, {5, 5, -1}
+        };
+        vector<int> expected{0, 600000000, cost, cost - 7, cost - 7, INF<int>};
+        assert(bellman_ford_negative_loop(0, 6, edges) == expected);
+        edges.emplace_back(2, 2, -1);
+        expected[2] = expected[3] = expected[4] = -INF<int>;
+        assert(bellman_ford_negative_loop(0, 6, edges) == expected);
+    }
     check(1, {});
     check(1, {{0, 0, -1}});
     check(1, {{0, 0, 1}});

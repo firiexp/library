@@ -8,7 +8,7 @@ documentation_of: //datastructure/unionfind/persistent_unionfind.cpp
 経路圧縮は使わず、親配列を永続セグメント木で持つ。
 
 ## できること
-頂点数を $N$ とする。
+頂点数を $N$ とする。バージョン番号 `t` を省略した呼び出しでは、最新のバージョンを使う。
 
 - `PersistentUnionFind uf(n)`
   `0..n-1` をそれぞれ別集合として初期化する。時間・領域ともに $O(1)$
@@ -20,16 +20,16 @@ documentation_of: //datastructure/unionfind/persistent_unionfind.cpp
   最新のバージョンの連結成分数を返す。$O(1)$
 - `int count(int t)`
   バージョン `t` の連結成分数を返す。$O(1)$
-- `int root(int t, int v)`
-  バージョン `t` での `v` の代表元を返す。$O(\log^2 N)$
-- `bool same(int t, int u, int v)`
-  バージョン `t` で `u` と `v` が同じ集合なら `true` を返す。$O(\log^2 N)$
-- `int size(int t, int v)`
-  バージョン `t` で `v` が属する集合サイズを返す。$O(\log^2 N)$
+- `int root(int v)`, `int root(int t, int v)`
+  `v` の代表元を返す。$O(\log^2 N)$
+- `bool same(int u, int v)`, `bool same(int t, int u, int v)`
+  `u` と `v` が同じ集合なら `true` を返す。$O(\log^2 N)$
+- `int size(int v)`, `int size(int t, int v)`
+  `v` が属する集合の頂点数を返す。$O(\log^2 N)$
 - `int copy_version(int t)`
   バージョン `t` と同じ状態の新しいバージョンを末尾に追加し、そのバージョン番号を返す。償却 $O(1)$
-- `int unite(int t, int u, int v)`
-  バージョン `t` を基準に `u` と `v` を併合した新しいバージョンを末尾に追加し、そのバージョン番号を返す。同じ集合でも失敗せず、同じ状態のバージョンを返す。償却 $O(\log^2 N)$
+- `int unite(int u, int v)`, `int unite(int t, int u, int v)`
+  `u` と `v` の集合を併合した新しいバージョンを末尾に追加し、その番号を返す。すでに同じ集合なら、同じ状態の新しいバージョンを追加する。償却 $O(\log^2 N)$
 
 ## 使い方
 過去のバージョン番号を持っておき、そこから `unite` して分岐を作る。

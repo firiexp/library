@@ -15,12 +15,11 @@ documentation_of: //fps/evaluation/multipoint_evaluation.cpp
   評価に使う点列を保存する。$O(M)$ 時間・領域
 - `vector<mint> evaluator.eval(const poly& f) const`
   保存した `xs` で `f` を評価し、各点の値を入力順に返す。$O(N\log^2 N)$
-- `poly evaluator.interpolate(const vector<mint>& ys)`
+- `poly evaluator.interpolate(const vector<mint>& ys) const`
   保存した `xs` で値が `ys[i]` となる次数 $M$ 未満の多項式を返す。点は相異なり、`ys.size()` は `xs.size()` と等しい必要がある。$O(M\log^2 M)$
 
 ## 使い方
 同じ点列で複数の多項式を評価するときは `MultipointEvaluator evaluator(xs)` を1回作り、各多項式を `evaluator.eval(f)` に渡す。
-同じ点列で補間も行う場合は `fps/evaluation/polynomial_interpolation.cpp` を読み込む。
 
 ## 実装上の補足
 $\min(K,M)\le 16$ または $KM\le 4096$ なら、積の木を作らず Horner 法で評価する。この場合の計算量は $O(KM)$。

@@ -196,7 +196,7 @@ public:
         }
     }
 
-    T sum(Coord x, Coord y) {
+    T sum(Coord x, Coord y) const {
         assert(built);
         T ret = 0;
         int xi = (int)(std::lower_bound(xs.begin(), xs.end(), x) - xs.begin());
@@ -207,7 +207,7 @@ public:
         return ret;
     }
 
-    T sum(Coord l, Coord d, Coord r, Coord u) {
+    T sum(Coord l, Coord d, Coord r, Coord u) const {
         assert(built && l <= r && d <= u);
         if (l == r || d == u) return T(0);
         int li = std::lower_bound(xs.begin(), xs.end(), l) - xs.begin();
