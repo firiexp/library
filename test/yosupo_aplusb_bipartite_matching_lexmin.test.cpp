@@ -3,14 +3,15 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../util/basic/fastio.cpp"
 #include "../graph/matching/bipartite_matching_lexmin.cpp"
 
 void check(int l, int r, const vector<pair<int, int>> &edges) {
-    Bipartite_Matching_LexMin solver(l, r);
+    BipartiteMatchingLexMin solver(l, r);
+    HopcroftKarp ordinary(l, r);
     vector<vector<int>> g(l);
     for (auto [u, v] : edges) {
         solver.add_edge(u, v);
+        ordinary.add_edge(u, v);
         g[u].push_back(v);
     }
     vector<int> current(l, -1), best;
@@ -32,16 +33,44 @@ void check(int l, int r, const vector<pair<int, int>> &edges) {
         }
     };
     enumerate(enumerate, 0, 0, 0);
-    assert(solver.solve_LexMin() == size);
-    for (int u = 0; u < l; ++u) {
-        assert(solver.match[u] == (best[u] == -1 ? -1 : l + best[u]));
-        if (best[u] != -1) assert(solver.match[l + best[u]] == u);
+    int ordinary_size = ordinary.max_matching();
+    int lex_size = solver.max_matching();
+    assert(ordinary_size == size && lex_size == size);
+    auto ordinary_pairs = ordinary.get_pairs();
+    assert(int(ordinary_pairs.size()) == size);
+    vector<int> ordinary_right(r, -1);
+    for (auto [u, v] : ordinary_pairs) {
+        assert(find(g[u].begin(), g[u].end(), v) != g[u].end());
+        assert(ordinary.match_left[u] == v && ordinary_right[v] == -1);
+        ordinary_right[v] = u;
     }
-    auto match = solver.match;
-    assert(solver.solve_LexMin() == size && solver.match == match);
+    assert(ordinary.match_right == ordinary_right);
+    assert(solver.match_left == best);
+    vector<int> right(r, -1);
+    vector<pair<int, int>> pairs;
+    for (int u = 0; u < l; ++u) {
+        if (best[u] == -1) continue;
+        right[best[u]] = u;
+        pairs.emplace_back(u, best[u]);
+    }
+    assert(solver.match_right == right && solver.get_pairs() == pairs);
+    assert(solver.max_matching() == size && solver.match_left == best);
 }
 
 int main() {
+    BipartiteMatchingLexMin growing(3, 2);
+    growing.add_edge(0, 1);
+    int size = growing.max_matching();
+    assert(size == 1);
+    growing.add_edge(1, 1);
+    growing.add_edge(1, 1);
+    size = growing.max_matching();
+    assert(size == 1);
+    assert((growing.match_left == vector<int>{-1, 1, -1}));
+    growing.add_edge(2, 0);
+    size = growing.max_matching();
+    assert(size == 2);
+    assert((growing.match_right == vector<int>{2, 1}));
     check(3, 2, {{0, 0}, {0, 1}, {1, 0}, {2, 1}});
     for (int mask = 0; mask < (1 << 16); ++mask) {
         vector<pair<int, int>> edges;

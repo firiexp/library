@@ -1,5 +1,7 @@
 #define PROBLEM "https://onlinejudge.u-aizu.ac.jp/problems/GRL_7_A"
 
+#include <algorithm>
+#include <queue>
 #include <utility>
 #include <vector>
 
@@ -12,7 +14,7 @@ using namespace std;
 
 #include <charconv>
 #include "../util/basic/fastio.cpp"
-#include "../graph/matching/bipartite_matching.cpp"
+#include "../graph/matching/hopcroft_karp.cpp"
 
 int main() {
     Scanner in;
@@ -20,13 +22,13 @@ int main() {
 
     int l, r, m;
     in.read(l, r, m);
-    Bipartite_Matching bm(l, r);
+    HopcroftKarp bm(l, r);
     for (int i = 0; i < m; ++i) {
         int a, b;
         in.read(a, b);
         bm.add_edge(a, b);
     }
 
-    out.println(bm.matching());
+    out.println(bm.max_matching());
     return 0;
 }
