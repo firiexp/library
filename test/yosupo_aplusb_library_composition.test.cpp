@@ -51,7 +51,7 @@ using ull = unsigned long long;
 #include "../geometry/polygon/dualgraph.cpp"
 #include "../geometry/convex/half_plane_intersection.cpp"
 
-#include "../tree/path/LCA.cpp"
+#include "../tree/path/lca.cpp"
 #include "../tree/subtree/auxtree.cpp"
 #include "../tree/subtree/virtual_tree_helper.cpp"
 #include "../tree/path/hld.cpp"
