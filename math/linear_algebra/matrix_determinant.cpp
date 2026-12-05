@@ -1,24 +1,23 @@
 #ifndef FIRIEXP_LIBRARY_MATH_LINEAR_ALGEBRA_MATRIX_DETERMINANT_CPP
 #define FIRIEXP_LIBRARY_MATH_LINEAR_ALGEBRA_MATRIX_DETERMINANT_CPP
 
-#include "../modular/modint.cpp"
-
-mint matrix_determinant(vector<vector<mint>> A) {
+template<class T>
+T matrix_determinant(vector<vector<T>> A) {
     int n = A.size();
-    mint det = 1;
+    T det(1);
     for (int col = 0; col < n; ++col) {
         int pivot = col;
-        while (pivot < n && !A[pivot][col].val) ++pivot;
-        if (pivot == n) return 0;
+        while (pivot < n && A[pivot][col] == T(0)) ++pivot;
+        if (pivot == n) return T(0);
         if (pivot != col) {
             swap(A[pivot], A[col]);
             det = -det;
         }
         det *= A[col][col];
-        mint inv = A[col][col].inv();
+        T inv = T(1) / A[col][col];
         for (int row = col + 1; row < n; ++row) {
-            if (!A[row][col].val) continue;
-            mint coeff = A[row][col] * inv;
+            if (A[row][col] == T(0)) continue;
+            T coeff = A[row][col] * inv;
             for (int j = col; j < n; ++j) {
                 A[row][j] -= A[col][j] * coeff;
             }

@@ -4,17 +4,15 @@ documentation_of: //math/linear_algebra/inverse_matrix.cpp
 ---
 
 ## 説明
-`modint` 行列の逆行列を計算する。
-Gauss-Jordan 消去を使う。
+正方行列の逆行列を Gauss-Jordan 消去で求める。modint を使う場合は素数を mod とする。
 
 ## できること
-- `vector<vector<mint>> inverse_matrix(const vector<vector<mint>>& A)`
-  正方行列 `A` の逆行列を返す。存在しなければ空行列を返す。行列の次数を $N$ として、時間 $O(N^3)$、補助領域 $O(N^2)$
+- `vector<vector<T>> inverse_matrix(const vector<vector<T>>& A)`
+  正方行列 `A` の逆行列を返す。存在しなければ空行列を返す。行列の次数を $N$ として $O(N^3)$
 
 ## 使い方
-`A` を `vector<vector<mint>>` で渡す。
+`A` を `vector<vector<T>>` で渡す。
 空行列に対しては空行列を返す。
-返り値が空でなければ `A^{-1}` が入っている。
 
 ## 実装上の補足
 入力をコピーした $N\times N$ 行列をその場で逆行列に変換する。

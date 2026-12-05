@@ -4,11 +4,11 @@ documentation_of: //math/linear_algebra/matrix_rank.cpp
 ---
 
 ## 説明
-素数を法とする `mint` の行列から、前進消去で階数を求める。
+体 `T` 上の行列の階数を前進消去で求める。modint を使う場合は素数を法とする。
 
 ## できること
-- `int matrix_rank(vector<vector<mint>> A)`
-  行列の階数を返す。空行列・0列の行列では `0`。$H$ 行 $W$ 列に対し、時間 $O(HW\min(H,W))$、作業領域 $O(HW)$
+- `int matrix_rank(vector<vector<T>> A)`
+  行列の階数を返す。空行列・0列の行列では `0`。$H$ 行 $W$ 列に対し $O(HW\min(H,W))$
 
 ## 使い方
 各行の長さが等しい行列を渡す。

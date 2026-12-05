@@ -17,6 +17,7 @@ using ull = unsigned long long;
 
 #include <charconv>
 #include "../util/basic/fastio.cpp"
+#include "../math/modular/modint.cpp"
 #include "../math/linear_algebra/solve_linear_system.cpp"
 
 int main() {

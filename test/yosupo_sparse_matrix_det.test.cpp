@@ -8,6 +8,7 @@ using uint = unsigned;
 constexpr int MOD = 998244353;
 
 #include "../util/basic/fastio.cpp"
+#include "../math/modular/modint.cpp"
 #include "../math/linear_algebra/sparse_matrix_determinant.cpp"
 
 int main() {
@@ -15,7 +16,7 @@ int main() {
     Printer pr;
     int n, m;
     sc.read(n, m);
-    SparseMatrix a(n);
+    SparseMatrix<mint> a(n);
     for (int k = 0; k < m; ++k) {
         int i, j, value;
         sc.read(i, j, value);
