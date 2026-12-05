@@ -4,9 +4,10 @@
 using namespace std;
 #include "../util/basic/fastio.cpp"
 #include "../string/trie/trie.cpp"
+#include "../string/trie/trie.cpp"
 
 template<int W, class F>
-void check(Trie<W, F>& trie, const vector<pair<string, int>>& entries) {
+void check(const MappedTrie<W, F>& trie, const vector<pair<string, int>>& entries) {
     const auto& const_trie = trie;
     static_assert(is_same_v<decltype(const_trie.idxs(0)), const vector<int>&>);
     assert(const_trie.idxs(-1).empty());
@@ -47,8 +48,7 @@ void check(Trie<W, F>& trie, const vector<pair<string, int>>& entries) {
 }
 
 void self_check() {
-    auto alphabet = [](char c) { return c - 'a'; };
-    Trie<3, decltype(alphabet)> fixed(alphabet);
+    Trie<3, 'a'> fixed;
     vector<pair<string, int>> fixed_entries{{"", 5}, {"", 5}, {"ab", 7}, {"ab", 2}, {"ab", 7}};
     for (const auto& [word, id] : fixed_entries) fixed.add(word, id);
     check(fixed, fixed_entries);
@@ -59,7 +59,7 @@ void self_check() {
     mt19937 rng(147);
     for (int tc = 0; tc < 800; ++tc) {
         auto f = [tc](char c) { return tc % 2 ? 'c' - c : c - 'a'; };
-        Trie<3, decltype(f)> trie(f);
+        MappedTrie<3, decltype(f)> trie(f);
         vector<pair<string, int>> entries;
         check(trie, entries);
         int n = rng() % 35;
@@ -80,13 +80,12 @@ void self_check() {
         check(trie, entries);
         assert(snapshot.order == old_order && snapshot.range == old_range);
     }
-    auto byte_index = [](char c) { return (unsigned char)c; };
-    Trie<256, decltype(byte_index)> bytes(byte_index);
+    Trie<256, '\0'> bytes;
     vector<pair<string, int>> entries = {{"", 4}, {string(1, '\0'), 3}, {string(1, char(255)), 3}};
     for (const auto& [word, id] : entries) bytes.add(word, id);
     check(bytes, entries);
     auto single = [](char) { return 0; };
-    Trie<1, decltype(single)> deep(single);
+    MappedTrie<1, decltype(single)> deep(single);
     deep.add(string(200000, 'a'), 7);
     auto index = deep.prefix_intervals();
     assert(index.order == vector<int>{7});
@@ -94,5 +93,20 @@ void self_check() {
 }
 
 int main() {
+    Trie<> trie;
+    string storage = "zabz";
+    auto slice = string_view(storage).substr(1, 2);
+    int ab = trie.add(slice, 3);
+    int empty = trie.add("", 7);
+    int duplicate = trie.add("ab", 5);
+    int ac = trie.add("ac", 8);
+    const auto& view = trie;
+    assert(empty == 0 && ab == 2 && duplicate == ab && ac == 3);
+    assert(view.find(slice) == ab && view.find(1, 'b') == ab);
+    assert(view.find("a") == 1 && view.id(1) == -1);
+    assert(view.find("ba") == -1 && view.find(ab, 'a') == -1 && view.id(-1) == -1);
+    assert(view.id(0) == 7 && view.id(ab) == 5 && view.idxs(ab) == vector<int>({3, 5}));
+    auto index = view.prefix_intervals();
+    assert(index.order == vector<int>({7, 3, 5, 8}) && index.range[1] == make_pair(1, 4));
     self_check();
 }

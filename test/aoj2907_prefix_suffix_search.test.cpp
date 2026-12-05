@@ -3,6 +3,7 @@
 #include <array>
 #include <algorithm>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 using namespace std;
@@ -36,8 +37,7 @@ int main() {
     int n, q;
     sc.read(n, q);
     vector<string> words(n);
-    auto f = [](char c) { return c - 'a'; };
-    Trie<26, decltype(f)> pref(f), suff(f);
+    Trie<26, 'a'> pref, suff;
 
     for (int i = 0; i < n; ++i) {
         sc.read(words[i]);
