@@ -4,6 +4,7 @@
 using namespace std;
 
 #include "../tree/structure/diameter_weighted.cpp"
+#include "../tree/structure/diameter.cpp"
 
 using Tree = vector<vector<pair<int, long long>>>;
 
@@ -13,11 +14,14 @@ void add_edge(Tree &g, int u, int v, long long w) {
 }
 
 void check(const Tree &g) {
-    auto [length, path] = tree_diameter_weighted_path(g);
-    auto [diameter, ends] = tree_diameter_weighted(g);
+    auto [length, path] = tree_diameter_path(g);
+    auto [dist_length, ends] = tree_diameter(g);
+    assert(diameter(g) == length && dist_length == length);
+    assert(tree_diameter_weighted(g) == make_pair(length, ends));
+    assert(tree_diameter_weighted_path(g) == make_pair(length, path));
     if (g.empty()) {
         assert(length == 0 && path.empty());
-        assert(diameter == 0 && ends == make_pair(-1, -1));
+        assert(ends == make_pair(-1, -1));
         return;
     }
     int n = g.size();
@@ -33,10 +37,11 @@ void check(const Tree &g) {
         };
         dfs(dfs, s, -1);
     }
-    assert(length == longest && diameter == longest);
+    assert(length == longest);
     assert(0 <= ends.first && ends.first < n && 0 <= ends.second && ends.second < n);
     assert(dist[ends.first][ends.second] == longest);
     assert(!path.empty());
+    assert(minmax(path.front(), path.back()) == minmax(ends.first, ends.second));
     vector<bool> seen(n);
     long long sum = 0;
     int prev = -1;
