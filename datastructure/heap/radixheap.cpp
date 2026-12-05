@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_HEAP_RADIXHEAP_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_HEAP_RADIXHEAP_CPP
+
 template <class K, class V>
 class RadixHeap {
     static constexpr int bit_length = sizeof(K)*8;
@@ -13,7 +16,7 @@ class RadixHeap {
     static inline int bsr(int x){
         return x ? bit_length-__builtin_clz(x) : 0;
     }
-    static inline int bsr(ll x){
+    static inline int bsr(long long x){
         return x ? bit_length-__builtin_clzll(x) : 0;
     }
 
@@ -77,6 +80,8 @@ public:
     size_t size() const { return sz; }
     bool empty() const { return !sz; }
 };
+
+#endif
 
 /**
  * @brief Radix Heap

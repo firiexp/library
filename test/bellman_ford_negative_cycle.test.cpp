@@ -3,6 +3,7 @@
 #include <bits/stdc++.h>
 using namespace std;
 using ll = long long;
+template<class T> constexpr T INF = numeric_limits<T>::max() / 32 * 15 + 208;
 #include "../graph/shortest_path/bellman_ford.cpp"
 
 void check(int n, const vector<edge<ll>> &edges) {

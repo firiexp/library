@@ -4,37 +4,27 @@ documentation_of: //graph/shortest_path/bellman_ford.cpp
 ---
 
 ## 説明
-Bellman-Ford 法で単一始点最短路や、始点から到達可能な負閉路を求める。
-負辺があっても使える。
+負辺を含む有向グラフで、始点からの最短距離や、始点から到達できる負閉路を求める。
 
 ## できること
-頂点数を $V$、辺数を $E$ とする。
+頂点数を $V$、辺数を $E$ とする。各関数に始点 `s`、頂点数 `n`、有向辺の列 `edges` を渡す。
 
-- `vector<T> bellman_ford(int s, int n, const vector<edge<T>> &es)`
-  始点 `s` から各頂点への最短距離を返す。始点から到達可能な負閉路があるときは空配列。$O(VE)$。
-- `vector<int> bellman_ford_negative_cycle(int s, int n, const vector<edge<T>> &es)`
-  始点から到達可能な負閉路を1つ、辺の向きに沿った入力辺ID列で返す。辺IDは `es` の添字で、平行辺も区別する。負閉路がなければ空配列。時間 $O(VE+V)$、追加領域 $O(V)$。
+- `vector<T> bellman_ford(int s, int n, const vector<edge<T>> &edges)`
+  各頂点への最短距離を返す。未到達の頂点は `INF<T>`。始点から到達できる負閉路があれば空配列を返す。$O(VE)$
+- `vector<T> bellman_ford_negative_loop(int s, int n, const vector<edge<T>> &edges)`
+  各頂点への最短距離を返す。始点から負閉路を経由して到達できる頂点は `-INF<T>`、未到達の頂点は `INF<T>`。$O(VE)$
+- `vector<int> bellman_ford_negative_cycle(int s, int n, const vector<edge<T>> &edges)`
+  始点から到達できる負閉路を1つ、辺の向きに沿った辺ID列（`edges` の添字）で返す。多重辺も区別し、負閉路がなければ空配列を返す。$O(VE)$
 
 ## 使い方
-辺を `edge<T>(from, to, cost)` で列挙する。
-距離が必要なら `bellman_ford`、負閉路の辺列が必要なら `bellman_ford_negative_cycle` を呼ぶ。
+有限の最短距離が番兵値 `±INF<T>` と重ならない型 `T` を選ぶ。
 
 ```cpp
-vector<edge<long long>> es;
-es.emplace_back(u, v, w);
-
-auto dist = bellman_ford(0, n, es);
-auto cycle = bellman_ford_negative_cycle(0, n, es);
-for (int id : cycle) use(es[id]);
+vector<edge<long long>> edges = {
+    {0, 1, 2}, {1, 1, -1}, {1, 2, 3}, {0, 3, 4}
+};
+auto dist = bellman_ford_negative_loop(0, 5, edges);  // {0, -INF, -INF, 4, INF}
+auto cycle = bellman_ford_negative_cycle(0, 5, edges);  // {1}
 ```
 
-`0 <= s < n` とし、緩和中のすべての距離加算が `T` の範囲に収まる必要がある。
-グラフ全体の負閉路を調べるには、全頂点への重み0の辺を持つ超始点を加える。
-超始点へ戻る辺はないため、返る閉路は元の辺だけからなる。
-負閉路の影響を受ける頂点も知りたい場合は `bellman_ford_negative_loop.cpp` を使う。
-
-## 実装上の補足
-`bellman_ford` では未到達頂点の距離が `numeric_limits<T>::max()` のまま残る。
-負閉路の復元では距離を飽和させず、未到達かどうかを別に保持する。
-負閉路を通るたびに距離が減るため、単純路の長さだけで型の範囲を見積もらない。
-返す閉路は任意の1つで、先頭辺や長さは保証しない。
+グラフ全体から負閉路を探すには、始点を1つ追加し、そこから元の全頂点へ重み0の辺を張る。

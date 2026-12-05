@@ -2,24 +2,25 @@
 #define FIRIEXP_LIBRARY_MATH_LINEAR_ALGEBRA_SPARSE_MATRIX_DETERMINANT_CPP
 
 #include "../../fps/recurrence/berlekamp_massey.cpp"
-#include "../modular/modint.cpp"
 
-using SparseMatrix = vector<vector<pair<int, mint>>>;
+template<class T>
+using SparseMatrix = vector<vector<pair<int, T>>>;
 
 namespace wiedemann_detail {
-vector<mint> projected_polynomial(const SparseMatrix& a, const vector<mint>& diagonal, mt19937_64& rng) {
+template<class T>
+vector<T> projected_polynomial(const SparseMatrix<T>& a, const vector<T>& diagonal, mt19937_64& rng) {
     int n = a.size();
-    uniform_int_distribution<unsigned> sample(0, mint::get_mod() - 1);
-    vector<mint> u(n), v(n), next(n), sequence(2 * n);
-    for (auto& x : u) x = sample(rng);
-    for (auto& x : v) x = sample(rng);
+    uniform_int_distribution<unsigned> sample(0, T::get_mod() - 1);
+    vector<T> u(n, T(0)), v(n, T(0)), next(n, T(0)), sequence(2 * n, T(0));
+    for (auto& x : u) x = T(sample(rng));
+    for (auto& x : v) x = T(sample(rng));
     for (int k = 0; k < 2 * n; ++k) {
-        mint dot = 0;
+        T dot(0);
         for (int i = 0; i < n; ++i) dot += u[i] * v[i];
         sequence[k] = dot;
         if (k + 1 == 2 * n) break;
         for (int i = 0; i < n; ++i) {
-            mint sum = 0;
+            T sum(0);
             for (auto [j, value] : a[i]) sum += value * v[j];
             next[i] = diagonal.empty() ? sum : diagonal[i] * sum;
         }
@@ -28,12 +29,13 @@ vector<mint> projected_polynomial(const SparseMatrix& a, const vector<mint>& dia
     auto p = berlekamp_massey(sequence);
     reverse(p.begin(), p.end());
     for (auto& x : p) x = -x;
-    p.push_back(1);
+    p.push_back(T(1));
     return p;
 }
 }
 
-vector<mint> sparse_matrix_minimal_polynomial(const SparseMatrix& a, uint64_t seed = random_device{}()) {
+template<class T>
+vector<T> sparse_matrix_minimal_polynomial(const SparseMatrix<T>& a, uint64_t seed = random_device{}()) {
     mt19937_64 rng(seed);
     auto p = wiedemann_detail::projected_polynomial(a, {}, rng);
     if (p.size() == a.size() + 1) return p;
@@ -42,23 +44,24 @@ vector<mint> sparse_matrix_minimal_polynomial(const SparseMatrix& a, uint64_t se
     return p;
 }
 
-mint sparse_matrix_determinant(const SparseMatrix& a, uint64_t seed = random_device{}()) {
+template<class T>
+T sparse_matrix_determinant(const SparseMatrix<T>& a, uint64_t seed = random_device{}()) {
     int n = a.size();
-    if (n == 0) return 1;
+    if (n == 0) return T(1);
     mt19937_64 rng(seed);
-    uniform_int_distribution<unsigned> nonzero(1, mint::get_mod() - 1);
-    vector<mint> diagonal(n);
+    uniform_int_distribution<unsigned> nonzero(1, T::get_mod() - 1);
+    vector<T> diagonal(n, T(0));
     for (int trial = 0; trial < 8; ++trial) {
-        mint product = 1;
+        T product(1);
         for (auto& x : diagonal) {
-            x = nonzero(rng);
+            x = T(nonzero(rng));
             product *= x;
         }
         auto p = wiedemann_detail::projected_polynomial(a, diagonal, rng);
-        if (p[0] == mint(0)) return 0;
+        if (p[0] == T(0)) return T(0);
         if ((int)p.size() == n + 1) return (n % 2 ? -p[0] : p[0]) / product;
     }
-    return 0;
+    return T(0);
 }
 
 #endif

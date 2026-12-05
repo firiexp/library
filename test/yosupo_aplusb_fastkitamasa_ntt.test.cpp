@@ -1,5 +1,6 @@
 #define STANDALONE
 
+#include "../fps/recurrence/fastkitamasa.cpp"
 #include <bits/stdc++.h>
 using namespace std;
 using ll = long long;

@@ -12,6 +12,7 @@ struct IntPoint {
     bool operator!=(const IntPoint &p) const { return !(*this == p); }
     IntPoint &operator+=(const IntPoint &p) { x += p.x; y += p.y; return *this; }
     IntPoint &operator-=(const IntPoint &p) { x -= p.x; y -= p.y; return *this; }
+    IntPoint operator-() const { return {-x, -y}; }
     IntPoint operator+(const IntPoint &p) const { return IntPoint(*this) += p; }
     IntPoint operator-(const IntPoint &p) const { return IntPoint(*this) -= p; }
 };

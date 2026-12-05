@@ -1,7 +1,26 @@
-template<class T, class Compare = less<T>>
+namespace order_statistic_tree_detail {
+template<class S>
+struct SubtreeSum {
+    S sum;
+    template<class T>
+    explicit SubtreeSum(const T& x) : sum(static_cast<S>(x)) {}
+};
+
+template<>
+struct SubtreeSum<void> {
+    template<class T>
+    explicit SubtreeSum(const T&) {}
+};
+}
+
+template<class T, class Compare = less<T>, class SumT = void>
 class OrderStatisticTree {
 private:
-    struct Node {
+    using Sum = order_statistic_tree_detail::SubtreeSum<SumT>;
+    template<class S>
+    using EnabledSum = enable_if_t<!is_void_v<S> && is_same_v<S, SumT>, S>;
+
+    struct Node : Sum {
         T key;
         int cnt;
         int sz;
@@ -10,7 +29,7 @@ private:
         int r;
 
         Node(const T& key_, uint32_t pri_)
-            : key(key_), cnt(1), sz(1), pri(pri_), l(-1), r(-1) {}
+            : Sum(key_), key(key_), cnt(1), sz(1), pri(pri_), l(-1), r(-1) {}
     };
 
     int root_ = -1;
@@ -23,10 +42,18 @@ private:
         return t == -1 ? 0 : nodes_[t].sz;
     }
 
+    template<class S = SumT>
+    EnabledSum<S> subtree_sum(int t) const {
+        return t == -1 ? S(0) : nodes_[t].sum;
+    }
+
     void pull(int t) {
         if (t == -1) return;
         Node& node = nodes_[t];
         node.sz = node.cnt + size(node.l) + size(node.r);
+        if constexpr (!is_void_v<SumT>) {
+            node.sum = subtree_sum(node.l) + static_cast<SumT>(node.key) * node.cnt + subtree_sum(node.r);
+        }
     }
 
     uint32_t next_rand() {
@@ -178,6 +205,29 @@ public:
         }
     }
 
+    OrderStatisticTree(const OrderStatisticTree&) = default;
+
+    OrderStatisticTree(OrderStatisticTree&& other) noexcept(is_nothrow_copy_constructible_v<Compare>)
+        : rng_(other.rng_), comp_(other.comp_) {
+        std::swap(root_, other.root_);
+        nodes_.swap(other.nodes_);
+        free_nodes_.swap(other.free_nodes_);
+    }
+
+    friend void swap(OrderStatisticTree& a, OrderStatisticTree& b) noexcept(is_nothrow_swappable_v<Compare>) {
+        using std::swap;
+        swap(a.comp_, b.comp_);
+        swap(a.root_, b.root_);
+        swap(a.rng_, b.rng_);
+        a.nodes_.swap(b.nodes_);
+        a.free_nodes_.swap(b.free_nodes_);
+    }
+
+    OrderStatisticTree& operator=(OrderStatisticTree other) noexcept(is_nothrow_swappable_v<Compare>) {
+        swap(*this, other);
+        return *this;
+    }
+
     void reserve(int capacity) {
         assert(capacity >= 0);
         nodes_.reserve(capacity);
@@ -231,6 +281,32 @@ public:
                 t = node.r;
             }
         }
+    }
+
+    template<class S = SumT>
+    EnabledSum<S> total_sum() const {
+        return subtree_sum(root_);
+    }
+
+    template<class S = SumT>
+    EnabledSum<S> sum_k(int k) const {
+        if (k <= 0) return S(0);
+        if (k >= size()) return total_sum();
+        S sum(0);
+        int t = root_;
+        while (k > 0) {
+            const Node& node = nodes_[t];
+            int left = size(node.l);
+            if (k <= left) {
+                t = node.l;
+            } else {
+                int take = min(k - left, node.cnt);
+                sum += subtree_sum(node.l) + static_cast<S>(node.key) * take;
+                k -= left + take;
+                t = node.r;
+            }
+        }
+        return sum;
     }
 
     int order_of_key(const T& x) const {

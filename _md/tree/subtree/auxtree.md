@@ -2,46 +2,36 @@
 title: 補助木(Aux Tree)
 documentation_of: //tree/subtree/auxtree.cpp
 ---
+
 ## 説明
-必要な頂点集合だけを含む virtual tree を構築する。
-LCA を自動で補い、元の木上での親子関係を保ったまま補助木 `out` に辺を張る。
+指定した頂点とそれらの LCA だけを残した補助木（Virtual Tree）を構築する。
 
 ## できること
 元の木の頂点数を $N$、`make` に渡す頂点数を $K$ とする。
 
-- `AuxTree tr(n)`
-  頂点数 `n` の木を作る。$O(N)$
-- `void add_edge(int a, int b)`
+- `AuxTree vt(n)`
+  頂点数 `n` で初期化する。`add_edge` で辺を張った後に `build` を呼ぶ。$O(N)$
+- `AuxTree vt(graph, root = 0)`
+  木の隣接リストから頂点 `root` を根として前処理する。$O(N\log N)$
+- `void add_edge(int u, int v)`
   木辺を張る。償却 $O(1)$
-- `void buildLCA(int root = 0)`
-  根 `root` に対して LCA と距離計算の前処理をする。$O(N\log N)$
-- `void make(vector<int>& v)`
-  頂点集合 `v` から補助木を作る。`v` を訪問順に並べて重複を除き、必要な LCA 頂点を追加する。$O(K\log K)$
-- `void clear(vector<int>& v)`
-  `make` 後の `v` に含まれる頂点の `out` を空にする。$O(K)$
-- `int LCA(int u, int v)`
+- `void build(int root = 0)`
+  頂点 `root` を根として前処理する。根を変えて呼び直せる。$O(N\log N)$
+- `int lca(int u, int v) const`
   最近共通祖先を返す。$O(1)$
-- `int distance(int u, int v)`
-  木上距離を返す。$O(1)$
+- `int distance(int u, int v) const`
+  元の木で `u` と `v` を結ぶ経路の辺数を返す。$O(1)$
+- `VirtualTree make(vector<int> vertices) const`
+  指定した頂点集合から補助木を返す。重複頂点はまとめられ、空集合のときは `root = -1`、`vertices` と `parent` は空になる。$O(K\log K)$
 
 ## 使い方
-`buildLCA()` を先に呼び、その後でクエリごとに対象頂点を `v` に入れて `make(v)` を呼ぶ。
-補助木の辺は `out` に無向辺として入る。
+`make` が返す `VirtualTree` は `root`・`vertices`・`parent` を持つ。
+`vertices` は元の木の DFS 訪問順に並び、`parent[i]` は補助木における `vertices[i]` の親の元頂点番号（根 `vertices[0]` では `-1`）を表す。
+部分木 DP は `vertices` を逆順に走査すればよい。
 
 ```cpp
-AuxTree tr(n);
-tr.add_edge(u, v);
-tr.buildLCA();
-
-vector<int> vs = query_vertices;
-tr.make(vs);
-for (int x : vs) {
-    for (int y : tr.out[x]) {
-        // virtual tree 上の辺
-    }
-}
-tr.clear(vs);
+vector<vector<int>> graph = { {1}, {0, 2, 3}, {1}, {1, 4}, {3} };
+AuxTree vt(graph);
+auto tr = vt.make({4, 2});
+// tr.root == 1, tr.vertices == {1, 2, 4}, tr.parent == {-1, 1, 1}
 ```
-
-## 実装上の補足
-`clear(v)` は `make` 後の `v` をそのまま渡す前提である。

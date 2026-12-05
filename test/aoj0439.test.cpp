@@ -8,7 +8,7 @@
 #include <vector>
 using namespace std;
 
-template<class T> constexpr T INF = ::numeric_limits<T>::max()/32*15+208;
+template<class T> constexpr T INF = ::numeric_limits<T>::max() / 32 * 15 + 208;
 
 #include <cstdio>
 #include <cstring>
@@ -21,6 +21,7 @@ template<class T> constexpr T INF = ::numeric_limits<T>::max()/32*15+208;
 
 template <typename T>
 using GPQ = priority_queue<T, vector<T>, greater<T>>;
+
 int main() {
     Scanner sc;
     Printer pr;
@@ -28,51 +29,69 @@ int main() {
     int n;
     sc.read(n);
     vector<vector<int>> color(n);
-    AuxTree G(n);
+    AuxTree vt(n);
     for (int i = 0; i < n; ++i) {
         int x;
         sc.read(x);
-        color[x-1].emplace_back(i);
+        color[x - 1].emplace_back(i);
     }
-    for (int i = 0; i < n-1; ++i) {
+    for (int i = 0; i < n - 1; ++i) {
         int u, v;
         sc.read(u, v);
-        u--; v--;
-        G.add_edge(u, v);
+        --u;
+        --v;
+        vt.add_edge(u, v);
     }
-    G.buildLCA();
+    vt.build();
+
     vector<int> ans(n, INF<int>);
     vector<int> cmp(n), dist(n);
-    for (auto &&v : color) {
-        if(v.empty()) continue;
-        int k = v.size();
-        G.make(v);
-        GPQ<pair<int, int>> Q;
-        for (int i = 0; i < (int)v.size(); ++i) {
-            if(i < k) dist[v[i]] = 0, cmp[v[i]] = v[i], Q.emplace(0, v[i]);
-            else dist[v[i]] = INF<int>;
+    vector<vector<int>> g(n);
+    vector<int> is_target(n, 0);
+    for (auto &&vs : color) {
+        if (vs.empty()) continue;
+        for (int v : vs) is_target[v] = 1;
+        auto tree = vt.make(vs);
+        for (int v : tree.vertices) g[v].clear();
+        for (int i = 1; i < (int)tree.vertices.size(); ++i) {
+            int v = tree.vertices[i];
+            int p = tree.parent[i];
+            g[v].emplace_back(p);
+            g[p].emplace_back(v);
         }
-        while(!Q.empty()){
-            auto [d, i] = Q.top(); Q.pop();
-            if(d != dist[i]) continue;
-            for (auto &&j : G.out[i]) {
-                if(dist[j] > dist[i] + G.distance(i, j)){
-                    dist[j] = dist[i] + G.distance(i, j);
-                    cmp[j] = cmp[i];
-                    Q.emplace(dist[j], j);
+
+        GPQ<pair<int, int>> q;
+        for (int i = 0; i < (int)tree.vertices.size(); ++i) {
+            int v = tree.vertices[i];
+            if (is_target[v]) {
+                dist[v] = 0;
+                cmp[v] = v;
+                q.emplace(0, v);
+            } else {
+                dist[v] = INF<int>;
+            }
+        }
+        while (!q.empty()) {
+            auto [d, v] = q.top();
+            q.pop();
+            if (d != dist[v]) continue;
+            for (auto &&u : g[v]) {
+                if (dist[u] > dist[v] + vt.distance(v, u)) {
+                    dist[u] = dist[v] + vt.distance(v, u);
+                    cmp[u] = cmp[v];
+                    q.emplace(dist[u], u);
                 }
             }
         }
-        for (auto &&i : v) {
-            for (auto &&j : G.out[i]) {
-                int l = cmp[i], r = cmp[j];
-                if(l != r) ans[l] = min(ans[l], G.distance(l, r));
+        for (int v : tree.vertices) {
+            for (auto &&u : g[v]) {
+                int a = cmp[v], b = cmp[u];
+                if (a != b) ans[a] = min(ans[a], vt.distance(a, b));
             }
         }
-        G.clear(v);
+        for (int v : vs) is_target[v] = 0;
     }
-    for (auto &&i : ans) {
-        pr.println(i);
-    }
+
+    for (auto &&x : ans) pr.println(x);
     return 0;
 }

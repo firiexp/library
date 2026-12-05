@@ -4,31 +4,25 @@ documentation_of: //math/linear_algebra/solve_linear_system.cpp
 ---
 
 ## 説明
-素数 mod の `mint` 上で、$Ax=b$ を満たす解を1つと、そこからすべての解を表すためのベクトル列を求める。
+$Ax=b$ を満たす解を1つと、そこからすべての解を表すためのベクトル列を求める。modint を使う場合は素数を mod とする。
 
 ## できること
-- `optional<LinearSystemSolution> solve_linear_system(A, b, int variables = -1, bool build_basis = true)`
-  $Ax=b$ の解を1つと、すべての解を表すためのベクトル列を返す。解がなければ `nullopt`。$N$ 行 $M$ 列に対し、時間 $O(NM\min(N,M)+M^2+N)$、領域 $O(NM+M^2+N)$
-- `LinearSystemSolution::rank`
+- `optional<LinearSystemSolution<T>> solve_linear_system(A, b, int variables = -1, bool build_basis = true)`
+  $Ax=b$ の特解と零空間の基底を返す。解がなければ `nullopt`。$N$ 行 $M$ 列に対し $O(NM\min(N,M)+M^2)$（`build_basis = false` なら $O(NM\min(N,M))$）
+- `LinearSystemSolution<T>::rank`
   係数行列 `A` の階数
-- `LinearSystemSolution::particular`
-  $Ax=b$ を満たす長さ $M$ のベクトルを1つ持つ。消去で自由に選べる変数を0にした解
-- `LinearSystemSolution::basis`
-  $Av=0$ を満たす、互いに一次独立な長さ $M$ のベクトルを $M-\mathrm{rank}$ 本持つ。各ベクトルに任意の係数を掛けて `particular` に加えると、すべての解を表せる
+- `LinearSystemSolution<T>::particular`
+  $Ax=b$ を満たす長さ $M$ の特解（自由変数を 0 にしたもの）
+- `LinearSystemSolution<T>::basis`
+  $Av=0$ の基底となる長さ $M$ のベクトル $M-\mathrm{rank}$ 本。`build_basis = false` のときは空
 
 ## 使い方
-`A` は `vector<vector<mint>>`、`b` は行数と同じ長さの `vector<mint>` で渡す。
+`A` は `vector<vector<T>>`、`b` は行数と同じ長さの `vector<T>` で渡す。
 通常は `auto sol = solve_linear_system(A, b);` とする。
-成功時の全解は `sol->particular` に `sol->basis` の任意の線形結合を加えたものになる。
-一意解では `basis` が空になる。
+全解は `sol->particular` に `sol->basis` の任意の線形結合を加えたものになり、一意解では `basis` が空になる。
 
-特解だけが必要なら `solve_linear_system(A, b, -1, false)` とする。
-`rank` と `particular` は通常と同じで、`basis` は確保・生成せず空にする。この場合、`basis` が空でも一意解とは限らない。
-時間は $O(NM\min(N,M)+N+M)$、領域は $O(NM+N+M)$ となる。
-
-行数0では省略時の変数数を0とする。正の変数数が必要なら第3引数に指定する。
-行数が正の場合は列数を自動で推論し、第3引数を渡す場合は列数と一致させる。
-変数数0では `b` が全零のときだけ成功し、`particular` と `basis` はともに空になる。
+特解だけが必要なら `solve_linear_system(A, b, -1, false)` とすると基底を生成しない。
+行数が 0 で変数数が正なら第 3 引数 `variables` を指定する。空の初期化リストを渡す場合は `solve_linear_system<T>({}, {})` のように型を明示する。
 
 ## 例
 mod 5 で $x+y=3$ を解くと、`particular = {3, 0}`、`basis = { {4, 1} }` になる。

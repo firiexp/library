@@ -1,20 +1,19 @@
-template<int W, class F> // W -> word size
-struct Trie {
+#ifndef FIRIEXP_LIBRARY_STRING_TRIE_CPP
+#define FIRIEXP_LIBRARY_STRING_TRIE_CPP
+
+template<int W, class F>
+struct MappedTrie {
     struct Node {
-        char c;
         array<int, W> nxt;
         vector<int> idxs;
-        int id;
-        explicit Node(char c): c(c), id(-1){
-            fill(nxt.begin(),nxt.end(), -1);
-        }
+        int id = -1;
+        Node() { nxt.fill(-1); }
     };
     vector<Node> v;
     F f;
-    explicit Trie(F f, char c = '$') : f(f) {
-        v.emplace_back(c);
-    }
-    void add(const string &s, int x){
+    explicit MappedTrie(F f = F{}) : v(1), f(f) {}
+
+    int add(string_view s, int x) {
         int cur = 0;
         for (auto &&i : s) {
             int k = f(i);
@@ -24,14 +23,15 @@ struct Trie {
             }
             int npos = v.size();
             v[cur].nxt[k] = npos;
-            v.emplace_back(i);
+            v.emplace_back();
             cur = npos;
         }
         v[cur].id = x;
         v[cur].idxs.emplace_back(x);
+        return cur;
     }
 
-    int find(const string &s){
+    int find(string_view s) const {
         int cur = 0;
         for (auto &&i : s) {
             int k = f(i);
@@ -40,8 +40,8 @@ struct Trie {
         }
         return cur;
     }
-    int find(int cur, char c) {return v[cur].nxt[f(c)]; }
-    int id(int cur) { return cur < 0 ? -1 : v[cur].id;}
+    int find(int cur, char c) const { return v[cur].nxt[f(c)]; }
+    int id(int cur) const { return cur < 0 ? -1 : v[cur].id; }
 
     const vector<int>& idxs(int cur) const {
         static const vector<int> empty;
@@ -77,6 +77,20 @@ struct Trie {
     }
 };
 
+namespace trie_detail {
+    template<char start>
+    struct AlphabetIndex {
+        int operator()(char c) const {
+            return static_cast<unsigned char>(c) - static_cast<unsigned char>(start);
+        }
+    };
+}
+
+template<int W = 26, char start = 'a'>
+using Trie = MappedTrie<W, trie_detail::AlphabetIndex<start>>;
+
 /**
  * @brief Trie 木
  */
+
+#endif

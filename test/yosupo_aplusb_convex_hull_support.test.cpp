@@ -89,4 +89,7 @@ int main() {
     }
     auto owned = ConvexHullSupport(convex_hull(vector<IntPoint>{ {0, 0}, {1, 0}, {0, 1}}));
     assert(owned.max_dot({1, 0}).first == 1);
+    const IntPoint direction{-2, 3};
+    assert(owned.max_dot(direction).first == 3);
+    assert(-owned.max_dot(-direction).first == -2);
 }

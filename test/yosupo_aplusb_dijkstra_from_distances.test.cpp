@@ -5,11 +5,9 @@ using namespace std;
 using ll = long long;
 template<class T> constexpr T INF = numeric_limits<T>::max() / 32 * 15 + 208;
 #include "../util/basic/fastio.cpp"
+#include "../datastructure/heap/radixheap.cpp"
+#include "../graph/shortest_path/dijkstra_radix_heap.cpp"
 #include "../graph/shortest_path/dijkstra.cpp"
-#include "../graph/shortest_path/dijkstra_from_distances.cpp"
-#include "../graph/shortest_path/dijkstra.cpp"
-#include "../graph/shortest_path/dijkstra_from_distances.cpp"
-#include "../graph/shortest_path/dijkstra_restore.cpp"
 #include "../graph/shortest_path/dijkstra_radix_heap.cpp"
 
 void check(const vector<ll>& initial, const vector<vector<edge<ll>>>& g) {
@@ -48,6 +46,10 @@ void check(const vector<ll>& initial, const vector<vector<edge<ll>>>& g) {
 }
 
 void self_check() {
+    vector<vector<edge<int>>> integer_graph(4);
+    integer_graph[0] = {{1, INF<int> - 2}, {2, 1}};
+    integer_graph[2] = {{1, 0}, {0, 0}};
+    assert((dijkstra_radix_heap(0, integer_graph) == vector<int>{0, 1, 1, INF<int>}));
     check({}, {});
     check({INF<ll>, INF<ll>}, {{{1, 0}}, {{0, 0}}});
     check({50, -10, INF<ll>}, {{{2, 1}}, {{0, 2}, {0, 3}}, {}});

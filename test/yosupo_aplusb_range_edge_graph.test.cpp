@@ -11,6 +11,11 @@ int main() {
     RangeEdgeGraph<int> empty(0);
     empty.add_range_to_range(0, 0, 0, 0, 0);
     assert(empty.graph().empty());
+    RangeEdgeGraph<int> range(4);
+    range.add_to_range(0, 1, 4, 7);
+    auto result = dijkstra_restore(0, range.graph());
+    auto path = result.path_to(3);
+    assert(result.dist[3] == 7 && !path.empty() && path.front() == 0 && path.back() == 3);
     mt19937 rng(152);
     for (int tc = 0; tc < 4000; ++tc) {
         int n = 1 + rng() % 9;

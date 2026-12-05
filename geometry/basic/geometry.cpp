@@ -1,14 +1,12 @@
 #ifndef FIRIEXP_LIBRARY_GEOMETRY_GEOMETRY_CPP
 #define FIRIEXP_LIBRARY_GEOMETRY_GEOMETRY_CPP
 
-// 凸包は同じ頂点が含まれているとバグる
 using geometry_real = double;
-using real = geometry_real;
 static constexpr geometry_real EPS = 1e-10;
 const geometry_real pi = acos(-1);
 
 struct Point {
-    geometry_real x, y;
+    geometry_real x = 0, y = 0;
     Point& operator+=(const Point a) { x += a.x; y += a.y;  return *this; }
     Point& operator-=(const Point a) { x -= a.x; y -= a.y;  return *this; }
     Point& operator*=(const geometry_real k) { x *= k; y *= k;  return *this; }
@@ -18,7 +16,9 @@ struct Point {
     Point operator*(const geometry_real k) const {return Point(*this) *= k; }
     Point operator/(const geometry_real k) const {return Point(*this) /= k; }
     bool operator<(const Point &a) const { return (x != a.x ? x < a.x : y < a.y); }
-    explicit Point(geometry_real a = 0, geometry_real b = 0) : x(a), y(b) {};
+    Point() = default;
+    explicit Point(geometry_real x) : Point(x, 0) {}
+    Point(geometry_real x, geometry_real y) : x(x), y(y) {}
 };
 
 bool sorty(Point a, Point b) {
@@ -63,19 +63,22 @@ int ccw(Point a, Point b, Point c) {
 struct Segment {
     Point a, b;
 
+    Segment() = default;
     Segment(Point x, Point y) : a(x), b(y) {};
 };
 
 struct Line {
     Point a, b;
 
+    Line() : Line({0, 0}, {1, 0}) {}
     Line(Point x, Point y) : a(x), b(y) {};
 };
 
 struct Circle {
     Point c;
-    geometry_real r;
+    geometry_real r = 0;
 
+    Circle() = default;
     Circle(Point c, geometry_real r) : c(c), r(r) {};
 };
 
@@ -167,20 +170,22 @@ Point project(Line l, Point p) {
 }
 
 Point project(Segment s, Point p) {
-    Point Q = s.b - s.a;
-    return s.a + Q * (dot(p - s.a, Q) / dot(Q, Q));
+    return project(Line(s.a, s.b), p);
 }
 
-Point refrect(Segment s, Point p) {
-    Point Q = project(s, p);
-    return Q * 2 - p;
+Point reflect(Line l, Point p) {
+    return project(l, p) * 2 - p;
 }
 
-bool isOrthogonal(Segment s, Segment t) {
+Point reflect(Segment s, Point p) {
+    return reflect(Line(s.a, s.b), p);
+}
+
+bool is_orthogonal(Segment s, Segment t) {
     return fabs(dot(s.b - s.a, t.b - t.a)) < EPS;
 }
 
-bool isparallel(Segment s, Segment t) {
+bool is_parallel(Segment s, Segment t) {
     return fabs(cross(s.b - s.a, t.b - t.a)) < EPS;
 }
 
@@ -297,7 +302,7 @@ geometry_real area(const Polygon &v) {
     return ans / 2;
 }
 
-geometry_real area(Circle c, Polygon &v) {
+geometry_real area(Circle c, const Polygon &v) {
     int n = v.size();
     if (c.r == 0 || n < 3) return 0;
     double twice_area = 0, radius2 = c.r * c.r;
@@ -365,7 +370,7 @@ Polygon convex_hull(Polygon v) {
     return ret;
 }
 
-bool isconvex(const Polygon &v) {
+bool is_convex(const Polygon &v) {
     int n = v.size();
     for (int i = 0; i < n; ++i) {
         if (ccw(v[(i + n - 1) % n], v[i], v[(i + 1) % n]) == CLOCKWISE)
@@ -391,7 +396,7 @@ int contains(const Polygon &v, Point p) {
     return (x ? IN : OUT);
 }
 
-int contains_convex(Polygon &v, Point p) {
+int contains_convex(const Polygon &v, Point p) {
     int a = 1, b = int(v.size()) - 1;
     static constexpr int IN = 2, ON = 1, OUT = 0;
     if (v.empty())

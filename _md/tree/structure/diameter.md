@@ -2,33 +2,27 @@
 title: 木の直径(Tree Diameter)
 documentation_of: //tree/structure/diameter.cpp
 ---
+
 ## 説明
-重みなし木の直径長とその両端点を求める。
+木の直径長と、その両端点や経路の頂点列を求める。重みなし木では辺数を、重み付き木では辺の重みの和を距離とする。
 
 ## できること
-頂点数を $N$ とする。
+頂点数を $N$、距離の型を `D` とする。辺重みは非負。最長経路が複数あればそのうち1本を選ぶ。
 
-- `pair<int, pair<int, int>> tree_diameter(const vector<vector<int>> &g)`
-  直径を返す。返り値の `first` は辺数としての直径長、`second.first` と `second.second` は両端点。$O(N)$
-- `int diameter(const vector<vector<int>> &g)`
-  直径長だけを返す。$O(N)$
+- `D diameter(g)`
+  直径長を返す。空の木では `0` を返す。$O(N)$
+- `pair<D, pair<int, int>> tree_diameter(g)`
+  直径長と両端点を返す。空の木では `{0, {-1, -1}}` を返す。$O(N)$
+- `pair<D, vector<int>> tree_diameter_path(g)`
+  直径長と、一方の端点からもう一方まで順に並べた頂点列を返す。空の木では `{0, {}}` を返す。$O(N)$
 
 ## 使い方
-隣接リストを `vector<vector<int>>` で持ち、`tree_diameter(g)` を呼ぶ。
+無向辺を両方向に登録した隣接リスト `g` を渡す。重みなし木は `vector<vector<int>>`、重み付き木は `vector<vector<pair<int, T>>>`（`{隣接頂点, 重み}`）を使う。
 
 ```cpp
-vector<vector<int>> g(n);
-g[u].push_back(v);
-g[v].push_back(u);
-
-auto [dist, ends] = tree_diameter(g);
-int s = ends.first;
-int t = ends.second;
+vector<vector<int>> g = { {1}, {0, 2}, {1} };
+auto [length, path] = tree_diameter_path(g);  // length = 2, path = {0, 1, 2}
 ```
 
-直径長だけ欲しいなら `diameter(g)` を使えばよい。
-重み付き木には `diameter_weighted.cpp` の `tree_diameter_weighted` を使う。
-
 ## 実装上の補足
-任意の頂点から最遠点 `s` を取り、さらに `s` から最遠点を取る 2 回 DFS で求める。
-木を仮定しているので、連結で閉路のないグラフに対して使う。
+反復 DFS で任意の頂点から最遠点を求め、その頂点からもう一度探索する。頂点列を返す場合は2回目の探索で親を記録して経路を復元する。

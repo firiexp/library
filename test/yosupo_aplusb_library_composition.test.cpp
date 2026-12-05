@@ -27,10 +27,8 @@ using ull = unsigned long long;
 #include "../datastructure/range_query_2d/static_rectangle_sum.cpp"
 
 #include "../graph/shortest_path/dijkstra.cpp"
-#include "../graph/shortest_path/dijkstra_restore.cpp"
 #include "../graph/shortest_path/bfs01.cpp"
 #include "../graph/shortest_path/bellman_ford.cpp"
-#include "../graph/shortest_path/bellman_ford_negative_loop.cpp"
 
 #include "../graph/directed/SCC.cpp"
 #include "../graph/directed/twosat.cpp"
@@ -60,7 +58,6 @@ using ull = unsigned long long;
 
 #include "../tree/path/lca.cpp"
 #include "../tree/subtree/auxtree.cpp"
-#include "../tree/subtree/virtual_tree_helper.cpp"
 #include "../tree/path/hld.cpp"
 
 void check_composed_libraries() {
@@ -105,13 +102,11 @@ void check_composed_libraries() {
     HeavyLightDecomposition hld(3);
     BiconnectedComponents bcc(3);
     BlockCutTree bct(3);
-    AuxTree aux(3);
-    VirtualTreeHelper virtual_tree(3);
+    AuxTree virtual_tree(3);
     for (int v = 1; v < 3; ++v) {
         hld.add_edge(0, v);
         bcc.add_edge(0, v);
         bct.add_edge(0, v);
-        aux.add_edge(0, v);
         virtual_tree.add_edge(0, v);
     }
     hld.build();
@@ -121,9 +116,8 @@ void check_composed_libraries() {
     assert(bcc.build() == 2);
     assert(bct.build() == 3 && bct.is_articulation[0]);
     assert(bcc.bcc_edges.size() == 2 && bct.bcc.bcc_edges.empty());
-    aux.buildLCA();
     virtual_tree.build();
-    assert(aux.LCA(1, 2) == 0 && virtual_tree.lca(1, 2) == 0);
+    assert(virtual_tree.lca(1, 2) == 0);
     auto tree = virtual_tree.make({1, 2});
     assert(tree.root == 0);
     sort(tree.vertices.begin(), tree.vertices.end());

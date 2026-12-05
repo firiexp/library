@@ -7,18 +7,19 @@ documentation_of: //math/linear_algebra/sparse_matrix_determinant.cpp
 素数 mod $p$ の疎な正方行列に対して、行列式と最小多項式を求める。
 
 ## できること
-$N$ を行列 `a` の行数、$M$ を格納した要素の総数、 以下の誤り確率は乱数を独立かつ一様に選ぶ場合の上界である。
+$N$ を行列 `a` の行数、$M$ を格納した要素の総数とする。誤り確率は乱数を独立かつ一様に選ぶ場合の上界。
 
-- `mint sparse_matrix_determinant(const SparseMatrix& a, uint64_t seed = random_device{}())`
+- `T sparse_matrix_determinant(const SparseMatrix<T>& a, uint64_t seed = random_device{}())`
   行列式を返す。正則行列では多くとも $((N^2+N)/(p-1))^8$ の確率で $0$ を返し、特異行列では必ず $0$ を返す。時間 $O(N(N+M))$、追加領域 $O(N)$
-- `vector<mint> sparse_matrix_minimal_polynomial(const SparseMatrix& a, uint64_t seed = random_device{}())`
+- `vector<T> sparse_matrix_minimal_polynomial(const SparseMatrix<T>& a, uint64_t seed = random_device{}())`
   元の行列のモニック最小多項式を、定数項から次数の昇順に返す。確率 $(2N/p)^2$ 以下で真の約数を返す。時間 $O(N(N+M))$、追加領域 $O(N)$
 
 ## 使い方
-`SparseMatrix` の第 `i` 行に、列番号と値の組を入れる。同じ位置の値は足し合わせる。
+係数型 `T` には素数 mod の modint など、`T::get_mod()` で法 $p$ を返す型を使う。
+`SparseMatrix<T>` の第 `i` 行に、列番号と値の組を入れる。同じ位置の値は足し合わせる。
 
 ```cpp
-SparseMatrix a(3);
+SparseMatrix<mint> a(3);
 a[0] = { {0, 2}, {1, 1} };
 a[1].emplace_back(1, 3);
 a[2].emplace_back(2, 2);

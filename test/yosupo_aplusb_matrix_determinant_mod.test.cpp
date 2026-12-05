@@ -5,6 +5,13 @@ using namespace std;
 using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
+#include "../math/linear_algebra/gauss_jordan_mint.cpp"
+#include "../math/linear_algebra/inverse_matrix.cpp"
+#include "../math/linear_algebra/matrix_determinant.cpp"
+#include "../math/linear_algebra/matrix_rank.cpp"
+#include "../math/linear_algebra/solve_linear_system.cpp"
+#include "../math/linear_algebra/linear_system_decomposition.cpp"
+#include "../math/linear_algebra/sparse_matrix_determinant.cpp"
 #include "../util/basic/fastio.cpp"
 #include "../math/modular/modint_base.cpp"
 #include "../math/linear_algebra/matrix_determinant_mod.cpp"
@@ -53,8 +60,77 @@ void check_modint(const vector<vector<ll>>& a) {
     assert(values == original);
 }
 
+template<class T>
+void check_prime_field_matrices() {
+    using Matrix = vector<vector<T>>;
+    Matrix empty;
+    assert(gauss_jordan(empty) == 0 && matrix_rank(empty) == 0);
+    assert(matrix_determinant(empty) == T(1) && inverse_matrix(empty).empty());
+    auto free = solve_linear_system<T>({}, {}, 2);
+    Matrix both_free{{1, 0}, {0, 1}};
+    LinearSystemDecomposition<T> no_rows({}, 2);
+    assert(free && free->particular == vector<T>(2) && free->basis == both_free);
+    assert(no_rows.rank() == 0 && no_rows.basis() == both_free);
+    assert(no_rows.solve({}) == free->particular);
+    SparseMatrix<T> sparse_empty;
+    assert(sparse_matrix_determinant(sparse_empty, 1) == T(1));
+    assert(sparse_matrix_minimal_polynomial(sparse_empty, 1) == vector<T>{1});
+
+    for (int mask = 0; mask < 81; ++mask) {
+        int a = mask % 3 - 1, b = mask / 3 % 3 - 1;
+        int c = mask / 9 % 3 - 1, d = mask / 27 - 1;
+        int det = a * d - b * c;
+        int rank = det ? 2 : int(a || b || c || d);
+        Matrix matrix{{a, b}, {c, d}};
+        Matrix reduced = matrix;
+        assert(gauss_jordan(reduced) == rank && matrix_rank(matrix) == rank);
+        assert(matrix_determinant(matrix) == T(det));
+        auto inverse = inverse_matrix(matrix);
+        if (det) {
+            assert(reduced == both_free);
+            Matrix adjugate{{d, -b}, {-c, a}};
+            for (int i = 0; i < 2; ++i) {
+                for (int j = 0; j < 2; ++j) assert(inverse[i][j] * T(det) == adjugate[i][j]);
+            }
+        } else {
+            assert(inverse.empty() && reduced[1] == vector<T>(2));
+        }
+
+        LinearSystemDecomposition system(matrix);
+        assert(system.rank() == rank && int(system.basis().size()) == 2 - rank);
+        for (int x = -1; x <= 1; ++x) {
+            for (int y = -1; y <= 1; ++y) {
+                vector<T> rhs{x, y};
+                bool consistent = rank == 2 || (rank == 0 ? x == 0 && y == 0
+                                                          : a * y == c * x && b * y == d * x);
+                auto answer = solve_linear_system(matrix, rhs);
+                auto repeated = system.solve(rhs);
+                assert(bool(answer) == consistent && bool(repeated) == consistent);
+                if (!answer) continue;
+                assert(answer->rank == rank && answer->basis == system.basis());
+                assert(answer->particular == *repeated);
+                auto product = [&](const vector<T>& v) {
+                    return vector<T>{T(a) * v[0] + T(b) * v[1], T(c) * v[0] + T(d) * v[1]};
+                };
+                assert(product(*repeated) == rhs);
+                for (const auto& v : answer->basis) {
+                    assert(v != vector<T>(2) && product(v) == vector<T>(2));
+                }
+                if (rank == 0) assert(answer->basis == both_free);
+            }
+        }
+
+        SparseMatrix<T> sparse{{{0, a}, {1, b}}, {{0, c}, {1, d}}};
+        assert(sparse_matrix_determinant(sparse, mask) == T(det));
+        vector<T> polynomial = (a == d && !b && !c) ? vector<T>{-a, 1} : vector<T>{det, -a - d, 1};
+        assert(sparse_matrix_minimal_polynomial(sparse, mask) == polynomial);
+    }
+}
+
+
 template<class Mint>
 void check_modint_cases() {
+    if (Mint::get_mod() == 998244353 || Mint::get_mod() == INT_MAX) check_prime_field_matrices<Mint>();
     check_modint<Mint>({});
     check_modint<Mint>({{0}});
     check_modint<Mint>({{2, 1}, {3, 2}});

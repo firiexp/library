@@ -6,7 +6,6 @@ using ll = long long;
 template<class T> constexpr T INF = numeric_limits<T>::max() / 32 * 15 + 208;
 
 #include "../graph/shortest_path/bellman_ford.cpp"
-#include "../graph/shortest_path/bellman_ford_negative_loop.cpp"
 
 void check(int n, const vector<edge<ll>> &edges) {
     constexpr ll unreachable = 1000000000;
@@ -28,7 +27,7 @@ void check(int n, const vector<edge<ll>> &edges) {
             ll expected = negative ? -INF<ll> : d[s][v] == unreachable ? INF<ll> : d[s][v];
             assert(marked[v] == expected);
             if (!result.empty() && !negative)
-                assert(result[v] == (d[s][v] == unreachable ? LLONG_MAX : d[s][v]));
+                assert(result[v] == expected);
         }
         assert(result.empty() == any_negative);
     }
@@ -42,7 +41,11 @@ void self_check() {
         };
         vector<int> expected{0, 600000000, cost, cost - 7, cost - 7, INF<int>};
         assert(bellman_ford_negative_loop(0, 6, edges) == expected);
+        assert(bellman_ford(0, 6, edges) == expected);
+        assert(bellman_ford_negative_cycle(0, 6, edges).empty());
         edges.emplace_back(2, 2, -1);
+        assert(bellman_ford(0, 6, edges).empty());
+        assert(bellman_ford_negative_cycle(0, 6, edges) == vector<int>{5});
         expected[2] = expected[3] = expected[4] = -INF<int>;
         assert(bellman_ford_negative_loop(0, 6, edges) == expected);
     }

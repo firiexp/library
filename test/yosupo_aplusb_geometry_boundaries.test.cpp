@@ -7,6 +7,27 @@ using namespace std;
 #include "../geometry/point_set/area_of_union_of_rectangles.cpp"
 #include "../graph/spanning_tree/manhattanmst.cpp"
 
+void reflection_check() {
+    vector<Segment> segments(2);
+    vector<Line> lines(1);
+    vector<Circle> circles(1);
+    assert(abs(segments[0].a) == 0 && abs(segments[0].b) == 0);
+    assert(abs(circles[0].c) == 0 && circles[0].r == 0);
+    assert(abs(reflect(lines[0], {2, 3}) - Point(2, -3)) < EPS);
+    segments[0] = {{1, 2}, {2, 3}};
+    segments[1] = {{0, 0}, {-1, 1}};
+    lines[0] = {segments[0].b, segments[0].a};
+    Point p = {5, 2};
+    Point expected = {1, 6};
+    assert(abs(reflect(segments[0], p) - expected) < EPS);
+    assert(abs(reflect(lines[0], p) - expected) < EPS);
+    assert(abs(reflect(lines[0], expected) - p) < EPS);
+    assert(abs(crossPoint(lines[0], Line(segments[0].a, segments[0].b)) - segments[0].a) < EPS);
+    assert(is_orthogonal(segments[0], segments[1]) && !is_parallel(segments[0], segments[1]));
+    assert(is_parallel(segments[0], segments[0]) && !is_orthogonal(segments[0], segments[0]));
+    assert(real(complex<double>(2, 3)) == 2);
+}
+
 void hull_check() {
     auto check = [](Polygon input, const Polygon &expected) {
         auto actual = convex_hull(input);
@@ -221,6 +242,26 @@ void circle_pair_check() {
     check(large, Circle(Point(nextafter(99999.9, 1e9), 0), 0.1), {Point(100000, 0)}, pi * 0.01);
 }
 
+void circle_circle_tangent_check() {
+    const Circle small({3, 0}, 1), large({0, 0}, 2);
+    for (auto lines : {tangent(small, large), tangent(large, small)}) {
+        assert(lines.size() == 3);
+        int shared = 0;
+        for (auto l : lines) {
+            assert(fabs(abs(l.a - large.c) - large.r) < EPS);
+            assert(fabs(distance(l, large.c) - large.r) < EPS);
+            assert(fabs(distance(l, small.c) - small.r) < EPS);
+            if (abs(l.a - Point(2, 0)) < EPS) {
+                ++shared;
+                assert(abs(l.b - l.a) > EPS);
+            } else {
+                assert(fabs(abs(l.b - small.c) - small.r) < EPS);
+            }
+        }
+        assert(shared == 1);
+    }
+}
+
 void circle_point_tangent_check() {
     Circle c(Point(), sqrt(2.0));
     assert(tangent(c, c.c).empty());
@@ -300,18 +341,21 @@ void convex_cut_check() {
 }
 
 void polygon_read_check() {
-    const Polygon polygon{Point(0, 0), Point(4, 0), Point(4, 3), Point(0, 3)};
+    const Polygon polygon{{0, 0}, {4, 0}, {4, 3}, {0, 3}};
     const auto original = polygon;
-    assert(area(polygon) == 12 && isconvex(polygon));
+    const Circle disk({0, 0}, 8);
+    assert(area(disk, polygon) == 12 && area(disk, Polygon(polygon)) == 12);
+    assert(contains_convex(polygon, {1, 1}) == 2 && contains_convex(Polygon(polygon), {4, 1}) == 1);
+    assert(area(polygon) == 12 && is_convex(polygon));
     assert(contains(polygon, Point(1, 1)) == 2);
     assert(contains(polygon, Point(4, 1)) == 1);
     assert(contains(polygon, Point(5, 1)) == 0);
     assert(diameter(polygon) == 5);
     auto cut = convexCut(polygon, Line(Point(2, -1), Point(2, 4)));
     assert(cut.size() == 4 && area(cut) == 6);
-    assert(isconvex(cut) && contains(cut, Point(3, 1)) == 0);
+    assert(is_convex(cut) && contains(cut, Point(3, 1)) == 0);
     assert(area(Polygon(polygon)) == 12);
-    assert(isconvex(Polygon(polygon)));
+    assert(is_convex(Polygon(polygon)));
     assert(contains(Polygon(polygon), Point(1, 1)) == 2);
     assert(diameter(Polygon(polygon)) == 5);
     assert(area(convexCut(Polygon(polygon), Line(Point(2, -1), Point(2, 4)))) == 6);
@@ -460,10 +504,12 @@ void manhattan_check() {
 }
 
 int main() {
+    reflection_check();
     hull_check();
     segment_cross_point_check();
     circle_line_check();
     circle_pair_check();
+    circle_circle_tangent_check();
     circle_point_tangent_check();
     diameter_check();
     convex_cut_check();

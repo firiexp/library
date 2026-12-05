@@ -1,26 +1,17 @@
-#include "dijkstra_common.cpp"
+#ifndef FIRIEXP_LIBRARY_GRAPH_DIJKSTRA_RADIX_HEAP_CPP
+#define FIRIEXP_LIBRARY_GRAPH_DIJKSTRA_RADIX_HEAP_CPP
+
+#include "dijkstra.cpp"
 #include "../../datastructure/heap/radixheap.cpp"
 
-struct DijkstraRadixHeapQueue {
-    RadixHeap<long long, int> Q;
-
-    bool empty() const { return Q.empty(); }
-
-    void push(long long cost, int v) {
-        Q.emplace(cost, v);
-    }
-
-    pair<long long, int> pop() {
-        auto [cost, v] = Q.top();
-        Q.pop();
-        return {cost, v};
-    }
-};
-
-vector<long long> dijkstra_radix_heap(int s, const vector<vector<edge<long long>>> &G) {
-    DijkstraRadixHeapQueue Q;
-    return dijkstra_internal(s, G, Q);
+template<class T>
+vector<T> dijkstra_radix_heap(int s, const vector<vector<edge<T>>> &g) {
+    static_assert(is_same_v<T, int> || is_same_v<T, long long>);
+    return dijkstra_detail::from_source<T, RadixHeap<T, int>>(
+        s, g.size(), dijkstra_detail::neighbors(g));
 }
+
+#endif
 
 /**
  * @brief Dijkstra法(Radix Heap)

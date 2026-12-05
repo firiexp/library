@@ -7,6 +7,7 @@ using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
 #include "../util/basic/fastio.cpp"
+#include "../math/modular/modint.cpp"
 #include "../math/linear_algebra/linear_system_decomposition.cpp"
 
 int main() {

@@ -1,6 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_GRAPH_SPANNING_TREE_COUNT_DIRECTED_SPANNING_TREES_CPP
 #define FIRIEXP_LIBRARY_GRAPH_SPANNING_TREE_COUNT_DIRECTED_SPANNING_TREES_CPP
 
+#include "../../math/modular/modint.cpp"
 #include "../../math/linear_algebra/matrix_determinant.cpp"
 #include "../directed/SCC.cpp"
 

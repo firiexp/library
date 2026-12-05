@@ -69,6 +69,14 @@ int main() {
         assert(minus_one.log(2) == -1);
         assert(minus_one.log(1) == 0);
     }
+    const ll boundary = 1LL << 32;
+    for (ll mod : {boundary - 1, boundary, boundary + 1}) {
+        const DiscreteLogarithmTable table(2, mod, 7);
+        const auto copy = table;
+        assert(copy.log(1LL << 31) == 31);
+        assert(copy.log(boundary) == (mod == boundary - 1 ? 0 : 32));
+        assert(copy.log(3) == -1);
+    }
     const ll prime = 998244353, mod = 2 * prime, base = prime + 3;
     const DiscreteLogarithmTable normal(base, mod), tuned(base, mod, 1 << 17);
     for (ll e : {0LL, 1LL, 1LL << 17, (1LL << 17) + 1, prime - 2, prime - 1}) {

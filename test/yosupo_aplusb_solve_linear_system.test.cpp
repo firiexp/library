@@ -7,6 +7,7 @@ using uint = unsigned;
 using ull = unsigned long long;
 const int MOD = 5;
 #include "../util/basic/fastio.cpp"
+#include "../math/modular/modint.cpp"
 #include "../math/linear_algebra/solve_linear_system.cpp"
 #include "../math/linear_algebra/linear_system_decomposition.cpp"
 #include "../math/linear_algebra/linear_system_decomposition.cpp"
@@ -27,7 +28,7 @@ vector<mint> decode(int code, int m) {
 }
 
 void check(const vector<vector<mint>>& a, const vector<mint>& b, int m,
-           const LinearSystemDecomposition *decomposition = nullptr) {
+           const LinearSystemDecomposition<mint> *decomposition = nullptr) {
     auto original_a = a;
     auto original_b = b;
     auto result = a.empty() ? solve_linear_system(a, b, m) : solve_linear_system(a, b);
@@ -43,7 +44,7 @@ void check(const vector<vector<mint>>& a, const vector<mint>& b, int m,
         assert(single->particular == result->particular && *single_particular == result->particular);
         assert(single->basis.capacity() == 0);
     }
-    optional<LinearSystemDecomposition> local;
+    optional<LinearSystemDecomposition<mint>> local;
     if (!decomposition) {
         local.emplace(a, m);
         decomposition = &*local;
@@ -103,7 +104,7 @@ void check(const vector<vector<mint>>& a, const vector<mint>& b, int m,
 }
 
 void self_check() {
-    auto empty = solve_linear_system({}, {});
+    auto empty = solve_linear_system<mint>({}, {});
     assert(empty && empty->rank == 0 && empty->particular.empty() && empty->basis.empty());
     const int width = 200000;
     for (int n : {0, 2}) {
@@ -146,7 +147,7 @@ void self_check() {
         }
     }
     mt19937 rng(75);
-    LinearSystemDecomposition empty_decomposition({});
+    LinearSystemDecomposition<mint> empty_decomposition({});
     assert(empty_decomposition.rank() == 0 && empty_decomposition.basis().empty());
     assert(empty_decomposition.solve({}) == optional<vector<mint>>(vector<mint>{}));
     for (int n = 0; n <= 3; ++n) for (int m = 0; m <= 3; ++m) {

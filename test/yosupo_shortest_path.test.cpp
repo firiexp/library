@@ -19,7 +19,7 @@ template<class T> constexpr T INF = numeric_limits<T>::max() / 32 * 15 + 208;
 
 #include <charconv>
 #include "../util/basic/fastio.cpp"
-#include "../graph/shortest_path/dijkstra_restore.cpp"
+#include "../graph/shortest_path/dijkstra.cpp"
 
 int main() {
     Scanner in;
@@ -39,7 +39,7 @@ int main() {
         out.println(-1);
         return 0;
     }
-    auto path = restore_edge_path(s, t, res);
+    auto path = res.edge_path_to(t);
     out.println(res.dist[t], (int)path.size());
     for (int id : path) {
         out.println(array<int, 2>{edges[id].from, edges[id].to});

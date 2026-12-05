@@ -22,7 +22,7 @@ void check(int n, const vector<edge<T>> &edges) {
     if (negative) return;
     assert(int(result.size()) == n);
     for (int u = 0; u < n; ++u) for (int v = 0; v < n; ++v) {
-        if (expected[u][v] == numeric_limits<__int128>::max()) {
+        if (expected[u][v] == INF<__int128>) {
             assert(result[u][v] == INF<T>);
         } else {
             assert(result[u][v] == expected[u][v]);
