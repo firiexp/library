@@ -1,18 +1,8 @@
 #define PROBLEM "https://onlinejudge.u-aizu.ac.jp/problems/ALDS1_9_C"
 
-#include <algorithm>
-#include <string>
-#include <vector>
+#include <bits/stdc++.h>
 using namespace std;
 
-using ll = long long;
-
-#include <cstdio>
-#include <cstring>
-#include <string>
-#include <type_traits>
-
-#include <charconv>
 #include "../util/basic/fastio.cpp"
 #include "../datastructure/heap/binaryheap.cpp"
 
@@ -20,7 +10,7 @@ int main() {
     Scanner sc;
     Printer pr;
 
-    binary_heap<int> pq;
+    BinaryHeap<int> pq;
     string op;
     while (true) {
         sc.read(op);
@@ -28,7 +18,7 @@ int main() {
         if (op == "insert") {
             int x;
             sc.read(x);
-            pq.emplace(x);
+            pq.push(x);
         } else {
             pr.println(pq.top());
             pq.pop();
