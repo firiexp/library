@@ -19,7 +19,6 @@ using ull = unsigned long long;
 #include "../datastructure/range_query_2d/static_rectangle_sum.cpp"
 
 #include "../graph/shortest_path/dijkstra.cpp"
-#include "../graph/shortest_path/dijkstra_restore.cpp"
 #include "../graph/shortest_path/bfs01.cpp"
 #include "../graph/shortest_path/bellman_ford.cpp"
 

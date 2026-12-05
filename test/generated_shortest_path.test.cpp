@@ -5,7 +5,7 @@ using namespace std;
 template<class T> constexpr T INF = numeric_limits<T>::max() / 32 * 15 + 208;
 #include "../graph/shortest_path/grid_bfs.cpp"
 #include "../graph/shortest_path/generated_shortest_path.cpp"
-#include "../graph/shortest_path/dijkstra_from_distances.cpp"
+#include "../graph/shortest_path/dijkstra.cpp"
 #include "../graph/shortest_path/bfs01.cpp"
 
 template<class T>
