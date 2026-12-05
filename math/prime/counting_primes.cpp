@@ -3,6 +3,7 @@ using namespace std;
 namespace counting_primes_internal {
 
 constexpr int MAX = 5000000;
+constexpr ll LIMIT = (MAX + 1LL) * (MAX + 1LL) - 1;
 constexpr int PHI_N = 100000;
 constexpr int PHI_S = 100;
 
@@ -13,8 +14,8 @@ int phi_dp[PHI_S + 1][PHI_N + 1];
 
 ll isqrt(ll x) {
     ll r = sqrtl((long double)x);
-    while ((r + 1) * (r + 1) <= x) ++r;
-    while (r * r > x) --r;
+    while ((__int128)(r + 1) * (r + 1) <= x) ++r;
+    while ((__int128)r * r > x) --r;
     return r;
 }
 
@@ -61,7 +62,10 @@ ll phi(ll x, int s) {
     if (s == 0) return x;
     if (s <= PHI_S && x <= PHI_N) return phi_dp[s][x];
     if (s == 1) return x - x / 2;
-    return phi(x, s - 1) - phi(x / primes[s - 1], s - 1);
+    int p = primes[s - 1];
+    if (x <= p) return x != 0;
+    if (x <= MAX && 1LL * p * p >= x) return prime_pi[x] - s + 1;
+    return phi(x, s - 1) - phi(x / p, s - 1);
 }
 
 ll lehmer_pi(ll x) {
@@ -88,6 +92,8 @@ ll lehmer_pi(ll x) {
 }  // namespace counting_primes_internal
 
 long long counting_primes(long long n) {
+    if (n < 2) return 0;
+    assert(n <= counting_primes_internal::LIMIT);
     counting_primes_internal::init();
     return counting_primes_internal::lehmer_pi(n);
 }

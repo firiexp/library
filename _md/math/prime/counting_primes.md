@@ -4,13 +4,20 @@ documentation_of: //math/prime/counting_primes.cpp
 ---
 
 ## 説明
-`pi(N)`、つまり `N` 以下の素数の個数を求める。
-Lehmer の prime counting を使う。
+Lehmer のアルゴリズムで、整数 $n$ 以下の素数の個数を求める。
 
 ## できること
+篩の上限を $B = 5 \times 10^6$ とする。
+
 - `long long counting_primes(long long n)`
-  `n` 以下の素数の個数 $\pi(n)$ を返す。初回のみ固定上限 $5\times 10^6$ までの前計算を行い、各クエリは $O(n^{2/3} / \log^2 n)$（$n \le 5\times 10^6$ なら前計算後 $O(1)$）
+  $n \le 2.5 \times 10^{12}$ の範囲で、$n$ 以下の素数の個数を返す。初回の前計算は $O(B)$。
 
 ## 使い方
-`1 <= n <= 10^11` を想定する。
-内部では `5 * 10^6` まで篩い、`phi(x, s)` と Lehmer の分割統治で `pi(n)` を計算する。
+$n \le 10^{11}$ 程度での利用を想定する。
+
+```cpp
+long long count = counting_primes(1000000000);  // 50847534
+```
+
+## 実装上の補足
+前計算には約 80 MB のメモリを使い、うち約 60 MB の表を以降の呼び出しでも保持する。
