@@ -1,5 +1,6 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/counting_primes"
 
+#include <cassert>
 #include <cmath>
 #include <cstdint>
 #include <vector>

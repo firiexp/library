@@ -4,8 +4,7 @@ documentation_of: //graph/connectivity/lowlink.cpp
 ---
 
 ## 説明
-無向グラフの関節点と橋を列挙する。
-非連結グラフや多重辺も扱う。
+無向グラフの関節点と橋を列挙する。非連結グラフや多重辺も扱う。
 
 ## できること
 頂点数を $V$、辺数を $E$ とする。
@@ -15,11 +14,13 @@ documentation_of: //graph/connectivity/lowlink.cpp
 - `void add_edge(int u, int v)`
   無向辺を追加する。自己ループは無視する。償却 $O(1)$
 - `void build()`
-  全連結成分の関節点と橋を求める。時間・領域 $O(V+E)$
-- `bool is_bridge(int u, int v)`
-  辺 `(u, v)` が橋なら `true`。指定する2頂点の間には辺がちょうど1本あるものとする。$O(1)$
+  全連結成分の関節点と橋を求める。$O(V+E)$
+- `bool is_bridge(int u, int v) const`
+  辺で結ばれた 2 頂点 `u`, `v` 間の辺が橋なら `true`。$O(1)$
+- `cut[v]`
+  頂点 `v` が関節点なら `1`、それ以外は `0`
 - `articulation`
-  関節点の頂点番号列
+  関節点の頂点番号を昇順に並べた列
 - `bridge`
   橋の列。各辺は `(min(u, v), max(u, v))` で表し、列全体は辞書順に並ぶ
 - `ord[v]` / `low[v]`
@@ -28,15 +29,15 @@ documentation_of: //graph/connectivity/lowlink.cpp
   DFS 木の親。根なら `-1`
 
 ## 使い方
-辺を追加して `build()` を呼び、結果の配列や `is_bridge` を使う。
+辺を追加した後に `build()` を呼ぶ。
 
 ```cpp
-LowLink g(n);
-for (auto [u, v] : edges) g.add_edge(u, v);
+LowLink g(4);
+g.add_edge(0, 1);
+g.add_edge(1, 2);
+g.add_edge(2, 0);
+g.add_edge(2, 3);
 g.build();
-auto articulation = g.articulation;
-auto bridges = g.bridge;
+bool cut = g.cut[2];              // true
+bool bridge = g.is_bridge(2, 3);  // true
 ```
-
-## 実装上の補足
-橋の整列も $O(V+E)$ で行う。橋が少なければ比較ソートを使い、それ以外では計数ソートを使う。

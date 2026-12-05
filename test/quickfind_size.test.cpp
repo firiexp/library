@@ -12,6 +12,7 @@ int main() {
             QuickFind uf(n);
             vector<int> component(n);
             iota(component.begin(), component.end(), 0);
+            vector<int> label = component, sum = component;
             auto verify = [&]() {
                 for (int v = 0; v < n; ++v) {
                     vector<int> expected;
@@ -23,6 +24,8 @@ int main() {
                     auto actual = uf.components(v);
                     sort(actual.begin(), actual.end());
                     assert(actual == expected);
+                    assert(label[v] == uf.root(v));
+                    assert(sum[label[v]] == accumulate(expected.begin(), expected.end(), 0));
                 }
             };
             verify();
@@ -32,10 +35,24 @@ int main() {
                 if (n >= 4 && step == 1) u = 0, v = 2;
                 if (n >= 4 && step == 2) u = 1, v = 3;
                 int from = component[v], to = component[u];
-                assert(uf.unite(u, v) == (from != to));
+                int keep = uf.root(u), absorbed = uf.root(v);
+                if (uf.size(keep) < uf.size(absorbed)) swap(keep, absorbed);
+                int calls = 0;
+                bool merged = uf.unite(u, v, [&](int a, int b) {
+                    ++calls;
+                    assert(a == keep && b == absorbed);
+                    assert(uf.root(a) == a && uf.root(b) == b);
+                    for (int x : uf.components(b)) {
+                        assert(label[x] == b && uf.root(x) == b);
+                        label[x] = a;
+                    }
+                    sum[a] += sum[b];
+                });
+                assert(merged == (from != to) && calls == int(merged));
                 for (int &c : component) if (c == from) c = to;
                 verify();
-                assert(!uf.unite(v, u));
+                bool repeated = uf.unite(v, u);
+                assert(!repeated);
                 verify();
             }
         }

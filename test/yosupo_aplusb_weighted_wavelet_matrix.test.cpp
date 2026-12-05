@@ -44,11 +44,14 @@ void check_kth(const WeightedWaveletMatrix<T, U> &wm,
     for (int i = l; i < r; ++i) order.push_back(i);
     stable_sort(order.begin(), order.end(), [&](int a, int b) { return values[a] < values[b]; });
     for (int k : orders) {
-        auto got = wm.kth_smallest(l, r, k);
+        auto got = wm.kth_smallest_with_sum(l, r, k);
         U sum{};
         for (int i = 0; i <= k; ++i) sum += weights[order[i]];
         assert(got.value == values[order[k]]);
         assert(got.sum == sum);
+        assert(wm.kth_smallest(l, r, k) == values[order[k]]);
+        assert(wm.kth_largest(l, r, k) == values[order[r - l - 1 - k]]);
+        assert(wm.sum_k_smallest(l, r, k + 1) == sum);
     }
 }
 
@@ -216,6 +219,38 @@ void check_generic_value() {
     check_kth(wm, values, weights, 0, 4, {0, 1, 2, 3});
 }
 
+void check_value_ranges() {
+    vector<int> bounds{numeric_limits<int>::min(), -2, -1, 0, 1, 2, numeric_limits<int>::max()};
+    vector<int> values{2, bounds.front(), 2, 0, bounds.back(), -2, 2};
+    vector<ll> weights{8, -14, 0, 3, 1LL << 40, 5, -9};
+    const WeightedWaveletMatrix<int, ll> wm(values, weights);
+    for (int l = 0; l <= (int)values.size(); ++l) for (int r = l; r <= (int)values.size(); ++r) {
+        assert(wm.sum_k_smallest(l, r, 0) == 0);
+        for (int lower : bounds) {
+            int matches = 0;
+            ll sum = 0;
+            for (int i = l; i < r; ++i) if (values[i] == lower) {
+                ++matches;
+                sum += weights[i];
+            }
+            auto same = wm.count_sum_equal(l, r, lower);
+            assert(same.count == matches && wm.freq(l, r, lower) == matches);
+            assert(same.sum == sum && wm.sum_equal(l, r, lower) == sum);
+            for (int upper : bounds) {
+                int count = 0;
+                ll total = 0;
+                for (int i = l; i < r; ++i) if (lower <= values[i] && values[i] < upper) {
+                    ++count;
+                    total += weights[i];
+                }
+                auto range = wm.range_count_sum(l, r, lower, upper);
+                assert(range.count == count && wm.range_freq(l, r, lower, upper) == count);
+                assert(range.sum == total && wm.range_sum(l, r, lower, upper) == total);
+            }
+        }
+    }
+}
+
 void check_integral_widths() {
     vector<signed char> values{-128, 127, 0, -1, 0};
     vector<int> weights{1, 2, 4, 8, 16};
@@ -240,10 +275,10 @@ void check_kth_all_ranges() {
         }
     }
     WeightedWaveletMatrix<int, ll> wm({3, 1, 3, 2}, {10, -2, 7, 5});
-    auto selected = wm.kth_smallest(0, 4, 2);
+    auto selected = wm.kth_smallest_with_sum(0, 4, 2);
     assert(selected.value == 3 && selected.sum == 13);
-    assert(wm.kth_smallest(0, 4, 3).sum == 20);
-    assert(wm.kth_smallest(1, 4, 2).sum == 10);
+    assert(wm.sum_k_smallest(0, 4, 4) == 20);
+    assert(wm.sum_k_smallest(1, 4, 3) == 10);
     for (int n = 1; n <= 7; ++n) {
         vector<ll> weights(n);
         for (int i = 0; i < n; ++i) weights[i] = (1LL << i) * (i % 2 ? -1 : 1);
@@ -265,7 +300,11 @@ void check_kth_all_ranges() {
 int main() {
     WeightedWaveletMatrix<ll, ll> empty;
     check_cursor_tree(empty, empty.range_cursor(0, 0), {});
+    assert(empty.sum_k_smallest(0, 0, 0) == 0);
+    assert(empty.count_sum_equal(0, 0, 0).count == 0);
+    assert(empty.range_sum(0, 0, -1, 1) == 0);
     check_random();
+    check_value_ranges();
     check_generic_value();
     check_integral_widths();
     check_kth_all_ranges();

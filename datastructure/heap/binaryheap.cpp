@@ -1,25 +1,48 @@
-template<typename T>
-struct binary_heap {
-    ll S;
-    vector<T> Q;
-    binary_heap() : S(0), Q() {}
+#ifndef FIRIEXP_LIBRARY_BINARY_HEAP_CPP
+#define FIRIEXP_LIBRARY_BINARY_HEAP_CPP
 
-    T top() const { return Q.front(); }
-    size_t size() const { return Q.size(); }
+template<class T, class Compare = std::less<T>, class SumT = std::common_type_t<T, long long>>
+class BinaryHeap {
+    std::vector<T> heap;
+    Compare comp;
+    SumT total{};
+
+public:
+    explicit BinaryHeap(std::vector<T> values = {}, Compare compare = Compare{})
+        : heap(std::move(values)), comp(std::move(compare)) {
+        for (const auto &value : heap) total += static_cast<SumT>(value);
+        std::make_heap(heap.begin(), heap.end(), comp);
+    }
+
+    bool empty() const { return heap.empty(); }
+    std::size_t size() const { return heap.size(); }
+    SumT sum() const { return empty() ? SumT{} : total; }
+
+    T top() const {
+        assert(!empty());
+        return heap.front();
+    }
+
+    void push(T value) {
+        SumT next = sum();
+        next += static_cast<SumT>(value);
+        heap.push_back(std::move(value));
+        std::push_heap(heap.begin(), heap.end(), comp);
+        total = std::move(next);
+    }
+
     void pop() {
-        pop_heap(Q.begin(),Q.end());
-        S -= Q.back();
-        Q.pop_back();
+        assert(!empty());
+        std::pop_heap(heap.begin(), heap.end(), comp);
+        total -= static_cast<SumT>(heap.back());
+        heap.pop_back();
     }
-    void emplace(T x) {
-        S += x;
-        Q.emplace_back(x);
-        push_heap(Q.begin(),Q.end());
-    }
-    bool empty() { return Q.empty(); }
-    ll sum() const { return S; }
+
+    void clear() { heap.clear(); }
 };
 
+#endif
+
 /**
- * @brief 二分ヒープ(Binary Heap)
+ * @brief 総和付き二分ヒープ
  */

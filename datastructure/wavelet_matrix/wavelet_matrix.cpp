@@ -683,6 +683,11 @@ public:
         return count_less_index(l, r, xi);
     }
 
+    int count_less_equal(int l, int r, const T &x) const {
+        int xi = (int)(upper_bound(vals.begin(), vals.end(), x) - vals.begin());
+        return count_less_index(l, r, xi);
+    }
+
     int count_equal_index(int l, int r, int xi) const {
         if (l >= r || n == 0 || xi < 0 || xi >= (int)vals.size()) return 0;
 #if defined(__GNUC__) && defined(__x86_64__)
