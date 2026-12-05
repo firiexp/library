@@ -11,7 +11,8 @@ documentation_of: //geometry/basic/int_point.cpp
 - `p.x`, `p.y`：各座標を取得・変更する
 - `p < q`：`x`, `y` の辞書順で比較する
 - `p == q`, `p != q`：座標の一致・不一致を返す
-- `p + q`, `p - q`, `p += q`, `p -= q`：座標ごとに加減算する。結果の各座標は `long long` に収まるものとする
+- `p + q`, `p - q`, `p += q`, `p -= q`：座標ごとに加減算する
+- `-p`：両座標の符号を反転した点を返す
 - `long long cross_ll(IntPoint a, IntPoint b, IntPoint c)`：ベクトル `a -> b` と `a -> c` の外積を `long long` で計算して返す
 - `__int128 cross_i128(IntPoint a, IntPoint b, IntPoint c)`：同じ外積を `__int128` で計算して返す
 
