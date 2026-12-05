@@ -74,7 +74,6 @@ datastructure/range_query_2d/static_rectangle_sum.cpp: "静的長方形和(Stati
 datastructure/range_query_2d/static_rectangle_add_rectangle_sum.cpp: "静的な長方形加算・長方形和"
 datastructure/range_statistics/static_range_distinct.cpp: "静的区間の種類数"
 datastructure/range_statistics/static_range_distinct_sum.cpp: "静的区間の重複を除いた値の重み和"
-datastructure/ordered_set/top_kth.cpp: "上位K個を管理するTreap"
 datastructure/ordered_set/top_k_sum.cpp: "上位K個の和を管理する"
 datastructure/static_range/swag.cpp: "SWAG"
 datastructure/static_range/swag_deque.cpp: "SWAG Deque"

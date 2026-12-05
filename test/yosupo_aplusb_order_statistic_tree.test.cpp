@@ -41,7 +41,7 @@ int brute_order_of_key(const vector<int>& a, int x, Compare comp) {
 }
 
 template<class Compare>
-void verify_multiset_state(const OrderStatisticTree<int, Compare>& st, const vector<int>& cur, Compare comp) {
+void verify_multiset_state(const OrderStatisticTree<int, Compare, ll>& st, const vector<int>& cur, Compare comp) {
     vector<int> ord = sorted_values(cur, comp);
     assert(st.size() == (int)cur.size());
     assert(st.empty() == cur.empty());
@@ -52,9 +52,14 @@ void verify_multiset_state(const OrderStatisticTree<int, Compare>& st, const vec
         assert(st.contains(x) == (cnt > 0));
         assert(st.order_of_key(x) == brute_order_of_key(cur, x, comp));
     }
+    ll prefix = 0;
+    assert(st.sum_k(-1) == 0 && st.sum_k(0) == 0);
     for (int k = 0; k < (int)ord.size(); ++k) {
         assert(st.find_by_order(k) == ord[k]);
+        prefix += ord[k];
+        assert(st.sum_k(k + 1) == prefix);
     }
+    assert(st.total_sum() == prefix && st.sum_k(st.size() + 1) == prefix);
 }
 
 void self_check_multiset() {
@@ -65,8 +70,8 @@ void self_check_multiset() {
         if (tc % 4 == 0) sort(cur.begin(), cur.end());
         if (tc % 4 == 1) sort(cur.rbegin(), cur.rend());
         if (tc % 4 == 2) fill(cur.begin(), cur.end(), 7);
-        OrderStatisticTree<int> asc(cur, rng());
-        OrderStatisticTree<int, greater<int>> desc(cur, rng());
+        OrderStatisticTree<int, less<int>, ll> asc(cur, rng());
+        OrderStatisticTree<int, greater<int>, ll> desc(cur, rng());
         asc.reserve(256);
         desc.reserve(256);
         verify_multiset_state(asc, cur, less<int>());
@@ -219,8 +224,51 @@ void self_check_bulk_representatives() {
     }
 }
 
+struct MagnitudeOrder {
+    bool descending;
+    explicit MagnitudeOrder(bool descending) : descending(descending) {}
+    bool operator()(int a, int b) const {
+        return descending ? abs(a) > abs(b) : abs(a) < abs(b);
+    }
+};
+
+void self_check_summed_tree_values() {
+    using Tree = OrderStatisticTree<int, MagnitudeOrder, ll>;
+    Tree a({-5, 2, 5, 1000000000, 1000000000, 1000000000}, 0, MagnitudeOrder(true));
+    assert(a.find_by_order(3) == -5 && a.find_by_order(4) == -5);
+    assert(a.sum_k(4) == 2999999995LL && a.total_sum() == 2999999992LL);
+    Tree b = a;
+    bool erased = b.erase_one(5);
+    assert(erased && b.sum_k(4) == 2999999995LL);
+    erased = b.erase_one(-5);
+    assert(erased);
+    b.insert(5);
+    assert(b.sum_k(4) == 3000000005LL && a.count(5) == 2);
+
+    Tree c({1, -3}, 1, MagnitudeOrder(false));
+    std::swap(b, c);
+    assert(b.find_by_order(0) == 1 && c.find_by_order(0) == 1000000000);
+    vector<Tree> groups;
+    groups.push_back(std::move(c));
+    groups.push_back(b);
+    assert(groups.front().total_sum() == 3000000007LL);
+    assert(groups.back().total_sum() == -2);
+    assert(c.empty() && c.total_sum() == 0);
+    c.insert(3);
+    c.insert(9);
+    assert(c.find_by_order(0) == 9);
+    c = a;
+    assert(c.total_sum() == a.total_sum());
+    a = std::move(b);
+    assert(a.find_by_order(0) == 1 && b.empty() && b.sum_k(2) == 0);
+    b.insert(6);
+    b.insert(1);
+    assert(b.find_by_order(0) == 1);
+}
+
 int main() {
     self_check_multiset();
+    self_check_summed_tree_values();
     self_check_pbds_like_unique_keys();
     self_check_comparisons<false>();
     self_check_comparisons<true>();
