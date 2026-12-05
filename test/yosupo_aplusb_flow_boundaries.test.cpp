@@ -5,7 +5,6 @@ using namespace std;
 template<class T> constexpr T INF = numeric_limits<T>::max() / 32 * 15 + 208;
 #include "../util/basic/fastio.cpp"
 #include "../flow/max_flow/dinic.cpp"
-#include "../flow/max_flow/costscalingdinic.cpp"
 #include "../flow/min_cost_flow/primaldual.cpp"
 
 template<class G>
@@ -91,7 +90,7 @@ void maxflow_check(bool wide = false) {
         }
         for (long long limit : {0LL, 1LL, 3LL, expected / 2, expected, LLONG_MAX}) {
             Dinic<long long, Directed> dinic(n);
-            CostScalingDinic<long long, Directed> scaling(n);
+            Dinic<long long, Directed> scaling(n);
             for (int id = 0; id < int(edges.size()); ++id) {
                 auto [u, v, cap] = edges[id];
                 assert(dinic.add_edge(u, v, cap) == id);
@@ -105,7 +104,7 @@ void maxflow_check(bool wide = false) {
             check_residual(scaling.G, si);
             long long first = min<long long>(expected, limit);
             assert(dinic.flow(0, n - 1, limit) == first);
-            assert(scaling.flow(0, n - 1, limit) == first);
+            assert(scaling.flow_scaling(0, n - 1, limit) == first);
             check_flow_state<Directed>(dinic, edges, 0, n - 1, first, first == expected);
             check_flow_state<Directed>(scaling, edges, 0, n - 1, first, first == expected);
             check_residual(dinic.G, di);
@@ -116,31 +115,31 @@ void maxflow_check(bool wide = false) {
                     for (int i = 0; i < int(si[v].size()); ++i) assert(scaling.G[v][i].cap == si[v][i].cap);
                 }
             }
-            assert(dinic.flow(0, n - 1) == expected - first);
+            assert(dinic.flow_scaling(0, n - 1) == expected - first);
             assert(scaling.flow(0, n - 1) == expected - first);
             check_flow_state<Directed>(dinic, edges, 0, n - 1, expected, true);
             check_flow_state<Directed>(scaling, edges, 0, n - 1, expected, true);
             check_residual(dinic.G, di);
             check_residual(scaling.G, si);
             assert(dinic.flow(0, n - 1) == 0);
-            assert(scaling.flow(0, n - 1) == 0);
+            assert(scaling.flow_scaling(0, n - 1) == 0);
         }
     }
     for (int limit : {0, 1, 3, 10, 11}) {
-        CostScalingDinic<int, Directed> g(2);
+        Dinic<int, Directed> g(2);
         g.add_edge(0, 1, 10);
-        assert(g.flow(0, 1, limit) == min(limit, 10));
-        assert(g.flow(0, 1) == 10 - min(limit, 10));
+        assert(g.flow_scaling(0, 1, limit) == min(limit, 10));
+        assert(g.flow_scaling(0, 1) == 10 - min(limit, 10));
     }
     for (long long cap : {1LL << 31, 1LL << 32, (1LL << 32) + 7, 1LL << 40, 1000000000000LL}) {
-        CostScalingDinic<long long, Directed> g(2);
+        Dinic<long long, Directed> g(2);
         g.add_edge(0, 0, cap);
         g.add_edge(0, 1, 0);
         g.add_edge(0, 1, cap);
         auto initial = g.G;
-        assert(g.flow(0, 1) == cap);
+        assert(g.flow_scaling(0, 1) == cap);
         check_residual(g.G, initial);
-        assert(g.flow(0, 1) == 0);
+        assert(g.flow_scaling(0, 1) == 0);
     }
 }
 
@@ -187,34 +186,34 @@ void mincost_check() {
 
 template<bool Directed>
 void scaling_width_check() {
-    CostScalingDinic<long long, Directed> empty(4);
-    assert(empty.flow(0, 3) == 0);
+    Dinic<long long, Directed> empty(4);
+    assert(empty.flow_scaling(0, 3) == 0);
     empty.add_edge(0, 3, 0);
-    assert(empty.flow(0, 3) == 0);
+    assert(empty.flow_scaling(0, 3) == 0);
     for(long long cap : {1LL, 2LL, 3LL, (1LL << 60) - 1, 1LL << 60}) {
-        CostScalingDinic<long long, Directed> g(4);
+        Dinic<long long, Directed> g(4);
         g.add_edge(0, 0, cap);
         g.add_edge(0, 1, cap);
         g.add_edge(1, 3, cap);
         auto initial = g.G;
-        assert(g.flow(0, 3, 0) == 0);
-        assert(g.flow(0, 3, cap / 2) == cap / 2);
-        assert(g.flow(0, 3) == cap - cap / 2);
-        assert(g.flow(3, 0) == (Directed ? cap : 2 * cap));
+        assert(g.flow_scaling(0, 3, 0) == 0);
+        assert(g.flow_scaling(0, 3, cap / 2) == cap / 2);
+        assert(g.flow_scaling(0, 3) == cap - cap / 2);
+        assert(g.flow_scaling(3, 0) == (Directed ? cap : 2 * cap));
         check_residual(g.G, initial);
     }
-    CostScalingDinic<long long, Directed> changed(2);
+    Dinic<long long, Directed> changed(2);
     changed.add_edge(0, 1, 1);
     changed.G[0][0].cap = 1LL << 40;
-    assert(changed.flow(0, 1) == (1LL << 40));
-    CostScalingDinic<long long, true> largest(2);
+    assert(changed.flow_scaling(0, 1) == (1LL << 40));
+    Dinic<long long, true> largest(2);
     largest.add_edge(0, 1, LLONG_MAX);
-    assert(largest.flow(0, 1, LLONG_MAX) == LLONG_MAX);
+    assert(largest.flow_scaling(0, 1, LLONG_MAX) == LLONG_MAX);
 }
 
-template<class Flow>
-void shortest_layer_check() {
-    Flow g(70);
+template<bool Directed, class Send>
+void shortest_layer_check(Send send) {
+    Dinic<long long, Directed> g(70);
     for(int v = 1; v <= 32; ++v) {
         g.add_edge(0, v, 1);
         g.add_edge(v, 69, 1);
@@ -223,23 +222,23 @@ void shortest_layer_check() {
     g.add_edge(0, 33, 100);
     for(int v = 33; v < 68; ++v) g.add_edge(v, v + 1, 100);
     auto initial = g.G;
-    assert(g.flow(0, 69, 0) == 0);
-    assert(g.flow(0, 69, 7) == 7);
-    assert(g.flow(0, 69, 25) == 25);
-    assert(g.flow(0, 69) == 0);
+    assert(send(g, 0, 69, 0) == 0);
+    assert(send(g, 0, 69, 7) == 7);
+    assert(send(g, 0, 69, 25) == 25);
+    assert(send(g, 0, 69) == 0);
     check_residual(g.G, initial);
-    assert(g.flow(69, 0, 32) == 32);
-    assert(g.flow(0, 69, 32) == 32);
+    assert(send(g, 69, 0, 32) == 32);
+    assert(send(g, 0, 69, 32) == 32);
     check_residual(g.G, initial);
-    Flow disconnected(4);
+    Dinic<long long, Directed> disconnected(4);
     disconnected.add_edge(0, 1, 7);
     disconnected.add_edge(2, 3, 9);
-    assert(disconnected.flow(0, 3) == 0);
+    assert(send(disconnected, 0, 3) == 0);
 }
 
-template<template<class, bool> class Flow, bool Directed>
-void edge_api_check() {
-    Flow<long long, Directed> g(2);
+template<bool Directed, class Send>
+void edge_api_check(Send send) {
+    Dinic<long long, Directed> g(2);
     vector<tuple<int, int, long long>> input;
     check_flow_state<Directed>(g, input, 0, 1, 0, true);
     input = {{0, 0, 4}, {0, 1, 0}, {1, 0, 5}, {0, 1, 3}, {0, 1, 2}};
@@ -248,27 +247,27 @@ void edge_api_check() {
         assert(g.add_edge(u, v, c) == id);
     }
     long long forward = Directed ? 5 : 10;
-    assert(g.flow(0, 1) == forward);
+    assert(send(g, 0, 1) == forward);
     check_flow_state<Directed>(g, input, 0, 1, forward, true);
     assert(g.add_edge(0, 1, 7) == int(input.size()));
     input.emplace_back(0, 1, 7);
-    assert(g.flow(0, 1) == 7);
+    assert(send(g, 0, 1) == 7);
     check_flow_state<Directed>(g, input, 0, 1, forward + 7, true);
     long long backward = Directed ? 5 : forward + 7;
-    assert(g.flow(1, 0) == forward + 7 + backward);
+    assert(send(g, 1, 0) == forward + 7 + backward);
     check_flow_state<Directed>(g, input, 1, 0, backward, true);
     const auto copied = g;
     check_flow_state<Directed>(copied, input, 1, 0, backward, true);
-    Flow<short, false> narrow(2);
+    Dinic<short, false> narrow(2);
     int reversed = narrow.add_edge(1, 0, 10);
-    assert(narrow.flow(0, 1) == 10);
+    assert(send(narrow, 0, 1) == 10);
     assert(narrow.get_edge(reversed).flow == -10);
-    Flow<unsigned long long, true> wide(2);
+    Dinic<unsigned long long, true> wide(2);
     int id = wide.add_edge(0, 1, ULLONG_MAX);
-    assert(wide.flow(0, 1, ULLONG_MAX) == ULLONG_MAX);
+    assert(send(wide, 0, 1, ULLONG_MAX) == ULLONG_MAX);
     assert(wide.get_edge(id).capacity == ULLONG_MAX);
     assert(wide.get_edge(id).flow == ULLONG_MAX);
-    assert(wide.flow(1, 0, ULLONG_MAX) == ULLONG_MAX);
+    assert(send(wide, 1, 0, ULLONG_MAX) == ULLONG_MAX);
     assert(wide.get_edge(id).flow == 0);
 }
 
@@ -279,13 +278,20 @@ int main() {
     maxflow_check<false>(true);
     scaling_width_check<true>();
     scaling_width_check<false>();
-    shortest_layer_check<Dinic<long long, true>>();
-    shortest_layer_check<Dinic<long long, false>>();
-    shortest_layer_check<CostScalingDinic<long long, true>>();
-    shortest_layer_check<CostScalingDinic<long long, false>>();
-    edge_api_check<Dinic, true>();
-    edge_api_check<Dinic, false>();
-    edge_api_check<CostScalingDinic, true>();
-    edge_api_check<CostScalingDinic, false>();
+    for(bool scaled : {false, true}) {
+        auto send = [scaled](auto &g, int s, int t, auto... limit) {
+            return scaled ? g.flow_scaling(s, t, limit...) : g.flow(s, t, limit...);
+        };
+        shortest_layer_check<true>(send);
+        shortest_layer_check<false>(send);
+        edge_api_check<true>(send);
+        edge_api_check<false>(send);
+    }
+    Dinic<double, true> fractional(3);
+    fractional.add_edge(0, 1, 0.75);
+    fractional.add_edge(1, 2, 0.5);
+    double first = fractional.flow(0, 2, 0.125);
+    double rest = fractional.flow(0, 2);
+    assert(first == 0.125 && rest == 0.375);
     mincost_check();
 }

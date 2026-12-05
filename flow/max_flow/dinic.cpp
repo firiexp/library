@@ -8,7 +8,8 @@ class Dinic {
     };
     vector<input_edge> positions;
 
-    void bfs(int s, int t){
+    template<class Usable>
+    void bfs(int s, int t, Usable usable){
         fill(level.begin(),level.end(), -1);
         queue<int> Q;
         level[s] = 0;
@@ -16,7 +17,7 @@ class Dinic {
         while(!Q.empty()){
             int v = Q.front(); Q.pop();
             for (auto &&e : G[v]){
-                if(e.cap > 0 && level[e.to] < 0){
+                if(usable(e.cap) && level[e.to] < 0){
                     level[e.to] = level[v] + 1;
                     if(e.to == t) return;
                     Q.emplace(e.to);
@@ -38,6 +39,23 @@ class Dinic {
             }
         }
         return 0;
+    }
+
+    T dfs_scaling(int v, int t, T threshold, T f){
+        if(v == t) return f;
+        T res = 0;
+        for(int &i = iter[v]; i < int(G[v].size()); i++){
+            edge &e = G[v][i];
+            if(e.cap >= threshold && level[v] < level[e.to]){
+                T d = dfs_scaling(e.to, t, threshold, min<T>(f - res, e.cap));
+                if(d == 0) continue;
+                e.cap -= d;
+                G[e.to][e.rev].cap += d;
+                res += d;
+                if(f - res < threshold) break;
+            }
+        }
+        return res;
     }
 public:
     struct Edge {
@@ -108,12 +126,11 @@ public:
         }
         return reachable;
     }
- 
- 
+
     T flow(int s, int t, T lim = INF<T>){
         T ret = 0;
         while(lim > 0) {
-            bfs(s, t);
+            bfs(s, t, [](const T &cap) { return cap > 0; });
             if(level[t] < 0) break;
             fill(iter.begin(),iter.end(), 0);
             while(lim > 0){
@@ -122,6 +139,29 @@ public:
                 ret += f;
                 lim -= f;
             }
+        }
+        return ret;
+    }
+
+    template<class U = T, enable_if_t<is_same_v<U, T> && numeric_limits<U>::is_integer, int> = 0>
+    T flow_scaling(int s, int t, T lim = INF<T>){
+        if(lim == 0) return 0;
+        T upper = 0;
+        for(const auto &adj : G)
+            for(const auto &e : adj) upper = max(upper, e.cap);
+        upper = min(upper, lim);
+        if(upper == 0) return 0;
+        T ret = 0;
+        T threshold = 1;
+        while(threshold <= upper / 2) threshold <<= 1;
+        while(threshold && ret < lim) {
+            bfs(s, t, [threshold](const T &cap) { return cap >= threshold; });
+            if(level[t] < 0){
+                threshold >>= 1;
+                continue;
+            }
+            fill(iter.begin(),iter.end(), 0);
+            ret += dfs_scaling(s, t, threshold, lim - ret);
         }
         return ret;
     }
