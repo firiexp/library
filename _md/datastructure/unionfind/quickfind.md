@@ -5,7 +5,6 @@ documentation_of: //datastructure/unionfind/quickfind.cpp
 
 ## 説明
 各連結成分の頂点一覧を持ちながら併合する素集合データ構造。
-小さい集合を大きい集合へ移すため、各頂点の移動回数は高々 $O(\log N)$ となる。
 
 ## できること
 頂点数を $N$ とする。
@@ -17,21 +16,26 @@ documentation_of: //datastructure/unionfind/quickfind.cpp
 - `bool same(int a, int b)`
   `a` と `b` が同じ集合なら `true` を返す。$O(1)$
 - `bool unite(int a, int b)`
-  `a` と `b` の集合を併合する。もともと同じなら `false`。最悪 $O(N)$、成功した併合全体で $O(N\log N)$
+  `a` と `b` の集合を併合する。もともと同じなら `false`。最悪 $O(N)$、成功した併合全体で $O(N \log N)$
+- `bool unite(int a, int b, F&& on_merge)`
+  `a` と `b` の集合を併合する。異なる集合なら併合直前に `on_merge(keep, absorbed)` を1回呼ぶ。`keep` は残る代表元、`absorbed` は吸収される代表元で、同サイズなら `a` の代表元が残る。もともと同じ集合なら `false`。コールバックの処理時間を除き、最悪 $O(N)$、成功した併合全体で $O(N \log N)$
 - `size_t size(int a)`
-  頂点 `a` が属する集合のサイズを返す。代表元以外も指定できる。$O(1)$
+  `a` が属する集合のサイズを返す。$O(1)$
 - `const vector<int>& components(int x)`
-  `x` が属する連結成分の頂点一覧を返す。$O(1)$
+  `x` が属する集合の頂点一覧を返す。$O(1)$
 
 ## 使い方
-`QuickFind uf(n);` を作って `unite(a, b)` と `same(a, b)` を使う。
-成分の頂点一覧は `components(x)`、頂点数は `size(x)` で取得する。
+`components(absorbed)` で吸収される側の頂点だけを列挙すると、各頂点を訪れる回数は全体で $O(\log N)$ に収まる。コールバック内では同じ `QuickFind` の `unite` を呼ばない。
 
 ```cpp
-QuickFind uf(n);
-uf.unite(0, 1);
-auto count = uf.size(1);
-if (uf.same(0, 1)) {
-    auto comp = uf.components(0);
-}
+QuickFind uf(3);
+vector<int> moves(3);
+vector<int> sum = {2, 3, 5};
+auto merge = [&](int keep, int absorbed) {
+    for (int x : uf.components(absorbed)) ++moves[x];
+    sum[keep] += sum[absorbed];
+};
+uf.unite(0, 1, merge);
+uf.unite(2, 1, merge);
+int total = sum[uf.root(2)];  // 10
 ```
