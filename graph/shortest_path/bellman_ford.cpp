@@ -3,27 +3,65 @@
 
 #include "../basic/edge.cpp"
 
+namespace bellman_ford_detail {
+
 template <typename T>
-vector<T> bellman_ford(int s, int V, const vector<edge<T>> &G) {
-    const T INF = numeric_limits<T>::max();
-    vector<T> d(V, INF);
-    d[s] = 0;
-    for (int i = 0; i < V - 1; ++i) {
+vector<T> distances(int s, int n, const vector<edge<T>> &edges, bool mark_negative) {
+    vector<T> dist(n, INF<T>);
+    vector<char> reached(n);
+    dist[s] = 0;
+    reached[s] = true;
+    for (int i = 0; i < n - 1; ++i) {
         bool updated = false;
-        for (auto &&e : G) {
-            if (d[e.from] == INF) continue;
-            if (d[e.from] + e.cost < d[e.to]) {
-                d[e.to] = d[e.from] + e.cost;
+        for (const auto &e : edges) {
+            if (!reached[e.from]) continue;
+            auto next = dist[e.from] + e.cost;
+            if (!reached[e.to] || dist[e.to] > next) {
+                reached[e.to] = true;
+                dist[e.to] = next;
                 updated = true;
             }
         }
-        if (!updated) return d;
+        if (!updated) return dist;
     }
-    for (auto &&e : G) {
-        if(d[e.from] == INF) continue;
-        if(d[e.from] + e.cost < d[e.to]) return vector<T> ();
+
+    vector<char> negative(mark_negative ? n : 0);
+    vector<int> q;
+    for (const auto &e : edges) {
+        if (!reached[e.from]) continue;
+        if (dist[e.to] > dist[e.from] + e.cost) {
+            if (!mark_negative) return {};
+            if (negative[e.to]) continue;
+            negative[e.to] = true;
+            q.push_back(e.to);
+        }
     }
-    return d;
+    if (q.empty()) return dist;
+    vector<vector<int>> next(n);
+    for (const auto &e : edges) next[e.from].push_back(e.to);
+    for (size_t i = 0; i < q.size(); ++i) {
+        for (int to : next[q[i]]) {
+            if (negative[to]) continue;
+            negative[to] = true;
+            q.push_back(to);
+        }
+    }
+    for (int i = 0; i < n; ++i) {
+        if (negative[i]) dist[i] = -INF<T>;
+    }
+    return dist;
+}
+
+}
+
+template <typename T>
+vector<T> bellman_ford(int s, int n, const vector<edge<T>> &edges) {
+    return bellman_ford_detail::distances(s, n, edges, false);
+}
+
+template <typename T>
+vector<T> bellman_ford_negative_loop(int s, int n, const vector<edge<T>> &edges) {
+    return bellman_ford_detail::distances(s, n, edges, true);
 }
 
 template <typename T>

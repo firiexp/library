@@ -5,6 +5,7 @@
 using namespace std;
 
 using ll = long long;
+template<class T> constexpr T INF = numeric_limits<T>::max() / 32 * 15 + 208;
 
 #include <cstdio>
 #include <cstring>
@@ -35,9 +36,8 @@ int main() {
         return 0;
     }
 
-    constexpr ll INF = numeric_limits<ll>::max();
     for (int i = 0; i < n; ++i) {
-        if (dist[i] == INF) pr.println("INF");
+        if (dist[i] == INF<ll>) pr.println("INF");
         else pr.println(dist[i]);
     }
     return 0;
