@@ -3,7 +3,14 @@
 {%- if top.type == "Library Files" -%}
 <h2>{{ top.type | xml_escape }}</h2>
 {%- assign root_dirs_str = "|" -%}
-{%- assign total_library_files = 0 -%}
+{%- assign guide_count = 0 -%}
+{%- for p in site.pages -%}
+  {%- assign p_parts = p.path | split: "/" -%}
+  {%- if p_parts[0] == "guides" and p.title -%}
+    {%- assign guide_count = guide_count | plus: 1 -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- assign total_library_files = guide_count -%}
 {%- for category in top.categories -%}
   {%- assign total_library_files = total_library_files | plus: category.pages.size -%}
   {%- assign parts = category.name | split: "/" -%}
@@ -56,6 +63,14 @@
       </a>
     </li>
 {%- endfor -%}
+{%- if guide_count > 0 -%}
+    <li class="library-toc-item" data-group="directory-guides">
+      <a href="#directory-guides">
+        <span class="toc-name">ガイド・応用例</span>
+        <span class="toc-meta"><span class="tree-count">{{ guide_count }}</span></span>
+      </a>
+    </li>
+{%- endif -%}
   </ul>
 </nav>
 
@@ -153,6 +168,32 @@
   </div>
   {%- endif -%}
 {%- endfor -%}
+{%- if guide_count > 0 -%}
+  <div class="library-tree-root is-leaf" id="directory-guides">
+    <div class="library-tree-group">
+      <div class="library-tree-group-main">
+        <span class="tree-group-title">ガイド・応用例</span>
+        <span class="tree-group-path">(guides/)</span>
+        <span class="tree-count">{{ guide_count }}</span>
+      </div>
+      <a class="back-to-toc" href="#library-top">↑ 上へ</a>
+    </div>
+    <div class="library-leaf-body" data-dir="guides/">
+      <ul class="library-files">
+      {%- assign sorted_pages = site.pages | sort: "path" -%}
+      {%- for p in sorted_pages -%}
+        {%- assign p_parts = p.path | split: "/" -%}
+        {%- if p_parts[0] == "guides" and p.title -%}
+          {%- capture search_text -%}{{ p.title }} {{ p.path }} ガイド 応用例 guides{%- endcapture -%}
+        <li class="library-file" data-search="{{ search_text | downcase | xml_escape }}">
+          <a href="{{ p.url | relative_url }}"><span class="file-title">{{ p.title | xml_escape }}</span> <small>({{ p.path | xml_escape }})</small></a>
+        </li>
+        {%- endif -%}
+      {%- endfor -%}
+      </ul>
+    </div>
+  </div>
+{%- endif -%}
   <p class="library-empty-message hidden" id="library-empty">条件に一致するライブラリが見つかりませんでした。</p>
 </div>
 {%- else -%}

@@ -65,7 +65,7 @@ python3 scripts/codex_self_check.py
 python3 scripts/codex_self_check.py --full
 ```
 
-`_md/**/*.md` ではコード・数式内も含めて Liquid の開始記号を検査する。C++ の入れ子の初期化子は `{ {1, 2}, {3, 4}}` のように開き波括弧を離す。連続した記号が必要なら Liquid の `raw` / `endraw` タグで囲む。
+`_md/**/*.md` と `.competitive-verifier/docs/static/guides/**/*.md` ではコード・数式内も含めて Liquid の開始記号・MathJax 記法・相互リンクを検査する。C++ の入れ子の初期化子は `{ {1, 2}, {3, 4}}` のように開き波括弧を離す。連続した記号が必要なら Liquid の `raw` / `endraw` タグで囲む。
 
 ## 性能計測
 

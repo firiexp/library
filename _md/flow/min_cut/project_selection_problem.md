@@ -50,6 +50,17 @@ documentation_of: //flow/min_cut/project_selection_problem.cpp
 各変数の割り当てが必要なら、`solve()` の後に `get_selected()` を参照する。
 費用を最小化する場合は、各費用の符号を反転して利益として渡す。
 
+```cpp
+ProjectSelectionProblem<long long> psp(2);
+psp.add_true_profit(0, 10);
+psp.add_false_profit(1, 4);
+psp.add_if_then(0, 1);
+long long best = psp.solve();
+const auto& sel = psp.get_selected();
+```
+
+費用最小化やペア制約・二部グラフ反転などの応用例は[Project Selection Problem のモデリング例](../../guides/project_selection_modeling.html)を参照。
+
 ## 実装上の補足
 正の利益を始点側、負の利益を終点側に張り、`x=1, y=0` の罰金を `x -> y` の辺に乗せる最大重み閉包として解く。
 `add_all_true_profit`・`add_all_false_profit` は内部で補助頂点を追加することがあり、`get_selected()` にはその補助頂点も含まれる。

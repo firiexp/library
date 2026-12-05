@@ -94,6 +94,31 @@ class MarkdownLiquidTest(unittest.TestCase):
             self.check_document("計算量は $O(N) である。"),
         )
 
+    def test_guide_checks_and_links(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            cpp_path = root / "tree" / "path" / "hld.cpp"
+            cpp_path.parent.mkdir(parents=True)
+            cpp_path.write_text("int f() { return 0; }\n")
+            md_path = root / "_md" / "tree" / "path" / "hld.md"
+            md_path.parent.mkdir(parents=True)
+            md_path.write_text("[guide](../../guides/sample_guide.html)\n")
+            guide_path = root / ".competitive-verifier" / "docs" / "static" / "guides" / "sample_guide.md"
+            guide_path.parent.mkdir(parents=True)
+            guide_path.write_text("---\nlayout: page\ntitle: sample\n---\n\n[hld](../tree/path/hld.cpp.html)\n")
+            with patch.object(self_check, "ROOT", root):
+                self.assertEqual(self_check.check_markdown_files(), [])
+
+            md_path.write_text("[bad](../guides/sample_guide.html)\n[missing](../../guides/none.html)\n")
+            guide_path.write_text("[missing](../tree/path/nope.cpp.html)\n```cpp\nauto x = {{1}};\n```\n")
+            with patch.object(self_check, "ROOT", root):
+                problems = self_check.check_markdown_files()
+            self.assertEqual(len(problems), 4)
+            self.assertTrue(any("broken guide link '../guides/sample_guide.html'" in p for p in problems))
+            self.assertTrue(any("broken guide link '../../guides/none.html'" in p for p in problems))
+            self.assertTrue(any("broken library link '../tree/path/nope.cpp.html'" in p for p in problems))
+            self.assertTrue(any("sample_guide.md:3: unsafe Liquid opener '{{'" in p for p in problems))
+
 
 class SyncDocTitlesTest(unittest.TestCase):
     def test_missing_md_and_missing_title_entry_are_reported(self):

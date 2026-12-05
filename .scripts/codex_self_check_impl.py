@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import posixpath
 import re
 import shutil
 import subprocess
@@ -37,6 +38,8 @@ INLINE_CODE_RE = re.compile(r"`[^`\n]*`")
 MATH_SEGMENT_RE = re.compile(r"\$\$(.*?)\$\$|\$([^$\n]+)\$", re.DOTALL)
 HALF_OPEN_INTERVAL_RE = re.compile(r"\[[^\]]*?,[^\)]*?\)|\([^\)]*?,[^\]]*?\]")
 LIQUID_TOKEN_RE = re.compile(r"{%-?\s*(raw|endraw)\s*-?%}|\{\{|\{%")
+MARKDOWN_LINK_RE = re.compile(r"\[[^\]]+\]\(([^)\s]+)\)")
+GUIDES_RELPATH = Path(".competitive-verifier") / "docs" / "static" / "guides"
 PROBLEM_DEFINE_RE = re.compile(r'^\s*#define\s+PROBLEM\s+"([^"]+)"\s*$', re.MULTILINE)
 TEST_FILE_NAME_RE = re.compile(r"^[a-z0-9_]+\.test\.cpp$")
 SCRIPT_IMPL_RE = re.compile(
@@ -152,14 +155,53 @@ def check_markdown_liquid(text: str, relpath: str) -> list[str]:
     return problems
 
 
+def check_markdown_links(text: str, relpath: str, site_dir: str) -> list[str]:
+    problems: list[str] = []
+    guides_dir = ROOT / GUIDES_RELPATH
+    for match in MARKDOWN_LINK_RE.finditer(text):
+        raw_target = match.group(1)
+        if raw_target.startswith(("#", "http://", "https://", "mailto:")):
+            continue
+        target = raw_target.split("#", 1)[0].split("?", 1)[0]
+        if not target:
+            continue
+        resolved = posixpath.normpath(posixpath.join(site_dir, target))
+        lineno = line_of(text, match.start())
+        if target.endswith(".html") and (resolved.startswith("guides/") or "guides/" in target):
+            if not resolved.startswith("guides/"):
+                problems.append(f"{relpath}:{lineno}: broken guide link {raw_target!r} (resolved to {resolved!r})")
+            else:
+                guide_md = guides_dir / (resolved[len("guides/") : -len(".html")] + ".md")
+                if not guide_md.is_file():
+                    problems.append(f"{relpath}:{lineno}: broken guide link {raw_target!r} (expected {guide_md.relative_to(ROOT).as_posix()})")
+        elif resolved.endswith(".cpp.html"):
+            cpp_file = ROOT / resolved[: -len(".html")]
+            if not cpp_file.is_file():
+                problems.append(f"{relpath}:{lineno}: broken library link {raw_target!r} (expected {cpp_file.relative_to(ROOT).as_posix()})")
+    return problems
+
+
 def check_markdown_files() -> list[str]:
     problems: list[str] = []
-    for path in sorted((ROOT / "_md").rglob("*.md")):
+    targets: list[tuple[Path, str]] = []
+    md_dir = ROOT / "_md"
+    if md_dir.is_dir():
+        for path in sorted(md_dir.rglob("*.md")):
+            site_dir = path.relative_to(md_dir).parent.as_posix()
+            targets.append((path, "" if site_dir == "." else site_dir))
+    guides_dir = ROOT / GUIDES_RELPATH
+    if guides_dir.is_dir():
+        for path in sorted(guides_dir.rglob("*.md")):
+            sub_dir = path.relative_to(guides_dir).parent.as_posix()
+            site_dir = "guides" if sub_dir == "." else f"guides/{sub_dir}"
+            targets.append((path, site_dir))
+    for path, site_dir in targets:
         relpath = path.relative_to(ROOT).as_posix()
         text = path.read_text()
         problems += check_markdown_liquid(text, relpath)
         text = strip_fenced_code(text)
         problems += check_markdown_mathjax(text, relpath)
+        problems += check_markdown_links(text, relpath, site_dir)
         for match in BACKTICK_COMPLEXITY_RE.finditer(text):
             lineno = line_of(text, match.start())
             problems.append(f"{relpath}:{lineno}: complexity should use MathJax, not backticks")
