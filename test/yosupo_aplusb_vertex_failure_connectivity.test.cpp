@@ -26,7 +26,7 @@ void check(VertexFailureConnectivity &solver, int n, const vector<pair<int, int>
                 }
             }
             for (int v = 0; v < n; ++v)
-                assert(solver.connected_without_vertex(u, v, x) == (bool)seen[v]);
+                assert(as_const(solver).connected_without_vertex(u, v, x) == (bool)seen[v]);
             assert(solver.component_size_without_vertex(u, x) == int(queue.size()));
         }
     }
@@ -74,6 +74,25 @@ void check_fixed(int n, const vector<pair<int, int>> &edges) {
 }
 
 int main() {
+    BlockCutTree blocks(4);
+    blocks.add_edge(0, 1);
+    blocks.add_edge(1, 2);
+    for (int phase = 0; phase < 2; ++phase) {
+        int m = blocks.build();
+        assert(m == (phase == 0 ? 4 : 2));
+        assert(blocks.block_count == (phase == 0 ? 3 : 2));
+        vector<vector<int>> groups(blocks.nodes.begin(), blocks.nodes.begin() + blocks.block_count);
+        for (auto &vertices : groups) sort(vertices.begin(), vertices.end());
+        sort(groups.begin(), groups.end());
+        if (phase == 0) {
+            assert((groups == vector<vector<int>>{{0, 1}, {1, 2}, {3}}));
+            assert(blocks.id[1] == blocks.block_count && blocks.rev[blocks.id[1]] == 1);
+            assert(blocks.nodes[blocks.id[1]] == vector<int>{1});
+            blocks.add_edge(2, 0);
+        } else {
+            assert((groups == vector<vector<int>>{{0, 1, 2}, {3}}));
+        }
+    }
     check_fixed(12, {{0, 1}, {1, 2}, {2, 0}, {2, 3}, {3, 4}, {4, 5}, {5, 3},
                      {4, 6}, {6, 7}, {4, 8}, {8, 9}, {10, 11}, {3, 3}, {6, 7}});
     check_fixed(10, {{0, 1}, {1, 2}, {2, 3}, {3, 4}, {3, 5}, {1, 6}, {6, 7}, {6, 8}});

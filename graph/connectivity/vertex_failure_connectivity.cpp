@@ -44,7 +44,7 @@ public:
         }
     }
 
-    bool connected_without_vertex(int u, int v, int x) {
+    bool connected_without_vertex(int u, int v, int x) const {
         if (u == x || v == x) return false;
         int a = bct.id[u], b = bct.id[v];
         if (hld.tree_id[a] != hld.tree_id[b]) return false;

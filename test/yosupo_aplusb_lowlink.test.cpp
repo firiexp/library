@@ -5,6 +5,8 @@ using namespace std;
 
 #include "../util/basic/fastio.cpp"
 #include "../graph/connectivity/lowlink.cpp"
+#include "../graph/connectivity/lowlink.cpp"
+#include "../graph/connectivity/bridge_tree.cpp"
 
 int components(int n, const vector<pair<int, int>> &edges, int vertex, int edge) {
     vector<vector<int>> g(n);
@@ -34,7 +36,15 @@ int components(int n, const vector<pair<int, int>> &edges, int vertex, int edge)
 
 void check(int n, const vector<pair<int, int>> &edges) {
     LowLink g(n);
-    for (auto [u, v] : edges) g.add_edge(u, v);
+    TwoEdgeConnectedComponents tecc(n);
+    BridgeTree tree(n);
+    for (int i = 0; i < (int)edges.size(); ++i) {
+        auto [u, v] = edges[i];
+        g.add_edge(u, v);
+        int id = tecc.add_edge(u, v);
+        assert(id == i);
+        tree.add_edge(u, v);
+    }
     auto input = g.edges;
     int base = components(n, edges, -1, -1);
     vector<pair<int, int>> bridges;
@@ -43,6 +53,16 @@ void check(int n, const vector<pair<int, int>> &edges) {
         if (components(n, edges, -1, i) > base) bridges.emplace_back(min(u, v), max(u, v));
     }
     sort(bridges.begin(), bridges.end());
+    vector<int> group(n);
+    iota(group.begin(), group.end(), 0);
+    auto is_bridge = [&](int u, int v) {
+        return binary_search(bridges.begin(), bridges.end(), make_pair(min(u, v), max(u, v)));
+    };
+    for (auto [u, v] : edges) {
+        if (is_bridge(u, v)) continue;
+        int from = group[u], to = group[v];
+        replace(group.begin(), group.end(), from, to);
+    }
     vector<int> articulation;
     for (int v = 0; v < n; ++v)
         if (components(n, edges, v, -1) > base) articulation.push_back(v);
@@ -53,13 +73,57 @@ void check(int n, const vector<pair<int, int>> &edges) {
         assert(g.ord == ord && g.low == low && g.par == par);
         for (int v = 0; v < n; ++v)
             assert(bool(g.cut[v]) == binary_search(articulation.begin(), articulation.end(), v));
-        for (auto [u, v] : input)
-            assert(g.is_bridge(u, v) == binary_search(bridges.begin(), bridges.end(), make_pair(min(u, v), max(u, v))));
+        int k = tecc.build();
+        int tree_size = tree.build();
+        assert(k == base + (int)bridges.size() && tree_size == k);
+        auto check_groups = [&](const vector<int> &id, const vector<vector<int>> &nodes) {
+            vector<int> seen(n);
+            for (int c = 0; c < k; ++c) {
+                for (int v : nodes[c]) {
+                    assert(id[v] == c);
+                    ++seen[v];
+                }
+            }
+            for (int u = 0; u < n; ++u) {
+                assert(seen[u] == 1);
+                for (int v = 0; v < n; ++v)
+                    assert((group[u] == group[v]) == (id[u] == id[v]));
+            }
+        };
+        check_groups(tecc.id, tecc.out);
+        check_groups(tree.id, tree.nodes);
+        vector<vector<int>> adjacent(k);
+        for (auto [u, v] : bridges) {
+            adjacent[tree.id[u]].push_back(tree.id[v]);
+            adjacent[tree.id[v]].push_back(tree.id[u]);
+        }
+        for (int c = 0; c < k; ++c) {
+            auto actual = tree.tree[c];
+            sort(actual.begin(), actual.end());
+            sort(adjacent[c].begin(), adjacent[c].end());
+            assert(actual == adjacent[c]);
+        }
+        for (int i = 0; i < (int)edges.size(); ++i) {
+            auto [u, v] = edges[i];
+            bool expected = is_bridge(u, v);
+            assert(as_const(g).is_bridge(u, v) == expected);
+            assert(as_const(tecc).is_bridge(u, v) == expected);
+            assert(tecc.is_bridge_edge(i) == expected);
+        }
         g.build();
     }
 }
 
 void self_check() {
+    const int path_size = 200000;
+    LowLink path(path_size);
+    for (int v = 1; v < path_size; ++v) path.add_edge(v - 1, v);
+    path.build();
+    assert((int)path.articulation.size() == path_size - 2);
+    assert((int)path.bridge.size() == path_size - 1);
+    path.add_edge(0, path_size - 1);
+    path.build();
+    assert(path.articulation.empty() && path.bridge.empty());
     for (int n = 0; n <= 5; ++n) {
         vector<pair<int, int>> all;
         for (int u = 0; u < n; ++u)

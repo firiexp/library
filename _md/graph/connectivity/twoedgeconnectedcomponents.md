@@ -4,36 +4,35 @@ documentation_of: //graph/connectivity/twoedgeconnectedcomponents.cpp
 ---
 
 ## 説明
-無向グラフから橋を取り除いたときの連結成分を求める。
-非連結グラフや多重辺も扱う。
+無向グラフから橋を取り除いたときの連結成分を求める。非連結グラフや多重辺も扱う。
 
 ## できること
 頂点数を $V$、辺数を $E$ とする。
 
 - `TwoEdgeConnectedComponents g(n)`
   `n` 頂点のグラフを作る。$O(V)$
-- `void add_edge(int u, int v)`
-  無向辺を追加する。自己ループは無視する。償却 $O(1)$
+- `int add_edge(int u, int v)`
+  無向辺を追加し、0 始まりの追加順の辺番号を返す。自己ループにも番号を付ける。償却 $O(1)$
 - `int build()`
-  二辺連結成分分解を行い、成分数を返す。時間・領域 $O(V+E)$
-- `bool is_bridge_edge(int id) const`
-  追加順の辺番号 `id` の辺が橋なら `true`。無視された自己ループには番号を付けない。$O(1)$
-- `bridge[v]`
+  二辺連結成分を求め、成分数を返す。$O(V+E)$
+- `bool is_bridge_edge(int edge_id) const`
+  辺番号 `edge_id` の辺が橋なら `true`。$O(1)$
+- `bool is_bridge(int u, int v) const`
+  辺で結ばれた 2 頂点 `u`, `v` 間の辺が橋なら `true`。$O(1)$
+- `id[v]`
   頂点 `v` が属する成分の番号
 - `out[c]`
   成分 `c` の頂点列
 
 ## 使い方
-辺を追加して `build()` を呼び、`bridge` と `out` を参照する。
+`build()` の後、`out[id[v]]` で頂点 `v` と同じ成分の頂点を列挙できる。
 
 ```cpp
-TwoEdgeConnectedComponents g(n);
-for (auto [u, v] : edges) g.add_edge(u, v);
-int count = g.build();
-int component = g.bridge[v];
+TwoEdgeConnectedComponents g(3);
+g.add_edge(0, 1);
+g.add_edge(0, 1);
+int e = g.add_edge(1, 2);
+int count = g.build();              // 2
+bool bridge = g.is_bridge_edge(e);  // true
+bool same = g.id[0] == g.id[1];     // true
 ```
-
-## 実装上の補足
-明示的なスタックでLowLink・DFS順・部分木サイズを求める。
-DFSの発見順に頂点を処理し、親との辺が橋なら新しい成分、それ以外なら親と同じ成分へ入れる。
-成分番号や成分内の頂点順は保証しない。辺追加後の再構築もできる。

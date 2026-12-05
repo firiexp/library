@@ -1,8 +1,6 @@
 #ifndef FIRIEXP_LIBRARY_GRAPH_BLOCK_CUT_TREE_CPP
 #define FIRIEXP_LIBRARY_GRAPH_BLOCK_CUT_TREE_CPP
 
-using namespace std;
-
 #include "biconnected_components.cpp"
 
 struct BlockCutTree {
@@ -36,11 +34,11 @@ struct BlockCutTree {
         }
 
         tree.assign(m, {});
-        nodes.assign(m, {});
+        nodes = std::move(bcc.bcc_vertices);
+        nodes.resize(m);
         rev.assign(m, -1);
         for (int i = 0; i < block_count; ++i) {
-            nodes[i] = bcc.bcc_vertices[i];
-            for (auto &&v : bcc.bcc_vertices[i]) {
+            for (auto &&v : nodes[i]) {
                 if (cnt[v] > 1) {
                     tree[i].push_back(id[v]);
                     tree[id[v]].push_back(i);

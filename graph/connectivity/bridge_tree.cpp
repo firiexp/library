@@ -1,5 +1,3 @@
-using namespace std;
-
 #include "twoedgeconnectedcomponents.cpp"
 
 struct BridgeTree {
@@ -17,8 +15,8 @@ struct BridgeTree {
 
     int build() {
         component_count = tecc.build();
-        id = tecc.bridge;
-        nodes = tecc.out;
+        id = std::move(tecc.id);
+        nodes = std::move(tecc.out);
         tree.assign(component_count, {});
         edges.clear();
         for (int i = 0; i < (int)tecc.edges.size(); ++i) {

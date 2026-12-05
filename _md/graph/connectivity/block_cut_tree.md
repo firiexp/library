@@ -4,8 +4,7 @@ documentation_of: //graph/connectivity/block_cut_tree.cpp
 ---
 
 ## 説明
-無向グラフの二重連結成分と関節点から block-cut tree を作る。
-成分ノードと関節点ノードの二部森になる。
+無向グラフの二重連結成分と関節点から block-cut tree を作る。成分ノードと関節点ノードの二部森になる。
 
 ## できること
 元グラフの頂点数を $V$、辺数を $E$ とする。
@@ -13,17 +12,17 @@ documentation_of: //graph/connectivity/block_cut_tree.cpp
 - `BlockCutTree g(n)`
   頂点数 `n` のグラフを作る。$O(V)$
 - `void add_edge(int u, int v)`
-  無向辺を追加する。自己ループは内部で無視される。償却 $O(1)$
+  無向辺を追加する。自己ループは無視する。償却 $O(1)$
 - `int build()`
-  block-cut tree を構築し、ノード数を返す。時間・領域 $O(V+E)$
+  block-cut tree を構築し、ノード数を返す。$O(V+E)$
 
 ## 使い方
-`build()` 後は `tree`、`nodes`、`id`、`rev`、`is_articulation` を参照する。
+二重連結成分の個数を $B$（`block_count`）、全ノード数を $m$（`build()` の返り値）とする。成分ノードの番号は $[0,B)$、関節点ノードの番号は $[B,m)$。
 
 - `tree[k]`
   block-cut tree 上の隣接ノード
 - `nodes[k]`
-  そのノードに対応する元グラフ頂点集合。成分ノードなら二重連結成分、関節点ノードなら 1 頂点だけ持つ
+  成分ノードならその二重連結成分に属する元頂点の列、関節点ノードならその関節点だけを含む列
 - `id[v]`
   元頂点 `v` が対応する block-cut tree ノード番号。関節点なら専用ノード、そうでなければ属する成分ノード
 - `rev[k]`

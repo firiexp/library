@@ -29,25 +29,24 @@ class TwoEdgeConnectedComponents {
     }
 
 public:
-    vector<int> ord, low, par, bridge, size;
+    vector<int> ord, low, par, id, size;
     vector<pair<int, int>> edges;
     vector<vector<int>> out;
-    explicit TwoEdgeConnectedComponents(int n): n(n), ord(n, -1), low(n), par(n, -1), bridge(n, -1), size(n, 1){}
+    explicit TwoEdgeConnectedComponents(int n): n(n), ord(n, -1), low(n), par(n, -1), size(n, 1){}
 
-    inline bool is_bridge(int i, int j){
+    bool is_bridge(int i, int j) const {
         if(ord[i] > ord[j]) swap(i, j);
         return ord[i] < low[j];
     }
 
-    bool is_bridge_edge(int id) const {
-        auto [u, v] = edges[id];
-        if(ord[u] > ord[v]) swap(u, v);
-        return ord[u] < low[v];
+    bool is_bridge_edge(int edge_id) const {
+        auto [u, v] = edges[edge_id];
+        return is_bridge(u, v);
     }
 
-    void add_edge(int u, int v){
-        if(u == v) return;
+    int add_edge(int u, int v) {
         edges.emplace_back(u, v);
+        return (int)edges.size() - 1;
     }
 
     int build(){
@@ -93,14 +92,15 @@ public:
                 else stack.push_back({u, id, G.start[u]});
             }
         }
+        id.resize(n);
         for (int v : order) {
             if (par[v] < 0 || ord[par[v]] < low[v]) {
-                bridge[v] = out.size();
+                id[v] = out.size();
                 out.emplace_back();
             } else {
-                bridge[v] = bridge[par[v]];
+                id[v] = id[par[v]];
             }
-            out[bridge[v]].push_back(v);
+            out[id[v]].push_back(v);
         }
         return out.size();
     }
