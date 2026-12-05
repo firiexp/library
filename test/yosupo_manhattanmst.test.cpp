@@ -27,7 +27,7 @@ int main() {
     vector<ll> xs(n), ys(n);
     for (int i = 0; i < n; ++i) sc.read(xs[i], ys[i]);
 
-    auto cand = manhattanMST(xs, ys);
+    auto cand = manhattan_mst(xs, ys);
     vector<tuple<ll, int, int>> edges;
     edges.reserve(cand.size());
     for (auto [u, v] : cand) {

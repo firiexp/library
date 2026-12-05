@@ -29,6 +29,10 @@ void check_search(const PersistentLazySegmentTree<M> &seg, int t,
     auto roots = seg.root;
     assert(seg.search_left(t, end, cond) == left);
     assert(seg.search_right(t, end, cond) == right);
+    if (t == seg.latest_version()) {
+        assert(seg.search_left(end, cond) == left);
+        assert(seg.search_right(end, cond) == right);
+    }
     assert(seg.node.size() == nodes && seg.node.capacity() == capacity && seg.root == roots);
 }
 

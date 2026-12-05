@@ -15,7 +15,7 @@ $N$ を2冪に拡張した後の配列長とする。
 - `void superset_mobius_transform(vector<T>& v)`
   superset zeta transform の逆変換をその場適用する。$O(N\log N)$
 - `vector<T> and_convolution(vector<T> a, vector<T> b)`
-  AND 畳み込みを返す。長さは大きい方に合わせて 2 冪へ拡張する。$O(N\log N)$
+  AND 畳み込みを返す。長さは大きい方に合わせて 2 冪へ拡張する。両方の入力が空なら `{0}` を返す。$O(N\log N)$
 
 ## 使い方
 `T` には `+`, `-`, `*`, `+=`, `-=`, `*=` が必要。

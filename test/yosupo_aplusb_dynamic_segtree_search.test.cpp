@@ -37,6 +37,7 @@ void sum_check() {
                     a[k] = x;
                 }
             }
+            assert(view.all_query() == accumulate(a.begin(), a.end(), 0LL));
             size_t nodes = seg.node.size();
             for (int end : {0, int(rng() % (n + 1)), n}) {
                 ll limit = rng() % 200, sum = 0;

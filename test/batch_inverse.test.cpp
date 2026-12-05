@@ -6,6 +6,9 @@ using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
 #include "../math/modular/batch_inverse.cpp"
+#include "../math/modular/modint_arbitrary.cpp"
+constexpr int MOD = 17;
+#include "../math/modular/modint.cpp"
 
 template<class Mint>
 void check(const vector<Mint>& a) {
@@ -37,6 +40,12 @@ void check_mod() {
 }
 
 int main() {
+    dynamic_mint::set_mod(12);
+    check(vector<dynamic_mint>{1, 5, 7, 11});
+    check(vector<mint>{2, 3, 4});
+    dynamic_modint<1>::set_mod(1);
+    check(vector<dynamic_modint<1>>{0});
+    check(vector<modint<1>>{0});
     check_mod<2>();
     check_mod<3>();
     check_mod<17>();

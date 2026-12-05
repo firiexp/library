@@ -1,6 +1,7 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/zalgorithm"
 
 #include <string>
+#include <string_view>
 #include <vector>
 using namespace std;
 
@@ -11,7 +12,7 @@ using namespace std;
 
 #include <charconv>
 #include "../util/basic/fastio.cpp"
-#include "../string/pattern_matching/z-algorithm.cpp"
+#include "../string/pattern_matching/z_algorithm.cpp"
 
 int main() {
     Scanner sc;
@@ -19,7 +20,7 @@ int main() {
 
     string s;
     sc.read(s);
-    auto z = Z_algorithm(s);
+    auto z = z_algorithm(s);
     for (int i = 0; i < (int)z.size(); ++i) {
         if (i) pr.print(' ');
         pr.print(z[i]);

@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_FPS_LINEAR_RECURRENCE_CPP
+#define FIRIEXP_LIBRARY_FPS_LINEAR_RECURRENCE_CPP
+
 #include "nth_term.cpp"
 #include "berlekamp_massey.cpp"
 
@@ -18,6 +21,8 @@ mint linear_recurrence(const vector<mint> &a, ll n) {
     if (n < (ll)a.size()) return a[(int)n];
     return linear_recurrence(a, berlekamp_massey(a), n);
 }
+
+#endif
 
 /**
  * @brief 線形漸化式(Linear Recurrence)

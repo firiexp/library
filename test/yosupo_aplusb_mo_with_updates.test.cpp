@@ -15,6 +15,8 @@ Moves check(const vector<int> &initial, const vector<pair<int, int>> &updates,
         auto unexpected = [](auto...) { assert(false); };
         mo_with_updates_solve((int)initial.size(), queries, unexpected, unexpected,
                               unexpected, unexpected, unexpected, unexpected, unexpected, width);
+        mo_with_updates_solve((int)initial.size(), queries, unexpected, unexpected,
+                              unexpected, unexpected, unexpected);
         return {};
     }
     vector<vector<int>> history{initial};
@@ -90,7 +92,58 @@ Moves check(const vector<int> &initial, const vector<pair<int, int>> &updates,
     return moves;
 }
 
+void check_symmetric() {
+    const vector<int> initial{3, 0, -2, 5, 9, 4};
+    const vector<pair<int, int>> updates{ {1, 7}, {5, -3}, {1, 2}, {0, 6} };
+    const vector<MoUpdateQuery> queries{
+        {2, 4, 0, 0}, {0, 3, 4, 1}, {3, 6, 1, 2}, {1, 6, 2, 3}, {6, 6, 4, 4}
+    };
+    vector<int> expected(queries.size());
+    for (const auto &q : queries) {
+        auto a = initial;
+        for (int k = 0; k < q.t; ++k) a[updates[k].first] = updates[k].second;
+        expected[q.no] = accumulate(a.begin() + q.l, a.begin() + q.r, 0);
+    }
+    auto a = initial;
+    auto changes = updates;
+    int sum = 0, time = 0, undos = 0, added = 0, erased = 0;
+    auto adjust = [&](int sign, int &calls) {
+        return [&, sign, local = 0](int i) mutable {
+            ++calls;
+            ++local;
+            assert(calls == local);
+            sum += sign * a[i];
+        };
+    };
+    auto change = [&](int k, int l, int r) {
+        auto &[pos, value] = changes[k];
+        if (l <= pos && pos < r) sum += value - a[pos];
+        swap(a[pos], value);
+    };
+    auto apply = [&](int k, int l, int r) {
+        assert(k == time);
+        ++time;
+        change(k, l, r);
+    };
+    auto undo = [&](int k, int l, int r) {
+        --time;
+        ++undos;
+        assert(k == time);
+        change(k, l, r);
+    };
+    vector<int> answers(queries.size()), seen(queries.size());
+    mo_with_updates_solve(a.size(), queries, adjust(1, added), adjust(-1, erased), apply, undo,
+                          [&](int no) {
+                              assert(queries[no].t == time);
+                              answers[no] = sum;
+                              ++seen[no];
+                          }, 2);
+    assert(undos > 0 && answers == expected);
+    for (int count : seen) assert(count == 1);
+}
+
 int main() {
+    check_symmetric();
     mt19937 rng(551);
     check({}, {}, {}, 0, rng);
     check({}, {}, {{0, 0, 0, -1}}, 0, rng);

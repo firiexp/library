@@ -24,9 +24,9 @@ documentation_of: //datastructure/range_query_2d/fenwick_tree_2d.cpp
   構築後に ID ごとの更新先を前計算する。呼び出しは1回に限り、現在の重みは変えない。$O(N\log N)$、追加領域 $O(N+P\log P)$
 - `void add(int id, T w)`
   `prepare_updates()` 後に、ID が指す点へ `w` を加える。同じ座標の ID は同じ点を更新する。$O(\log^2 P)$
-- `T sum(Coord x, Coord y)`
+- `T sum(Coord x, Coord y) const`
   半開長方形 `(-inf, x) x (-inf, y)` の総和を返す。$O(\log^2 N)$
-- `T sum(Coord l, Coord d, Coord r, Coord u)`
+- `T sum(Coord l, Coord d, Coord r, Coord u) const`
   半開長方形 `[l, r) x [d, u)` の総和を返す。`l <= r`、`d <= u` で使い、空長方形は `0` を返す。$O(\log^2 N)$
 
 ## 使い方

@@ -1,13 +1,14 @@
 #ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_FENWICK_TREE_2D_CPP
 #define FIRIEXP_LIBRARY_DATASTRUCTURE_FENWICK_TREE_2D_CPP
 
-using namespace std;
+using std::min;
+using std::vector;
 
 #include "../segmenttree/binaryindexedtree.cpp"
 
 template<class T, class Coord = int>
 struct FenwickTree2D {
-    vector<pair<Coord, Coord>> points;
+    vector<std::pair<Coord, Coord>> points;
     vector<Coord> xs;
     vector<vector<Coord>> ys;
     vector<BIT<T>> bit;
@@ -16,7 +17,6 @@ struct FenwickTree2D {
     int add_point(Coord x, Coord y) {
         assert(!built);
         points.push_back({x, y});
-        xs.push_back(x);
         return (int)points.size() - 1;
     }
 
@@ -42,11 +42,11 @@ private:
     void build_impl(vector<Point> ord) {
         assert(!built);
         built = true;
-        sort(ord.begin(), ord.end(), [](const Point& a, const Point& b) {
-            return pair<Coord, Coord>(a.first, a.second) < pair<Coord, Coord>(b.first, b.second);
+        std::sort(ord.begin(), ord.end(), [](const Point& a, const Point& b) {
+            return std::pair<Coord, Coord>(a.first, a.second) < std::pair<Coord, Coord>(b.first, b.second);
         });
 
-        using Row = conditional_t<Weighted, WeightedRowPoint, RowPoint>;
+        using Row = std::conditional_t<Weighted, WeightedRowPoint, RowPoint>;
         vector<Row> rows;
         rows.reserve(ord.size());
         xs.clear();
@@ -76,7 +76,7 @@ private:
                 if constexpr (Weighted) values[i].reserve(counts[i]);
             }
         }
-        sort(rows.begin(), rows.end(), [](const Row& a, const Row& b) { return a.y < b.y; });
+        std::sort(rows.begin(), rows.end(), [](const Row& a, const Row& b) { return a.y < b.y; });
         for (const auto &point : rows) {
             for (int i = point.xi; i <= m; i += i & -i) {
                 if constexpr (Weighted) {
@@ -98,7 +98,7 @@ private:
             if constexpr (Weighted) {
                 bit.emplace_back(values[i]);
             } else {
-                ys[i].erase(unique(ys[i].begin(), ys[i].end()), ys[i].end());
+                ys[i].erase(std::unique(ys[i].begin(), ys[i].end()), ys[i].end());
                 bit.emplace_back((int)ys[i].size());
             }
         }
@@ -111,7 +111,7 @@ public:
         int m = (int)xs.size();
         vector<int> order(n);
         for (int i = 0; i < n; ++i) order[i] = i;
-        sort(order.begin(), order.end(), [&](int a, int b) { return points[a] < points[b]; });
+        std::sort(order.begin(), order.end(), [&](int a, int b) { return points[a] < points[b]; });
         vector<int> unique_points;
         unique_points.reserve(n);
         update_point.resize(n);
@@ -134,7 +134,7 @@ public:
         update_index.resize(update_offset.back());
         order.resize(p);
         for (int k = 0; k < p; ++k) order[k] = k;
-        sort(order.begin(), order.end(), [&](int a, int b) {
+        std::sort(order.begin(), order.end(), [&](int a, int b) {
             return points[unique_points[a]].second < points[unique_points[b]].second;
         });
         vector<int> row_index(m + 1, -1);
@@ -166,7 +166,7 @@ public:
     void build(const vector<T> &initial_weights) {
         assert(!built && initial_weights.size() <= points.size());
         int levels = 1;
-        for (size_t n = points.size(); n > 1; n >>= 1) ++levels;
+        for (std::size_t n = points.size(); n > 1; n >>= 1) ++levels;
         if (initial_weights.size() * levels <= points.size() * 4) {
             build();
             for (int i = 0; i < (int)initial_weights.size(); ++i) {
@@ -180,41 +180,41 @@ public:
             ord.push_back({points[i].first, points[i].second,
                 i < (int)initial_weights.size() ? initial_weights[i] : T(0)});
         }
-        build_impl<true>(move(ord));
+        build_impl<true>(std::move(ord));
     }
 
     void add(Coord x, Coord y, T w) {
         assert(built);
         int m = (int)xs.size();
-        int xi = (int)(lower_bound(xs.begin(), xs.end(), x) - xs.begin());
+        int xi = (int)(std::lower_bound(xs.begin(), xs.end(), x) - xs.begin());
         assert(xi < m && xs[xi] == x);
         ++xi;
         for (int i = xi; i <= m; i += i & -i) {
-            int yi = (int)(lower_bound(ys[i].begin(), ys[i].end(), y) - ys[i].begin());
+            int yi = (int)(std::lower_bound(ys[i].begin(), ys[i].end(), y) - ys[i].begin());
             assert(yi < (int)ys[i].size() && ys[i][yi] == y);
             bit[i].add(yi, w);
         }
     }
 
-    T sum(Coord x, Coord y) {
+    T sum(Coord x, Coord y) const {
         assert(built);
         T ret = 0;
-        int xi = (int)(lower_bound(xs.begin(), xs.end(), x) - xs.begin());
+        int xi = (int)(std::lower_bound(xs.begin(), xs.end(), x) - xs.begin());
         for (int i = xi; i > 0; i -= i & -i) {
-            int yi = (int)(lower_bound(ys[i].begin(), ys[i].end(), y) - ys[i].begin());
+            int yi = (int)(std::lower_bound(ys[i].begin(), ys[i].end(), y) - ys[i].begin());
             ret += bit[i].sum(yi);
         }
         return ret;
     }
 
-    T sum(Coord l, Coord d, Coord r, Coord u) {
+    T sum(Coord l, Coord d, Coord r, Coord u) const {
         assert(built && l <= r && d <= u);
         if (l == r || d == u) return T(0);
-        int li = lower_bound(xs.begin(), xs.end(), l) - xs.begin();
-        int ri = lower_bound(xs.begin(), xs.end(), r) - xs.begin();
+        int li = std::lower_bound(xs.begin(), xs.end(), l) - xs.begin();
+        int ri = std::lower_bound(xs.begin(), xs.end(), r) - xs.begin();
         auto row_sum = [&](int i) {
-            int di = lower_bound(ys[i].begin(), ys[i].end(), d) - ys[i].begin();
-            int ui = lower_bound(ys[i].begin(), ys[i].end(), u) - ys[i].begin();
+            int di = std::lower_bound(ys[i].begin(), ys[i].end(), d) - ys[i].begin();
+            int ui = std::lower_bound(ys[i].begin(), ys[i].end(), u) - ys[i].begin();
             return bit[i].sum(di, ui);
         };
         T positive = 0, negative = 0;

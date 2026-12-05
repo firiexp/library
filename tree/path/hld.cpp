@@ -86,6 +86,14 @@ public:
         return par[v];
     }
 
+    int edge_index(int v) const { return par[v] == -1 ? -1 : id[v]; }
+
+    int edge_index(int u, int v) const {
+        if (par[u] == v) return id[u];
+        if (par[v] == u) return id[v];
+        return -1;
+    }
+
     int ancestor(int v, int k) const {
         if (k < 0 || k > dep[v]) return -1;
         while(true) {
@@ -154,19 +162,14 @@ public:
     }
 
     template<typename F>
-    void add(int u, int v, const F &f, bool edge) const {
+    void path(int u, int v, const F &f, bool edge = false) const {
         while (head[u] != head[v]){
             if(id[u] > id[v]) swap(u, v);
             f(id[head[v]], id[v]+1);
             v = par[head[v]];
         }
         if(id[u] > id[v]) swap(u, v);
-        f(id[u]+edge, id[v]+1);
-    }
-
-    template<typename F>
-    void path(int u, int v, const F &f, bool edge = false) const {
-        add(u, v, f, edge);
+        if (id[u] + edge <= id[v]) f(id[u] + edge, id[v] + 1);
     }
 
     template<typename F>
@@ -201,41 +204,19 @@ public:
     }
 
     template<typename T, typename Q, typename F>
-    T query(int u, int v, const T &e, const Q &q, const F &f, bool edge) const {
-        T l = e, r = e;
-        while(head[u] != head[v]){
-            if(id[u] > id[v]) swap(u, v), swap(l, r);
-            l = f(l, q(id[head[v]], id[v]+1));
-            v = par[head[v]];
-        }
-        if(id[u] > id[v]) swap(u, v), swap(l, r);
-        return f(q(id[u]+edge, id[v]+1), f(l, r));
-    }
-
-    template<typename T, typename Q, typename F>
     T path_query(int u, int v, const T &e, const Q &q, const F &f, bool edge = false) const {
-        return query(u, v, e, q, f, edge);
-    }
-
-    template<typename T, typename QL, typename QR, typename F>
-    T query_order(int u, int v, const T &e, const QL &ql, const QR &qr, const F &f, bool edge) const {
-        T l = e, r = e;
-        while(head[u] != head[v]){
-            if(id[u] > id[v]) {
-                l = f(l, qr(id[head[u]], id[u]+1));
-                u = par[head[u]];
-            }else {
-                r = f(ql(id[head[v]], id[v]+1), r);
-                v = par[head[v]];
-            }
-        }
-        T mid = (id[u] > id[v] ? qr(id[v]+edge, id[u]+1) : ql(id[u]+edge, id[v]+1));
-        return f(f(l, mid), r);
+        T result = e;
+        path(u, v, [&](int l, int r) { result = f(result, q(l, r)); }, edge);
+        return result;
     }
 
     template<typename T, typename QL, typename QR, typename F>
     T path_query_ordered(int u, int v, const T &e, const QL &ql, const QR &qr, const F &f, bool edge = false) const {
-        return query_order(u, v, e, ql, qr, f, edge);
+        T result = e;
+        path_ordered(u, v, [&](int l, int r, bool reversed) {
+            result = f(result, reversed ? qr(l, r) : ql(l, r));
+        }, edge);
+        return result;
     }
 
     template<typename Q>

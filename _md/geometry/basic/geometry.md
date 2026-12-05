@@ -31,7 +31,7 @@ documentation_of: //geometry/basic/geometry.cpp
 直線を指定するときは異なる2点を渡す。線分を軸とする射影・反射や、円周と線分の交点を求めるときも、両端点は異なるものとする。
 
 - `bool intersect(Segment s, Segment t)` / `bool intersect(Segment s, Line t)`
-  線分同士、または線分と直線が交差するかを返す。$O(1)$
+  線分同士、または線分と直線が交差するかを返す。線分同士の判定で一方が1点なら、その点ともう一方の線分との距離が `EPS` 以下のときに交差とする。$O(1)$
 - `int intersect(Circle c1, Circle c2)`
   2円の共通接線の本数に対応する位置関係を返す（`CONTAIN = 0`、`INSCRIBE = 1`、`INTERSECT = 2`、`CIRCUMSCRIBED = 3`、`SEPARATE = 4`）。$O(1)$
 - `double distance(Line l, Point c)` / `distance(Segment s, Point c)` / `distance(Segment s, Segment t)`
@@ -79,7 +79,7 @@ documentation_of: //geometry/basic/geometry.cpp
 - `double diameter(const Polygon& v)`
   反時計回りの凸多角形の直径を返す。空・1点では `0`、全点が共線の場合は両端の距離を返す。$O(N)$
 - `Polygon convexCut(const Polygon& v, Line l)`
-  反時計回りの凸多角形を直線 `l` の左側で切断した多角形を返す。$O(N)$
+  反時計回りの凸多角形を有向直線 `l` で切り、左側に残る部分の頂点列を返す。切断線上の頂点は1回ずつ残す。$O(N)$
 - `double closest_pair(Polygon& v, int l = 0, int r = -1)`
   2点以上の区間 `[l, r)` の最近点間距離を返す。重複点があれば `0`。時間 $O(N\log N)$、追加領域 $O(N)$（`r` を指定する場合の $N$ は `r - l`）
 

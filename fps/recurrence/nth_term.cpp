@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_FPS_NTH_TERM_CPP
+#define FIRIEXP_LIBRARY_FPS_NTH_TERM_CPP
+
 #include "../core/ntt.cpp"
 mint nth_term(const poly &p_input, const poly &q_input, ll n){
     assert(n >= 0 && q_input.size() > 0 && q_input[0] != mint(0));
@@ -10,8 +13,8 @@ mint nth_term(const poly &p_input, const poly &q_input, ll n){
     poly q(vector<mint>(q_input.v.begin(), q_input.v.begin() + q_size));
     if(q[0] != mint(1)) {
         mint inv = q[0].inv();
-        for(auto &v : p.v) v *= inv;
-        for(auto &v : q.v) v *= inv;
+        p *= inv;
+        q *= inv;
     }
     int sz = 1, h = 0;
     int k = max(p.size(), q.size());
@@ -53,6 +56,8 @@ mint nth_term(const poly &p_input, const poly &q_input, ll n){
     ntt.transform(tmp.v, 1);
     return mint(2).pow(ntt_mod-ika)*tmp[0];
 }
+
+#endif
 
 /**
  * @brief 有理型母関数のN項目

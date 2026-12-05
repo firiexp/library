@@ -1,34 +1,14 @@
 #ifndef FIRIEXP_LIBRARY_GRAPH_KRUSKAL_CPP
 #define FIRIEXP_LIBRARY_GRAPH_KRUSKAL_CPP
 
+#include "../../datastructure/unionfind/unionfind.cpp"
+
 template <class T>
 struct KruskalEdge {
     int from, to, idx;
     T cost;
 
     KruskalEdge(int from, int to, T cost, int idx = -1) : from(from), to(to), idx(idx), cost(cost) {}
-};
-
-class KruskalUnionFind {
-    vector<int> p;
-
-public:
-    explicit KruskalUnionFind(int n) : p(n, -1) {}
-
-    int root(int x) {
-        if (p[x] < 0) return x;
-        return p[x] = root(p[x]);
-    }
-
-    bool unite(int a, int b) {
-        a = root(a);
-        b = root(b);
-        if (a == b) return false;
-        if (p[a] > p[b]) swap(a, b);
-        p[a] += p[b];
-        p[b] = a;
-        return true;
-    }
 };
 
 template <class T>
@@ -39,7 +19,7 @@ struct KruskalResult {
 };
 
 template <class T>
-KruskalResult<T> kruskal(vector<KruskalEdge<T>> edges, int n) {
+KruskalResult<T> kruskal(int n, vector<KruskalEdge<T>> edges) {
     for (int i = 0; i < (int)edges.size(); ++i) {
         if (edges[i].idx == -1) edges[i].idx = i;
     }
@@ -48,7 +28,7 @@ KruskalResult<T> kruskal(vector<KruskalEdge<T>> edges, int n) {
         return a.idx < b.idx;
     });
 
-    KruskalUnionFind uf(n);
+    UnionFind uf(n);
     T cost = T(0);
     vector<int> edge_id;
     edge_id.reserve(max(0, n - 1));

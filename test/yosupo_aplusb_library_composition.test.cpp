@@ -14,6 +14,14 @@ using ull = unsigned long long;
 
 #include "../math/modular/modint.cpp"
 #include "../fps/core/ntt.cpp"
+#include "../fps/recurrence/nth_term.cpp"
+#include "../fps/recurrence/linear_recurrence.cpp"
+#include "../string/automaton/count_words.cpp"
+
+#include "../flow/max_flow/maxflow_lower_bound.cpp"
+#include "../flow/min_cut/project_selection_problem.cpp"
+#include "../flow/min_cut/gomory_hu_tree.cpp"
+#include "../flow/max_flow/dinic.cpp"
 
 #include "../datastructure/range_query_2d/point_add_rectangle_sum.cpp"
 #include "../datastructure/range_query_2d/static_rectangle_sum.cpp"
@@ -34,7 +42,6 @@ using ull = unsigned long long;
 #include "../graph/matching/bipartite_maximum_matching_edges.cpp"
 #include "../graph/matching/bipartite_minimum_edge_cover.cpp"
 #include "../graph/matching/dag_minimum_path_cover.cpp"
-#include "../graph/matching/bipartite_matching.cpp"
 #include "../graph/matching/bipartite_matching_lexmin.cpp"
 
 #include "../math/prime/get_min_factor.cpp"
@@ -52,7 +59,6 @@ using ull = unsigned long long;
 #include "../tree/path/lca.cpp"
 #include "../tree/subtree/auxtree.cpp"
 #include "../tree/path/hld.cpp"
-#include "../tree/path/hld_edge.cpp"
 
 void check_composed_libraries() {
     assert(get_prime(10) == vector<int>({2, 3, 5, 7}));
@@ -94,22 +100,19 @@ void check_composed_libraries() {
     assert(sat.build().empty());
 
     HeavyLightDecomposition hld(3);
-    HeavyLightDecompositionEdge hld_edge(3);
     BiconnectedComponents bcc(3);
     BlockCutTree bct(3);
     AuxTree virtual_tree(3);
     for (int v = 1; v < 3; ++v) {
         hld.add_edge(0, v);
-        hld_edge.add_edge(0, v);
         bcc.add_edge(0, v);
         bct.add_edge(0, v);
         virtual_tree.add_edge(0, v);
     }
     hld.build();
-    hld_edge.build();
-    assert(hld.lca(1, 2) == 0 && hld_edge.lca(1, 2) == 0);
+    assert(hld.lca(1, 2) == 0);
     assert(hld.subtree(0) == make_pair(0, 3));
-    assert(hld_edge.subtree(0) == make_pair(1, 3));
+    assert(hld.subtree(0, true) == make_pair(1, 3));
     assert(bcc.build() == 2);
     assert(bct.build() == 3 && bct.is_articulation[0]);
     assert(bcc.bcc_edges.size() == 2 && bct.bcc.bcc_edges.empty());

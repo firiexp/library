@@ -22,6 +22,10 @@ documentation_of: //tree/path/hld.cpp
   最近共通祖先を返す。$O(\log N)$
 - `int parent(int v) const`
   親を返す。根なら `-1`。$O(1)$
+- `int edge_index(int v) const`
+  `v` と親を結ぶ辺の位置 `id[v]` を返す。根なら `-1`。$O(1)$
+- `int edge_index(int u, int v) const`
+  辺 `u - v` に対応する位置（子側の頂点の `id`）を返す。隣接しなければ `-1`。$O(1)$
 - `int ancestor(int v, int k) const`
   `v` から根へ `k` 辺進んだ頂点を返す。存在しない場合は `-1`。$O(\log N)$
 - `int distance(int u, int v) const`
@@ -31,15 +35,15 @@ documentation_of: //tree/path/hld.cpp
 - `pair<int, int> path_intersection(int a, int b, int c, int d) const`
   頂点パス `a -> b` と `c -> d` の共通部分を、`a -> b` の順に端点の組で返す。空、または4頂点が同じ木に属さなければ `{-1, -1}`。1頂点だけなら両端点が同じになる。$O(\log N)$
 - `pair<int, int> subtree(int v, bool edge = false) const`
-  部分木に対応する半開区間 `[l, r)` を返す。$O(1)$
+  部分木に対応する半開区間 `[l, r)` を返す。辺モードでは部分木の内部の辺だけを含む。$O(1)$
 - `void rerooted_subtree(int v, int root, F f) const`
-  `root` を根とした場合の `v` の部分木に対応する区間へ `f(l, r)` を呼ぶ。空でない半開区間を `id` の昇順で高々2つ渡す。$O(\log N)$
+  `root` を根とした場合の `v` の部分木に対応する区間へ `f(l, r)` を呼ぶ。半開区間を `id` の昇順で高々2つ渡す。$O(\log N)$
 - `int rerooted_lca(int u, int v, int root) const`
   `root` を根とした場合の `u`, `v` の最近共通祖先を返す。$O(\log N)$
 - `void path(int u, int v, F f, bool edge = false) const`
   パスを被覆する $O(\log N)$ 個の区間へ `f(l, r)` を呼ぶ。$O(\log N)$
 - `void path_ordered(int u, int v, F f, bool edge = false) const`
-  `u -> v` の順に、パスを被覆する $O(\log N)$ 個の空でない半開区間 `[l, r)` とその向きを `f` に渡す。$O(\log N)$
+  `u -> v` の順に、パスを被覆する $O(\log N)$ 個の半開区間 `[l, r)` とその向きを `f` に渡す。$O(\log N)$
 - `T path_query(int u, int v, T e, Q q, F f, bool edge = false) const`
   パス上の値を `q` で集約し、`f` で結合して返す。結合は可換とする。$O(\log^2 N)$
 - `T path_query_ordered(int u, int v, T e, QL ql, QR qr, F f, bool edge = false) const`
@@ -54,7 +58,8 @@ documentation_of: //tree/path/hld.cpp
 部分木は `subtree(v)` の区間 1 本で取れる。
 パスは `path` / `path_ordered` / `path_query` / `path_query_ordered` を使う。
 `lca`・`distance` およびパス操作は両端点が同じ連結成分に属することを前提とする。
-集約の `e` は単位元、`f(a, b)` は結合演算とする。
+辺を扱うときは末尾に `true`（`edge = true`）を渡す。辺の値は `edge_index(u, v)` の位置に置く。
+集約の `e` は単位元、`f(a, b)` は結合演算とする。辺のないパスの集約値は `e`。
 `q(l, r)` と `ql(l, r)` は区間 `[l, r)` を添字の昇順、`qr(l, r)` は降順に集約する。
 
 `path_ordered` の `f` は `int l, int r, bool reversed` を引数に取る関数として定義する。
@@ -106,6 +111,4 @@ if (x != -1) {
 ```
 
 ## 実装上の補足
-`edge = true` にすると、LCA 側の頂点を除いた辺クエリ区間になる。
-`path_ordered` は空区間を渡さず、`edge = true` で `u == v` のときは callback を呼ばないが、`path`・`path_query`・`path_query_ordered`・`apply_subtree`・`subtree_query` は `edge = true` で空区間 `[l, l)` を渡しうる。
 前処理は非再帰で行い、`path_ordered` は後半の区間を固定長配列に積むため動的確保を行わない。

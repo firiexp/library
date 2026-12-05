@@ -9,9 +9,7 @@ using ull = unsigned long long;
 #include "../math/convolution/subset_convolution.cpp"
 #include "../math/modular/modint_arbitrary.cpp"
 
-namespace fixed_modint {
 #include "../math/modular/modint_base.cpp"
-}
 
 struct Matrix {
     array<int, 4> a{};
@@ -58,7 +56,7 @@ void check(const vector<T> &a, const vector<T> &b) {
 }
 
 void check_rank_products(int bits, int constant) {
-    using M = fixed_modint::modint<998244353>;
+    using M = modint<998244353>;
     int size = 1 << bits;
     vector<M> a(size), b(size), expected(size);
     for (int rank = 0; rank <= bits; ++rank) {
@@ -82,13 +80,13 @@ void self_check() {
         vector<int> a(1 << bits), b(1 << bits);
         for (int &x : a) x = -int(rng() % 256);
         for (int &x : b) x = -int(rng() % 256);
-        using M = fixed_modint::modint<998244353>;
-        using Other = fixed_modint::modint<1000000007>;
+        using M = modint<998244353>;
+        using Other = modint<1000000007>;
         check(vector<M>(a.begin(), a.end()), vector<M>(b.begin(), b.end()));
         check(vector<Other>(a.begin(), a.end()), vector<Other>(b.begin(), b.end()));
         for (unsigned mod : {6U, 998244353U}) {
-            modint::set_mod(mod);
-            check(vector<modint>(a.begin(), a.end()), vector<modint>(b.begin(), b.end()));
+            dynamic_mint::set_mod(mod);
+            check(vector<dynamic_mint>(a.begin(), a.end()), vector<dynamic_mint>(b.begin(), b.end()));
         }
     }
     for (int bits = 16; bits <= 18; ++bits) check_rank_products(bits, -1);

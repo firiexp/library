@@ -7,7 +7,6 @@ using uint = unsigned;
 using ull = unsigned long long;
 
 #include "../fps/evaluation/multipoint_evaluation.cpp"
-#include "../fps/evaluation/polynomial_interpolation.cpp"
 
 int main() {
     mt19937 rng(261);
@@ -16,7 +15,7 @@ int main() {
         for (int i = 0; i < m; ++i) xs[i] = i + 7;
         shuffle(xs.begin(), xs.end(), rng);
         auto original_xs = xs;
-        MultipointEvaluator evaluator(xs);
+        const MultipointEvaluator evaluator(xs);
         fill(xs.begin(), xs.end(), mint(0));
         vector<mint> saved_values, original_values;
         poly saved_polynomial, original_polynomial;

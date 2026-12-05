@@ -3,20 +3,19 @@
 #include <bits/stdc++.h>
 using namespace std;
 #include "../util/basic/fastio.cpp"
-#include "../tree/path/hld_edge.cpp"
+#include "../tree/path/hld.cpp"
 
 int main() {
     mt19937 rng(20261003);
     for (int n = 1; n <= 70; ++n) {
-        HeavyLightDecompositionEdge tree(n);
+        HeavyLightDecomposition tree(n);
         vector<int> parent(n, -1);
         for (int v = 1; v < n; ++v) {
             parent[v] = rng() % v;
             tree.add_edge(parent[v], v);
         }
         tree.build();
-        const auto &edge = tree;
-        const auto &hld = edge.hld;
+        const auto &hld = tree;
         vector<int> at(n);
         for (int v = 0; v < n; ++v) at[hld.id[v]] = v;
         auto collect = [&](int l, int r) { return vector<int>(at.begin() + l, at.begin() + r); };
@@ -34,18 +33,17 @@ int main() {
             assert(actual == expected);
             assert(hld.subtree_query(root, count) == int(expected.size()));
             expected.erase(find(expected.begin(), expected.end(), root));
-            actual = edge.subtree_query(root, collect);
+            actual = hld.subtree_query(root, collect, true);
             sort(actual.begin(), actual.end());
             assert(actual == expected);
-            assert(edge.subtree_query(root, count) == int(expected.size()));
-            assert(hld.subtree_query(root, collect, true) == edge.subtree_query(root, collect));
+            assert(hld.subtree_query(root, count, true) == int(expected.size()));
             hld.apply_subtree(root, [&](int l, int r) { assert(r - l == (int)expected.size() + 1); });
-            edge.apply_subtree(root, [&](int l, int r) { assert(r - l == (int)expected.size()); });
+            hld.apply_subtree(root, [&](int l, int r) { assert(r - l == (int)expected.size()); }, true);
         }
         auto ref = [&](int, int) -> const vector<int> & { return at; };
         static_assert(is_same_v<decltype(hld.subtree_query(0, ref)), const vector<int> &>);
-        static_assert(is_same_v<decltype(edge.subtree_query(0, ref)), const vector<int> &>);
+        static_assert(is_same_v<decltype(hld.subtree_query(0, ref, true)), const vector<int> &>);
         assert(&hld.subtree_query(0, ref) == &at);
-        assert(&edge.subtree_query(0, ref) == &at);
+        assert(&hld.subtree_query(0, ref, true) == &at);
     }
 }

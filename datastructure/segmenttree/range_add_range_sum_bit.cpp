@@ -54,13 +54,13 @@ public:
         }
     }
 
-    T sum(int r) {
+    T sum(int r) const {
         assert(0 <= r && r <= n);
         auto coefficients = bit.sum(r);
         return coefficients.slope * triangle(r) + coefficients.intercept * r - coefficients.offset;
     }
 
-    T sum(int l, int r) {
+    T sum(int l, int r) const {
         assert(0 <= l && l <= r && r <= n);
         if (l == r) return T(0);
         return sum(r) - sum(l);

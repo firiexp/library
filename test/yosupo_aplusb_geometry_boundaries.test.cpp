@@ -57,6 +57,110 @@ void hull_check() {
     }
 }
 
+void circle_polygon_area_check() {
+    const long double pi_ref = acosl(-1);
+    for (double r : {1e-6, 1.0, 2e6, 1e8}) {
+        Point center(3 * r, -2 * r);
+        auto check = [&](const Polygon &vertices, long double expected) {
+            for (int pose = 0; pose < 2; ++pose) {
+                Polygon polygon = vertices;
+                Point origin;
+                if (pose == 1) {
+                    origin = center;
+                    for (Point &p : polygon)
+                        p = origin + Point(3 * p.x - 4 * p.y, 4 * p.x + 3 * p.y) / 5;
+                }
+                Circle circle(origin, r);
+                assert(fabsl(area(circle, polygon) - expected) <= 1e-13L * r * r);
+                reverse(polygon.begin(), polygon.end());
+                assert(fabsl(area(circle, polygon) + expected) <= 1e-13L * r * r);
+            }
+        };
+        check({Point(r, 0), Point(0, r), Point(-r, 0), Point(0, -r)}, 2.0L * r * r);
+        check({Point(-2 * r, -2 * r), Point(2 * r, -2 * r), Point(2 * r, 2 * r), Point(-2 * r, 2 * r)},
+              pi_ref * r * r);
+        check({Point(r, -r), Point(2 * r, -r), Point(2 * r, r), Point(r, r)}, 0);
+        double rise = r / 1e8;
+        long double h = rise / (2 * hypotl(1, rise / (4.0L * r)));
+        long double cap = static_cast<long double>(r) * r * acosl(h / r) - h * sqrtl((r - h) * (r + h));
+        check({Point(-2 * r, 0), Point(2 * r, rise), Point(0, 2 * r), Point(0, 2 * r)}, cap);
+    }
+}
+
+void polygon_ray_check() {
+    Polygon pentagon{Point(0, -5), Point(10, -5), Point(12, 0), Point(10, 5), Point(0, 5)};
+    for (int order = 0; order < 2; ++order) {
+        for (double y : {-EPS, 0.0, EPS}) {
+            assert(contains(pentagon, Point(5, y)) == 2);
+            assert(contains(pentagon, Point(13, y)) == 0);
+        }
+        assert(contains(pentagon, Point(12, 0)) == 1);
+        reverse(pentagon.begin(), pentagon.end());
+    }
+    for (double side : {1e-6, 1.0, 1e6}) {
+        Polygon square{Point(), Point(side, 0), Point(side, side), Point(0, side)};
+        assert(contains(square, Point(2 * side, 0)) == 0);
+        assert(contains(square, Point(side / 2, -EPS)) == 1);
+        assert(contains(square, Point(side / 2, -2 * EPS)) == 0);
+        assert(contains(square, Point(side / 2, 2 * EPS)) == 2);
+        assert(contains(square, Point(-0.8 * EPS, -0.8 * EPS)) == 0);
+    }
+}
+
+void segment_distance_boundary_check() {
+    for (double length : {1e-12, 9e-6, 1.0}) {
+        Segment s(Point(), Point(length, 0));
+        for (int order = 0; order < 2; ++order) {
+            assert(distance(s, s.a) == 0 && distance(s, s.b) == 0);
+            assert(fabs(distance(s, Point(length / 2, length / 3)) - length / 3) < 1e-14 * length);
+            assert(fabs(distance(s, Point(2 * length, length)) - hypot(length, length)) < 1e-14 * length);
+            swap(s.a, s.b);
+        }
+    }
+    Segment short_edge(Point(), Point(9e-6, 0));
+    auto hit = crossPoint(Circle(Point(), 9e-6), short_edge);
+    assert(hit.size() == 1 && abs(hit[0] - short_edge.b) < 1e-19);
+    auto check = [](Segment s, Point p, bool expected) {
+        Segment point(p, p);
+        assert(intersect(s, point) == expected && intersect(point, s) == expected);
+    };
+    Segment diagonal(Point(-1, -1), Point(1, 1));
+    check(diagonal, Point(), true);
+    check(diagonal, diagonal.a, true);
+    check(diagonal, Point(0, 0.01), false);
+    check(diagonal, Point(2, 2), false);
+    check(Segment(Point(), Point()), Point(), true);
+    check(Segment(Point(), Point()), Point(0, 1), false);
+    assert(distance(Segment(Point(), Point()), Point(3, 4)) == 5);
+}
+
+void scaled_circle_tangent_check() {
+    for (double scale : {1e-12, 1e-6, 1.0}) {
+        auto check = [&](double separation, double radius, int expected) {
+            Circle a(Point(), scale), b(Point(separation * scale, 0), radius * scale);
+            for (int order = 0; order < 2; ++order) {
+                auto lines = tangent(a, b);
+                assert(int(lines.size()) == expected);
+                vector<Point> contacts;
+                for (Line l : lines) {
+                    assert(abs(l.b - l.a) > 0);
+                    assert(fabs(distance(l, a.c) - a.r) < 1e-13 * scale);
+                    assert(fabs(distance(l, b.c) - b.r) < 1e-13 * scale);
+                    for (Point other : contacts) assert(abs(l.a - other) > 1e-7 * scale);
+                    contacts.push_back(l.a);
+                }
+                swap(a, b);
+            }
+        };
+        check(5, 1, 4);
+        check(1.5, 0.5, 3);
+        check(1, 0.5, 2);
+        check(0.5, 0.5, 1);
+        check(0.1, 0.5, 0);
+        check(0, 1, 0);
+    }
+}
+
 void segment_cross_point_check() {
     auto check = [](Segment s, Segment t) {
         for (Segment first : {s, Segment(s.b, s.a)}) {
@@ -212,6 +316,30 @@ void diameter_check() {
     }
 }
 
+void convex_cut_check() {
+    auto check = [](const Polygon &polygon, Line line, const Polygon &expected) {
+        auto cut = convexCut(polygon, line);
+        assert(cut.size() == expected.size());
+        for (size_t i = 0; i < expected.size(); ++i)
+            assert(abs(cut[i] - expected[i]) < EPS);
+        return cut;
+    };
+    const Polygon square{Point(0, 0), Point(2, 0), Point(2, 2), Point(0, 2)};
+    for (int k : {1, 2}) {
+        auto cut = check(square, Line(square[0], Point(k, k)), {square[0], square[2], square[3]});
+        assert(fabs(diameter(cut) - sqrt(8.0)) < EPS);
+    }
+    Line bottom(Point(1, 0), Point(2, 0));
+    check(square, bottom, square);
+    check(square, Line(bottom.b, bottom.a), {square[0], square[1]});
+    check(square, Line(Point(2, -2), Point(1, -1)), {square[0]});
+    check(square, Line(Point(1, 0), Point(1, 1)), {square[0], Point(1, 0), Point(1, 2), square[3]});
+    check({}, bottom, {});
+    check({square[0]}, bottom, {square[0]});
+    check({square[3]}, bottom, {square[3]});
+    check({Point(0, -1)}, bottom, {});
+}
+
 void polygon_read_check() {
     const Polygon polygon{{0, 0}, {4, 0}, {4, 3}, {0, 3}};
     const auto original = polygon;
@@ -342,7 +470,7 @@ long long prim(const vector<vector<long long>> &g) {
 void manhattan_check() {
     auto check = [](const auto &x, const auto &y) {
         int n = x.size();
-        auto edges = manhattanMST(x, y);
+        auto edges = manhattan_mst(x, y);
         assert(edges.size() <= 4 * x.size());
         vector<vector<long long>> complete(n, vector<long long>(n));
         auto sparse = vector<vector<long long>>(n, vector<long long>(n, LLONG_MAX));
@@ -384,8 +512,13 @@ int main() {
     circle_circle_tangent_check();
     circle_point_tangent_check();
     diameter_check();
+    convex_cut_check();
     polygon_read_check();
     contains_convex_check();
+    circle_polygon_area_check();
+    polygon_ray_check();
+    segment_distance_boundary_check();
+    scaled_circle_tangent_check();
     rectangle_check();
     manhattan_check();
 }

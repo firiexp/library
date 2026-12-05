@@ -21,6 +21,8 @@ documentation_of: //datastructure/unionfind/weightedunionfind.cpp
   代表元から見た `v` のポテンシャルを返す。償却 $O(\alpha(N))$
 - `G::T diff(int u, int v)`
   $f(u)^{-1}f(v)$（ 例: $f(v) - f(u)$ ）を返す。非連結では使わない。償却 $O(\alpha(N))$
+- `int count() const`
+  連結成分数を返す。$O(1)$
 - `int size(int v)`
   `v` が属する集合サイズを返す。償却 $O(\alpha(N))$
 

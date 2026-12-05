@@ -20,6 +20,8 @@ documentation_of: //datastructure/interval/interval_set.cpp
   和集合の全長を返す。$O(1)$
 - `vector<Interval> intervals()`
   現在の区間列を左端昇順で返す。$O(N)$
+- `const_iterator begin() const`, `const_iterator end() const`
+  `for (auto [l, r] : st)` で半開区間 `[l, r)` を左端の昇順に走査できる。イテレータの取得は $O(1)$
 - `bool contains(T x)`
   `x` を含むなら `true`。$O(\log N)$
 - `Interval find_interval(T x)`

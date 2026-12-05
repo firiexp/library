@@ -9,18 +9,25 @@ documentation_of: //datastructure/segmenttree/persistent_lazy_segtree.cpp
 
 ## できること
 要素数を $N$、モノイドの各演算と述語の判定を $O(1)$ とする。
+バージョン番号 `t` を省くと最新のバージョンを使う。`copy_range` で省けるのはコピー先の `dst`。
 
+- `PersistentLazySegmentTree<M> seg(n)`
+  各要素が `M::e()` の長さ `n` の配列をバージョン0とする。時間・領域ともに $O(1)$
 - `PersistentLazySegmentTree<M> seg(values)`
   配列を初期バージョン `0` として構築する。時間・領域ともに $O(N)$
-- `int update(t, l, r, op)`
+- `int update(l, r, op)` / `int update(t, l, r, op)`
   バージョン `t` の区間 `[l, r)` に作用素 `op` を適用した新しいバージョンを作り、その番号を返す。償却 $O(\log N)$
-- `int copy_range(dst, src, l, r)`
+- `int copy_range(src, l, r)` / `int copy_range(dst, src, l, r)`
   バージョン `dst` の区間 `[l, r)` を、バージョン `src` の同じ区間の値で置き換えた新しいバージョンを作り、その番号を返す。償却 $O(\log N)$
-- `T query(t, l, r) const`
+- `T query(l, r) const` / `T query(t, l, r) const`
   バージョン `t` の区間 `[l, r)` を左から順に集約する。空区間では単位元を返す。$O(\log N)$
-- `int search_right(t, l, cond) const`
+- `T all_query() const` / `T all_query(t) const`
+  配列全体の集約値を返す。$O(1)$
+- `T get(k) const` / `T get(t, k) const`
+  位置 `k` の値を返す。$O(\log N)$
+- `int search_right(l, cond) const` / `int search_right(t, l, cond) const`
   `cond(query(t, l, r))` を満たす最大の `r` を返す。末尾まで成立すれば `n`。$O(\log N)$
-- `int search_left(t, r, cond) const`
+- `int search_left(r, cond) const` / `int search_left(t, r, cond) const`
   `cond(query(t, l, r))` を満たす最小の `l` を返す。先頭まで成立すれば `0`。$O(\log N)$
 - `int versions() const` / `int latest_version() const`
   バージョン数 / 最新のバージョン番号を返す。$O(1)$
@@ -35,16 +42,13 @@ documentation_of: //datastructure/segmenttree/persistent_lazy_segtree.cpp
 
 `f` と `h` は結合的で、作用は `g(f(a, b), op) == f(g(a, op), g(b, op))` を満たすものとする。
 非可換な集約・作用も使える。区間和なら `T` に和と要素数を持たせる。
-バージョン番号は作成済みのもの、区間は `0 <= l <= r <= values.size()` とする。
+バージョン番号は作成済みのもの、区間は `0 <= l <= r <= N` とする。
 空区間への更新・コピーや同じバージョンからのコピーも、新しいバージョン番号を返す。
-空配列も扱う。
 
-境界探索の端点は `0` 以上 `values.size()` 以下とする。
-述語は `cond(M::e()) == true` を満たし、区間を伸ばす方向で `true` から `false` への変化が高々1回であるものを使う。
+境界探索に渡す述語は `cond(M::e()) == true` を満たし、区間を伸ばす方向で `true` から `false` への変化が高々1回であるものを使う。
 負の要素を含む和では、上限との比較は一般にこの条件を満たさない。
-`search_right(t, n, cond)` は `n`、`search_left(t, 0, cond)` は `0` を返す。空配列でも使える。
 
-区間加算・区間和なら、次のように定義する。`values` の各要素は `{値, 1}` とする。
+区間加算・区間和では各要素に長さ1を持たせた配列から構築する。サイズ指定で使われる単位元 `{0, 0}` は長さ0を表す。
 
 ```cpp
 struct Monoid {
@@ -57,11 +61,12 @@ struct Monoid {
     static L l() { return 0; }
 };
 
+vector<Monoid::T> values{ {2, 1}, {3, 1}, {5, 1} };
 PersistentLazySegmentTree<Monoid> seg(values);
-int a = seg.update(0, l, r, op);
-int b = seg.copy_range(a, 0, p, q);
-auto before = seg.query(0, l, r);
-auto after = seg.query(b, l, r);
+int a = seg.update(0, 2, 4);
+seg.copy_range(0, 1, 2);
+long long sum = seg.all_query().sum; // 14
+long long old = seg.get(a, 1).sum;   // 7
 ```
 
 ## 実装上の補足

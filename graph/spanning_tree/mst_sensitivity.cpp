@@ -24,7 +24,7 @@ MSTSensitivityResult mst_sensitivity(int n, const vector<KruskalEdge<long long>>
             if (a.cost != b.cost) return a.cost < b.cost;
             return a.idx < b.idx;
         });
-        KruskalUnionFind uf(n);
+        UnionFind uf(n);
         for (const auto &e : indexed) {
             if (uf.unite(e.from, e.to)) {
                 mst.cost += e.cost;

@@ -8,7 +8,8 @@ class HashMap {
         Key key;
         Val value{};
 
-        Entry(std::uint64_t hash, Key &&key) : hash(hash), key(std::move(key)) {}
+        template<class K>
+        Entry(std::uint64_t hash, K &&key) : hash(hash), key(std::forward<K>(key)) {}
     };
     static_assert(std::is_nothrow_move_constructible_v<Entry>);
     using Table = std::vector<std::optional<Entry>>;
@@ -36,6 +37,39 @@ class HashMap {
         return i;
     }
 
+    Table larger_table(std::size_t n) const {
+        std::size_t capacity = slots.size();
+        while (capacity / 2 < n) {
+            if (capacity > slots.max_size() / 2) throw std::length_error("HashMap::reserve");
+            capacity *= 2;
+        }
+        return Table(capacity);
+    }
+
+    void rehash(Table &next) {
+        for (auto &entry : slots) {
+            if (entry) next[vacant(next, entry->hash)].emplace(std::move(*entry));
+        }
+        slots.swap(next);
+    }
+
+    template<class K>
+    Val &get_or_insert(K &&key) {
+        auto hash = hash_key(key);
+        std::size_t i = locate(key, hash);
+        if (slots[i]) return slots[i]->value;
+        if (count == slots.size() / 2) {
+            Table next = larger_table(count + 1);
+            i = hash & (next.size() - 1);
+            next[i].emplace(hash, std::forward<K>(key));
+            rehash(next);
+        } else {
+            slots[i].emplace(hash, std::forward<K>(key));
+        }
+        ++count;
+        return slots[i]->value;
+    }
+
     void swap(HashMap &other) {
         slots.swap(other.slots);
         std::swap(count, other.count);
@@ -51,33 +85,27 @@ public:
     }
 
     std::size_t size() const { return count; }
+    bool empty() const { return count == 0; }
 
     void reserve(std::size_t n) {
         if (n <= slots.size() / 2) return;
-        std::size_t capacity = slots.size();
-        while (capacity / 2 < n) {
-            if (capacity > slots.max_size() / 2) throw std::length_error("HashMap::reserve");
-            capacity *= 2;
-        }
-        Table next(capacity);
-        for (auto &entry : slots) {
-            if (entry) next[vacant(next, entry->hash)].emplace(std::move(*entry));
-        }
-        slots.swap(next);
+        Table next = larger_table(n);
+        rehash(next);
     }
 
-    Val &operator[](Key key) {
-        auto hash = hash_key(key);
-        std::size_t i = locate(key, hash);
-        if (!slots[i]) {
-            if (count == slots.size() / 2) {
-                reserve(count + 1);
-                i = vacant(slots, hash);
-            }
-            slots[i].emplace(hash, std::move(key));
-            ++count;
-        }
-        return slots[i]->value;
+    Val &operator[](const Key &key) { return get_or_insert(key); }
+    Val &operator[](Key &&key) { return get_or_insert(std::move(key)); }
+
+    template<class F>
+    void for_each(F &&f) {
+        for (auto &entry : slots)
+            if (entry) f(std::as_const(entry->key), entry->value);
+    }
+
+    template<class F>
+    void for_each(F &&f) const {
+        for (const auto &entry : slots)
+            if (entry) f(entry->key, entry->value);
     }
 
     const Val *find(const Key &key) const {

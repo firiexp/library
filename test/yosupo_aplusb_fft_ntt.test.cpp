@@ -12,7 +12,18 @@ namespace fixed_modulus {
 #include "../fps/core/ntt.cpp"
 }
 
+template<class P>
+void check_quotients() {
+    P f(vector<mint>{1, 2, 3, 4}), g(vector<mint>{1, 1});
+    auto [q, r] = f.divmod(g);
+    assert((q.v == vector<mint>{3, -1, 4}));
+    assert(r.v == vector<mint>{-2});
+    assert(((f.pre(4) * g.inv(4)).pre(4).v == vector<mint>{1, 1, 2, 2}));
+}
+
 int main() {
+    check_quotients<poly>();
+    check_quotients<fixed_modulus::poly>();
     mt19937 rng(998);
     for (int n : {1, 2, 31, 67, 128, 129, 259, 513}) {
         poly f(n);

@@ -2,6 +2,8 @@
 #define FIRIEXP_LIBRARY_GRAPH_HOPCROFT_KARP_CPP
 
 class HopcroftKarp {
+    friend class BipartiteMatchingLexMin;
+
     int l, r;
     vector<pair<int, int>> edges;
     vector<int> start, elist;
@@ -50,18 +52,6 @@ class HopcroftKarp {
         return false;
     }
 
-public:
-    vector<int> match_left, match_right;
-
-    explicit HopcroftKarp(int l, int r) : l(l), r(r), start(l + 1), dist(l), bfs_order(l), match_left(l, -1), match_right(r, -1) {}
-
-    void add_edge(int a, int b) {
-        edges.emplace_back(a, b);
-        dirty = true;
-    }
-
-    bool bfs() { return build_layers(collect_free_roots()); }
-
     bool dfs(int v) {
         for (int ei = start[v]; ei < start[v + 1]; ++ei) {
             int to = elist[ei];
@@ -74,6 +64,16 @@ public:
         }
         dist[v] = -1;
         return false;
+    }
+
+public:
+    vector<int> match_left, match_right;
+
+    explicit HopcroftKarp(int l, int r) : l(l), r(r), start(l + 1), dist(l), bfs_order(l), match_left(l, -1), match_right(r, -1) {}
+
+    void add_edge(int a, int b) {
+        edges.emplace_back(a, b);
+        dirty = true;
     }
 
     int max_matching() {

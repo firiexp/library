@@ -8,8 +8,10 @@ documentation_of: //fps/evaluation/taylor_shift.cpp
 `998244353` 上の `poly` を使う。
 
 ## できること
+`f` の係数列の長さを $N$ とする。
+
 - `poly taylor_shift(const poly& f, mint c)`
-  `f(x + c)` の係数列を返す。係数数を $N$ として $O(N\log N)$
+  `f(x + c)` の係数列を長さ $N$ で返す。$N \le 2^{22}$。$O(N\log N)$
 
 ## 使い方
 `poly f` とシフト量 `c` を渡して `taylor_shift(f, c)` を呼ぶ。

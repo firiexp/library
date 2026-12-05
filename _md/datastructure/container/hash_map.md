@@ -12,8 +12,8 @@ $N$ を要素数、$C$ を確保済みのスロット数とする。使用領域
 
 - `HashMap<Key, Val> m`
   空の連想配列を作る。$O(1)$
-- `Val& operator[](Key key)`
-  値への参照を返す。キーがなければ `Val{}` で初期化して挿入する。登録済みなら期待 $O(1)$、挿入は償却期待 $O(1)$
+- `Val& operator[](const Key& key)` / `Val& operator[](Key&& key)`
+  値への参照を返す。キーがなければ値を `Val{}` で初期化する。登録済みなら期待 $O(1)$、挿入は償却期待 $O(1)$
 - `Val* find(const Key& key)` / `const Val* find(const Key& key) const`
   値へのポインタを返す。キーがなければ `nullptr` を返す。期待 $O(1)$
 - `bool contains(const Key& key) const`
@@ -24,6 +24,10 @@ $N$ を要素数、$C$ を確保済みのスロット数とする。使用領域
   要素数が `n` に達するまで再ハッシュせずに挿入できる容量を確保する。容量が足りていれば $O(1)$、拡張時は期待 $O(n)$
 - `size_t size() const`
   要素数を返す。$O(1)$
+- `bool empty() const`
+  要素がなければ `true` を返す。$O(1)$
+- `void for_each(F&& f)` / `void for_each(F&& f) const`
+  登録済みの各要素について `f(key, value)` を1回ずつ呼ぶ。順序は未指定。コールバックの実行時間を除いて $O(C)$
 - `void clear()`
   容量を保ったまま全要素を削除する。$O(C)$
 
@@ -36,4 +40,5 @@ for (long long x : {10, 30, 10}) ++freq[x];
 int count = *freq.find(10);  // 2
 ```
 
+`for_each` の走査中は要素の追加・削除や容量の変更をしてはならない。
 再ハッシュと `clear()` は全要素へのポインタと参照を無効にする。`erase` は削除した要素に加え、空いたスロットへ移動した要素のポインタと参照も無効にする。

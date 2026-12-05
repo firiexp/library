@@ -12,8 +12,10 @@ documentation_of: //string/suffix/suffix_array_query.cpp
 
 - `SuffixArrayQuery q(s)`
   `string` または `vector<T>` から構築する。時間・領域は $O(N\log N)$
+- `SuffixArrayQuery q(sa)`
+  構築済みの `SuffixArray` から構築する。構築後は `sa` に依存しない。時間・領域は $O(N\log N)$
 - `int suffix_rank(int i) const`
-  `s[i..N)` の辞書順の順位を $0$ 以上 $N$ 未満で返す。$0\le i<N$ が必要。$O(1)$
+  `s[i..N)` の辞書順の順位を $[0, N)$ で返す。$O(1)$
 - `int lce(int i, int j) const`
   `s[i..N)` と `s[j..N)` の最長共通接頭辞の長さを返す。$O(1)$
 - `int compare(int l1, int r1, int l2, int r2) const`
@@ -21,17 +23,15 @@ documentation_of: //string/suffix/suffix_array_query.cpp
 
 ## 使い方
 `lce` と `compare` の添字は $0$ 以上 $N$ 以下、区間は半開区間で指定する。空区間や末尾 $N$ も指定できる。
-文字列は符号なし byte 順で比較する。`vector<T>` では `<` と `==`・`!=` が整合することを前提とする。
+文字列は符号なし byte 順で比較する。
 
 ```cpp
-SuffixArrayQuery q(string("banana"));
-int common = q.lce(1, 3);
-int order = q.compare(1, 4, 3, 6);
+SuffixArray sa("banana");
+SuffixArrayQuery q(sa);
+auto [l, r] = sa.equal_range("ana");
+int common = q.lce(sa[l], sa[r - 1]);                                // 3
+int order = q.compare(sa[l], sa[l] + 3, sa[r - 1], sa[r - 1] + 3);   // 0
 ```
 
-この例では `common` は `3`、`order` は `0` となる。
-
 ## 実装上の補足
-Suffix Array の逆順列を使い、指定された2つの位置を suffix の順位に変換する。
-構築済みの逆順列は LCP の構築にも使い、同じ配列の再構築を省く。
-隣り合う suffix の最長共通接頭辞長を配列に持ち、その区間最小値を Sparse Table で $O(1)$ 時間で求める。
+Suffix Array の逆順列で位置を順位に変換し、隣接する suffix の LCP 長に対する Sparse Table で $O(1)$ クエリを実現する。

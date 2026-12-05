@@ -78,8 +78,9 @@ void check(vector<pair<int, int>> points, mt19937 &rng) {
             if (l <= x && x < r && d <= y && y < u) expected += w;
             if (x < r && y < u) prefix += w;
         }
-        assert(fw.sum(l, d, r, u) == expected);
-        assert(fw.sum(r, u) == prefix);
+        const auto &view = fw;
+        assert(view.sum(l, d, r, u) == expected);
+        assert(view.sum(r, u) == prefix);
         assert(fw.sum(l, d, l, u) == 0);
         assert(fw.sum(l, d, r, d) == 0);
     }

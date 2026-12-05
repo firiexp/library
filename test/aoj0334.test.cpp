@@ -1,5 +1,7 @@
 #define PROBLEM "https://onlinejudge.u-aizu.ac.jp/problems/0334"
 
+#include <algorithm>
+#include <queue>
 #include <vector>
 using namespace std;
 
@@ -19,7 +21,7 @@ int main() {
     int n;
     sc.read(n);
     n--;
-    Bipartite_Matching_LexMin G(n, n);
+    BipartiteMatchingLexMin G(n, n);
     for (int i = 0; i < n; ++i) {
         for (int j = 0; j < n; ++j) {
             int x;
@@ -29,14 +31,14 @@ int main() {
             }
         }
     }
-    auto matching = G.solve_LexMin();
+    auto matching = G.max_matching();
     if (matching != n) {
         pr.println("no");
         return 0;
     }
     pr.println("yes");
     for (int i = 0; i < n; ++i) {
-        pr.println(G.match[i] - n + 1);
+        pr.println(G.match_left[i] + 1);
     }
     return 0;
 }

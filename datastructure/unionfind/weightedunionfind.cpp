@@ -3,6 +3,7 @@ class WeightedUnionFind {
     using T = typename G::T;
     vector<int> uni;
     vector<T> weights;
+    int components;
 
 public:
     struct UniteResult {
@@ -11,7 +12,7 @@ public:
         explicit operator bool() const { return ok; }
     };
 
-    explicit WeightedUnionFind(int n) : uni(n, -1), weights(n, G::e()) {}
+    explicit WeightedUnionFind(int n) : uni(n, -1), weights(n, G::e()), components(n) {}
 
     int root(int a) {
         if (uni[a] < 0) return a;
@@ -45,8 +46,11 @@ public:
         uni[a] += uni[b];
         uni[b] = a;
         weights[b] = w;
+        --components;
         return {true, true};
     }
+
+    int count() const { return components; }
 
     int size(int a) {
         return -uni[root(a)];

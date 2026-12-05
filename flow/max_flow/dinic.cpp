@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_FLOW_DINIC_CPP
+#define FIRIEXP_LIBRARY_FLOW_DINIC_CPP
+
 template<class T, bool directed>
 class Dinic {
     static_assert(directed || numeric_limits<T>::is_signed,
@@ -166,6 +169,8 @@ public:
         return ret;
     }
 };
+
+#endif
 
 /**
  * @brief Dinic法(Dinic)

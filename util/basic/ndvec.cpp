@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_UTIL_NDVEC_CPP
+#define FIRIEXP_LIBRARY_UTIL_NDVEC_CPP
+
 template <class T, size_t N>
 struct NdVec {
     array<int, N> dim{};
@@ -14,6 +17,10 @@ struct NdVec {
             sz *= dim[i];
         }
         data.assign(sz, init);
+    }
+
+    void assign(const array<int, N> &dim_, const T &init = T()) {
+        *this = NdVec(dim_, init);
     }
 
     long long size() const {
@@ -43,6 +50,8 @@ struct NdVec {
         std::fill(data.begin(), data.end(), value);
     }
 };
+
+#endif
 
 /**
  * @brief 多次元配列(NdVec)

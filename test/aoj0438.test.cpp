@@ -36,7 +36,7 @@ int main() {
         a--; b--;
         G[a].emplace_back(b);
     }
-    rolling_hash_ull ro(n);
+    rolling_hash_ull::reserve_powers(n);
     int B = 19;
     auto dp = make_v(B, n, ull(0));
     auto to = make_v(B, n, -1);
@@ -65,7 +65,7 @@ int main() {
             for (int j = 1; j < B; ++j) {
                 to[j][i] = to[j-1][to[j-1][i]];
                 if(~to[j][i]) {
-                    dp[j][i] = ro.concat(dp[j-1][i], dp[j-1][to[j-1][i]], 1 << (j-1));
+                    dp[j][i] = rolling_hash_ull::concat(dp[j-1][i], dp[j-1][to[j-1][i]], 1 << (j-1));
                 }else break;
             }
         }

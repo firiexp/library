@@ -138,16 +138,22 @@ void product_count_check() {
     assert(b.pow(1)[0][0] == LLONG_MAX);
 }
 
-void mint_binary_power_check() {
+void mint_power_check() {
     mt19937 rng(268);
     for (int n = 0; n <= 6; ++n) for (int trial = 0; trial < 20; ++trial) {
         SquareMatrixMint<6> a;
         for (auto &row : a.A) for (auto &x : row) x = rng() % MOD;
         auto original = a.A;
-        auto expected = SquareMatrixMint<6>::I(n);
-        for (int k = 0; k < 8; ++k) {
-            assert(a.pow(k, n).A == expected.A);
-            expected.mul_assign(a, n);
+        SquareMatrixMint<6>::mat expected{};
+        for (int i = 0; i < n; ++i) expected[i][i] = 1;
+        for (int k = 0; k <= 33; ++k) {
+            assert(a.pow(k, n).A == expected);
+            SquareMatrixMint<6>::mat next{};
+            for (int i = 0; i < n; ++i)
+                for (int j = 0; j < n; ++j)
+                    for (int t = 0; t < n; ++t)
+                        next[i][j] += expected[i][t] * a[t][j];
+            expected = next;
         }
         assert(a.A == original);
     }
@@ -278,7 +284,7 @@ int main() {
     power_check<Tropical<false>>();
     power_check<Tropical<true>>();
     power_check<BooleanRing>();
-    mint_binary_power_check();
+    mint_power_check();
     product_count_check();
     determinant_check();
 }

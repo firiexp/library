@@ -37,10 +37,12 @@ void check() {
     using T = typename G::T;
     mt19937 rng(320);
     WeightedUnionFind<G> empty(0);
+    assert(as_const(empty).count() == 0);
     for (int n = 1; n <= 10; ++n) {
         for (int tc = 0; tc < 100; ++tc) {
             WeightedUnionFind<G> uf(n);
             vector<vector<pair<int, T>>> graph(n);
+            int components = n;
             auto differences = [&](int source) {
                 vector<optional<T>> distance(n);
                 vector<int> queue{source};
@@ -63,6 +65,7 @@ void check() {
                 T w = distance[v] && step % 2 ? *distance[v] : G::random(rng);
                 bool expected_merged = !distance[v];
                 bool expected_ok = expected_merged || *distance[v] == w;
+                if (expected_merged) --components;
                 auto result = uf.unite(u, v, w);
                 assert(result.ok == expected_ok);
                 assert(result.merged == expected_merged);
@@ -75,6 +78,7 @@ void check() {
                 assert(bool(repeated) == expected_ok && !repeated.merged);
                 auto reversed = uf.unite(v, u, G::inv(w));
                 assert(bool(reversed) == expected_ok && !reversed.merged);
+                assert(as_const(uf).count() == components);
                 for (int a = 0; a < n; ++a) {
                     auto oracle = differences(a);
                     int count = 0;
