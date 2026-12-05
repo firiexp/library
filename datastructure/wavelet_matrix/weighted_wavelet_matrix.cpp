@@ -362,7 +362,7 @@ public:
         };
     }
 
-    KthResult kth_smallest(int l, int r, int k) const {
+    KthResult kth_smallest_with_sum(int l, int r, int k) const {
         assert(0 <= k && k < r - l);
         auto cur = range_cursor(l, r);
         U sum{};
@@ -378,6 +378,22 @@ public:
         }
         sum += leaf_sum[cur.l_ + k + 1] - leaf_sum[cur.l_];
         return {cur.value(), sum};
+    }
+
+    T kth_smallest(int l, int r, int k) const {
+        return kth_smallest_with_sum(l, r, k).value;
+    }
+
+    T kth_largest(int l, int r, int k) const {
+        assert(0 <= k && k < r - l);
+        return kth_smallest(l, r, r - l - 1 - k);
+    }
+
+    U sum_k_smallest(int l, int r, int k) const {
+        assert(0 <= k && k <= r - l);
+        if (k == 0) return U();
+        if (k == r - l) return base_sum[r] - base_sum[l];
+        return kth_smallest_with_sum(l, r, k - 1).sum;
     }
 
     CountSum count_sum_less_index(int l, int r, int xi) const {
@@ -428,6 +444,36 @@ public:
 
     U sum_less_equal(int l, int r, const T &x) const {
         return count_sum_less_equal(l, r, x).sum;
+    }
+
+    CountSum count_sum_equal(int l, int r, const T &x) const {
+        auto hi = count_sum_less_equal(l, r, x);
+        auto lo = count_sum_less(l, r, x);
+        return {hi.count - lo.count, hi.sum - lo.sum};
+    }
+
+    int freq(int l, int r, const T &x) const {
+        return count_less_equal(l, r, x) - count_less(l, r, x);
+    }
+
+    U sum_equal(int l, int r, const T &x) const {
+        return count_sum_equal(l, r, x).sum;
+    }
+
+    CountSum range_count_sum(int l, int r, const T &lower, const T &upper) const {
+        if (l >= r || !(lower < upper)) return {0, U()};
+        auto hi = count_sum_less(l, r, upper);
+        auto lo = count_sum_less(l, r, lower);
+        return {hi.count - lo.count, hi.sum - lo.sum};
+    }
+
+    int range_freq(int l, int r, const T &lower, const T &upper) const {
+        if (l >= r || !(lower < upper)) return 0;
+        return count_less(l, r, upper) - count_less(l, r, lower);
+    }
+
+    U range_sum(int l, int r, const T &lower, const T &upper) const {
+        return range_count_sum(l, r, lower, upper).sum;
     }
 };
 

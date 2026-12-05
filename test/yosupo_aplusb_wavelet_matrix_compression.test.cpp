@@ -50,14 +50,16 @@ void check_compression() {
                 int l = rng() % (n + 1), r = rng() % (n + 1);
                 if (l > r) swap(l, r);
                 T x = step % 3 == 0 ? numeric_limits<T>::lowest() : step % 3 == 1 ? numeric_limits<T>::max() : T(rng());
-                int count = 0;
+                int count = 0, inclusive = 0;
                 long long sum = 0;
                 for (int i = l; i < r; ++i) {
                     if (v[i] < x) ++count, sum += w[i];
+                    if (v[i] <= x) ++inclusive;
                 }
                 auto result = weighted.count_sum_less(l, r, x);
                 assert(result.count == count && result.sum == sum);
                 assert(wm.count_less(l, r, x) == count);
+                assert(wm.count_less_equal(l, r, x) == inclusive);
                 if (l < r) {
                     vector<T> sorted(v.begin() + l, v.begin() + r);
                     sort(sorted.begin(), sorted.end());
@@ -85,10 +87,13 @@ int main() {
     WeightedWaveletMatrix<Key, long long> weighted(keys, {10, -5, 7, 3});
     assert(wm.kth_smallest(0, 4, 2).value == 2);
     assert(wm.count_less(0, 4, Key{2}) == 2);
+    assert(wm.count_less_equal(0, 4, Key{2}) == 4);
     Key value{-1};
     bool found = wm.majority(0, 4, value);
     assert(!found && value.value == -1);
     found = wm.majority(0, 3, value);
     assert(found && value.value == 2);
     assert(weighted.count_sum_less(0, 4, Key{2}).sum == -2);
+    assert(weighted.freq(0, 4, Key{2}) == 2);
+    assert(weighted.range_sum(0, 4, Key{1}, Key{2}) == -5);
 }

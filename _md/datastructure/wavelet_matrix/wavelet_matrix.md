@@ -12,6 +12,7 @@ documentation_of: //datastructure/wavelet_matrix/wavelet_matrix.cpp
 - `WaveletMatrix<T> wm(v)` : 配列から構築する。$O(N\log N)$
 - `build_from_index(idx, sorted_vals)` : 圧縮済み index 列 `idx` と昇順の値列 `sorted_vals` から構築する。$O(N\log \sigma)$
 - `count_less(l, r, x)` : 区間 $[l, r)$ のうち `x` 未満の個数を返す。$O(\log \sigma)$
+- `count_less_equal(l, r, x)` : 区間 $[l, r)$ のうち `x` 以下の個数を返す。$O(\log \sigma)$
 - `count_less_index(l, r, xi)` : 区間 $[l, r)$ のうち圧縮 index `xi` 未満の個数を返す。$O(\log \sigma)$
 - `range_freq(l, r, lower, upper)` : 区間 $[l, r)$ のうち $lower \le a_i < upper$ の個数を返す。$O(\log \sigma)$
 - `freq(l, r, x)` : 区間 $[l, r)$ における `x` の出現回数を返す。$O(\log \sigma)$
