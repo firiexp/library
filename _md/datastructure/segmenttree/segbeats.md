@@ -2,10 +2,12 @@
 title: Segment Tree Beats!
 documentation_of: //datastructure/segmenttree/segbeats.cpp
 ---
+
 ## 説明
 配列に対する区間更新と、区間の総和・最小値・最大値のクエリを扱う。
 
 ## できること
+配列長を $N$ とする。
 
 - `SegmentTreeBeats<T> seg(v)`
   配列 `v` から構築する。$O(N)$
@@ -23,9 +25,16 @@ documentation_of: //datastructure/segmenttree/segbeats.cpp
   区間 `[l, r)` の最小値を返す。空区間なら `std::numeric_limits<T>::max()` を返す。$O(\log N)$
 - `T range_max(int l, int r)`
   区間 `[l, r)` の最大値を返す。空区間なら `std::numeric_limits<T>::lowest()` を返す。$O(\log N)$
+- `T get(int i)`
+  添字 `i` の値を返す。$O(\log N)$
+- `T all_sum() const`
+  配列全体の総和を返す。$O(1)$
+- `T all_min() const`
+  配列全体の最小値を返す。空なら `std::numeric_limits<T>::max()` を返す。$O(1)$
+- `T all_max() const`
+  配列全体の最大値を返す。空なら `std::numeric_limits<T>::lowest()` を返す。$O(1)$
 
 ## 使い方
-
 ```cpp
 SegmentTreeBeats<long long> seg({2, -1, 5, 3});
 
@@ -33,7 +42,8 @@ seg.update(1, 3, 4);
 seg.add(0, 2, -3);
 long long lo = seg.range_min(0, 3);  // -1
 long long hi = seg.range_max(0, 3);  // 4
-long long sum = seg.sum(0, 3);       // 4
+long long sum = seg.all_sum();       // 7
+long long value = seg.get(1);        // 1
 ```
 
 ## 実装上の補足

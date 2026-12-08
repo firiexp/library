@@ -40,7 +40,7 @@ class SegmentTreeBeats {
         if(now.mx2 == now.mn) now.mx2 = val;
         now.mn = val;
     }
-    void get(int x){
+    void pull(int x){
         M& now = seg[x], &l = seg[(x<<1)|0], &r = seg[(x<<1)|1];
         now.sum = l.sum + r.sum;
         now.mn = std::min(l.mn, r.mn);
@@ -68,7 +68,7 @@ class SegmentTreeBeats {
         now.add = 0;
     }
     void thrust(int k){ for (int i = height-1, stop = __builtin_ctz(k); i > stop; --i) eval(k>>i); }
-    void recalc(int k) { k = k >> __builtin_ctz(k); while(k >>= 1) get(k);}
+    void recalc(int k) { k = k >> __builtin_ctz(k); while(k >>= 1) pull(k);}
 
     void in_chmin(int x, T val) {
         if(seg[x].mx2 < val || val <= seg[x].mn) chmin_(x, val);
@@ -76,7 +76,7 @@ class SegmentTreeBeats {
             eval(x);
             in_chmin((x<<1)|0, val);
             in_chmin((x<<1)|1, val);
-            get(x);
+            pull(x);
         }
     }
     void in_chmax(int x, T val) {
@@ -85,7 +85,7 @@ class SegmentTreeBeats {
             eval(x);
             in_chmax((x<<1)|0, val);
             in_chmax((x<<1)|1, val);
-            get(x);
+            pull(x);
         }
     }
     template<bool Recalc, class F>
@@ -115,6 +115,14 @@ public:
     void update(int a, int b, T val) {
         visit_range<true>(a, b, [&](int x) { assign_(x, val); });
     }
+    T get(int i) {
+        int k = i + n;
+        for (int h = height - 1; h > 0; --h) eval(k >> h);
+        return seg[k].sum;
+    }
+    T all_sum() const { return seg.empty() ? T(0) : seg[1].sum; }
+    T all_min() const { return seg.empty() ? upper : seg[1].mn; }
+    T all_max() const { return seg.empty() ? lower : seg[1].mx; }
     T sum(int a, int b) {
         T res = 0;
         visit_range<false>(a, b, [&](int x) { res += seg[x].sum; });
@@ -146,7 +154,7 @@ public:
             seg[i+n].len = 1;
             seg[i+n].mxc = seg[i+n].mnc = 1;
         }
-        for (int i = n-1; i >= 1; --i) get(i);
+        for (int i = n-1; i >= 1; --i) pull(i);
     }
 };
 

@@ -4,14 +4,19 @@
 template <class M>
 struct SegmentTree{
     using T = typename M::T;
-    int sz, n, height{};
+    int sz = 1, n;
     vector<T> seg;
     explicit SegmentTree(int n) : n(n) {
-        sz = 1; while(sz < n) sz <<= 1, height++;
+        while (sz < n) sz <<= 1;
         seg.assign(2*sz, M::e());
     }
-    explicit SegmentTree(const vector<T> &values) : SegmentTree(values.size()) {
-        for (int i = 0; i < n; ++i) set(i, values[i]);
+    explicit SegmentTree(const vector<T> &values) : n(values.size()) {
+        while (sz < n) sz <<= 1;
+        const T identity = M::e();
+        seg.reserve(2 * sz);
+        seg.resize(sz, identity);
+        seg.insert(seg.end(), values.begin(), values.end());
+        seg.resize(2 * sz, identity);
         build();
     }
 

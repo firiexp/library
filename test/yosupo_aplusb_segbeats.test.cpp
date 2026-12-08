@@ -19,6 +19,13 @@ void check_query(SegmentTreeBeats<ll>& seg, const vector<ll>& a, int l, int r) {
     assert(seg.range_max(l, r) == (l == r ? numeric_limits<ll>::lowest() : *mx));
 }
 
+void check_all(const SegmentTreeBeats<ll>& seg, const vector<ll>& a) {
+    assert(seg.all_sum() == accumulate(a.begin(), a.end(), 0LL));
+    auto [mn, mx] = minmax_element(a.begin(), a.end());
+    assert(seg.all_min() == (a.empty() ? numeric_limits<ll>::max() : *mn));
+    assert(seg.all_max() == (a.empty() ? numeric_limits<ll>::lowest() : *mx));
+}
+
 void apply_update(SegmentTreeBeats<ll>& seg, vector<ll>& a, int op, int l, int r, ll x) {
     switch (op) {
         case 0:
@@ -52,6 +59,7 @@ void self_check() {
             assert(leaf.mx == numeric_limits<ll>::lowest() && leaf.mx2 == leaf.mx && leaf.add == 0);
         }
         for (int step = 0; step < 500; ++step) {
+            check_all(seg, a);
             check_query(seg, a, 0, n);
             assert(seg.seg[1].len == n);
             int l = rng() % (n + 1), r = rng() % (n + 1);
@@ -82,13 +90,22 @@ void aligned_boundaries() {
                 if (step % 7 == 0) r = l;
                 ll x = step % 5 == 0 ? n - step : int(rng() % 101) - 50;
                 apply_update(seg, a, rng() % 4, l, r, x);
+                check_all(seg, a);
+                if (n) {
+                    int i = rng() % n;
+                    assert(seg.get(i) == a[i]);
+                    check_query(seg, a, i, i + 1);
+                }
                 check_query(seg, a, l, r);
                 check_query(seg, a, 0, n);
                 l = rng() % (n + 1), r = rng() % (n + 1);
                 if (l > r) swap(l, r);
                 check_query(seg, a, l, r);
             }
-            for (int i = 0; i < n; ++i) check_query(seg, a, i, i + 1);
+            for (int i = 0; i < n; ++i) {
+                assert(seg.get(i) == a[i]);
+                check_query(seg, a, i, i + 1);
+            }
         }
     }
 }
@@ -115,6 +132,9 @@ void extreme_values() {
 }
 
 int main() {
+    SegmentTreeBeats<ll> empty;
+    check_all(empty, {});
+    check_query(empty, {}, 0, 0);
     self_check();
     aligned_boundaries();
     extreme_values();
