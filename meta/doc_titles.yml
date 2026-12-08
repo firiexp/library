@@ -56,6 +56,7 @@ datastructure/range_statistics/point_set_range_frequency.cpp: "点更新・区�
 datastructure/range_statistics/static_range_mode.cpp: "静的配列の区間最頻値"
 datastructure/segmenttree/persistent_segtree.cpp: "永続セグメント木(Persistent Segment Tree)"
 datastructure/segmenttree/persistent_lazy_segtree.cpp: "区間更新・区間コピー付き永続セグメント木"
+datastructure/unionfind/partially_persistent_unionfind.cpp: "部分永続UnionFind"
 datastructure/unionfind/persistent_unionfind.cpp: "完全永続UnionFind(Fully Persistent Union Find)"
 datastructure/container/persistent_queue.cpp: "永続キュー"
 datastructure/range_query_2d/point_add_rectangle_sum.cpp: "点加算長方形和(Point Add Rectangle Sum)"
