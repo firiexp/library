@@ -1,39 +1,46 @@
 template<class T>
 class StaticRangeMode {
     struct Occurrence {
-        int id, rank;
+        int pos_idx, left_rem, right_rem;
     };
     vector<T> values;
     int width;
     vector<Occurrence> occurrence;
-    vector<vector<int>> positions;
+    vector<int> positions;
     vector<vector<pair<int, int>>> modes;
 
 public:
     explicit StaticRangeMode(vector<T> a)
         : values(move(a)), width(max(1, int(sqrt(values.size())))), occurrence(values.size()) {
         int n = values.size();
+        vector<int> ids(n);
         vector<int> order(n);
         iota(order.begin(), order.end(), 0);
         sort(order.begin(), order.end(), [&](int i, int j) { return values[i] < values[j]; });
+        vector<int> offsets{0};
         for (int k = 0; k < n; ++k) {
-            if (k == 0 || values[order[k - 1]] < values[order[k]]) positions.emplace_back();
-            occurrence[order[k]].id = int(positions.size()) - 1;
+            if (k != 0 && values[order[k - 1]] < values[order[k]]) offsets.push_back(k);
+            ids[order[k]] = int(offsets.size()) - 1;
         }
+        int kinds = offsets.size();
+        offsets.push_back(n);
+        auto cursor = offsets;
+        positions.resize(n);
         for (int i = 0; i < n; ++i) {
-            auto &list = positions[occurrence[i].id];
-            occurrence[i].rank = list.size();
-            list.push_back(i);
+            int id = ids[i], pos_idx = cursor[id]++;
+            positions[pos_idx] = i;
+            occurrence[i] = {pos_idx, pos_idx - offsets[id], offsets[id + 1] - pos_idx};
         }
 
         int blocks = n / width;
         modes.resize(blocks);
         for (int first = 0; first < blocks; ++first) {
-            vector<int> count(positions.size());
+            vector<int> count(kinds);
+            modes[first].reserve(blocks - first);
             pair<int, int> best{0, 0};
             for (int b = first; b < blocks; ++b) {
                 for (int i = b * width; i < (b + 1) * width; ++i) {
-                    int freq = ++count[occurrence[i].id];
+                    int freq = ++count[ids[i]];
                     if (freq > best.second) best = {i, freq};
                 }
                 modes[first].push_back(best);
@@ -51,17 +58,15 @@ public:
             suffix_begin = last * width;
         }
         for (int i = l; i < prefix_end; ++i) {
-            auto [id, rank] = occurrence[i];
-            const auto &list = positions[id];
-            while (freq < int(list.size()) - rank && list[rank + freq] < r) {
+            auto [pos_idx, left_rem, right_rem] = occurrence[i];
+            while (freq < right_rem && positions[pos_idx + freq] < r) {
                 index = i;
                 ++freq;
             }
         }
         for (int i = r - 1; i >= suffix_begin; --i) {
-            auto [id, rank] = occurrence[i];
-            const auto &list = positions[id];
-            while (freq <= rank && list[rank - freq] >= l) {
+            auto [pos_idx, left_rem, right_rem] = occurrence[i];
+            while (freq <= left_rem && positions[pos_idx - freq] >= l) {
                 index = i;
                 ++freq;
             }
