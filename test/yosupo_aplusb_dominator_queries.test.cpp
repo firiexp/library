@@ -57,6 +57,10 @@ void check(const vector<vector<int>> &g) {
 }
 
 void self_check() {
+    DominatorTree empty(0);
+    empty.build(0);
+    assert(empty.idom.empty());
+
     check({{}});
     check({{0, 0}});
     check({{1, 3}, {2}, {}, {2}, {4}});

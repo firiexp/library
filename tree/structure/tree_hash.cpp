@@ -61,6 +61,7 @@ struct TreeHash {
     }
 
     vector<int> build(int root = 0) {
+        if (n == 0) return {};
         order.clear();
         order.reserve(n);
         parent.assign(n, -1);

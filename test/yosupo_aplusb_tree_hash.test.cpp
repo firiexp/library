@@ -33,6 +33,14 @@ string canonical_dfs(int v, const vector<vector<int>> &ch) {
 }
 
 void self_check() {
+    TreeHash empty(0);
+    auto empty_ids = empty.build();
+    assert(empty_ids.empty() && empty.kinds() == 0);
+
+    TreeHash singleton(1);
+    auto ids = singleton.build();
+    assert(ids.size() == 1 && ids[0] == singleton[0] && singleton.kinds() == 1);
+
     mt19937 rng(0);
     for (int tc = 0; tc < 300; ++tc) {
         int n = rng() % 30 + 1;

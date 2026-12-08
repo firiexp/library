@@ -25,6 +25,7 @@ public:
         G[r].emplace_back(l);
     }
     int get(int x){
+        if (n == 0) return -1;
         int centroid = search_centroid(x, -1, dfs(x, -1)/2);
         v[centroid] = true;
         for (auto &&i : G[centroid]) {
