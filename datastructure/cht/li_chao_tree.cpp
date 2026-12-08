@@ -13,20 +13,22 @@ struct LiChaoTree {
     vector<T> xs;
     vector<Line> seg;
     int n;
+    int sz = 1;
     int next_id = 0;
 
-    explicit LiChaoTree(vector<T> xs) : xs(xs) {
+    explicit LiChaoTree(vector<T> xs) : xs(move(xs)) {
         sort(this->xs.begin(), this->xs.end());
         this->xs.erase(unique(this->xs.begin(), this->xs.end()), this->xs.end());
         n = (int)this->xs.size();
-        seg.assign(max(1, 4 * n), Line());
+        while (sz < n) sz *= 2;
+        seg.assign(2 * sz, Line());
     }
 
     int add_line(T a, T b) {
         int id = next_id++;
         if (n == 0) return id;
         if (get_max) a = -a, b = -b;
-        add_line_node(1, 0, n, Line(a, b, id));
+        add_line_node(1, 0, sz, Line(a, b, id));
         return id;
     }
 
@@ -37,7 +39,20 @@ struct LiChaoTree {
         int L = lower_bound(xs.begin(), xs.end(), l) - xs.begin();
         int R = lower_bound(xs.begin(), xs.end(), r) - xs.begin();
         if (L >= R) return id;
-        add_segment_node(1, 0, n, L, R, Line(a, b, id));
+        Line line(a, b, id);
+        L += sz;
+        R += sz;
+        for (int width = 1; L < R; L /= 2, R /= 2, width *= 2) {
+            if (L & 1) {
+                int start = L * width - sz;
+                add_line_node(L++, start, start + width, line);
+            }
+            if (R & 1) {
+                --R;
+                int start = R * width - sz;
+                add_line_node(R, start, start + width, line);
+            }
+        }
         return id;
     }
 
@@ -50,9 +65,15 @@ struct LiChaoTree {
         if (n == 0) return nullopt;
         int i = lower_bound(xs.begin(), xs.end(), x) - xs.begin();
         if (i == n || xs[i] != x) return nullopt;
-        auto ret = query_node(1, 0, n, i, x);
-        if (ret && get_max) ret->first = -ret->first;
-        return ret;
+        pair<T, int> best{T(0), -1};
+        for (int k = sz + i; k != 0; k /= 2) {
+            if (seg[k].id == -1) continue;
+            auto value = make_pair(seg[k].get(x), seg[k].id);
+            if (best.second == -1 || value < best) best = value;
+        }
+        if (best.second == -1) return nullopt;
+        if (get_max) best.first = -best.first;
+        return best;
     }
 
 private:
@@ -61,39 +82,25 @@ private:
     }
 
     void add_line_node(int k, int l, int r, Line x) {
-        if (seg[k].id == -1) {
-            seg[k] = x;
-            return;
+        while (true) {
+            if (seg[k].id == -1) {
+                seg[k] = x;
+                return;
+            }
+            int m = l + (r - l) / 2;
+            bool lef = x.better(seg[k], xs[l]);
+            bool mid = x.better(seg[k], xs[min(m, n - 1)]);
+            if (mid) swap(seg[k], x);
+            if (r - l == 1) return;
+            if (lef != mid) {
+                k *= 2;
+                r = m;
+            } else {
+                if (!x.better(seg[k], xs[min(r - 1, n - 1)])) return;
+                k = k * 2 + 1;
+                l = m;
+            }
         }
-        int m = (l + r) / 2;
-        bool lef = x.better(seg[k], xs[l]);
-        bool mid = x.better(seg[k], xs[m]);
-        if (mid) swap(seg[k], x);
-        if (r - l == 1) return;
-        if (lef != mid) add_line_node(k * 2, l, m, x);
-        else add_line_node(k * 2 + 1, m, r, x);
-    }
-
-    void add_segment_node(int k, int l, int r, int a, int b, Line x) {
-        if (r <= a || b <= l) return;
-        if (a <= l && r <= b) {
-            add_line_node(k, l, r, x);
-            return;
-        }
-        int m = (l + r) / 2;
-        add_segment_node(k * 2, l, m, a, b, x);
-        add_segment_node(k * 2 + 1, m, r, a, b, x);
-    }
-
-    optional<pair<T, int>> query_node(int k, int l, int r, int i, T x) const {
-        optional<pair<T, int>> ret;
-        if (seg[k].id != -1) ret = make_pair(seg[k].get(x), seg[k].id);
-        if (r - l == 1) return ret;
-        int m = (l + r) / 2;
-        auto child = i < m ? query_node(k * 2, l, m, i, x)
-                          : query_node(k * 2 + 1, m, r, i, x);
-        if (child && (!ret || *child < *ret)) ret = child;
-        return ret;
     }
 };
 
