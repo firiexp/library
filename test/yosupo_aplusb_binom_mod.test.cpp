@@ -12,7 +12,8 @@ using ull = unsigned long long;
 void check_prime_powers() {
     mt19937_64 random(266);
     for (auto [p, q] : vector<pair<ll, int>>{{2, 1}, {3, 1}, {5, 1}, {17, 1},
-                                           {997, 1}, {999983, 1}, {2, 4}, {3, 3}, {17, 2}}) {
+                                           {997, 1}, {999983, 1}, {2, 2}, {2, 19},
+                                           {3, 3}, {17, 2}, {997, 2}}) {
         const BinomModPrimePower binom(p, q);
         assert(binom.C(-1, 0) == 0);
         for (int tc = 0; tc < 300; ++tc) {
@@ -28,6 +29,19 @@ void check_prime_powers() {
             }
         }
     }
+    for (auto [p, q] : vector<pair<ll, int>>{{2, 1}, {2, 2}, {2, 19}, {3, 3}, {997, 2}}) {
+        const BinomModPrimePower binom(p, q);
+        ll unit = 1, exponent = 0;
+        for (ll n = 1; n <= 2 * p + 10; ++n) {
+            ll x = n;
+            while (x % p == 0) {
+                x /= p;
+                ++exponent;
+            }
+            unit = unit * x % binom.modulus();
+            assert(binom.factorial(n) == make_pair(unit, exponent));
+        }
+    }
     const BinomModPrimePower binary(2, 1);
     for (int tc = 0; tc < 1000; ++tc) {
         ll k = random() & LLONG_MAX;
@@ -40,7 +54,7 @@ int main() {
     check_prime_powers();
     vector<int> moduli;
     for (int m = 1; m <= 500; ++m) moduli.push_back(m);
-    for (int m : {1024, 6561, 65536, 510510, 531441, 999983, 1000000}) moduli.push_back(m);
+    for (int m : {1024, 6561, 65536, 510510, 531441, 720720, 999983, 1000000}) moduli.push_back(m);
     for (int m : moduli) {
         const BinomMod binom(m);
         assert(binom.modulus() == m);

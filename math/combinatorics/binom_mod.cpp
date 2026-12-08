@@ -32,8 +32,8 @@ public:
         if (mod == 1 || k < 0 || k > n) return 0;
         ll result = 0;
         for (int i = 0; i < (int)binoms.size(); ++i)
-            result = (result + binoms[i].C(n, k) * coefficients[i]) % mod;
-        return result;
+            result += binoms[i].C(n, k) * coefficients[i];
+        return result % mod;
     }
 
     ll modulus() const { return mod; }
