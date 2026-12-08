@@ -71,6 +71,20 @@ int main() {
     assert(wide.total_length() == length);
     assert(wide.erase(-1, 1) == 2);
     assert(wide.total_length() == length - 2);
+    auto it = wide.begin();
+    static_assert(is_same_v<decltype(*it), const decltype(wide)::Interval&>);
+    auto left = it++;
+    assert(left->l == LLONG_MIN && left->r == -1);
+    assert(it->l == 1 && it->r == LLONG_MAX);
+    assert(prev(wide.end()) == it);
+    auto first = wide.next_interval(LLONG_MIN);
+    assert(first.l == LLONG_MIN && first.r == -1);
+    auto gap = wide.next_interval(-1);
+    assert(gap.l == 1 && gap.r == LLONG_MAX);
+    auto boundary = wide.next_interval(1);
+    assert(boundary.l == 1 && boundary.r == LLONG_MAX);
+    auto end = wide.next_interval(LLONG_MAX);
+    assert(end.l == -1 && end.r == -1);
     wide.insert(-1, 1);
     assert(wide.total_length() == length);
 }

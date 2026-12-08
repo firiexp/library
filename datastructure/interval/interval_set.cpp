@@ -6,37 +6,62 @@ public:
     };
 
 private:
+    struct StoredInterval {
+        mutable Interval value;
+    };
+
     struct Compare {
         using is_transparent = void;
 
-        bool operator()(const Interval& a, const Interval& b) const {
-            return a.l < b.l;
+        bool operator()(const StoredInterval& a, const StoredInterval& b) const {
+            return a.value.l < b.value.l;
         }
-        bool operator()(const Interval& a, const T& x) const {
-            return a.l < x;
+        bool operator()(const StoredInterval& a, const T& x) const {
+            return a.value.l < x;
         }
-        bool operator()(const T& x, const Interval& a) const {
-            return x < a.l;
+        bool operator()(const T& x, const StoredInterval& a) const {
+            return x < a.value.l;
         }
     };
 
-    set<Interval, Compare> st_;
+    set<StoredInterval, Compare> st_;
     SumT total_ = 0;
 
     static SumT seg_len(const Interval& seg) {
         return static_cast<SumT>(seg.r) - static_cast<SumT>(seg.l);
     }
 
-    typename set<Interval, Compare>::const_iterator find_interval_it(T x) const {
+    typename set<StoredInterval, Compare>::const_iterator find_interval_it(T x) const {
         auto it = st_.upper_bound(x);
         if (it == st_.begin()) return st_.end();
         --it;
-        if (it->l <= x && x < it->r) return it;
+        if (it->value.l <= x && x < it->value.r) return it;
         return st_.end();
     }
 
 public:
-    using const_iterator = typename set<Interval, Compare>::const_iterator;
+    class const_iterator {
+        friend class IntervalSet;
+        typename set<StoredInterval, Compare>::const_iterator it;
+        explicit const_iterator(typename set<StoredInterval, Compare>::const_iterator it) : it(it) {}
+
+    public:
+        using iterator_category = bidirectional_iterator_tag;
+        using value_type = Interval;
+        using difference_type = ptrdiff_t;
+        using pointer = const Interval*;
+        using reference = const Interval&;
+
+        const_iterator() = default;
+        reference operator*() const { return it->value; }
+        pointer operator->() const { return &it->value; }
+        const_iterator& operator++() { ++it; return *this; }
+        const_iterator operator++(int) { auto old = *this; ++*this; return old; }
+        const_iterator& operator--() { --it; return *this; }
+        const_iterator operator--(int) { auto old = *this; --*this; return old; }
+        bool operator==(const const_iterator& other) const { return it == other.it; }
+        bool operator!=(const const_iterator& other) const { return !(*this == other); }
+    };
 
     IntervalSet() = default;
 
@@ -53,15 +78,15 @@ public:
     }
 
     const_iterator begin() const {
-        return st_.begin();
+        return const_iterator(st_.begin());
     }
 
     const_iterator end() const {
-        return st_.end();
+        return const_iterator(st_.end());
     }
 
     vector<Interval> intervals() const {
-        return vector<Interval>(st_.begin(), st_.end());
+        return vector<Interval>(begin(), end());
     }
 
     bool contains(T x) const {
@@ -71,7 +96,7 @@ public:
     Interval find_interval(T x) const {
         auto it = find_interval_it(x);
         if (it == st_.end()) return {-1, -1};
-        return *it;
+        return it->value;
     }
 
     Interval insert(T l, T r) {
@@ -81,29 +106,33 @@ public:
 
         if (it != st_.begin()) {
             auto pit = prev(it);
-            if (pit->r >= l) it = pit;
+            if (pit->value.r >= l) it = pit;
         }
 
-        if (it != st_.end() && it->l <= l && r <= it->r) return *it;
-        if (it == st_.end() || r < it->l) {
+        if (it != st_.end() && it->value.l <= l && r <= it->value.r) return it->value;
+        if (it == st_.end() || r < it->value.l) {
             total_ += static_cast<SumT>(r) - static_cast<SumT>(l);
-            return *st_.insert(it, {l, r});
+            return st_.insert(it, StoredInterval{{l, r}})->value;
         }
 
-        l = min(l, it->l);
-        r = max(r, it->r);
-        total_ -= seg_len(*it);
-        auto node = st_.extract(it++);
-        while (it != st_.end() && it->l <= r) {
-            r = max(r, it->r);
-            total_ -= seg_len(*it);
+        l = min(l, it->value.l);
+        r = max(r, it->value.r);
+        total_ -= seg_len(it->value);
+        auto first = it++;
+        while (it != st_.end() && it->value.l <= r) {
+            r = max(r, it->value.r);
+            total_ -= seg_len(it->value);
             it = st_.erase(it);
         }
 
-        node.value() = {l, r};
-        auto new_it = st_.insert(it, move(node));
         total_ += static_cast<SumT>(r) - static_cast<SumT>(l);
-        return *new_it;
+        if (!(l < first->value.l)) {
+            first->value.r = r;
+            return first->value;
+        }
+        auto node = st_.extract(first);
+        node.value().value = {l, r};
+        return st_.insert(it, move(node))->value;
     }
 
     SumT erase(T l, T r) {
@@ -114,27 +143,25 @@ public:
         auto it = st_.lower_bound(l);
         if (it != st_.begin()) --it;
 
-        while (it != st_.end() && it->l < r) {
-            if (it->r <= l) {
+        while (it != st_.end() && it->value.l < r) {
+            if (it->value.r <= l) {
                 ++it;
                 continue;
             }
 
-            Interval cur = *it;
+            Interval cur = it->value;
             T a = max(cur.l, l);
             T b = min(cur.r, r);
             removed += static_cast<SumT>(b) - static_cast<SumT>(a);
 
-            if (cur.l < l || r < cur.r) {
+            if (cur.l < l) {
+                it->value.r = l;
+                ++it;
+                if (r < cur.r) st_.insert(it, StoredInterval{{r, cur.r}});
+            } else if (r < cur.r) {
                 auto node = st_.extract(it++);
-                if (cur.l < l) {
-                    node.value().r = l;
-                    st_.insert(it, move(node));
-                    if (r < cur.r) st_.insert(it, {r, cur.r});
-                } else {
-                    node.value().l = r;
-                    st_.insert(it, move(node));
-                }
+                node.value().value.l = r;
+                st_.insert(it, move(node));
             } else {
                 it = st_.erase(it);
             }
@@ -151,10 +178,10 @@ public:
         auto it = st_.lower_bound(l);
         if (it != st_.begin()) --it;
 
-        while (it != st_.end() && it->l < r) {
-            if (l < it->r) {
-                T a = max(l, it->l);
-                T b = min(r, it->r);
+        while (it != st_.end() && it->value.l < r) {
+            if (l < it->value.r) {
+                T a = max(l, it->value.l);
+                T b = min(r, it->value.r);
                 if (a < b) {
                     res += static_cast<SumT>(b) - static_cast<SumT>(a);
                 }
@@ -167,7 +194,7 @@ public:
     T mex(T x) const {
         auto it = find_interval_it(x);
         if (it == st_.end()) return x;
-        return it->r;
+        return it->value.r;
     }
 
     void clear() {
@@ -179,16 +206,17 @@ public:
         auto it = st_.upper_bound(x);
         if (it == st_.begin()) return {-1, -1};
         --it;
-        return *it;
+        return it->value;
     }
 
     Interval next_interval(T x) const {
-        auto fit = find_interval_it(x);
-        if (fit != st_.end()) return *fit;
-
-        auto it = st_.lower_bound(x);
+        auto it = st_.upper_bound(x);
+        if (it != st_.begin()) {
+            auto before = prev(it);
+            if (x < before->value.r) return before->value;
+        }
         if (it == st_.end()) return {-1, -1};
-        return *it;
+        return it->value;
     }
 };
 
