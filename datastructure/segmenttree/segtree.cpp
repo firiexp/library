@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_SEGMENTTREE_SEGTREE_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_SEGMENTTREE_SEGTREE_CPP
+
 template <class M>
 struct SegmentTree{
     using T = typename M::T;
@@ -95,6 +98,8 @@ struct Monoid{
     static T e() { return {1, 0}; }
 };
 */
+
+#endif
 
 /**
  * @brief Segment Tree

@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_MATH_COMBINATORICS_BINOM_MOD_PRIME_POWER_CPP
+#define FIRIEXP_LIBRARY_MATH_COMBINATORICS_BINOM_MOD_PRIME_POWER_CPP
+
 #include "../modular/modinv.cpp"
 
 struct BinomModPrimePower {
@@ -63,6 +66,8 @@ struct BinomModPrimePower {
         return mod;
     }
 };
+
+#endif
 
 /**
  * @brief 二項係数(mod p^q)

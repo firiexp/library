@@ -1,3 +1,8 @@
+#if !defined(FIRIEXP_LIBRARY_MATH_INTERNAL_FIXED_MOD_DOT_PRODUCT_CPP) || defined(FIRIEXP_LIBRARY_MATH_INTERNAL_FIXED_MOD_DOT_PRODUCT_SCOPED)
+#ifndef FIRIEXP_LIBRARY_MATH_INTERNAL_FIXED_MOD_DOT_PRODUCT_SCOPED
+#define FIRIEXP_LIBRARY_MATH_INTERNAL_FIXED_MOD_DOT_PRODUCT_CPP
+#endif
+
 template<unsigned Mod>
 struct FixedModDotProduct {
     using Wide = unsigned long long;
@@ -110,6 +115,8 @@ struct FixedModDotProduct {
         }
     }
 };
+
+#endif
 
 /**
  * @brief 固定 mod の行列積に使う内積

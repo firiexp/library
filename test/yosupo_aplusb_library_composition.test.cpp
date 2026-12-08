@@ -26,6 +26,13 @@ using ull = unsigned long long;
 #include "../datastructure/range_query_2d/point_add_rectangle_sum.cpp"
 #include "../datastructure/range_query_2d/static_rectangle_sum.cpp"
 
+#include "../datastructure/segmenttree/segtree.cpp"
+#include "../datastructure/range_statistics/static_range_mex.cpp"
+#include "../datastructure/segmenttree/sortable_segtree.cpp"
+#include "../datastructure/ordered_set/fast_set.cpp"
+#include "../datastructure/ordered_set/order_statistic_tree.cpp"
+#include "../datastructure/range_statistics/point_set_range_frequency.cpp"
+
 #include "../graph/shortest_path/dijkstra.cpp"
 #include "../graph/shortest_path/bfs01.cpp"
 #include "../graph/shortest_path/bellman_ford.cpp"
@@ -45,6 +52,7 @@ using ull = unsigned long long;
 #include "../graph/matching/bipartite_matching_lexmin.cpp"
 
 #include "../math/prime/get_min_factor.cpp"
+#include "../math/modular/powk_all.cpp"
 #include "../math/prime/get_prime.cpp"
 #include "../math/prime/get_prime_wheel.cpp"
 #include "../math/prime/get_prime2.cpp"
@@ -52,6 +60,19 @@ using ull = unsigned long long;
 #include "../math/prime/primefactor.cpp"
 #include "../math/prime/miller_rabin.cpp"
 #include "../math/prime/primefactor_ll.cpp"
+
+#include "../math/combinatorics/binom_mod.cpp"
+#include "../math/combinatorics/binom_mod_prime_power.cpp"
+#include "../math/integer/floor_sum.cpp"
+#include "../math/integer/count_mod_linear.cpp"
+#include "../math/modular_equation/mod_sqrt.cpp"
+#include "../math/integer/two_square_sum.cpp"
+#include "../util/basic/rle.cpp"
+
+#include "../math/linear_algebra/matrix.cpp"
+#include "../math/internal/fixed_mod_dot_product.cpp"
+#include "../math/linear_algebra/squarematrix_mint.cpp"
+#include "../math/internal/fixed_mod_dot_product.cpp"
 
 #include "../geometry/polygon/dualgraph.cpp"
 #include "../geometry/convex/half_plane_intersection.cpp"
@@ -61,6 +82,7 @@ using ull = unsigned long long;
 #include "../tree/path/hld.cpp"
 
 void check_composed_libraries() {
+    static_assert(FixedModDotProduct<MOD>::batch == matrix_product_detail::FixedModDotProduct<MOD>::batch);
     assert(get_prime(10) == vector<int>({2, 3, 5, 7}));
     assert(get_prime_exact_div(10).size() == 4);
     assert(prime_factor(360) == vector<int>({2, 2, 2, 3, 3, 5}));

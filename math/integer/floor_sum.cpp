@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_MATH_INTEGER_FLOOR_SUM_CPP
+#define FIRIEXP_LIBRARY_MATH_INTEGER_FLOOR_SUM_CPP
+
 ll floor_sum(ll n, ll m, ll a, ll b) {
     __int128 N = n, M = m, A = a, B = b, ans = 0;
     while (true) {
@@ -15,6 +18,8 @@ ll floor_sum(ll n, ll m, ll a, ll b) {
         M = next_m;
     }
 }
+
+#endif
 
 /**
  * @brief Floor Sum
