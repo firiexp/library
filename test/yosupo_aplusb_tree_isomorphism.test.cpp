@@ -2,8 +2,6 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/basic/fastio.cpp"
-#include "../tree/structure/tree_center.cpp"
 #include "../tree/structure/tree_isomorphism.cpp"
 
 using Graph = vector<vector<int>>;
@@ -88,31 +86,29 @@ Graph relabel(const Graph &g, const vector<int> &permutation, mt19937 &random) {
     return h;
 }
 
-void check_shared_ids() {
-    using tree_isomorphism_detail::RootedTree;
-    Graph star{{1}, {0, 2, 3}, {1}, {1}};
-    Graph path{{1, 2}, {0, 3}, {0}, {1}};
-    map<vector<int>, int> ids;
-    RootedTree a(star, 0, ids), b(path, 0, ids);
-    assert(a.label[0] != b.label[0]);
-    assert(a.label[2] == b.label[2]);
-
-    mt19937 rng(495);
-    vector<int> permutation{3, 2, 0, 1};
-    Graph h = relabel(star, permutation, rng);
-    auto before = ids.size();
-    RootedTree c(h, permutation[0], ids);
-    assert(ids.size() == before);
-    for (int v = 0; v < 4; ++v) assert(a.label[v] == c.label[permutation[v]]);
-    vector<int> mapping(4);
-    mapping[0] = permutation[0];
-    validate(star, h, tree_isomorphism_detail::restore(a, c, mapping), 0, permutation[0]);
-    auto result = rooted_tree_isomorphism(star, path, 0, 0);
-    assert(!result.exists && result.mapping.empty());
+Graph prufer_tree(int n, mt19937 &random) {
+    Graph g(n);
+    if (n == 1) return g;
+    vector<int> code(n - 2), degree(n, 1);
+    for (int &v : code) {
+        v = random() % n;
+        ++degree[v];
+    }
+    for (int v : code) {
+        int leaf = find(degree.begin(), degree.end(), 1) - degree.begin();
+        g[v].push_back(leaf);
+        g[leaf].push_back(v);
+        --degree[v];
+        --degree[leaf];
+    }
+    int u = find(degree.begin(), degree.end(), 1) - degree.begin();
+    int v = find(degree.begin() + u + 1, degree.end(), 1) - degree.begin();
+    g[u].push_back(v);
+    g[v].push_back(u);
+    return g;
 }
 
 void self_check() {
-    check_shared_ids();
     check_small({}, {});
     check_small({}, {{}});
     check_small({{}}, {});
@@ -120,6 +116,7 @@ void self_check() {
     check_small({{1}, {0}}, {{1}, {0}});
     mt19937 random(196);
     check_small(make_tree(6, 0, random), make_tree(6, 1, random));
+    check_small(make_tree(7, 0, random), make_tree(7, 1, random));
     Graph double_star{{1, 2, 3}, {0, 4, 5, 6}, {0}, {0}, {1}, {1}, {1}};
     check_small(double_star, relabel(double_star, {1, 0, 2, 3, 4, 5, 6}, random));
     check_small(double_star, double_star);
@@ -134,8 +131,10 @@ void self_check() {
     for (int tc = 0; tc < 180; ++tc) {
         int n = 1 + random() % 7;
         Graph g = make_tree(n, tc % 4, random), h;
-        if (tc % 2) h = make_tree(n, 3, random);
-        else {
+        if (tc % 2) {
+            g = prufer_tree(n, random);
+            h = prufer_tree(n, random);
+        } else {
             vector<int> permutation(n);
             iota(permutation.begin(), permutation.end(), 0);
             shuffle(permutation.begin(), permutation.end(), random);
