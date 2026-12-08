@@ -170,6 +170,55 @@ void subtree_info_regression() {
     check(4, -1, 5, 49);
 }
 
+void subtree_access_order() {
+    vector<long long> values{2, -4, 8, 16, -32, 64, -128};
+    int n = (int)values.size();
+    EulerTourTree tree(values);
+    vector<vector<bool>> adj(n, vector<bool>(n));
+    auto link = [&](int u, int v) {
+        bool linked = tree.link(u, v);
+        assert(linked);
+        adj[u][v] = adj[v][u] = true;
+    };
+    auto cut = [&](int u, int v) {
+        bool removed = tree.cut(u, v);
+        assert(removed);
+        adj[u][v] = adj[v][u] = false;
+    };
+    link(1, 0);
+    link(2, 1);
+    link(1, 3);
+    link(4, 5);
+    link(6, 5);
+    for (int step = 0; step < 48; ++step) {
+        int a = step % 4, b = 4 + step % 3;
+        if (step % 2) link(a, b);
+        else link(b, a);
+        for (auto [v, p] : {pair{a, b}, pair{b, a}}) {
+            auto side = component(adj, v, p);
+            long long expected = 0;
+            for (int u : side) expected += values[u];
+            for (int order = 0; order < n; ++order) {
+                int u = (3 * order + step) % n;
+                assert(tree.get(u) == values[u]);
+                auto info = tree.subtree_info(v, p);
+                assert(info.size == (int)side.size() && info.sum == expected);
+            }
+            long long delta = step % 2 ? v + 1 : -v - 1;
+            assert(tree.connected(p, v));
+            tree.subtree_add(v, p, delta);
+            for (int u : side) values[u] += delta;
+            assert(tree.subtree_sum(v, p) == expected + delta * (int)side.size());
+            check_storage(tree);
+        }
+        if (step % 2) cut(b, a);
+        else cut(a, b);
+        assert(!tree.connected(a, b));
+        for (int u = 0; u < n; ++u) assert(tree.get(u) == values[u]);
+        check_storage(tree);
+    }
+}
+
 void long_path() {
     int n = 200000, k = n / 2;
     EulerTourTree tree(vector<long long>(n, 1));
@@ -208,6 +257,7 @@ int main() {
     EulerTourTree empty(vector<long long>{});
     check_storage(empty);
     subtree_info_regression();
+    subtree_access_order();
     for (unsigned seed : {1u, 314159u, 271828u}) {
         mt19937 rng(seed);
         for (int n : {1, 2, 3, 8, 17, 32}) {

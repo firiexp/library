@@ -39,10 +39,12 @@ struct EulerTourTree {
 
     bool link(int u, int v) {
         if (connected(u, v)) return false;
-        int a = reroot(u), b = reroot(v);
+        int before_v = take_left(v);
+        int rotated_v = merge(v, before_v);
         int forward = new_edge_node(), backward = new_edge_node();
-        attach(forward, a, b);
+        attach(forward, nodes[u].left, rotated_v);
         attach(backward, forward, -1);
+        attach(u, backward, nodes[u].right);
         if (u > v) swap(forward, backward);
         edges[edge_key(u, v)] = {forward, backward};
         return true;
@@ -61,16 +63,28 @@ struct EulerTourTree {
     }
 
     void subtree_add(int v, int p, long long delta) {
-        auto [a, middle, b] = isolate(v, p);
-        apply(middle, delta);
-        restore(a, middle, b);
+        if (p == -1) {
+            assert(0 <= v && v < n);
+            splay(v);
+            apply(v, delta);
+            return;
+        }
+        auto [a, b, wrap] = expose_subtree(v, p);
+        apply(nodes[a].right, delta);
+        apply(wrap, delta);
+        pull(a);
+        pull(b);
     }
 
     SubtreeInfo subtree_info(int v, int p) {
-        auto [a, middle, b] = isolate(v, p);
-        SubtreeInfo result{nodes[middle].count, nodes[middle].sum};
-        restore(a, middle, b);
-        return result;
+        if (p == -1) {
+            assert(0 <= v && v < n);
+            splay(v);
+            return info(v);
+        }
+        auto [a, b, wrap] = expose_subtree(v, p);
+        auto first = info(nodes[a].right), second = info(wrap);
+        return {first.size + second.size, first.sum + second.sum};
     }
 
     long long subtree_sum(int v, int p) {
@@ -150,21 +164,22 @@ private:
             else nodes[g].right = v;
         }
         pull(p);
-        pull(v);
     }
 
-    void splay(int v) {
+    void splay(int v, int top = -1) {
         push_stack.clear();
-        for (int x = v; x != -1; x = nodes[x].parent) push_stack.push_back(x);
+        for (int x = v; x != top; x = nodes[x].parent) push_stack.push_back(x);
         for (int i = (int)push_stack.size() - 1; i >= 0; --i) push(push_stack[i]);
-        while (nodes[v].parent != -1) {
+        if (nodes[v].parent == top) return;
+        while (nodes[v].parent != top) {
             int p = nodes[v].parent, g = nodes[p].parent;
-            if (g != -1) {
+            if (g != top) {
                 bool zigzig = (nodes[p].left == v) == (nodes[g].left == p);
                 rotate(zigzig ? p : v);
             }
             rotate(v);
         }
+        pull(v);
     }
 
     int take_left(int v) {
@@ -191,10 +206,26 @@ private:
         pull(v);
     }
 
-    void restore(int a, int middle, int b) {
-        if (a == -1) return;
-        attach(a, -1, middle);
-        attach(b, a, nodes[b].right);
+    SubtreeInfo info(int v) const {
+        if (v == -1) return {0, 0};
+        return {nodes[v].count, nodes[v].sum};
+    }
+
+    pair<int, int> directed_edges(int v, int p) const {
+        assert(0 <= v && v < n && 0 <= p && p < n);
+        auto edge = edges.find(edge_key(v, p));
+        assert(edge);
+        auto [a, b] = *edge;
+        if (p > v) swap(a, b);
+        return {a, b};
+    }
+
+    tuple<int, int, int> expose_subtree(int v, int p) {
+        auto [a, b] = directed_edges(v, p);
+        splay(b);
+        splay(a, b);
+        int wrap = nodes[b].right == a ? nodes[b].left : -1;
+        return {a, b, wrap};
     }
 
     int merge(int a, int b) {
@@ -219,15 +250,7 @@ private:
     }
 
     tuple<int, int, int> isolate(int v, int p) {
-        assert(0 <= v && v < n && -1 <= p && p < n);
-        if (p == -1) {
-            splay(v);
-            return {-1, v, -1};
-        }
-        auto edge = edges.find(edge_key(v, p));
-        assert(edge);
-        auto [a, b] = *edge;
-        if (p > v) swap(a, b);
+        auto [a, b] = directed_edges(v, p);
         reroot(a);
         splay(b);
         take_left(b);
