@@ -12,7 +12,7 @@ documentation_of: //graph/shortest_path/dijkstra.cpp
 - `vector<T> dijkstra(s, g)`
   隣接リスト `g` 上で、始点 `s` から各頂点への最短距離を返す。$O((V+E)\log(V+E))$
 - `vector<T> dijkstra_from_distances(initial, g)`
-  長さ $V$ の初期距離 `initial` から最短距離を求める。初期値は負でもよく、始点にしない場合は`INF<T>` を指定する。$O((V+E)\log(V+E))$
+  長さ $V$ の初期距離 `initial` から最短距離を求める。初期値は負でもよく、始点にしない場合は `INF<T>` を指定する。$O((V+E)\log(V+E))$
 - `DijkstraResult<T> dijkstra_restore(s, g)`
   隣接リスト `g` 上で、始点 `s` からの最短距離と経路復元用の結果を返す。$O((V+E)\log(V+E))$
 - `DijkstraEdgeResult<T> dijkstra_restore(s, n, edges)`
@@ -35,9 +35,9 @@ struct DijkstraEdgeResult : DijkstraResult<T> {
 ```
 
 - `r.path_to(t)`
-  始点から `t` までの頂点列を両端を含めて返す。未到達なら空。$O(L)$
+  始点から `t` までの頂点列を両端を含めて返す。範囲外または未到達なら空。$O(L)$
 - `r.edge_path_to(t)`
-  始点から `t` までに通る辺の ID 列（`edges` の添字）を返す。始点または未到達なら空。$O(L)$
+  始点から `t` までに通る辺の ID 列（`edges` の添字）を返す。範囲外・始点・未到達なら空。$O(L)$
 
 ## 使い方
 隣接リスト `g[u]` には `edge<T>(to, cost)` を並べる。
