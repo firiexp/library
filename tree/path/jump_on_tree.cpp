@@ -15,6 +15,7 @@ public:
     }
 
     void build(int root = 0) {
+        if (n == 0) return;
         up.assign(n, -1);
         fill(depth.begin(), depth.end(), -1);
         vector<int> offset(n + 1);

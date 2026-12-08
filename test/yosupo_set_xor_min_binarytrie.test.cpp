@@ -20,6 +20,7 @@ int main() {
     int q;
     sc.read(q);
     Binarytrie<unsigned int, 30> trie;
+    trie.reserve(q);
     while (q--) {
         int t;
         unsigned int x;

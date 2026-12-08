@@ -56,6 +56,10 @@ void check(JumpOnTree &jt, int root) {
 }
 
 void self_check() {
+    JumpOnTree empty(0);
+    empty.build();
+    assert(empty.depth.empty());
+
     for (int n : {1, 2, 3, 4, 7, 8, 9, 16, 17, 32, 33}) {
         for (int shape = 0; shape < 3; ++shape) {
             JumpOnTree jt(n);

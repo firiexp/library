@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_ORDERED_SET_FAST_SET_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_ORDERED_SET_FAST_SET_CPP
+
 class FastSet {
     int n;
     vector<vector<unsigned long long>> layers;
@@ -82,6 +85,8 @@ public:
         return -1;
     }
 };
+
+#endif
 
 /**
  * @brief 整数集合の前後検索(FastSet)

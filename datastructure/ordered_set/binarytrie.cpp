@@ -31,7 +31,13 @@ struct Binarytrie {
 
     void reserve(int n) {
         if (n <= 0) return;
-        nodes.reserve(nodes.size() + (size_t)n * X);
+        size_t limit = n;
+        size_t width = 1, extra = 0;
+        for (size_t depth = 0; depth < X; ++depth) {
+            width += min(width, limit - width);
+            extra += width;
+        }
+        nodes.reserve(nodes.size() + extra);
     }
 
     int size() const {

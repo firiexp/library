@@ -216,8 +216,26 @@ void connection_check() {
     assert(cut && !lct.connected(0, 4) && lct.lca(0, 4) == -1);
 }
 
+void rotation_check() {
+    LinkCutTree<Monoid> lct(3);
+    lct.set(0, "ab");
+    lct.set(1, "cd");
+    lct.set(2, "ef");
+    lct.link(1, 0);
+    lct.link(2, 1);
+    lct.expose(2);
+    int x = lct.nodes[2].l;
+    lct.push(x);
+    lct.rotate(x);
+    assert(lct.is_root(x));
+    assert(lct.nodes[x].sz == 3);
+    assert(lct.nodes[x].sum == "abcdef");
+    assert(lct.nodes[x].rsum == "efcdab");
+}
+
 int main() {
     connection_check();
+    rotation_check();
     pending_reverse_check();
     self_check();
 }

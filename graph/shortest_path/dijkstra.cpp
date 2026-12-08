@@ -101,11 +101,18 @@ DijkstraResult<T> dijkstra_restore(int s, const vector<vector<edge<T>>> &g) {
 
 template<class T>
 DijkstraEdgeResult<T> dijkstra_restore(int s, int n, const vector<edge<T>> &edges) {
-    vector<vector<int>> g(n);
-    for (int id = 0; id < (int)edges.size(); ++id) g[edges[id].from].push_back(id);
+    vector<int> start(n + 1);
+    for (const auto &e : edges) ++start[e.from];
+    for (int v = 0; v < n; ++v) start[v + 1] += start[v];
+    vector<int> adjacent(edges.size());
+    for (int id = (int)edges.size(); id > 0;) {
+        --id;
+        adjacent[--start[edges[id].from]] = id;
+    }
     vector<int> parent(n, -1), parent_edge(n, -1);
     auto visit = [&](int v, auto relax) {
-        for (int id : g[v]) {
+        for (int i = start[v]; i < start[v + 1]; ++i) {
+            int id = adjacent[i];
             const auto &e = edges[id];
             if (relax(e.to, e.cost)) {
                 parent[e.to] = v;

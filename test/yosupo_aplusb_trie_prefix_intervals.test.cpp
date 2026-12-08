@@ -9,7 +9,7 @@ using namespace std;
 template<int W, class F>
 void check(const MappedTrie<W, F>& trie, const vector<pair<string, int>>& entries) {
     const auto& const_trie = trie;
-    static_assert(is_same_v<decltype(const_trie.idxs(0)), const vector<int>&>);
+    static_assert(is_same_v<decltype(const_trie.idxs(0)), vector<int>>);
     assert(const_trie.idxs(-1).empty());
     auto index = const_trie.prefix_intervals();
     auto sorted = entries;
@@ -47,6 +47,17 @@ void check(const MappedTrie<W, F>& trie, const vector<pair<string, int>>& entrie
     }
 }
 
+template<int W>
+void check_alphabet_boundary() {
+    Trie<W, '\0'> trie;
+    check(trie, {});
+    string high(1, char(W - 1));
+    vector<pair<string, int>> entries{{high, 9}, {"", 6}, {string(1, '\0'), 3},
+        {high + high, 4}, {high, 2}, {high, 9}};
+    for (const auto& [word, id] : entries) trie.add(word, id);
+    check(trie, entries);
+}
+
 void self_check() {
     Trie<3, 'a'> fixed;
     vector<pair<string, int>> fixed_entries{{"", 5}, {"", 5}, {"ab", 7}, {"ab", 2}, {"ab", 7}};
@@ -80,6 +91,11 @@ void self_check() {
         check(trie, entries);
         assert(snapshot.order == old_order && snapshot.range == old_range);
     }
+    check_alphabet_boundary<32>();
+    check_alphabet_boundary<33>();
+    check_alphabet_boundary<63>();
+    check_alphabet_boundary<64>();
+    check_alphabet_boundary<65>();
     Trie<256, '\0'> bytes;
     vector<pair<string, int>> entries = {{"", 4}, {string(1, '\0'), 3}, {string(1, char(255)), 3}};
     for (const auto& [word, id] : entries) bytes.add(word, id);

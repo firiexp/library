@@ -396,31 +396,36 @@ void contains_convex_check() {
     }
 }
 
-void rectangle_check() {
-    using Solver = AreaOfUnionOfRectangles<int, long long>;
-    auto check = [](const vector<array<int, 4>> &rectangles) {
-        Solver solver;
-        vector<int> xs, ys;
+template<class Coord, class Area>
+void check_rectangle_area(const vector<array<Coord, 4>> &rectangles) {
+    AreaOfUnionOfRectangles<Coord, Area> solver;
+    vector<Coord> xs, ys;
+    for (auto [l, d, r, u] : rectangles) {
+        solver.add_rectangle(l, d, r, u);
+        xs.push_back(l);
+        xs.push_back(r);
+        ys.push_back(d);
+        ys.push_back(u);
+    }
+    sort(xs.begin(), xs.end());
+    sort(ys.begin(), ys.end());
+    xs.erase(unique(xs.begin(), xs.end()), xs.end());
+    ys.erase(unique(ys.begin(), ys.end()), ys.end());
+    Area expected = 0;
+    for (int i = 1; i < int(xs.size()); ++i) for (int j = 1; j < int(ys.size()); ++j) {
         for (auto [l, d, r, u] : rectangles) {
-            solver.add_rectangle(l, d, r, u);
-            xs.push_back(l);
-            xs.push_back(r);
-            ys.push_back(d);
-            ys.push_back(u);
+            if (l <= xs[i - 1] && xs[i] <= r && d <= ys[j - 1] && ys[j] <= u) {
+                expected += (Area(xs[i]) - Area(xs[i - 1])) * (Area(ys[j]) - Area(ys[j - 1]));
+                break;
+            }
         }
-        sort(xs.begin(), xs.end());
-        sort(ys.begin(), ys.end());
-        long long expected = 0;
-        for (int i = 1; i < int(xs.size()); ++i) for (int j = 1; j < int(ys.size()); ++j) {
-            bool covered = false;
-            for (auto [l, d, r, u] : rectangles)
-                covered |= l <= xs[i - 1] && xs[i] <= r && d <= ys[j - 1] && ys[j] <= u;
-            if (covered) expected += (static_cast<long long>(xs[i]) - xs[i - 1]) *
-                                    (static_cast<long long>(ys[j]) - ys[j - 1]);
-        }
-        assert(solver.solve() == expected);
-        assert(solver.solve() == expected);
-    };
+    }
+    assert(solver.solve() == expected);
+    assert(solver.solve() == expected);
+}
+
+void rectangle_check() {
+    auto check = check_rectangle_area<int, long long>;
     check({});
     check({{-2000000000, 0, 2000000000, 1}});
     check({{0, -2000000000, 1, 2000000000}});
@@ -446,6 +451,46 @@ void rectangle_check() {
         }
         check(rectangles);
     }
+}
+
+void rectangle_sort_and_storage_check() {
+    for (int n : {1, 100, 1000, 2047, 2048, 2049}) {
+        vector<array<int, 4>> signed_rectangles(n, {INT_MIN, INT_MIN, INT_MIN + 1, INT_MAX});
+        signed_rectangles.back() = {INT_MAX - 1, -1, INT_MAX, 1};
+        check_rectangle_area<int, long long>(signed_rectangles);
+
+        vector<array<long long, 4>> wide_rectangles(n, {LLONG_MIN, -1, 0, 1});
+        wide_rectangles.back() = {-1, -2, LLONG_MAX, 2};
+        check_rectangle_area<long long, __int128_t>(wide_rectangles);
+
+        vector<array<double, 4>> fractional(n, {-1.5, -0.25, 1.125, 0.75});
+        fractional.back() = {0.75, -2.5, 2.25, 0.125};
+        check_rectangle_area<double, long double>(fractional);
+    }
+
+    check_rectangle_area<unsigned long long, unsigned long long>(
+        {{ULLONG_MAX - 10, ULLONG_MAX - 13, ULLONG_MAX, ULLONG_MAX - 3},
+         {ULLONG_MAX - 5, ULLONG_MAX - 9, ULLONG_MAX - 3, ULLONG_MAX}});
+    check_rectangle_area<int, int>({{-6, -7, 2, 1}, {-3, -1, 3, 4}});
+
+    mt19937 rng(717);
+    vector<array<int, 4>> repeated;
+    for (int i = 0; i < 5000; ++i) {
+        int x = int(rng() % 31) - 15;
+        int y = int(rng() % 31) - 15;
+        repeated.push_back({x, y, x + int(rng() % 3) + 1, y + int(rng() % 3) + 1});
+    }
+    check_rectangle_area<int, long long>(repeated);
+
+    AreaOfUnionOfRectangles<long long, __int128_t> strips;
+    constexpr int n = 250000;
+    for (int i = 0; i < n; ++i) {
+        long long x = (n - i) * 4000000000LL;
+        long long y = i - n / 2;
+        strips.add_rectangle(x, y, x + 3, y + 2);
+        strips.add_rectangle(x + 1, y + 1, x + 4, y + 3);
+    }
+    assert(strips.solve() == 10LL * n);
 }
 
 long long prim(const vector<vector<long long>> &g) {
@@ -520,5 +565,6 @@ int main() {
     segment_distance_boundary_check();
     scaled_circle_tangent_check();
     rectangle_check();
+    rectangle_sort_and_storage_check();
     manhattan_check();
 }

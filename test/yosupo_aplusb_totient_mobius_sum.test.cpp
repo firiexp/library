@@ -15,6 +15,8 @@ int main() {
     partial_sum(phi.begin(), phi.end(), phi.begin());
     partial_sum(mobius.begin(), mobius.end(), mobius.begin());
     for (int n = 0; n <= limit; ++n) {
+        TotientMobiusSum automatic(n);
+        assert(automatic.get(n) == make_pair((long long)phi[n], (long long)mobius[n]));
         int root = (int)sqrt(n);
         for (int b = root; b <= n; ++b) {
             if (n > 100 && b != root && b != root + 1 && b != n) continue;
@@ -40,4 +42,9 @@ int main() {
     auto [phi_half, mobius_half] = sums.get(n / 2);
     auto [big_phi_half, big_mobius_half] = sums.get_big(n / 2);
     assert(big_phi_half > INT_MAX && phi_half == big_phi_half && mobius_half == big_mobius_half);
+
+    TotientMobiusSum large(10 * n);
+    auto [large_phi, large_mobius] = large.get_big(10 * n);
+    assert(large_phi == (__int128)30396355092LL * (10 * n) + 83386211140LL);
+    assert(large_mobius == -87856);
 }

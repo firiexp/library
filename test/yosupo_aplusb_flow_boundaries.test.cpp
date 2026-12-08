@@ -287,11 +287,15 @@ int main() {
         edge_api_check<true>(send);
         edge_api_check<false>(send);
     }
-    Dinic<double, true> fractional(3);
+    Dinic<double, true> fractional(5);
     fractional.add_edge(0, 1, 0.75);
-    fractional.add_edge(1, 2, 0.5);
-    double first = fractional.flow(0, 2, 0.125);
-    double rest = fractional.flow(0, 2);
-    assert(first == 0.125 && rest == 0.375);
+    fractional.add_edge(1, 2, 0.25);
+    fractional.add_edge(1, 3, 0.5);
+    fractional.add_edge(2, 4, 0.25);
+    fractional.add_edge(3, 4, 0.5);
+    double first = fractional.flow(0, 4, 0.375);
+    double rest = fractional.flow(0, 4);
+    assert(first == 0.375 && rest == 0.375);
+    assert(fractional.flow(0, 4) == 0);
     mincost_check();
 }

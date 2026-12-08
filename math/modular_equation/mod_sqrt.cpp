@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_MATH_MODULAR_EQUATION_MOD_SQRT_CPP
+#define FIRIEXP_LIBRARY_MATH_MODULAR_EQUATION_MOD_SQRT_CPP
+
 long long mod_sqrt(long long a, long long p) {
     a %= p;
     if (a < 0) a += p;
@@ -60,6 +63,8 @@ long long mod_sqrt(long long a, long long p) {
     }
     return r;
 }
+
+#endif
 
 /**
  * @brief 平方根(mod p)

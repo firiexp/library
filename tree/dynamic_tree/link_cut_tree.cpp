@@ -56,7 +56,8 @@ struct LinkCutTree {
         }
     }
 
-    void rotate(int x) {
+private:
+    void rotate_links(int x) {
         Node &nx = nodes[x];
         int p = nx.p;
         Node &np = nodes[p];
@@ -83,10 +84,19 @@ struct LinkCutTree {
             }
         }
         pull(p);
+    }
+
+public:
+    void rotate(int x) {
+        rotate_links(x);
         pull(x);
     }
 
     void splay(int x) {
+        if (is_root(x)) {
+            push(x);
+            return;
+        }
         push_stack.clear();
         push_stack.emplace_back(x);
         for (int y = x; !is_root(y); y = nodes[y].p) push_stack.emplace_back(nodes[y].p);
@@ -98,18 +108,21 @@ struct LinkCutTree {
             int g = nodes[p].p;
             if (!is_root(p)) {
                 bool zigzig = (nodes[p].l == x) == (nodes[g].l == p);
-                rotate(zigzig ? p : x);
+                rotate_links(zigzig ? p : x);
             }
-            rotate(x);
+            rotate_links(x);
         }
+        pull(x);
     }
 
     int expose(int x) {
         int rp = -1;
         for (int cur = x; cur != -1; cur = nodes[cur].p) {
             splay(cur);
-            nodes[cur].r = rp;
-            pull(cur);
+            if (nodes[cur].r != rp) {
+                nodes[cur].r = rp;
+                pull(cur);
+            }
             rp = cur;
         }
         splay(x);
@@ -231,8 +244,9 @@ struct LinkCutTree {
     int jump(int u, int v, int k) {
         if (k < 0) return -1;
         evert(u);
-        if (get_root(v) != u || k >= nodes[u].sz) return -1;
-        int x = u;
+        expose(v);
+        if ((u != v && nodes[u].p == -1) || k >= nodes[v].sz) return -1;
+        int x = v;
         while (true) {
             push(x);
             int left = nodes[x].l == -1 ? 0 : nodes[nodes[x].l].sz;

@@ -59,6 +59,7 @@ public:
     }
 
     void build(int root){
+        if (n == 0) return;
         CSR G(n, edges, false), Grev(n, edges, true);
         for (int i = 0; i < n; ++i) {
             uf_par[i] = i;

@@ -8,7 +8,9 @@ struct SemiRing {
 };
 
 namespace matrix_product_detail {
+#define FIRIEXP_LIBRARY_MATH_INTERNAL_FIXED_MOD_DOT_PRODUCT_SCOPED
 #include "../internal/fixed_mod_dot_product.cpp"
+#undef FIRIEXP_LIBRARY_MATH_INTERNAL_FIXED_MOD_DOT_PRODUCT_SCOPED
 
 template<class T>
 constexpr unsigned firiexp_canonical_modulus(const T *) { return 0; }

@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_ORDERED_SET_ORDER_STATISTIC_TREE_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_ORDERED_SET_ORDER_STATISTIC_TREE_CPP
+
 namespace order_statistic_tree_detail {
 template<class S>
 struct SubtreeSum {
@@ -324,6 +327,8 @@ public:
         return res;
     }
 };
+
+#endif
 
 /**
  * @brief 順序木(Order Statistic Tree)

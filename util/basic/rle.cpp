@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_UTIL_BASIC_RLE_CPP
+#define FIRIEXP_LIBRARY_UTIL_BASIC_RLE_CPP
+
 namespace rle_detail {
 
 template<class Sequence>
@@ -22,6 +25,8 @@ vector<pair<T, int>> RLE(const vector<T>& a) {
 vector<pair<char, int>> RLE(string_view s) {
     return rle_detail::encode(s);
 }
+
+#endif
 
 /**
  * @brief ランレングス圧縮(RLE)

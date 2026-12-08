@@ -1,7 +1,9 @@
 #include "../modular/modint.cpp"
 
 namespace squarematrix_mint_detail {
+#define FIRIEXP_LIBRARY_MATH_INTERNAL_FIXED_MOD_DOT_PRODUCT_SCOPED
 #include "../internal/fixed_mod_dot_product.cpp"
+#undef FIRIEXP_LIBRARY_MATH_INTERNAL_FIXED_MOD_DOT_PRODUCT_SCOPED
 }
 
 template<size_t SIZE>
