@@ -10,20 +10,21 @@ class Dinic {
         T capacity;
     };
     vector<input_edge> positions;
+    vector<int> bfs_queue;
 
     template<class Usable>
     void bfs(int s, int t, Usable usable){
         fill(level.begin(),level.end(), -1);
-        queue<int> Q;
+        bfs_queue.clear();
         level[s] = 0;
-        Q.emplace(s);
-        while(!Q.empty()){
-            int v = Q.front(); Q.pop();
+        bfs_queue.push_back(s);
+        for(size_t head = 0; head < bfs_queue.size(); ++head){
+            int v = bfs_queue[head];
             for (auto &&e : G[v]){
                 if(usable(e.cap) && level[e.to] < 0){
                     level[e.to] = level[v] + 1;
                     if(e.to == t) return;
-                    Q.emplace(e.to);
+                    bfs_queue.push_back(e.to);
                 }
             }
         }
@@ -31,17 +32,19 @@ class Dinic {
  
     T dfs(int v, int t, T f){
         if(v == t) return f;
-        for(int &i = iter[v]; i < G[v].size(); i++){
+        T pushed = 0;
+        for(int &i = iter[v]; i < int(G[v].size()); ++i){
             edge &e = G[v][i];
-            if(e.cap > 0 && level[v] < level[e.to]){
-                T d = dfs(e.to, t, min(f,  e.cap));
+            if(e.cap > 0 && level[v] + 1 == level[e.to]){
+                T d = dfs(e.to, t, min<T>(f - pushed, e.cap));
                 if(d == 0) continue;
                 e.cap -= d;
                 G[e.to][e.rev].cap += d;
-                return d;
+                pushed += d;
+                if(pushed >= f) break;
             }
         }
-        return 0;
+        return pushed;
     }
 
     T dfs_scaling(int v, int t, T threshold, T f){
@@ -67,9 +70,10 @@ public:
     };
 
     struct edge {
-        int to{}; T cap; int rev{};
+        T cap;
+        int to{}, rev{};
         edge() = default;
-        edge(int to, T cap, int rev) : to(to), cap(cap), rev(rev) {}
+        edge(int to, T cap, int rev) : cap(cap), to(to), rev(rev) {}
     };
  
     vector<vector<edge>> G;
