@@ -30,4 +30,4 @@ documentation_of: //graph/matching/hopcroft_karp.cpp
 辞書順最小のマッチングが必要なときは `BipartiteMatchingLexMin` を使う。
 
 ## 実装上の補足
-マッチングが空のときは、左頂点の番号順に空いている隣接右頂点と組にする。その後は BFS で最短の増加路の長さを求め、DFS でその長さの増加路を探す。
+初回は貪欲法と次数 1 の頂点の剥ぎ取りで初期マッチングを作り、その後は BFS で層を作って最短増加路を DFS で探す。

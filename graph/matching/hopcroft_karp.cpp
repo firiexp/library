@@ -22,6 +22,77 @@ class HopcroftKarp {
         }
     }
 
+    int greedy_match() {
+        int count = 0;
+        for (int v = 0; v < l; ++v) {
+            if (match_left[v] != -1) continue;
+            for (int ei = start[v]; ei < start[v + 1]; ++ei) {
+                int to = elist[ei];
+                if (match_right[to] != -1) continue;
+                match_left[v] = to;
+                match_right[to] = v;
+                ++count;
+                break;
+            }
+        }
+        return count;
+    }
+
+    bool has_left_leaf() const {
+        for (int v = 0; v < l; ++v) {
+            if (start[v + 1] - start[v] == 1) return true;
+        }
+        return false;
+    }
+
+    int peel_leaves() {
+        vector<int> right_start(r + 1), left_degree(l), right_degree(r), leaves;
+        for (auto [u, v] : edges) ++right_start[v + 1];
+        for (int v = 0; v < r; ++v) {
+            right_degree[v] = right_start[v + 1];
+            right_start[v + 1] += right_start[v];
+            if (right_degree[v] == 1) leaves.push_back(l + v);
+        }
+        for (int u = 0; u < l; ++u) {
+            left_degree[u] = start[u + 1] - start[u];
+            if (left_degree[u] == 1) leaves.push_back(u);
+        }
+        fill(match_left.begin(), match_left.end(), -1);
+        fill(match_right.begin(), match_right.end(), -1);
+        vector<int> right_edges(edges.size());
+        auto cursor = right_start;
+        for (auto [u, v] : edges) right_edges[cursor[v]++] = u;
+        int count = 0;
+        for (size_t i = 0; i < leaves.size(); ++i) {
+            int vertex = leaves[i], u = -1, v = -1;
+            if (vertex < l) {
+                u = vertex;
+                if (match_left[u] != -1 || left_degree[u] != 1) continue;
+                for (int j = start[u]; j < start[u + 1]; ++j) {
+                    if (match_right[elist[j]] == -1) { v = elist[j]; break; }
+                }
+            } else {
+                v = vertex - l;
+                if (match_right[v] != -1 || right_degree[v] != 1) continue;
+                for (int j = right_start[v]; j < right_start[v + 1]; ++j) {
+                    if (match_left[right_edges[j]] == -1) { u = right_edges[j]; break; }
+                }
+            }
+            match_left[u] = v;
+            match_right[v] = u;
+            ++count;
+            for (int j = start[u]; j < start[u + 1]; ++j) {
+                int w = elist[j];
+                if (match_right[w] == -1 && --right_degree[w] == 1) leaves.push_back(l + w);
+            }
+            for (int j = right_start[v]; j < right_start[v + 1]; ++j) {
+                int w = right_edges[j];
+                if (match_left[w] == -1 && --left_degree[w] == 1) leaves.push_back(w);
+            }
+        }
+        return count + greedy_match();
+    }
+
     int collect_free_roots() {
         int count = 0;
         for (int v = 0; v < l; ++v) {
@@ -53,16 +124,26 @@ class HopcroftKarp {
     }
 
     bool dfs(int v) {
-        for (int ei = start[v]; ei < start[v + 1]; ++ei) {
-            int to = elist[ei];
-            int u = match_right[to];
-            if (u == -1 && dist[v] + 1 != terminal_depth) continue;
-            if (u != -1 && (dist[u] != dist[v] + 1 || dist[u] >= terminal_depth || !dfs(u))) continue;
-            match_left[v] = to;
-            match_right[to] = v;
-            return true;
-        }
+        int depth = dist[v] + 1;
         dist[v] = -1;
+        if (depth == terminal_depth) {
+            for (int ei = start[v]; ei < start[v + 1]; ++ei) {
+                int to = elist[ei];
+                if (match_right[to] != -1) continue;
+                match_left[v] = to;
+                match_right[to] = v;
+                return true;
+            }
+        } else {
+            for (int ei = start[v]; ei < start[v + 1]; ++ei) {
+                int to = elist[ei];
+                int u = match_right[to];
+                if (u == -1 || dist[u] != depth || !dfs(u)) continue;
+                match_left[v] = to;
+                match_right[to] = v;
+                return true;
+            }
+        }
         return false;
     }
 
@@ -81,19 +162,13 @@ public:
         for (int v : match_left) if (v != -1) ++ret;
         if (!dirty) return ret;
         build_graph();
-        if (ret == 0) {
-            for (int v = 0; v < l; ++v) {
-                for (int ei = start[v]; ei < start[v + 1]; ++ei) {
-                    int to = elist[ei];
-                    if (match_right[to] != -1) continue;
-                    match_left[v] = to;
-                    match_right[to] = v;
-                    ++ret;
-                    break;
-                }
-            }
-        }
+        bool initial = ret == 0;
+        if (initial) ret = greedy_match();
         int root_count = collect_free_roots();
+        if (initial && root_count && ret < r && has_left_leaf()) {
+            ret = peel_leaves();
+            root_count = collect_free_roots();
+        }
         while (root_count && build_layers(root_count)) {
             int remaining = 0;
             for (int i = 0; i < root_count; ++i) {
