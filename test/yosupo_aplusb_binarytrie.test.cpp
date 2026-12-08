@@ -317,7 +317,35 @@ void self_check() {
     }
 }
 
+void reserve_check() {
+    Binarytrie<unsigned, 3> trie;
+    size_t original_capacity = trie.nodes.capacity();
+    trie.reserve(0);
+    trie.reserve(-1);
+    assert(trie.nodes.capacity() == original_capacity);
+    trie.reserve(INT_MAX);
+    size_t capacity = trie.nodes.capacity();
+    for (unsigned x = 0; x < 8; ++x) trie.add(x);
+    assert(trie.nodes.size() == 15 && trie.nodes.capacity() == capacity);
+
+    Binarytrie<uint64_t, 64> wide;
+    uint64_t high = uint64_t(1) << 63;
+    wide.add(0);
+    wide.reserve(2);
+    capacity = wide.nodes.capacity();
+    wide.add(high);
+    wide.add(high >> 1);
+    assert(wide.nodes.capacity() == capacity && wide.kth_element(2) == high);
+
+    Binarytrie<unsigned, 0> zero;
+    capacity = zero.nodes.capacity();
+    zero.reserve(INT_MAX);
+    zero.add(0);
+    assert(zero.nodes.capacity() == capacity && zero.count(0) == 1);
+}
+
 int main() {
+    reserve_check();
     count_limit_check();
     xor_all_check();
     order_check();
