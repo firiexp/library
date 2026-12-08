@@ -15,13 +15,15 @@ struct AreaOfUnionOfRectangles {
         }
     };
 
-    struct SegmentTree {
+private:
+    template<class Length>
+    struct SweepTree {
         vector<Coord> ys;
         int sz = 1;
         vector<int> cover;
-        vector<Area> length;
+        vector<Length> length;
 
-        explicit SegmentTree(vector<Coord> coordinates) : ys(std::move(coordinates)) {
+        explicit SweepTree(vector<Coord> coordinates) : ys(std::move(coordinates)) {
             while (sz < (int)ys.size() - 1) sz <<= 1;
             cover.resize(2 * sz);
             length.assign(2 * sz, Area(0));
@@ -74,6 +76,9 @@ struct AreaOfUnionOfRectangles {
         }
     };
 
+public:
+    using SegmentTree = SweepTree<Area>;
+
     vector<Rectangle> rects;
 
     void add_rectangle(Coord l, Coord d, Coord r, Coord u) {
@@ -122,7 +127,20 @@ public:
         auto events = make_events(ys);
         sort(events.begin(), events.end());
 
-        SegmentTree seg(std::move(ys));
+        if constexpr (is_integral_v<Coord> && !is_same_v<Coord, bool> &&
+                      is_integral_v<Area> &&
+                      sizeof(Area) > sizeof(uint32_t)) {
+            using U = make_unsigned_t<Coord>;
+            U span = U(U(ys.back()) - U(ys.front()));
+            if (span <= uint32_t(-1)) return sweep<uint32_t>(events, std::move(ys));
+        }
+        return sweep<Area>(events, std::move(ys));
+    }
+
+private:
+    template<class Length>
+    static Area sweep(const vector<Event> &events, vector<Coord> &&ys) {
+        SweepTree<Length> seg(std::move(ys));
         Area ans = 0;
         Coord prev_x = events[0].x;
         int i = 0;

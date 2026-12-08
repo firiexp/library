@@ -1,6 +1,7 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/area_of_union_of_rectangles"
 
 #include <algorithm>
+#include <cstdint>
 #include <vector>
 
 #include <cstdio>
