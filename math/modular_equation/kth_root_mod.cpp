@@ -1,6 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_MATH_MODULAR_KTH_ROOT_MOD_CPP
 #define FIRIEXP_LIBRARY_MATH_MODULAR_KTH_ROOT_MOD_CPP
 
+#include "../../datastructure/container/hash_map.cpp"
 #include "primitive_root.cpp"
 #include "../modular/modinv.cpp"
 #include "../modular/pow.cpp"
@@ -13,7 +14,7 @@ ll multiply(ll a, ll b, ll p) {
 
 struct PrimeOrderLog {
     ll p, order, width, inverse_step;
-    std::unordered_map<ll, ll> baby;
+    HashMap<ll, ll> baby;
 
     PrimeOrderLog(ll base, ll order, ll p)
         : p(p), order(order), width((ll)std::sqrt((long double)order) + 1),
@@ -21,15 +22,14 @@ struct PrimeOrderLog {
         baby.reserve(width);
         ll x = 1;
         for (ll i = 0; i < width; ++i) {
-            baby.emplace(x, i);
+            if (!baby.contains(x)) baby[x] = i;
             x = multiply(x, base, p);
         }
     }
 
     ll log(ll x) const {
         for (ll i = 0; i < order; i += width) {
-            auto it = baby.find(x);
-            if (it != baby.end()) return i + it->second;
+            if (const ll *it = baby.find(x)) return i + *it;
             x = multiply(x, inverse_step, p);
         }
         std::abort();
