@@ -70,6 +70,11 @@ void self_check() {
             for (int root : {0, n - 1, n / 2, 0}) check(jt, root);
         }
     }
+    JumpOnTree deep(130);
+    for (int v = 1; v < 120; ++v) deep.add_edge(v - 1, v);
+    for (int v = 120; v < 130; ++v) deep.add_edge(v - 20, v);
+    for (int root : {0, 60, 119, 0}) check(deep, root);
+
     mt19937 rng(188);
     for (int tc = 0; tc < 200; ++tc) {
         int n = 1 + rng() % 25;
