@@ -49,35 +49,41 @@ int main() {
         int n = 2 + rng() % 12, q = trial < 10 ? trial : rng() % 150;
         OfflineDynamicConnectivity dc(n, q);
         vector<vector<int>> count(n, vector<int>(n));
+        vector<vector<int>> start(n, vector<int>(n));
         vector<vector<vector<int>>> states;
+        vector<vector<pair<int, int>>> expected(2 * dc.sz);
+        auto add = [&](int l, int r, pair<int, int> e) {
+            for (int left = l, right = r; left < right; ) {
+                int width = 1;
+                while (left % (2 * width) == 0 && left + 2 * width <= right) width *= 2;
+                expected[(dc.sz + left) / width].push_back(e);
+                left += width;
+            }
+        };
         for (int t = 0; t < q; ++t) {
             for (int i = rng() % 5; i > 0; --i) {
                 int u = rng() % n, v = rng() % n;
                 if (u > v) swap(u, v);
                 if (count[u][v] && rng() % 2) {
                     dc.erase(t, v, u);
-                    --count[u][v];
+                    if (--count[u][v] == 0) add(start[u][v], t, {u, v});
                 } else {
                     dc.insert(t, u, v);
-                    ++count[u][v];
+                    if (count[u][v]++ == 0) start[u][v] = t;
                 }
             }
             states.push_back(count);
         }
-        vector<vector<pair<int, int>>> expected(2 * dc.sz);
-        auto add = [&](int l, int r, pair<int, int> e) {
-            for (l += dc.sz, r += dc.sz; l < r; l >>= 1, r >>= 1) {
-                if (l & 1) expected[l++].push_back(e);
-                if (r & 1) expected[--r].push_back(e);
-            }
-        };
-        for (auto [range, e] : dc.pend) add(range.first, range.second, e);
-        for (auto [e, t] : dc.appear) add(t, q, e);
+        for (int u = 0; u < n; ++u) for (int v = u; v < n; ++v)
+            if (count[u][v]) add(start[u][v], q, {u, v});
         for (int repeat = 0; repeat < 2; ++repeat) {
             dc.build();
             int time = 0;
             vector<int> stack;
+            vector<bool> visited(2 * dc.sz);
             dc.dfs([&](int k, const auto &edges) {
+                assert(!visited[k]);
+                visited[k] = true;
                 assert(edges.size() == expected[k].size());
                 assert((vector<pair<int, int>>(edges.begin(), edges.end()) == expected[k]));
                 stack.push_back(k);
@@ -87,6 +93,7 @@ int main() {
                 assert((vector<pair<int, int>>(edges.begin(), edges.end()) == expected[k]));
             }, [&](int t) { assert(t == time++); });
             assert(stack.empty() && time == q);
+            assert(all_of(visited.begin() + 1, visited.end(), [](bool seen) { return seen; }));
             dc.uf.unite(0, n - 1);
             auto before = dc.uf;
             int state = dc.uf.get_state();
