@@ -27,8 +27,16 @@ void check(int n, int mode, mt19937 &rng) {
     }
     CentroidDecompositionQueryHelper helper(n);
     helper.G = g;
+    CentroidDecompositionQueryHelper borrowed(n);
+    auto flipped = g;
+    for (auto &neighbors : flipped) reverse(neighbors.begin(), neighbors.end());
+    borrowed.G = flipped;
     for (int start : {0, n - 1, int(rng() % n), 0}) {
         int root = helper.build(start);
+        int borrowed_root = borrowed.build_from(vector<vector<int>>(g), start);
+        assert(borrowed_root == root);
+        assert(borrowed.path == helper.path && borrowed.dist == helper.dist);
+        assert(borrowed.tree == helper.tree && borrowed.G == flipped);
         auto path = move(helper.path), dist = move(helper.dist);
         auto tree = helper.tree;
         auto parent = helper.parent, depth = helper.depth;
@@ -52,9 +60,15 @@ void check(int n, int mode, mt19937 &rng) {
         }
         assert(edge_count == n - 1);
     }
+    auto owned = CentroidDecompositionQueryHelper(n);
+    owned.G = flipped;
+    int owned_root = owned.build();
+    int rebuilt_root = borrowed.build();
+    assert(rebuilt_root == owned_root);
+    assert(borrowed.path == owned.path && borrowed.dist == owned.dist && borrowed.tree == owned.tree);
     vector<long long> values(n);
     for (auto &x : values) x = (int)(rng() % 21) - 10;
-    RangeContourSum solver(g, values);
+    RangeContourSum solver(vector<vector<int>>(g), values);
     for (int step = 0; step < 200; ++step) {
         int v = rng() % n;
         if (step % 3 == 0) {
@@ -77,6 +91,8 @@ int main() {
     RangeContourSum empty({}, {});
     CentroidDecompositionQueryHelper empty_helper(0);
     assert(empty_helper.build() == -1 && empty_helper.build() == -1);
+    int empty_root = empty_helper.build_from({});
+    assert(empty_root == -1 && empty_helper.path.size() == 0 && empty_helper.dist.size() == 0);
     mt19937 rng(20261010);
     for (int n : {1, 2, 3, 63, 64, 65, 100})
         for (int mode = 0; mode < 4; ++mode) check(n, mode, rng);
