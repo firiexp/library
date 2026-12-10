@@ -66,7 +66,11 @@ inline bool has_avx2() {
 #endif
 }  // namespace dynamic_bitset_detail
 
+namespace matrix_mod2_detail { struct BitsetAccess; }
+
 class DynamicBitset {
+    friend struct matrix_mod2_detail::BitsetAccess;
+
     static constexpr int B = 64;
     using Word = unsigned long long;
 
