@@ -59,7 +59,41 @@ void check(bool modular, Coord bound) {
     }
 }
 
+struct Coordinate {
+    long long value;
+
+    Coordinate(long long value) : value(value) {}
+    bool operator<(Coordinate other) const { return value < other.value; }
+    bool operator<=(Coordinate other) const { return value <= other.value; }
+    bool operator==(Coordinate other) const { return value == other.value; }
+    bool operator!=(Coordinate other) const { return value != other.value; }
+};
+
+struct Weight {
+    long long value;
+
+    Weight(long long value = 0) : value(value) {}
+    Weight &operator+=(Weight other) {
+        value += other.value;
+        return *this;
+    }
+    Weight operator-(Weight other) const { return value - other.value; }
+    bool operator==(Weight other) const { return value == other.value; }
+};
+
+void check_generic() {
+    PointAddRectangleSum<Weight, Coordinate> solver;
+    solver.add_point(LLONG_MIN, LLONG_MIN, 7);
+    solver.add_query(LLONG_MIN, LLONG_MIN, LLONG_MAX, LLONG_MAX);
+    solver.add_point(LLONG_MAX, LLONG_MAX, 100);
+    solver.add_point(0, 0, -3);
+    solver.add_query(LLONG_MIN, LLONG_MIN, LLONG_MAX, LLONG_MAX);
+    solver.add_query(LLONG_MIN, LLONG_MIN, LLONG_MIN, LLONG_MAX);
+    assert((solver.solve() == vector<Weight>{7, 4, 0}));
+}
+
 int main() {
+    check_generic();
     PointAddRectangleSum<ll> repeated;
     repeated.add_query(-2, 3, -1, 4);
     vector<ll> expected{0};

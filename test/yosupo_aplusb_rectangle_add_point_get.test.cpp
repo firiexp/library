@@ -60,7 +60,25 @@ void check(Coord lo, Coord hi) {
     }
 }
 
+void check_dense() {
+    RectangleAddPointGet<modint<998244353>, long long> solver;
+    long long x = LLONG_MIN, y = LLONG_MAX - 2;
+    for (int i = 0; i < 100; ++i) {
+        solver.add_rectangle(x, y, x + 2, y + 2, 3);
+        solver.add_query(x, y + 1);
+        solver.add_query(x + 2, y + 1);
+        solver.add_query(x + 1, y + 2);
+    }
+    auto answers = solver.solve();
+    for (int i = 0; i < 100; ++i) {
+        assert(answers[3 * i] == 3 * (i + 1));
+        assert(answers[3 * i + 1] == 0);
+        assert(answers[3 * i + 2] == 0);
+    }
+}
+
 int main() {
+    check_dense();
     check<long long>(INT_MIN, INT_MAX);
     check<long long>(-1000000000000000000LL, 1000000000000000000LL);
     check<modint<998244353>>(INT_MIN, INT_MAX);
