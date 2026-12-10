@@ -62,8 +62,8 @@ void check(uint64_t upper, mt19937_64 &rng, int n = -1) {
     }
     SortableSegmentTree<M> seg(keys, values, upper);
     assert(seg.size() == n);
-    int height = 0;
-    for (uint64_t width = upper; width > 1; width = width / 2 + width % 2) ++height;
+    assert(seg.node_stats().slots == size_t(n));
+    size_t max_slots = n ? size_t(n) * 2 - 1 : 0;
     for (int step = 0; step < 700; ++step) {
         int l = rng() % (n + 1), r = rng() % (n + 1);
         if (l > r) swap(l, r);
@@ -103,7 +103,7 @@ void check(uint64_t upper, mt19937_64 &rng, int n = -1) {
         auto stats = seg.node_stats();
         assert(stats.live == stats.allocations - stats.releases);
         assert(stats.live <= stats.peak_live && stats.peak_live <= stats.slots);
-        assert(stats.slots <= size_t(n) * (height + 1));
+        assert(stats.slots <= max_slots);
     }
 }
 
@@ -127,6 +127,15 @@ int main() {
         assert(wide.get(0).first == INT_MAX - 1);
         assert(wide.fold(0, 2) == Affine::f({11, 13}, {5, 7}));
     }
+    SortableSegmentTree<Affine> repeated_values({1, 4, 7}, {{2, 3}, {2, 3}, {5, 7}}, 10);
+    repeated_values.sort_descending(0, 3);
+    assert(repeated_values.fold(0, 3) == Affine::f({5, 7}, Affine::f({2, 3}, {2, 3})));
+    repeated_values.set(1, 8, {11, 13});
+    repeated_values.set(2, 4, {17, 19});
+    repeated_values.sort_ascending(0, 3);
+    assert((repeated_values.get(0) == pair<int, Affine::T>{4, {17, 19}}));
+    assert(repeated_values.fold(0, 3) == Affine::f(Affine::f({17, 19}, {5, 7}), {11, 13}));
+
     SortableSegmentTree<Affine> seg({0, INT_MAX, 1}, {{2, 3}, {5, 7}, {11, 13}});
     seg.sort_descending(0, 3);
     assert(seg.get(0).first == INT_MAX);

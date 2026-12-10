@@ -12,89 +12,96 @@ public:
 private:
     struct Node {
         int left, right, count;
+        uint32_t key, mask;
         T forward, backward;
     };
     int n, free_head = 0;
     uint64_t upper;
     vector<Node> nodes;
     vector<int> roots;
-    vector<bool> descending;
+    vector<uint8_t> descending;
     FastSet starts;
     SegmentTree<M> outer;
-    size_t allocations = 0, releases = 0, peak_live = 0;
+    size_t allocations = 0, free_count = 0;
 
     int allocate(Node node) {
         int id;
         if (free_head) {
             id = free_head;
             free_head = nodes[id].left;
+            --free_count;
             nodes[id] = move(node);
         } else {
             id = nodes.size();
             nodes.push_back(move(node));
         }
         ++allocations;
-        peak_live = max(peak_live, allocations - releases);
         return id;
     }
 
     void release(int id) {
-        nodes[id] = {free_head, 0, 0, M::e(), M::e()};
+        nodes[id] = {free_head, 0, 0, 0, 0, M::e(), M::e()};
         free_head = id;
-        ++releases;
+        ++free_count;
     }
 
     void pull(int id) {
         int l = nodes[id].left, r = nodes[id].right;
         nodes[id].count = nodes[l].count + nodes[r].count;
+        nodes[id].key = nodes[l].key;
         nodes[id].forward = M::f(nodes[l].forward, nodes[r].forward);
         nodes[id].backward = M::f(nodes[r].backward, nodes[l].backward);
     }
 
-    int singleton(uint64_t key, const T &value, uint64_t l, uint64_t r) {
-        int id = allocate({0, 0, 1, value, value});
-        if (r - l == 1) return id;
-        uint64_t mid = l + (r - l) / 2;
-        if (key < mid) {
-            int child = singleton(key, value, l, mid);
-            nodes[id].left = child;
-        } else {
-            int child = singleton(key, value, mid, r);
-            nodes[id].right = child;
-        }
-        return id;
+    int singleton(uint32_t key, const T &value) {
+        return allocate({0, 0, 1, key, 0, value, value});
     }
 
     pair<int, int> split(int id, int count) {
         if (count == 0) return {0, id};
         if (count == nodes[id].count) return {id, 0};
-        int other = allocate({0, 0, 0, M::e(), M::e()});
         int l = nodes[id].left, r = nodes[id].right;
         int left_count = nodes[l].count;
         if (count < left_count) {
             auto parts = split(l, count);
-            nodes[id].left = parts.first;
-            nodes[id].right = 0;
-            nodes[other].left = parts.second;
-            nodes[other].right = r;
-        } else if (count == left_count) {
-            nodes[id].right = 0;
-            nodes[other].right = r;
-        } else {
-            auto parts = split(r, count - left_count);
-            nodes[id].right = parts.first;
-            nodes[other].right = parts.second;
+            nodes[id].left = parts.second;
+            pull(id);
+            return {parts.first, id};
         }
+        if (count == left_count) {
+            release(id);
+            return {l, r};
+        }
+        auto parts = split(r, count - left_count);
+        nodes[id].right = parts.first;
         pull(id);
-        pull(other);
-        return {id, other};
+        return {id, parts.second};
     }
 
     int meld(int a, int b) {
-        if (!a || !b) return a ? a : b;
-        nodes[a].left = meld(nodes[a].left, nodes[b].left);
-        nodes[a].right = meld(nodes[a].right, nodes[b].right);
-        release(b);
+        uint32_t mask_a = nodes[a].mask, mask_b = nodes[b].mask;
+        uint32_t key_a = nodes[a].key, key_b = nodes[b].key;
+        uint32_t diff = key_a ^ key_b;
+        uint32_t mask = max(mask_a, mask_b);
+        if (diff && (diff >> 1) >= mask) {
+            if (key_a > key_b) swap(a, b);
+            uint32_t branch = uint32_t(1) << (31 - __builtin_clz(diff));
+            int id = allocate({a, b, 0, 0, branch, M::e(), M::e()});
+            pull(id);
+            return id;
+        }
+        if (mask_a == mask_b) {
+            assert(mask_a != 0);
+            int left = nodes[b].left, right = nodes[b].right;
+            release(b);
+            if (mask_a == 0) return a;
+            nodes[a].left = meld(nodes[a].left, left);
+            nodes[a].right = meld(nodes[a].right, right);
+        } else {
+            if (mask_a < mask_b) swap(a, b);
+            if (nodes[b].key & mask) nodes[a].right = meld(nodes[a].right, b);
+            else nodes[a].left = meld(nodes[a].left, b);
+        }
         pull(a);
         return a;
     }
@@ -153,13 +160,11 @@ public:
         : n(keys.size()), upper(key_upper), roots(n), descending(n),
           starts(vector<bool>(n + 1, true)), outer(n) {
         assert(upper > 0);
-        int height = 0;
-        for (uint64_t bits = upper - 1; bits; bits >>= 1) ++height;
-        nodes.reserve(size_t(n) * (height + 1) + 1);
-        nodes.push_back({0, 0, 0, M::e(), M::e()});
+        nodes.reserve(n ? size_t(n) * 2 : 1);
+        nodes.push_back({0, 0, 0, 0, 0, M::e(), M::e()});
         for (int i = 0; i < n; ++i) {
             assert(keys[i] >= 0 && uint64_t(keys[i]) < key_upper);
-            roots[i] = singleton(keys[i], values[i], 0, upper);
+            roots[i] = singleton(keys[i], values[i]);
             outer.set(i, values[i]);
         }
         outer.build();
@@ -172,33 +177,24 @@ public:
         int start = starts.prev(position);
         int id = roots[start], rank = position - start;
         if (descending[start]) rank = nodes[id].count - 1 - rank;
-        uint64_t l = 0, r = upper;
-        while (r - l > 1) {
+        while (nodes[id].mask) {
             int child = nodes[id].left;
-            uint64_t mid = l + (r - l) / 2;
             if (rank < nodes[child].count) {
                 id = child;
-                r = mid;
             } else {
                 rank -= nodes[child].count;
                 id = nodes[id].right;
-                l = mid;
             }
         }
-        return {int(l), nodes[id].forward};
+        return {int(nodes[id].key), nodes[id].forward};
     }
 
     void set(int position, int key, const T &value) {
         assert(key >= 0 && uint64_t(key) < upper);
         cut(position);
         cut(position + 1);
-        int id = roots[position];
-        while (id) {
-            int child = nodes[id].left ? nodes[id].left : nodes[id].right;
-            release(id);
-            id = child;
-        }
-        roots[position] = singleton(key, value, 0, upper);
+        release(roots[position]);
+        roots[position] = singleton(key, value);
         descending[position] = false;
         outer.update(position, value);
     }
@@ -219,7 +215,9 @@ public:
     }
 
     NodeStats node_stats() const {
-        return {allocations, releases, allocations - releases, peak_live, nodes.size() - 1};
+        size_t slots = nodes.size() - 1;
+        size_t live = slots - free_count;
+        return {allocations, allocations - live, live, slots, slots};
     }
 };
 

@@ -11,7 +11,7 @@ key と値を一緒に区間ソートし、区間積を求める。
 要素数を $N$、`key_upper` を $U$ とする。
 
 - `SortableSegmentTree<M> seg(keys, values, key_upper = uint64_t(1) << 31)`
-  同じ長さの `vector<int>` と `vector<T>` から構築する。`key_upper` は `1` 以上、各 key は相異なる非負整数とする。$O(N \log U)$ 時間、$O(N \log U)$ 領域。
+  同じ長さの `vector<int>` と `vector<T>` から構築する。`key_upper` は `1` 以上、各 key は相異なる非負整数とする。時間・領域 $O(N)$。
 - `void set(int i, int key, const T& value)`
   位置 `i` の key と値を置き換える。新しい key は $[0,U)$ に収まる非負の `int` で、ほかの位置の key と異なるものとする。$O(\log N+\log U)$。
 - `void sort_ascending(int l, int r)`
@@ -46,6 +46,6 @@ string value = seg.fold(0, 3);  // "BCA"
 同時に存在する同値 key の安定ソートは扱わない。
 
 ## 実装上の補足
-各ブロックを正順・逆順の積を持つ値域木で表し、ブロックの開始位置を FastSet で管理する。
+各ブロックを正順・逆順の積を持つ値域木で表す。分岐のない経路は省き、各要素を葉 1 個に格納する。
 `fold` はブロックを分割せず、両端の部分区間の積を値域木から、その間のブロックの積を外側の SegmentTree から求める。
-ソートで値域木を併合するときに回収したノードは、ブロックの分割や点更新で再利用する。
+分割や併合で回収したノードは、後の併合や点更新で再利用する。
