@@ -163,6 +163,22 @@ struct CountedSum {
     static L l() { return 0; }
 };
 
+template<bool commutative>
+void leaf_application() {
+    ImplicitTreap<CountedSum, commutative> tr(vector<CountedSum::T>{ {2, 1}});
+    CountedSum::calls = 0;
+    tr.apply(0, 1, 3);
+    assert(CountedSum::calls == 1);
+    tr.reverse(0, 1);
+    tr.push_back({7, 1});
+    tr.reverse(0, 2);
+    assert((tr.to_vector() == vector<CountedSum::T>{ {7, 1}, {5, 1}}));
+    tr.apply(0, 2, 4);
+    auto first = tr.pop_front();
+    assert((first == CountedSum::T{11, 1}));
+    assert((tr.all_fold() == CountedSum::T{9, 1}));
+}
+
 void whole_and_empty_ranges() {
     constexpr int n = 100000;
     ImplicitTreap<CountedSum> tr(vector<CountedSum::T>(n, {0, 1}));
@@ -241,6 +257,8 @@ void insertion_and_erasure() {
 int main() {
     move_boundaries();
     mixed_operations();
+    leaf_application<false>();
+    leaf_application<true>();
     whole_and_empty_ranges();
     insertion_and_erasure();
 }
