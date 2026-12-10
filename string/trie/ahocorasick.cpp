@@ -22,22 +22,24 @@ public:
 
     void build() {
         v[0].fail = -1;
-        int l = 0, r = 1;
         ord.clear();
         ord.reserve(v.size());
-        ord.emplace_back(0);
-        while(l < r){
-            int i = ord[l]; l++;
+        ord.push_back(0);
+        for (int to : v[0].to) {
+            if (to == 0) continue;
+            v[to].fail = 0;
+            ord.push_back(to);
+        }
+        for (size_t i = 1; i < ord.size(); ++i) {
+            Node &node = v[ord[i]];
+            const auto &fallback = v[node.fail].to;
             for (int c = 0; c < W; ++c) {
-                if(!v[i].to[c]) continue;
-                int to = v[i].to[c];
-                v[to].fail = (v[i].fail == -1 ? 0 : v[v[i].fail].to[c]);
-                ord.emplace_back(to);
-                r++;
-            }
-            if(i != 0){
-                for (int c = 0; c < W; ++c) {
-                    if(!v[i].to[c]) v[i].to[c] = v[v[i].fail].to[c];
+                int &to = node.to[c];
+                if (to == 0) {
+                    to = fallback[c];
+                } else {
+                    v[to].fail = fallback[c];
+                    ord.push_back(to);
                 }
             }
         }

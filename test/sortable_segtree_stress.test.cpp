@@ -30,6 +30,7 @@ int main() {
         backward[i + 1] = (backward[i] * 2 + (n - 1 - i) * stride) % mod;
     }
     SortableSegmentTree<Affine> seg(keys, values);
+    assert(seg.node_stats().slots == size_t(n));
     bool descending = false;
     for (int i = 0; i < q; ++i) {
         if (i % 2 == 0) {
@@ -56,9 +57,8 @@ int main() {
         assert((item.second == Affine::T{2, uint32_t(key % mod)}));
     }
     auto stats = seg.node_stats();
-    assert(stats.allocations == stats.slots);
-    assert(stats.releases > 0 && stats.live == stats.allocations - stats.releases);
-    assert(stats.peak_live == size_t(32) * n && stats.slots == stats.peak_live);
+    assert(stats.releases == 0 && stats.live == stats.allocations);
+    assert(stats.peak_live == size_t(2) * n - 1 && stats.slots == stats.peak_live);
     cerr << "allocations=" << stats.allocations << " releases=" << stats.releases
          << " live=" << stats.live << " peak_live=" << stats.peak_live
          << " slots=" << stats.slots << '\n';

@@ -8,9 +8,9 @@ struct PrimalDual {
     };
 
     struct edge {
-        int to; F cap; C cost; int rev;
+        F cap; C cost; int to, rev;
         edge() = default;
-        edge(int to, F cap, C cost, int rev):to(to), cap(cap), cost(cost), rev(rev) {};
+        edge(int to, F cap, C cost, int rev):cap(cap), cost(cost), to(to), rev(rev) {};
     };
     vector<vector<edge>> G;
     vector<C> potential, min_cost;

@@ -36,3 +36,7 @@ ac.build();
 auto counts = ac.occurrence_counts("abcbc");
 long long ans = counts[id0] + counts[id1];
 ```
+
+## 実装上の補足
+`build()` は幅優先順に、子の failure link を設定しながら、Trie にない遷移を failure link の遷移表から補う。
+大きな Trie を作るときは、パターンの長さの合計に 1 を足した値を `ac.v.reserve()` に渡すと、ノード配列の再確保を減らせる。

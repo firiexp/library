@@ -8,7 +8,52 @@ class LCA {
         using T = int;
         static int f(int a, int b) { return min(a, b); }
     };
-    SparseTable<MinParent> table;
+    struct ParentRmq {
+        static constexpr int width = 64;
+        vector<int> values;
+        vector<unsigned long long> mask;
+        SparseTable<MinParent> blocks;
+
+        int within(int l, int r) const {
+            auto available = mask[r] & (~0ULL << (l % width));
+            int offset = __builtin_ctzll(available);
+            return values[r - r % width + offset];
+        }
+
+        void build(vector<int> input) {
+            values = std::move(input);
+            int n = values.size();
+            mask.resize(n);
+            vector<int> minima;
+            minima.reserve(n / width + (n % width != 0));
+            for (int start = 0; start < n;) {
+                int len = min(width, n - start);
+                unsigned long long stack = 0;
+                for (int j = 0; j < len; ++j) {
+                    while (stack) {
+                        int last = 63 - __builtin_clzll(stack);
+                        if (values[start + last] < values[start + j]) break;
+                        stack ^= 1ULL << last;
+                    }
+                    stack |= 1ULL << j;
+                    mask[start + j] = stack;
+                }
+                minima.push_back(within(start, start + len - 1));
+                start += len;
+            }
+            blocks.build(minima);
+        }
+
+        int query(int l, int r) const {
+            --r;
+            int first = l / width, last = r / width;
+            if (first == last) return within(l, r);
+            int result = min(within(l, (first + 1) * width - 1), within(last * width, r));
+            if (first + 1 < last) result = min(result, blocks.query(first + 1, last));
+            return result;
+        }
+    };
+    ParentRmq table;
     vector<int> preorder;
 
 public:
@@ -64,7 +109,7 @@ public:
             parent_id.push_back(id[vs[i - 1]]);
             preorder[vs[i]] = parent_id.size();
         }
-        table.build(parent_id);
+        table.build(std::move(parent_id));
     }
 
     int lca(int u, int v) const {

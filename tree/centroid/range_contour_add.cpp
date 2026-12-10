@@ -25,8 +25,7 @@ public:
         : initial(values), max_distance(2 * g.size(), -1) {
         {
             CentroidDecompositionQueryHelper cd(g.size());
-            cd.G = g;
-            cd.build();
+            cd.build_from(g);
             path = move(cd.path);
             dist = move(cd.dist);
         }

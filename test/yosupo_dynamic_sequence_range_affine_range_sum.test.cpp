@@ -44,7 +44,7 @@ int main() {
         init[i] = {a, 1};
     }
 
-    ImplicitTreap<AffineSumMonoid> tr(init);
+    ImplicitTreap<AffineSumMonoid, true> tr(init);
     tr.reserve(n + q);
     while (q--) {
         int t;

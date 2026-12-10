@@ -12,6 +12,7 @@ baseurl: /library
 directory_titles:
   datastructure/: データ構造
   datastructure/bitset/: ビット集合
+  datastructure/bitset/internal/: 内部部品
   datastructure/cht/: CHT・Li Chao Tree・Slope Trick
   datastructure/container/: ハッシュマップ・永続キュー
   datastructure/heap/: ヒープ・優先度付きキュー

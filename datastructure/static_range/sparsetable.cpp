@@ -4,33 +4,41 @@
 template <class F>
 struct SparseTable {
     using T = typename F::T;
-    vector<vector<T>> table;
-    vector<int> u;
+
+private:
+    int n = 0;
+    vector<T> table;
+
+    static int top_bit(unsigned x) {
+        return 31 - __builtin_clz(x);
+    }
+    size_t offset(int level) const {
+        return size_t(level) * (size_t(n) + 1) - ((size_t(1) << level) - 1);
+    }
+
+public:
     SparseTable() = default;
-    explicit SparseTable(const vector<T> &v){ build(v); }
- 
-    void build(const vector<T> &v){
-        int n = v.size(), m = 1;
-        while((1<<m) <= n) m++;
-        table.assign(m, vector<T>(n));
-        u.assign(n+1, 0);
-        for (int i = 2; i <= n; ++i) {
-            u[i] = u[i>>1] + 1;
-        }
-        for (int i = 0; i < n; ++i) {
-            table[0][i] = v[i];
-        }
-        for (int i = 1; i < m; ++i) {
-            int x = (1<<(i-1));
-            for (int j = 0; j <= n - 2*x; ++j) {
-                table[i][j] = F::f(table[i-1][j], table[i-1][j+x]);
+    explicit SparseTable(const vector<T>& v) { build(v); }
+
+    void build(const vector<T>& v) {
+        n = v.size();
+        int levels = n ? top_bit(n) + 1 : 0;
+        table = vector<T>(offset(levels));
+        copy(v.begin(), v.end(), table.begin());
+        for (int k = 1; k < levels; ++k) {
+            int half = 1 << (k - 1);
+            size_t prev = offset(k - 1), row = offset(k);
+            int length = n - 2 * half + 1;
+            for (int j = 0; j < length; ++j) {
+                table[row + j] = F::f(table[prev + j], table[prev + j + half]);
             }
         }
     }
- 
+
     T query(int a, int b) const {
-        int l = b-a;
-        return F::f(table[u[l]][a], table[u[l]][b-(1<<u[l])]);
+        int k = top_bit(b - a);
+        size_t row = offset(k);
+        return F::f(table[row + a], table[row + b - (1 << k)]);
     }
 };
 
