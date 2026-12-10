@@ -29,6 +29,8 @@ void check() {
         }
         assert(dynamic.count() == count);
         assert(fixed.count() == count);
+        assert(dynamic.count_and(dynamic) == count && dynamic.count_xor(dynamic) == 0);
+        assert(fixed.count_and(fixed) == count && fixed.count_xor(fixed) == 0);
         for (int step = 0; step < 100; ++step) {
             if constexpr (N > 0) {
                 int k = rng() % N;
@@ -69,6 +71,10 @@ int main() {
     check<127>();
     check<128>();
     check<129>();
+    check<448>();
+    check<449>();
+    check<4032>();
+    check<4033>();
     check<8128>();
     check<8129>();
     check<8191>();

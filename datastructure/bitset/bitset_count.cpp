@@ -8,6 +8,7 @@
 namespace bitset_count_detail {
 using Word = unsigned long long;
 constexpr int count_threshold_words = 128;
+constexpr int popcnt_threshold_words = 8;
 enum class Operation { Identity, And, Xor };
 
 template<Operation Op>
@@ -18,7 +19,7 @@ inline Word load_word(const Word *src, const Word *other, int i) {
 }
 
 template<Operation Op = Operation::Identity>
-inline int count_scalar(const Word *src, int m, const Word *other = nullptr) {
+__attribute__((always_inline)) inline int count_scalar(const Word *src, int m, const Word *other = nullptr) {
     int result = 0;
     int i = 0;
     for (; i + 4 <= m; i += 4) {
@@ -32,6 +33,11 @@ inline int count_scalar(const Word *src, int m, const Word *other = nullptr) {
 }
 
 #if defined(__x86_64__) || defined(_M_X64)
+template<Operation Op = Operation::Identity>
+__attribute__((target("popcnt"))) inline int count_popcnt(const Word *src, int m, const Word *other = nullptr) {
+    return count_scalar<Op>(src, m, other);
+}
+
 template<Operation Op>
 __attribute__((target("avx2,popcnt"))) inline __m256i count_bytes_avx2(const Word *src, const Word *other, int i) {
     const __m256i lookup = _mm256_setr_epi8(
@@ -101,21 +107,49 @@ __attribute__((target("avx2,popcnt,avx512f,avx512vpopcntdq"))) inline int count_
     return result;
 }
 
-inline int count_backend() {
-    static const int backend = [] {
-        if (!__builtin_cpu_supports("avx2") || !__builtin_cpu_supports("popcnt")) return 0;
-        if (__builtin_cpu_supports("avx512f") && __builtin_cpu_supports("avx512vpopcntdq")) return 2;
-        return 1;
+enum class Backend { Scalar, Popcnt, Avx2, Avx512 };
+
+inline Backend count_backend() {
+    static const Backend backend = [] {
+        if (!__builtin_cpu_supports("popcnt")) return Backend::Scalar;
+        if (!__builtin_cpu_supports("avx2")) return Backend::Popcnt;
+        if (__builtin_cpu_supports("avx512f") && __builtin_cpu_supports("avx512vpopcntdq")) return Backend::Avx512;
+        return Backend::Avx2;
     }();
     return backend;
 }
 
 template<Operation Op = Operation::Identity>
-__attribute__((noinline)) inline int count_large(const Word *src, int m, const Word *other = nullptr) {
-    int backend = count_backend();
-    if (backend == 2) return count_avx512<Op>(src, m, other);
-    if (backend == 1) return count_avx2<Op>(src, m, other);
+__attribute__((noinline)) inline int count_dispatched(const Word *src, int m, const Word *other = nullptr) {
+    Backend backend = count_backend();
+    if (backend == Backend::Avx512 && m >= 64) return count_avx512<Op>(src, m, other);
+    if (backend == Backend::Avx2 && m >= count_threshold_words) return count_avx2<Op>(src, m, other);
+    if (backend != Backend::Scalar) return count_popcnt<Op>(src, m, other);
     return count_scalar<Op>(src, m, other);
+}
+
+template<bool EarlyExit = true>
+__attribute__((target("avx2"))) inline bool any_avx2(const Word *src, int m) {
+    auto acc = _mm256_setzero_si256();
+    int i = 0;
+    if constexpr (EarlyExit) {
+        for (; m - i >= 16; i += 16) {
+            auto a = _mm256_or_si256(_mm256_loadu_si256((const __m256i *)(src + i)),
+                                     _mm256_loadu_si256((const __m256i *)(src + i + 4)));
+            auto b = _mm256_or_si256(_mm256_loadu_si256((const __m256i *)(src + i + 8)),
+                                     _mm256_loadu_si256((const __m256i *)(src + i + 12)));
+            auto block = _mm256_or_si256(a, b);
+            if (!_mm256_testz_si256(block, block)) return true;
+        }
+    }
+    for (; m - i >= 4; i += 4) {
+        acc = _mm256_or_si256(acc, _mm256_loadu_si256((const __m256i *)(src + i)));
+    }
+    if (!_mm256_testz_si256(acc, acc)) return true;
+    for (; i < m; ++i) {
+        if (src[i]) return true;
+    }
+    return false;
 }
 
 __attribute__((target("avx2"))) inline bool intersects_avx2(const Word *src, const Word *other, int m) {

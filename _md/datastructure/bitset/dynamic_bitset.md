@@ -64,10 +64,8 @@ $N$ は bitset の長さとする。
 部分集合を和ごとに mod 2 で数えるときは、同じ初期状態から `reachable.xor_shift_left(w)` で更新する。
 
 ## 実装上の補足
-`count()`、`count_and()`、`count_xor()` は短い配列では scalar、長い配列では対応 CPU に応じた SIMD 集計を使う。
-`StaticBitset` と集計処理を共有し、両方を同時に include できる。
-`intersects` は共通 bit を見つけた時点で返る。
-`or_shift_left` と `or_shift_right` は、`s <= 0`、`s >= size()`、空 bitset の場合は変更しない。
+`count()`、`count_and()`、`count_xor()` は word 数と CPU に応じて POPCNT または SIMD を使う。
+AVX2 対応 CPU では、64 bit の倍数以外のシフトで処理対象が十分に長い場合に SIMD を使う。
 
 ### 内部用の補助関数
 
