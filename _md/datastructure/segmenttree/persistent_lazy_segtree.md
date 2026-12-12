@@ -12,9 +12,11 @@ documentation_of: //datastructure/segmenttree/persistent_lazy_segtree.cpp
 バージョン番号 `t` を省くと最新のバージョンを使う。`copy_range` で省けるのはコピー先の `dst`。
 
 - `PersistentLazySegmentTree<M> seg(n)`
-  各要素が `M::e()` の長さ `n` の配列をバージョン0とする。時間・領域ともに $O(1)$
-- `PersistentLazySegmentTree<M> seg(values)`
-  配列を初期バージョン `0` として構築する。時間・領域ともに $O(N)$
+  各要素が `M::e()` の長さ `n` の配列をバージョン `0` とする。時間・領域ともに $O(1)$
+- `PersistentLazySegmentTree<M> seg(values, node_count = 0)`
+  配列からバージョン `0` を作る。`node_count` を指定すると、初期構築分を含めてノード領域を事前確保する。$O(N)$
+- `void reserve(size_t node_count)`
+  ノード配列を `node_count` 個分以上事前確保する。
 - `int update(l, r, op)` / `int update(t, l, r, op)`
   バージョン `t` の区間 `[l, r)` に作用素 `op` を適用した新しいバージョンを作り、その番号を返す。償却 $O(\log N)$
 - `int copy_range(src, l, r)` / `int copy_range(dst, src, l, r)`
@@ -46,7 +48,6 @@ documentation_of: //datastructure/segmenttree/persistent_lazy_segtree.cpp
 空区間への更新・コピーや同じバージョンからのコピーも、新しいバージョン番号を返す。
 
 境界探索に渡す述語は `cond(M::e()) == true` を満たし、区間を伸ばす方向で `true` から `false` への変化が高々1回であるものを使う。
-負の要素を含む和では、上限との比較は一般にこの条件を満たさない。
 
 区間加算・区間和では各要素に長さ1を持たせた配列から構築する。サイズ指定で使われる単位元 `{0, 0}` は長さ0を表す。
 
@@ -69,12 +70,8 @@ long long sum = seg.all_query().sum; // 14
 long long old = seg.get(a, 1).sum;   // 7
 ```
 
-## 実装上の補足
-更新・コピーの追加ノード数は $O(\log N)$。
-各操作の再帰に $O(\log N)$ の作業領域を使う。
+配列から構築して区間更新とコピーを合わせて $Q$ 回行う場合、ノード数は最大 $2N - 1 + Q(4\lceil\log_2 N\rceil + 1)$ 個（$N \ge 1$）になる。構築時の `node_count` や `reserve` に渡すと再確保を避けられる。
 
-変更が必要なノードだけを複製し、残りは過去のバージョンと共有する。
-コピー元と先のノードが同じで、祖先から引き継ぐ作用が双方になければ、その部分木をそのまま共有する。
-子が変わらず、作用の適用も不要な親は作り直さない。値や作用素の等値比較は要求しない。
-クエリでは遅延作用を引数で引き継ぐ。
-境界探索も同様に、条件を満たす部分木を飛ばし、最初に満たさない部分木へ降下する。集約の左右の順序を保ち、遅延伝播やノードの複製は行わない。
+## 実装上の補足
+更新・コピーの追加ノード数は $O(\log N)$ で、変更が必要なノードだけを複製して残りは過去バージョンと共有する。
+クエリ・境界探索では遅延作用を引数で引き継ぐため、ノードの複製は行わない。値や作用素の等値比較も不要。

@@ -31,7 +31,9 @@ int main() {
         in.read(a);
         value = {a, 1};
     }
-    PersistentLazySegmentTree<AffineSum> seg(values);
+    int height = 0;
+    while ((1LL << height) < n) ++height;
+    PersistentLazySegmentTree<AffineSum> seg(values, 2 * (size_t)n + (size_t)q * (4 * height + 1));
     vector<int> versions(q + 1);
     for (int i = 0; i < q; ++i) {
         int type, k, l, r;

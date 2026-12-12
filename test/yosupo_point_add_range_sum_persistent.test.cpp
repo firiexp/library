@@ -32,7 +32,9 @@ int main() {
     vector<ll> a(n);
     for (auto &&i : a) scanf("%lld", &i);
 
-    PersistentSegmentTree<Monoid> seg(a);
+    int height = 0;
+    while ((1LL << height) < n) ++height;
+    PersistentSegmentTree<Monoid> seg(a, 2 * (size_t)n + (size_t)q * (height + 1));
     for (int i = 0; i < q; ++i) {
         int t, x, y;
         scanf("%d %d %d", &t, &x, &y);

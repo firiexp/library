@@ -139,7 +139,23 @@ void sum_check() {
     }
 }
 
+void reserve_check() {
+    PersistentSegmentTree<Sum> seg(vector<long long>{2, 3, 5}, 12);
+    auto cur = seg.root_cursor();
+    assert(seg.node.size() == 5 && seg.node.capacity() >= 12);
+    int a = seg.update(0, 1, 8);
+    int b = seg.add(0, 2, 4);
+    seg.reserve(64);
+    seg.reserve(1);
+    assert(seg.node.capacity() >= 64 && seg.versions() == 3);
+    assert(cur.fold() == 10 && seg.split(cur).low.fold() == 2);
+    assert(seg.query(a, 0, 3) == 15 && seg.query(b, 0, 3) == 14);
+    int c = seg.add(a, 0, 1);
+    assert(seg.query(c, 0, 3) == 16 && seg.query(0, 0, 3) == 10);
+}
+
 int main() {
+    reserve_check();
     self_check();
     sum_check();
 }

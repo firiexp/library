@@ -38,7 +38,8 @@ struct PersistentSegmentTree{
         node.push_back({M::e(), 0, 0});
         root.push_back(0);
     }
-    explicit PersistentSegmentTree(const vector<T> &v): n(v.size()){
+    explicit PersistentSegmentTree(const vector<T> &v, size_t node_count = 0): n(v.size()){
+        node.reserve(max(node_count, n ? 2 * (size_t)n - 1 : 1));
         if(n == 0){
             node.push_back({M::e(), -1, -1});
             root.push_back(0);
@@ -46,6 +47,8 @@ struct PersistentSegmentTree{
             root.push_back(build(0, n, v));
         }
     }
+
+    void reserve(size_t node_count) { node.reserve(node_count); }
 
     int latest_version() const { return root.size()-1; }
     int versions() const { return root.size(); }
