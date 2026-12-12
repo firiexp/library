@@ -316,6 +316,38 @@ void diameter_check() {
     }
 }
 
+void direction_scale_check() {
+    for (double s : {1e-6, 1.0}) {
+        Segment base(Point(), Point(s, 0)), parallel({0, s / 2}, {s, s / 2});
+        assert(is_parallel(base, parallel) && !is_orthogonal(base, parallel));
+        assert(!intersect(base, parallel));
+        assert(fabs(distance(base, parallel) - s / 2) < EPS * s);
+        Polygon square{{0, 0}, {s, 0}, {s, s}, {0, s}};
+        Polygon left{{0, 0}, {s / 2, 0}, {s / 2, s}, {0, s}};
+        for (double k : {1e-6, 1.0, 1e6}) {
+            for (double slope : {EPS / 2, EPS * 2}) {
+                assert(is_parallel(base, Segment(Point(), {k, k * slope})) == (slope < EPS));
+                assert(is_orthogonal(base, Segment(Point(), {k * slope, k})) == (slope < EPS));
+                assert(intersect(Segment({0, slope}, {s, slope}), Line(Point(), {k, 0})) == (slope < EPS));
+            }
+            Segment vertical({s / 2, -k * s}, {s / 2, k * s});
+            assert(!is_parallel(base, vertical) && is_orthogonal(base, vertical));
+            assert(intersect(base, vertical));
+            Line x(base.a, base.b), y(vertical.a, vertical.b);
+            assert(intersect(base, y) && !intersect(parallel, x));
+            for (Point p : {crossPoint(x, y), crossPoint(y, x), crossPoint(base, vertical)}) {
+                assert(abs(p - Point(s / 2, 0)) < EPS * s);
+                assert(distance(x, p) < EPS * s && distance(y, p) < EPS * s);
+            }
+            auto cut = convexCut(square, y);
+            assert(cut.size() == left.size());
+            for (size_t i = 0; i < cut.size(); ++i)
+                assert(abs(cut[i] - left[i]) < EPS * s);
+            assert(fabs(area(cut) / area(square) - 0.5) < EPS);
+        }
+    }
+}
+
 void convex_cut_check() {
     auto check = [](const Polygon &polygon, Line line, const Polygon &expected) {
         auto cut = convexCut(polygon, line);
@@ -582,6 +614,7 @@ int main() {
     circle_circle_tangent_check();
     circle_point_tangent_check();
     diameter_check();
+    direction_scale_check();
     convex_cut_check();
     polygon_read_check();
     contains_convex_check();

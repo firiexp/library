@@ -49,13 +49,14 @@ static constexpr int ON_SEGMENT = 0;
 int ccw(Point a, Point b, Point c) {
     b -= a;
     c -= a;
-    if (cross(b, c) > EPS)
+    double length = abs(b), side = cross(b, c);
+    if (side > EPS * length)
         return COUNTER_CLOCKWISE;
-    if (cross(b, c) < -EPS)
+    if (side < -EPS * length)
         return CLOCKWISE;
     if (dot(b, c) < 0)
         return ONLINE_BACK;
-    if (abs(b) < abs(c))
+    if (length < abs(c))
         return ONLINE_FRONT;
     return ON_SEGMENT;
 }
@@ -181,31 +182,39 @@ Point reflect(Segment s, Point p) {
     return reflect(Line(s.a, s.b), p);
 }
 
+namespace geometry_direction_detail {
+    bool near_zero(double product, Point u, Point v) {
+        return product == 0 || fabs(product) < EPS * abs(u) * abs(v);
+    }
+}
+
 bool is_orthogonal(Segment s, Segment t) {
-    return fabs(dot(s.b - s.a, t.b - t.a)) < EPS;
+    Point u = s.b - s.a, v = t.b - t.a;
+    return geometry_direction_detail::near_zero(dot(u, v), u, v);
 }
 
 bool is_parallel(Segment s, Segment t) {
-    return fabs(cross(s.b - s.a, t.b - t.a)) < EPS;
+    Point u = s.b - s.a, v = t.b - t.a;
+    return geometry_direction_detail::near_zero(cross(u, v), u, v);
 }
 
 Point crossPoint(Segment s, Segment t) {
-    geometry_real d1 = cross(s.b - s.a, t.b - t.a);
-    geometry_real d2 = cross(s.b - s.a, s.b - t.a);
-    if (fabs(d1) < EPS && fabs(d2) < EPS) {
+    Point u = s.b - s.a, v = t.b - t.a;
+    double d1 = cross(u, v), d2 = cross(u, s.a - t.a);
+    if (d1 == 0 || (geometry_direction_detail::near_zero(d1, u, v) && fabs(d2) < EPS * abs(u))) {
         Point p = clamp(t.a, min(s.a, s.b), max(s.a, s.b));
         if (d1 == 0 || (distance(s, p) < EPS && distance(t, p) < EPS))
             return p;
     }
-    return t.a + (t.b - t.a) * d2 / d1;
+    return t.a + v * (d2 / d1);
 }
 
 Point crossPoint(Line s, Line t) {
-    geometry_real d1 = cross(s.b - s.a, t.b - t.a);
-    geometry_real d2 = cross(s.b - s.a, s.b - t.a);
-    if (fabs(d1) < EPS && fabs(d2) < EPS)
+    Point u = s.b - s.a, v = t.b - t.a;
+    double d1 = cross(u, v), d2 = cross(u, s.a - t.a);
+    if (geometry_direction_detail::near_zero(d1, u, v) && fabs(d2) < EPS * abs(u))
         return t.a;
-    return t.a + (t.b - t.a) * d2 / d1;
+    return t.a + v * (d2 / d1);
 }
 
 Polygon crossPoint(Circle c, Line l) {
@@ -479,13 +488,14 @@ Polygon convexCut(const Polygon &v, Line l) {
     Polygon q;
     int n = v.size();
     Point direction = l.b - l.a;
+    double tol = EPS * abs(direction);
     for (int i = 0; i < n; ++i) {
         Point a = v[i], b = v[(i + 1) % n];
         geometry_real side_a = cross(direction, a - l.a), side_b = cross(direction, b - l.a);
-        if (side_a >= -EPS)
+        if (side_a >= -tol)
             q.push_back(a);
-        if ((side_a > EPS && side_b < -EPS) || (side_a < -EPS && side_b > EPS)) {
-            q.push_back(crossPoint(Line(a, b), l));
+        if ((side_a > tol && side_b < -tol) || (side_a < -tol && side_b > tol)) {
+            q.push_back(a + (b - a) * (side_a / (side_a - side_b)));
         }
     }
     return q;
