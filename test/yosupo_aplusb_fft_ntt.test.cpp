@@ -21,7 +21,21 @@ void check_quotients() {
     assert(((f.pre(4) * g.inv(4)).pre(4).v == vector<mint>{1, 1, 2, 2}));
 }
 
+void check_garner() {
+    namespace A = ArbitraryConvolution;
+    constexpr unsigned mod = 1U << 31;
+    using Wide = __uint128_t;
+    Wide bound = Wide(1 << 23) * (mod - 1) * (mod - 1);
+    for (Wide x : {Wide(0), Wide(1), Wide(ULLONG_MAX), bound}) {
+        unsigned a = x % A::NTT1::MODV, b = x % A::NTT2::MODV, c = x % A::NTT3::MODV;
+        assert(A::internal::combine_mod<mod>(a, b, c) == x % mod);
+        assert(A::internal::combine_mod<1>(a, b, c) == 0);
+        if (x <= ULLONG_MAX) assert(A::internal::combine_u64(a, b, c) == x);
+    }
+}
+
 int main() {
+    check_garner();
     check_quotients<poly>();
     check_quotients<fixed_modulus::poly>();
     mt19937 rng(998);

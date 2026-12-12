@@ -1,6 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_MATH_NTT_CPP
 #define FIRIEXP_LIBRARY_MATH_NTT_CPP
 
+#include "../../math/internal/ntt_radix4.cpp"
 #include "../../math/modular/modint_base.cpp"
 
 constexpr int ntt_mod = 998244353, ntt_root = 3;
@@ -83,6 +84,15 @@ public:
                     len++;
                 } else {
                     int p = 1 << (h - len - 2);
+#if defined(__GNUC__) && defined(__x86_64__)
+                    if constexpr (ntt_mod < (1U << 30)) {
+                        if (n >= 256 && p >= 8 && __builtin_cpu_supports("avx2")) {
+                            NttRadix4<ntt_mod>::template stage<false>(a.data(), n, p, rate3, root[2]);
+                            len += 2;
+                            continue;
+                        }
+                    }
+#endif
                     mint rot = 1, imag = root[2];
                     for (int s = 0; s < (1 << len); s++) {
                         mint rot2 = rot * rot;
@@ -129,6 +139,15 @@ public:
                     len--;
                 } else {
                     int p = 1 << (h - len);
+#if defined(__GNUC__) && defined(__x86_64__)
+                    if constexpr (ntt_mod < (1U << 30)) {
+                        if (n >= 256 && p >= 8 && __builtin_cpu_supports("avx2")) {
+                            NttRadix4<ntt_mod>::template stage<true>(a.data(), n, p, irate3, iroot[2]);
+                            len -= 2;
+                            continue;
+                        }
+                    }
+#endif
                     mint irot = 1, iimag = iroot[2];
                     for (int s = 0; s < (1 << (len - 2)); s++) {
                         mint irot2 = irot * irot;
@@ -141,9 +160,9 @@ public:
                             ull a3 = a[i + offset + 3 * p].val;
                             ull a2na3iimag = 1ULL * mint(1ULL * (ntt_mod + a2 - a3) * iimag.val).val;
                             a[i + offset] = mint(a0 + a1 + a2 + a3);
-                            a[i + offset + p] = mint(a0 + (ntt_mod - a1) + a2na3iimag) * irot;
-                            a[i + offset + 2 * p] = mint(a0 + a1 + (ntt_mod - a2) + (ntt_mod - a3)) * irot2;
-                            a[i + offset + 3 * p] = mint(a0 + (ntt_mod - a1) + (ntt_mod - a2na3iimag)) * irot3;
+                            a[i + offset + p] = mint((a0 + (ntt_mod - a1) + a2na3iimag) * irot.val);
+                            a[i + offset + 2 * p] = mint((a0 + a1 + (ntt_mod - a2) + (ntt_mod - a3)) * irot2.val);
+                            a[i + offset + 3 * p] = mint((a0 + (ntt_mod - a1) + (ntt_mod - a2na3iimag)) * irot3.val);
                         }
                         if (s + 1 != (1 << (len - 2))) {
                             irot *= irate3[__builtin_ctz(~(unsigned int)(s))];
