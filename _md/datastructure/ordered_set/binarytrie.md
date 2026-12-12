@@ -18,7 +18,7 @@ $X$ は値のビット数、$N$ は構築時の要素数とする。
 - `Binarytrie<T, X>::from_sorted(v)`
   昇順の `v` から trie を作る。値が $D$ 種類のとき $O(N + DX)$
 - `void reserve(int n)`
-  今後 `n` 個挿入する想定でノード領域を先に確保する。再確保が起きなければ $O(X)$
+  今後 `n` 個挿入する想定でノード領域を事前確保する。
 - `void add(T x, int k = 1)`
   `x` を `k` 個追加する。`k >= 0` を前提とする。償却 $O(X)$
 - `bool erase(T x, int k = 1)`
@@ -32,7 +32,7 @@ $X$ は値のビット数、$N$ は構築時の要素数とする。
 - `int size()`
   要素数を返す。$O(1)$
 - `void xor_all(T mask)`
-  現在の全要素を `a xor mask` に更新する。時間・追加領域 $O(1)$
+  現在の全要素を `a xor mask` に更新する。$O(1)$
 - `T xor_min(T x)`
   集合内の要素との `xor` の最小値を返す。空集合では使わない。$O(X)$
 - `T min_element(T x = 0)`
@@ -42,7 +42,7 @@ $X$ は値のビット数、$N$ は構築時の要素数とする。
 - `T kth_element(int k, T xor_mask = 0) const`
   `a xor xor_mask` が小さい順で `k` 番目の元要素 `a` を返す。重複も数え、`0 <= k < size()` を前提とする。$O(X)$
 - `int count_less(T bound, T xor_mask = 0) const`
-  `a xor xor_mask < bound` を満たす要素数を返す。時間 $O(X)$、追加領域 $O(1)$
+  `a xor xor_mask < bound` を満たす要素数を返す。$O(X)$
 
 ## 使い方
 値・xor の引数・`bound` は非負の `X` bit 整数とする。
@@ -70,5 +70,6 @@ auto count = values.count(7);
 更新後の要素は `{2, 7, 7}`、挿入後は `{1, 2, 7, 7}` となる。`smallest` は `1`、`count` は `2`。
 
 ## 実装上の補足
-削除で空になった枝は回収して再利用する。公開 `nodes` の添字は再利用されるため、要素の識別子として保存しない。
-全体更新は累積 `xor` を保持して $O(1)$ で処理する。クエリ用の `xor_mask` は順序だけを変え、集合は更新しない。
+上位から2ビットずつ読む4分木として構成する。
+削除で空になったノードは回収して再利用するため、公開 `nodes` の添字を識別子として保存しない。
+`xor_all` は累積 `xor` を保持して $O(1)$ で処理する。
