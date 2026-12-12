@@ -119,7 +119,7 @@ public:
 
     int size() const { return (int)values_.size(); }
 
-    const T& get(int p) const {
+    typename vector<T>::const_reference get(int p) const {
         assert(0 <= p && p < size());
         return values_[p];
     }

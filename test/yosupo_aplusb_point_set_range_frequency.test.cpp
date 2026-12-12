@@ -6,6 +6,13 @@ using namespace std;
 #include "../datastructure/range_statistics/point_set_range_frequency.cpp"
 
 int main() {
+    PointSetRangeFrequency<bool> bits({true, false});
+    static_assert(is_same_v<decltype(bits.get(0)), bool>);
+    const auto before = bits.get(0);
+    assert(before && bits.freq(0, 2, true) == 1);
+    bits.set(0, false);
+    assert(before && !bits.get(0) && bits.freq(0, 2, false) == 2);
+
     PointSetRangeFrequency<long long> empty({});
     assert(empty.size() == 0);
     assert(empty.freq(0, 0, 1) == 0);
@@ -29,7 +36,11 @@ int main() {
         check();
     }
     PointSetRangeFrequency<string> words({"a", "bb", "a"});
+    static_assert(is_same_v<decltype(words.get(0)), const string&>);
+    const auto& first = words.get(0);
+    assert(first == "a");
     words.set(0, words.get(1));
+    assert(first == "bb" && &first == &words.get(0));
     assert(words.freq(0, 3, "bb") == 2);
     assert(words.freq(0, 3, "a") == 1);
 
