@@ -18,8 +18,12 @@ documentation_of: //math/modular/modint_arbitrary.cpp
   現在の MOD を返す。$O(1)$
 - `x.value()`, `x.val`
   保持している値を返す。$O(1)$
-- `++x`, `--x`, `x + y`, `x - y`, `x * y`, `x += y`, `x -= y`, `x *= y`
-  加減算・乗算を行う。$O(1)$
+- `-x`, `x + y`, `x - y`, `x += y`, `x -= y`
+  加減算・符号反転を行う。MOD は $2^{31}$ 以下とする。$O(1)$
+- `++x`, `x++`, `--x`, `x--`
+  1 増減する。$O(1)$
+- `x * y`, `x *= y`
+  乗算を行う。$O(1)$
 - `x / y`, `x /= y`
   `x` を `y` で割る。`y` と `MOD` が互いに素である必要がある。$O(\log \mathrm{MOD})$
 - `x.pow(n)`
