@@ -132,7 +132,7 @@ public:
     }
 
     Prime(int M, int a, int b) {
-        int next_pick = b;
+        long long next_pick = b;
 
         auto add_small = [&](int p) {
             if (count == next_pick) {

@@ -30,6 +30,27 @@ void self_check() {
     }
 }
 
+void check_sampling(int n, int a, int b) {
+    Prime all(n), sampled(n, a, b);
+    vector<int> expected;
+    for (long long i = b; i < (long long)all.primes.size(); i += a) {
+        expected.push_back(all.primes[i]);
+    }
+    assert(sampled.count == (int)all.primes.size());
+    assert(sampled.picked == expected);
+}
+
 int main() {
+    check_sampling(2, INT_MAX, 0);
+    check_sampling(3, INT_MAX, 1);
+    check_sampling(5, INT_MAX, 2);
+    check_sampling(7, INT_MAX, 3);
+    for (int n : {0, 1, 7, 239, 240, 241, 10000}) {
+        for (int a : {1, 2, 3, 63, 64, 65, 997, INT_MAX - 1, INT_MAX}) {
+            for (int b : {0, 1, 2, 3, 53, 64, 997, INT_MAX - 1}) {
+                if (b < a) check_sampling(n, a, b);
+            }
+        }
+    }
     self_check();
 }
