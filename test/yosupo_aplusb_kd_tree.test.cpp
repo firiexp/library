@@ -2,6 +2,7 @@
 #include <bits/stdc++.h>
 using namespace std;
 
+#include "../math/integer/biginteger.cpp"
 #include "../datastructure/range_query_2d/kd_tree.cpp"
 
 using Tree = KDTree<long long>;
@@ -13,10 +14,10 @@ void check(const vector<Point>& points, long long x, long long y, Distance radiu
     Tree tree(points);
     long long expected_sum = 0;
     vector<int> expected_ids, ids;
-    vector<Distance> distances;
+    vector<BigInteger> distances;
     for (int i = 0; i < (int)points.size(); ++i) {
         const auto& [px, py, w] = points[i];
-        Distance dx = Distance(x) - px, dy = Distance(y) - py;
+        BigInteger dx = BigInteger(x) - px, dy = BigInteger(y) - py;
         distances.push_back(dx * dx + dy * dy);
         if (distances.back() <= radius_squared) expected_ids.push_back(i);
         if (l <= px && px < r && d <= py && py < u) expected_sum += w;
@@ -45,6 +46,27 @@ int main() {
     check({{high, high, 1}}, low, low, 0, low, low, high, high);
     check({{-1, 0, 1}, {1, 0, 2}, {1, 0, -3}}, 0, 0, 1, -1, 0, 1, 1);
     check(vector<Point>(100, {2, 3, -1}), 2, 3, -1, 2, 2, 2, 4);
+
+    constexpr long long lo = LLONG_MIN, hi = LLONG_MAX;
+    check({{lo, 0, 1}, {hi, 0, 1}}, lo, 0, 0, lo, lo, hi, hi);
+    check({{hi, 1LL << 33, 1}, {hi, 0, 2}}, lo, 0, 0, lo, lo, hi, hi);
+    check({{hi, hi, 1}, {hi, hi - 1, 2}, {hi - 1, hi, 3}}, lo, lo, 0, lo, lo, hi, hi);
+    vector<long long> values{lo, lo + 1, -1, 0, 1, hi - 1, hi};
+    vector<Point> grid;
+    for (auto x : values) for (auto y : values) grid.push_back({x, y, 1});
+    for (auto x : values) for (auto y : values) {
+        check(grid, x, y, 0, lo, lo, hi, hi);
+        check(grid, x, y, numeric_limits<Distance>::max(), lo, lo, hi, hi);
+    }
+
+    mt19937_64 wide(771);
+    uniform_int_distribution<long long> coord(lo, hi);
+    for (int t = 0; t < 500; ++t) {
+        vector<Point> points(1 + wide() % 40);
+        for (auto& p : points) p = {coord(wide), coord(wide), 1};
+        Distance radius = Distance(wide() >> 1) << 64 | wide();
+        check(points, coord(wide), coord(wide), radius, lo, lo, hi, hi);
+    }
 
     mt19937 rng(745);
     auto coordinate = [&] { return (int)(rng() % 21) - 10; };

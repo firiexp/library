@@ -19,13 +19,14 @@ public:
 
     int nearest(Coord x, Coord y) const {
         int best = -1;
-        Distance distance = 0;
+        SquaredDistance distance{};
         nearest(0, nodes.size(), x, y, best, distance);
         return best;
     }
 
     template<class F>
     void enumerate_within(Coord x, Coord y, Distance radius_squared, F&& f) const {
+        if (radius_squared < 0) return;
         enumerate_within(0, nodes.size(), x, y, radius_squared, f);
     }
 
@@ -35,6 +36,8 @@ public:
     }
 
 private:
+    using SquaredDistance = std::pair<bool, __uint128_t>;
+
     struct Node {
         int id;
         Point point;
@@ -74,43 +77,54 @@ private:
         add_child(m + 1, r);
     }
 
-    static Distance squared_distance(Coord x, Coord y, Coord px, Coord py) {
-        Distance dx = Distance(x) - px, dy = Distance(y) - py;
-        return dx * dx + dy * dy;
+    static SquaredDistance squared_distance(Coord x, Coord y, Coord px, Coord py) {
+        auto square = [](Coord a, Coord b) {
+            using U = unsigned long long;
+            U d = a < b ? U(b) - a : U(a) - b;
+            return __uint128_t(d) * d;
+        };
+        auto xx = square(x, px), sum = xx + square(y, py);
+        return {sum < xx, sum};
     }
 
-    static Distance lower_bound(const Node& node, Coord x, Coord y) {
+    static SquaredDistance lower_bound(const Node& node, Coord x, Coord y) {
         return squared_distance(x, y, std::clamp(x, node.xmin, node.xmax),
                                 std::clamp(y, node.ymin, node.ymax));
     }
 
-    void nearest(int l, int r, Coord x, Coord y, int& best, Distance& distance) const {
+    void nearest(int l, int r, Coord x, Coord y, int& best, SquaredDistance& distance) const {
         if (l == r) return;
         int m = l + (r - l) / 2;
         const auto& node = nodes[m];
-        if (best >= 0 && lower_bound(node, x, y) >= distance) return;
         auto candidate = squared_distance(x, y, node.point.x, node.point.y);
         if (best < 0 || candidate < distance) {
             best = node.id;
             distance = candidate;
         }
-        int a = l + (m - l) / 2, b = m + 1 + (r - m - 1) / 2;
-        if (l < m && m + 1 < r && lower_bound(nodes[b], x, y) < lower_bound(nodes[a], x, y)) {
-            nearest(m + 1, r, x, y, best, distance);
-            nearest(l, m, x, y, best, distance);
+        if (l == m) return;
+        auto left = lower_bound(nodes[l + (m - l) / 2], x, y);
+        if (m + 1 == r) {
+            if (left < distance) nearest(l, m, x, y, best, distance);
+            return;
+        }
+        auto right = lower_bound(nodes[m + 1 + (r - m - 1) / 2], x, y);
+        if (right < left) {
+            if (right < distance) nearest(m + 1, r, x, y, best, distance);
+            if (left < distance) nearest(l, m, x, y, best, distance);
         } else {
-            nearest(l, m, x, y, best, distance);
-            nearest(m + 1, r, x, y, best, distance);
+            if (left < distance) nearest(l, m, x, y, best, distance);
+            if (right < distance) nearest(m + 1, r, x, y, best, distance);
         }
     }
 
     template<class F>
-    void enumerate_within(int l, int r, Coord x, Coord y, Distance radius_squared, F& f) const {
+    void enumerate_within(int l, int r, Coord x, Coord y, __uint128_t radius_squared, F& f) const {
         if (l == r) return;
         int m = l + (r - l) / 2;
         const auto& node = nodes[m];
-        if (lower_bound(node, x, y) > radius_squared) return;
-        if (squared_distance(x, y, node.point.x, node.point.y) <= radius_squared) f(node.id);
+        auto within = [&](SquaredDistance d) { return !d.first && d.second <= radius_squared; };
+        if (!within(lower_bound(node, x, y))) return;
+        if (within(squared_distance(x, y, node.point.x, node.point.y))) f(node.id);
         enumerate_within(l, m, x, y, radius_squared, f);
         enumerate_within(m + 1, r, x, y, radius_squared, f);
     }
