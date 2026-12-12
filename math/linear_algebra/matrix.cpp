@@ -20,6 +20,87 @@ constexpr unsigned modulus = 0;
 
 template<class T>
 constexpr unsigned modulus<SemiRing<T>> = firiexp_canonical_modulus(static_cast<const T *>(nullptr));
+
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+template<unsigned Mod, class Rows>
+__attribute__((target("avx2"))) void multiply(
+        const Rows &a, const Rows &b, Rows &c, size_t n, size_t p, size_t m) {
+    using Dot = FixedModDotProduct<Mod>;
+    using Lanes = typename Dot::Lanes;
+    using Words = typename Dot::Words;
+    constexpr unsigned long long limit = 8ULL * Mod * Mod;
+    unsigned local[8 * 256]{};
+    vector<unsigned> buffer(p > 256 ? 8 * p : 0);
+    unsigned *panel = p > 256 ? buffer.data() : local;
+    for (size_t j = 0; j < m; j += 8) {
+        size_t cols = m - j < 8 ? m - j : 8;
+        for (size_t k = 0; k < p; ++k) {
+            for (size_t t = 0; t < cols; ++t) panel[8 * k + t] = b[k][j + t].value();
+        }
+        for (size_t i = 0; i < n; i += 4) {
+            Lanes acc[4][2]{};
+            size_t rows = n - i < 4 ? n - i : 4;
+            for (size_t first = 0; first < p; first += 8) {
+                size_t end = p - first < 8 ? p : first + 8;
+                for (size_t k = first; k < end; ++k) {
+                    Lanes right = Dot::load(panel + 8 * k);
+#pragma GCC unroll 4
+                    for (size_t r = 0; r < 4; ++r) {
+                        Lanes x = Lanes{} + a[i + (r < rows ? r : 0)][k].value();
+                        acc[r][0] += (Lanes)__builtin_ia32_pmuludq256((Words)x, (Words)right);
+                        acc[r][1] += (Lanes)__builtin_ia32_pmuludq256((Words)x, (Words)(right >> 32));
+                    }
+                }
+#pragma GCC unroll 4
+                for (size_t r = 0; r < 4; ++r) {
+                    for (auto &x : acc[r]) x -= (Lanes)(x >= limit) & limit;
+                }
+            }
+            for (size_t r = 0; r < rows; ++r) {
+                for (size_t t = 0; t < cols; ++t) c[i + r][j + t].value() = acc[r][t % 2][t / 2] % Mod;
+            }
+        }
+    }
+}
+#endif
+}
+
+template<class T, class Rows>
+bool firiexp_matrix_product(const SemiRing<T> *, const Rows &a, const Rows &b, Rows &c,
+                            size_t n, size_t p, size_t m) {
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+    constexpr unsigned mod = matrix_product_detail::modulus<SemiRing<T>>;
+    if constexpr (mod > 0 && mod < (1U << 30)) {
+        if (__builtin_cpu_supports("avx2")) {
+            if (n >= 8 && p >= 8 && m >= 3) {
+                matrix_product_detail::multiply<mod>(a, b, c, n, p, m);
+                return true;
+            }
+            using DotProduct = matrix_product_detail::FixedModDotProduct<mod>;
+            if (p < 8 && p <= DotProduct::batch && m <= 16) {
+                for (size_t i = 0; i < n; ++i) {
+                    for (size_t j = 0; j < m; ++j) {
+                        unsigned long long sum = 0;
+                        for (size_t k = 0; k < p; ++k) sum += 1ULL * a[i][k].value() * b[k][j].value();
+                        c[i][j].value() = sum % mod;
+                    }
+                }
+                return true;
+            }
+            if (n == 1 && m == 1) {
+                unsigned long long sum = 0;
+                for (size_t first = 0; first < p; first += DotProduct::batch) {
+                    size_t end = p - first < DotProduct::batch ? p : first + DotProduct::batch;
+                    for (size_t k = first; k < end; ++k) sum += 1ULL * a[0][k].value() * b[k][0].value();
+                    sum %= mod;
+                }
+                c[0][0].value() = sum;
+                return true;
+            }
+        }
+    }
+#endif
+    return false;
 }
 
 template<class H>
@@ -66,6 +147,10 @@ struct matrix {
         matrix C(n, m);
         constexpr unsigned mod = matrix_product_detail::modulus<H>;
         if constexpr (mod != 0) {
+            if (firiexp_matrix_product(static_cast<const H *>(nullptr), A, B.A, C.A, n, p, m)) {
+                A.swap(C.A);
+                return *this;
+            }
             if (n >= 8 && p >= 8 && m != 0) {
                 vector<unsigned> transposed(p * m), row(p);
                 using DotProduct = matrix_product_detail::FixedModDotProduct<mod>;

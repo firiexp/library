@@ -222,8 +222,8 @@ void fixed_product_check() {
         for (auto &row : a.A) for (auto &x : row) x.value() = rng() % Mod;
     };
     for (int p : {0, 1, 3, 4, 5, 7, 8, 9, 17, 18, 19, 35, 36, 37, 63, 64, 65, 127, 128, 129}) {
-        for (int m : {0, 1, 2, 5}) {
-            FixedMatrix<Mod> a(9, p), b(p, m);
+        for (int m : {0, 1, 2, 5, 8, 16, 17}) {
+            FixedMatrix<Mod> a(17, p), b(p, m);
             fill(a);
             fill(b);
             assert((a * b).A == reference_product(a, b).A);
@@ -234,9 +234,17 @@ void fixed_product_check() {
     }
     FixedMatrix<Mod> a(19);
     fill(a);
+    SquareMatrix<SemiRing<modint<Mod>>, 21> square;
+    for (int i = 0; i < 19; ++i) for (int j = 0; j < 19; ++j) square[i][j] = a[i][j];
     auto expected = FixedMatrix<Mod>::I(19);
     for (int k = 0; k <= 8; ++k) {
         assert(a.pow(k).A == expected.A);
+        auto power = square.pow(k, 19);
+        for (int i = 0; i < 21; ++i) {
+            for (int j = 0; j < 21; ++j) {
+                assert(power[i][j] == (i < 19 && j < 19 ? expected[i][j] : modint<Mod>(0)));
+            }
+        }
         expected = reference_product(expected, a);
     }
     for (int i = 0; i < 4; ++i) {
@@ -268,6 +276,10 @@ void custom_mint_ring_check() {
     for (auto &row : b.A) for (auto &x : row) x = 2;
     auto c = a * b;
     for (const auto &row : c.A) for (auto x : row) assert(x == mint(-38));
+    SquareMatrix<NegativeProduct, 19> x;
+    for (auto &row : x.A) row.fill(1);
+    x *= x;
+    for (const auto &row : x.A) for (auto value : row) assert(value == mint(-19));
 }
 
 int main() {
@@ -276,6 +288,8 @@ int main() {
     fixed_product_check<2>();
     fixed_product_check<998244353>();
     fixed_product_check<1000000007>();
+    fixed_product_check<(1u << 30) - 1>();
+    fixed_product_check<(1u << 30)>();
     fixed_product_check<(1u << 31)>();
     custom_mint_ring_check();
     tropical_check<false>();
