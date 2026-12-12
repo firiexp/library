@@ -101,6 +101,8 @@ void check_pruning() {
     OnlineLiChaoTree<ll, get_max> dominated(-1000000000LL, 1000000001LL);
     dominated.add_line(0, 0);
     for (int i = 0; i < 1000; ++i) {
+        dominated.add_segment(sign, sign * i, -i, 1);
+        dominated.add_segment(-sign, sign * i, 0, i + 1);
         dominated.add_line(0, 0);
         dominated.add_line(sign * (i % 7), sign * (10000000000LL + i));
         dominated.add_segment(0, sign, -1000000000LL, 1000000001LL);
@@ -109,6 +111,16 @@ void check_pruning() {
     dominated.add_line(0, -sign);
     assert(dominated.nodes.size() == 1);
     for (ll x : {-1000000000LL, 0LL, 1000000000LL}) assert(dominated.query(x) == -sign);
+    OnlineLiChaoTree<ll, get_max> partial(-4, 5);
+    partial.add_line(0, 0);
+    partial.add_segment(sign, sign, -2, 4);
+    partial.add_segment(-sign, sign, -3, 3);
+    partial.add_segment(0, -sign, -2, 3);
+    partial.add_segment(0, -sign, -2, 3);
+    for (ll x = -4; x <= 4; ++x) {
+        int id = x == -2 ? 1 : x == 2 ? 2 : abs(x) < 2 ? 3 : 0;
+        assert(partial.query_with_id(x) == make_pair(id ? -sign : 0LL, id));
+    }
     OnlineLiChaoTree<ll, get_max> crossing(0, 1001);
     for (ll i = 0; i <= 1000; ++i) crossing.add_line(sign * (-2 * i), sign * i * i);
     for (ll x = 0; x <= 1000; ++x) assert(crossing.query(x) == -sign * x * x);
