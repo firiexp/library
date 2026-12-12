@@ -70,7 +70,7 @@ template<int N>
 class StaticBitset {
     static_assert(N >= 0);
     static constexpr int B = 64;
-    static constexpr int M = (N + B - 1) >> 6;
+    static constexpr int M = (N + 63LL) / B;
     using Word = unsigned long long;
 
     Word a[M > 0 ? M : 1];

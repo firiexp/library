@@ -14,6 +14,10 @@ namespace dynamic_bitset_detail {
 using Word = unsigned long long;
 constexpr int avx2_threshold_words = 8;
 
+constexpr int word_count(int n) {
+    return (n + 63LL) / 64;
+}
+
 #if defined(__x86_64__) || defined(_M_X64)
 __attribute__((target("avx2"))) inline void and_assign_avx2(Word *dst, const Word *src, int m) {
     int i = 0;
@@ -114,7 +118,7 @@ class DynamicBitset {
 
 public:
     DynamicBitset() : n(0) {}
-    explicit DynamicBitset(int n, bool x = false) : n(n), a((n + B - 1) >> 6, x ? ~0ULL : 0ULL) {
+    explicit DynamicBitset(int n, bool x = false) : n(n), a(dynamic_bitset_detail::word_count(n), x ? ~0ULL : 0ULL) {
         normalize();
     }
 
