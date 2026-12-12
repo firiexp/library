@@ -8,7 +8,8 @@ documentation_of: //datastructure/interval/interval_set.cpp
 区間の追加・削除、被覆長、点を含む区間、mex、前後の区間取得を扱う。
 
 ## できること
-保持する区間数を $N$ とする。
+保持する区間数を $N$、操作で触れる区間数を $k$ とする。
+座標の型は `T`、長さの型は `SumT`（既定は `long long`）とする。
 
 - `IntervalSet<T, SumT> st`
   空の区間集合を作る。$O(1)$
@@ -21,17 +22,21 @@ documentation_of: //datastructure/interval/interval_set.cpp
 - `vector<Interval> intervals()`
   現在の区間列を左端昇順で返す。$O(N)$
 - `const_iterator begin() const`, `const_iterator end() const`
-  `for (auto [l, r] : st)` で半開区間 `[l, r)` を左端の昇順に走査できる。イテレータの取得は $O(1)$
+  `for (auto [l, r] : st)` で半開区間 `[l, r)` を左端の昇順に走査できる。逆参照で `const Interval&` を返す双方向イテレータの取得は $O(1)$
 - `bool contains(T x)`
   `x` を含むなら `true`。$O(\log N)$
 - `Interval find_interval(T x)`
   `x` を含む区間を返す。なければ `{-1, -1}`。$O(\log N)$
-- `Interval insert(T l, T r)`
-  `[l, r)` を追加して重なる区間も併合した結果の区間を返す。空区間なら `{l, l}`。触った区間数を $k$ として償却 $O(\log N+k)$
-- `SumT erase(T l, T r)`
-  `[l, r)` を削除し、実際に消えた長さを返す。空区間なら `0`。触った区間数を $k$ として償却 $O(\log N+k)$
+- `void for_each_interval(T l, T r, f) const`
+  各区間と `[l, r)` の共通部分を左から順に `f(T a, T b)` に渡す。$O(\log N+k)$
+- `Interval insert(T l, T r)`, `Interval insert(T l, T r, f)`
+  `[l, r)` を追加して重なる区間と隣接区間を併合した結果の区間を返す。空区間なら `{l, l}`。償却 $O(\log N+k)$
+  `f` を指定すると、新たに加わる部分だけを更新前に `f(T a, T b)` に渡す。
+- `SumT erase(T l, T r)`, `SumT erase(T l, T r, f)`
+  `[l, r)` を削除し、実際に消えた長さを返す。空区間なら `0`。償却 $O(\log N+k)$
+  `f` を指定すると、実際に消える部分だけを更新前に `f(T a, T b)` に渡す。
 - `SumT covered_length(T l, T r)`
-  `[l, r)` と和集合の共通部分の長さを返す。空区間なら `0`。重なる区間数を $k$ として $O(\log N+k)$
+  `[l, r)` と和集合の共通部分の長さを返す。空区間なら `0`。$O(\log N+k)$
 - `T mex(T x)`
   `x` 以上で和集合に含まれない最小値を返す。$O(\log N)$
 - `Interval prev_interval(T x)`
@@ -42,17 +47,21 @@ documentation_of: //datastructure/interval/interval_set.cpp
   全区間を消す。$O(N)$
 
 ## 使い方
-整数集合を連続部分ごとの区間に圧縮して持ちたいときに使う。
+コールバック `f` には空でない半開区間 `[a, b)` を左から順に渡す。`f` の中では同じ集合を更新せず、計算量は `f` の実行時間を除く。
+
 `insert` は隣接区間も併合するので、整数集合を `[x, x + 1)` の集まりとして表す用途にも向く。
 
 ```cpp
 IntervalSet<int, long long> st;
 st.insert(2, 5);
 st.insert(7, 9);
-st.erase(3, 8);
-auto len = st.total_length();  // 3
+vector<pair<int, int>> removed;
+st.erase(3, 8, [&](int a, int b) { removed.emplace_back(a, b); });
+auto len = st.total_length();  // 2
 auto mx = st.mex(2);           // 3
 ```
+
+`removed` には `[3, 5)` と `[7, 8)` が入り、集合には `[2, 3)` と `[8, 9)` が残る。
 
 ## 実装上の補足
 - 互いに素な区間を `std::set` で管理し、更新時は既存ノードを再利用する

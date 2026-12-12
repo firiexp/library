@@ -171,23 +171,39 @@ public:
         return removed;
     }
 
-    SumT covered_length(T l, T r) const {
-        if (!(l < r)) return 0;
-
-        SumT res = 0;
-        auto it = st_.lower_bound(l);
-        if (it != st_.begin()) --it;
-
-        while (it != st_.end() && it->value.l < r) {
-            if (l < it->value.r) {
-                T a = max(l, it->value.l);
-                T b = min(r, it->value.r);
-                if (a < b) {
-                    res += static_cast<SumT>(b) - static_cast<SumT>(a);
-                }
-            }
-            ++it;
+    template<class Callback>
+    void for_each_interval(T l, T r, Callback callback) const {
+        if (!(l < r)) return;
+        auto it = st_.upper_bound(l);
+        if (it != st_.begin() && l < prev(it)->value.r) --it;
+        for (; it != st_.end() && it->value.l < r; ++it) {
+            const Interval& seg = it->value;
+            callback(max(l, seg.l), min(r, seg.r));
         }
+    }
+
+    template<class Callback>
+    Interval insert(T l, T r, Callback callback) {
+        T start = l;
+        for_each_interval(l, r, [&](T a, T b) {
+            if (start < a) callback(as_const(start), as_const(a));
+            start = b;
+        });
+        if (start < r) callback(as_const(start), as_const(r));
+        return insert(l, r);
+    }
+
+    template<class Callback>
+    SumT erase(T l, T r, Callback callback) {
+        for_each_interval(l, r, move(callback));
+        return erase(l, r);
+    }
+
+    SumT covered_length(T l, T r) const {
+        SumT res = 0;
+        for_each_interval(l, r, [&](T a, T b) {
+            res += static_cast<SumT>(b) - static_cast<SumT>(a);
+        });
         return res;
     }
 

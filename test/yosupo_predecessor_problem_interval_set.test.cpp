@@ -23,7 +23,10 @@ int main() {
 
     IntervalSet<int, int> st;
     for (int i = 0; i < n; ++i) {
-        if (t[i] == '1') st.insert(i, i + 1);
+        if (t[i] == '0') continue;
+        int l = i;
+        while (i + 1 < n && t[i + 1] == '1') ++i;
+        st.insert(l, i + 1);
     }
 
     while (q--) {

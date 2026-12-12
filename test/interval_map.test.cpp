@@ -19,6 +19,17 @@ vector<Run> clipped_runs(const vector<int> &a, int l, int r) {
 }
 
 void check_intervals(const IntervalMap<int> &intervals, const vector<int> &a, int l, int r) {
+    if (l == 0 && r == (int)a.size()) {
+        assert(!intervals.contains(-1) && !intervals.contains(r));
+        assert(intervals.size() == (long long)clipped_runs(a, l, r).size());
+        for (auto [begin, end, value] : clipped_runs(a, l, r)) {
+            for (long long x : {begin, end - 1}) {
+                assert(intervals.contains(x));
+                auto seg = intervals.find_interval(x);
+                assert(seg.l == begin && seg.r == end && seg.value == value);
+            }
+        }
+    }
     vector<Run> actual;
     intervals.for_each_interval(l, r, [&](long long begin, long long end, auto &value) {
         static_assert(is_same_v<decltype(value), const int &>);
@@ -51,6 +62,7 @@ void check(const vector<int> &initial, const vector<tuple<int, int, int>> &opera
         check_intervals(intervals, a, r, r);
         vector<Run> removed;
         intervals.assign(l, r, color, [&](long long begin, long long end, const int &old) {
+            assert(intervals.get(begin) == old && intervals.get(end - 1) == old);
             removed.emplace_back(begin, end, old);
             change(old, begin - end);
         });
@@ -122,6 +134,10 @@ int main() {
     empty_values.for_each_interval(0, 0, [](long long, long long, const Value &) { assert(false); });
     IntervalMap<Value> generic(LLONG_MAX, Value(1));
     generic.assign(1, LLONG_MAX - 1, Value(2));
+    auto run = generic.find_interval(LLONG_MAX - 1);
+    static_assert(is_same_v<decltype(run.value), Value>);
+    assert(run.l == LLONG_MAX - 1 && run.r == LLONG_MAX && run.value.value == 1);
+    assert(generic.size() == 3 && !generic.contains(LLONG_MAX));
     vector<Run> large_runs;
     as_const(generic).for_each_interval(0, LLONG_MAX, [&](long long l, long long r, const Value &value) {
         large_runs.emplace_back(l, r, value.value);
