@@ -295,6 +295,12 @@ void shift_or_check() {
 }
 
 int main() {
+    static_assert(dynamic_bitset_detail::word_count(0) == 0);
+    static_assert(dynamic_bitset_detail::word_count(63) == 1);
+    static_assert(dynamic_bitset_detail::word_count(64) == 1);
+    static_assert(dynamic_bitset_detail::word_count(65) == 2);
+    static_assert(dynamic_bitset_detail::word_count(numeric_limits<int>::max() - 63) == 33554431);
+    static_assert(dynamic_bitset_detail::word_count(numeric_limits<int>::max()) == 33554432);
     for (int n = 0; n <= 10; ++n) check_shift_xor(DynamicBitset(n));
     for (int n : {63, 64, 65, 127, 128, 129, 511, 512, 513, 8193}) check_shift_xor(DynamicBitset(n));
     mt19937 rng(329);

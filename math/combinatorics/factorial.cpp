@@ -93,6 +93,7 @@ public:
     }
     Mint inv(int k) const {
         if (k < 0) return 0;
+        k %= Mint::get_mod();
         expand(k);
         return invs[k];
     }

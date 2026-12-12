@@ -1,6 +1,10 @@
 #ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_WEIGHTED_WAVELET_MATRIX_CPP
 #define FIRIEXP_LIBRARY_DATASTRUCTURE_WEIGHTED_WAVELET_MATRIX_CPP
 
+#if defined(__GNUC__) && defined(__x86_64__)
+#include <immintrin.h>
+#endif
+
 template <class T, class U>
 struct WeightedWaveletMatrix {
     struct CountSum {
@@ -183,6 +187,49 @@ struct WeightedWaveletMatrix {
         else compress_generic(v, cur);
     }
 
+private:
+#if defined(__GNUC__) && defined(__x86_64__)
+    __attribute__((target("avx512f,avx512vl,popcnt")))
+    void build_level_avx512(const int *cur, const long long *w, int shift,
+                            unsigned long long *row, int *row_pref,
+                            int *nxt, long long *nxt_w) const {
+        __m512i mask_bit = _mm512_set1_epi32(1 << shift);
+        for (int block = 0; block < blocks; ++block) {
+            int begin = block << 6, end = min(begin + 64, n);
+            unsigned long long word = 0;
+            int i = begin;
+            for (; i + 16 <= end; i += 16) {
+                __m512i x = _mm512_loadu_si512(cur + i);
+                word |= (unsigned long long)_mm512_test_epi32_mask(x, mask_bit) << (i - begin);
+            }
+            for (; i < end; ++i) word |= (unsigned long long)((cur[i] >> shift) & 1) << (i - begin);
+            row[block] = word;
+            row_pref[block + 1] = row_pref[block] + __builtin_popcountll(word);
+        }
+        int zero_cnt = n - row_pref[blocks];
+        int zi = 0, oi = zero_cnt;
+        int i = 0;
+        for (; i + 8 <= n; i += 8) {
+            __mmask8 mask = row[i >> 6] >> (i & 63);
+            __m256i x = _mm256_loadu_si256((const __m256i *)(cur + i));
+            __m512i y = _mm512_loadu_si512(w + i);
+            _mm256_mask_compressstoreu_epi32(nxt + zi, ~mask, x);
+            _mm256_mask_compressstoreu_epi32(nxt + oi, mask, x);
+            _mm512_mask_compressstoreu_epi64(nxt_w + zi, ~mask, y);
+            _mm512_mask_compressstoreu_epi64(nxt_w + oi, mask, y);
+            int count = __builtin_popcount(mask);
+            oi += count;
+            zi += 8 - count;
+        }
+        for (; i < n; ++i) {
+            int dst = ((row[i >> 6] >> (i & 63)) & 1) ? oi++ : zi++;
+            nxt[dst] = cur[i];
+            nxt_w[dst] = w[i];
+        }
+    }
+#endif
+
+public:
     void build_from_index_internal(vector<int> cur, const vector<U> &w) {
         n = (int)cur.size();
         base_sum.assign(n + 1, U());
@@ -219,29 +266,37 @@ struct WeightedWaveletMatrix {
         for (int d = 0, shift = lg - 1; d < lg; ++d, --shift) {
             auto *row = bit.data() + d * blocks;
             auto *row_pref = pref.data() + d * (blocks + 1);
-            int zero_cnt = 0;
-            for (int i = 0; i < n; ++i) {
-                int x = cur[i];
-                int b = (x >> shift) & 1;
-                if (b) row[i >> 6] |= 1ULL << (i & 63);
-                else {
-                    row_zero_sum[zero_cnt + 1] = row_zero_sum[zero_cnt] + cur_w[i];
-                    ++zero_cnt;
+#if defined(__GNUC__) && defined(__x86_64__)
+            bool built = false;
+            if constexpr (is_same<U, long long>::value) {
+                if (__builtin_cpu_supports("avx512f") && __builtin_cpu_supports("avx512vl") &&
+                    __builtin_cpu_supports("popcnt")) {
+                    build_level_avx512(cur.data(), cur_w.data(), shift, row, row_pref, nxt.data(), nxt_w.data());
+                    built = true;
                 }
             }
-            mid[d] = zero_cnt;
-            for (int i = 0; i < blocks; ++i) row_pref[i + 1] = row_pref[i] + __builtin_popcountll(row[i]);
-
-            int zi = 0, oi = zero_cnt;
-            for (int i = 0; i < n; ++i) {
-                int x = cur[i];
-                int b = (x >> shift) & 1;
-                int dst = b ? oi : zi;
-                nxt[dst] = x;
-                nxt_w[dst] = cur_w[i];
-                zi += b ^ 1;
-                oi += b;
+            if (!built)
+#endif
+            {
+                for (int i = 0; i < n; ++i) {
+                    row[i >> 6] |= (unsigned long long)((cur[i] >> shift) & 1) << (i & 63);
+                }
+                for (int i = 0; i < blocks; ++i) row_pref[i + 1] = row_pref[i] + __builtin_popcountll(row[i]);
+                int zero_cnt = n - row_pref[blocks];
+                int zi = 0, oi = zero_cnt;
+                for (int i = 0; i < n; ++i) {
+                    int x = cur[i];
+                    int b = (x >> shift) & 1;
+                    int dst = b ? oi : zi;
+                    nxt[dst] = x;
+                    nxt_w[dst] = cur_w[i];
+                    zi += b ^ 1;
+                    oi += b;
+                }
             }
+            int zero_cnt = n - row_pref[blocks];
+            mid[d] = zero_cnt;
+            for (int i = 0; i < zero_cnt; ++i) row_zero_sum[i + 1] = row_zero_sum[i] + nxt_w[i];
             cur.swap(nxt);
             cur_w.swap(nxt_w);
             row_zero_sum += zero_cnt + 1;

@@ -241,7 +241,7 @@ void self_check() {
         assert(churn.count(x) == 1);
         assert(churn.erase(x));
         assert(churn.empty() && churn.count(x) == 0);
-        assert(churn.nodes.size() == 31);
+        assert(churn.nodes.size() == 16);
     }
     Binarytrie<unsigned, 30> window;
     multiset<unsigned> values;
@@ -261,7 +261,7 @@ void self_check() {
         unsigned q = rng() & ((1u << 30) - 1), expected = ~0u;
         for (unsigned y : values) expected = min(expected, y ^ q);
         assert(window.xor_min(q) == expected);
-        assert(window.nodes.size() <= 1 + 30 * 33);
+        assert(window.nodes.size() <= 1 + 15 * 33);
         assert(window.size() == int(values.size()));
     }
     auto copied = window;
@@ -326,7 +326,21 @@ void reserve_check() {
     trie.reserve(INT_MAX);
     size_t capacity = trie.nodes.capacity();
     for (unsigned x = 0; x < 8; ++x) trie.add(x);
-    assert(trie.nodes.size() == 15 && trie.nodes.capacity() == capacity);
+    assert(trie.nodes.size() == 11 && trie.nodes.capacity() == capacity);
+
+    Binarytrie<unsigned, 5> odd;
+    odd.reserve(9);
+    capacity = odd.nodes.capacity();
+    for (unsigned x = 0; x < 32; x += 4) odd.add(x);
+    odd.add(31);
+    assert(odd.nodes.size() == 1 + 2 + 8 + 9 && odd.nodes.capacity() == capacity);
+    odd.xor_all(31);
+    assert(odd.min_element() == 0 && odd.max_element() == 31);
+    assert(odd.kth_element(1) == 3 && odd.count_less(4) == 2);
+    bool erased = odd.erase(0);
+    assert(erased && odd.xor_min(0) == 3);
+    odd.add(2);
+    assert(odd.nodes.size() == 1 + 2 + 8 + 9 && odd.nodes.capacity() == capacity);
 
     Binarytrie<uint64_t, 64> wide;
     uint64_t high = uint64_t(1) << 63;

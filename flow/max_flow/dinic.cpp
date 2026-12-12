@@ -5,6 +5,13 @@ template<class T, bool directed>
 class Dinic {
     static_assert(directed || numeric_limits<T>::is_signed,
                   "undirected flow requires a signed capacity type");
+    static auto residual(T x) {
+        if constexpr (directed || !numeric_limits<T>::is_integer) return x;
+        else if constexpr (is_same_v<T, __int128>) return static_cast<unsigned __int128>(x);
+        else return make_unsigned_t<T>(x);
+    }
+    using Residual = decltype(residual(T(0)));
+
     struct input_edge {
         int from, index;
         T capacity;
@@ -36,7 +43,7 @@ class Dinic {
         for(int &i = iter[v]; i < int(G[v].size()); ++i){
             edge &e = G[v][i];
             if(e.cap > 0 && level[v] + 1 == level[e.to]){
-                T d = dfs(e.to, t, min<T>(f - pushed, e.cap));
+                T d = dfs(e.to, t, min<Residual>(f - pushed, e.cap));
                 if(d == 0) continue;
                 e.cap -= d;
                 G[e.to][e.rev].cap += d;
@@ -47,18 +54,18 @@ class Dinic {
         return pushed;
     }
 
-    T dfs_scaling(int v, int t, T threshold, T f){
+    T dfs_scaling(int v, int t, Residual threshold, T f){
         if(v == t) return f;
         T res = 0;
         for(int &i = iter[v]; i < int(G[v].size()); i++){
             edge &e = G[v][i];
             if(e.cap >= threshold && level[v] < level[e.to]){
-                T d = dfs_scaling(e.to, t, threshold, min<T>(f - res, e.cap));
+                T d = dfs_scaling(e.to, t, threshold, min<Residual>(f - res, e.cap));
                 if(d == 0) continue;
                 e.cap -= d;
                 G[e.to][e.rev].cap += d;
                 res += d;
-                if(f - res < threshold) break;
+                if(residual(f - res) < threshold) break;
             }
         }
         return res;
@@ -70,7 +77,7 @@ public:
     };
 
     struct edge {
-        T cap;
+        Residual cap;
         int to{}, rev{};
         edge() = default;
         edge(int to, T cap, int rev) : cap(cap), to(to), rev(rev) {}
@@ -94,15 +101,25 @@ public:
     Edge get_edge(int id) const {
         const auto &p = positions[id];
         const auto &e = G[p.from][p.index];
-        return {p.from, e.to, p.capacity, T(p.capacity - e.cap)};
+        Residual cap = p.capacity;
+        T flow = e.cap > cap ? -T(e.cap - cap) : T(cap - e.cap);
+        return {p.from, e.to, p.capacity, flow};
     }
 
     void change_edge(int id, T capacity, T flow) {
         auto &p = positions[id];
         auto &e = G[p.from][p.index];
         p.capacity = capacity;
-        e.cap = capacity - flow;
-        G[e.to][e.rev].cap = directed ? flow : capacity + flow;
+        auto &reverse = G[e.to][e.rev];
+        if constexpr (directed) {
+            e.cap = capacity - flow;
+            reverse.cap = flow;
+        } else {
+            T amount = flow < 0 ? -flow : flow;
+            e.cap = capacity - amount;
+            reverse.cap = residual(capacity) + amount;
+            if (flow < 0) swap(e.cap, reverse.cap);
+        }
     }
 
     void reset_flow() {
@@ -137,7 +154,7 @@ public:
     T flow(int s, int t, T lim = INF<T>){
         T ret = 0;
         while(lim > 0) {
-            bfs(s, t, [](const T &cap) { return cap > 0; });
+            bfs(s, t, [](const Residual &cap) { return cap > 0; });
             if(level[t] < 0) break;
             fill(iter.begin(),iter.end(), 0);
             while(lim > 0){
@@ -153,16 +170,16 @@ public:
     template<class U = T, enable_if_t<is_same_v<U, T> && numeric_limits<U>::is_integer, int> = 0>
     T flow_scaling(int s, int t, T lim = INF<T>){
         if(lim == 0) return 0;
-        T upper = 0;
+        Residual upper = 0;
         for(const auto &adj : G)
             for(const auto &e : adj) upper = max(upper, e.cap);
-        upper = min(upper, lim);
+        upper = min(upper, residual(lim));
         if(upper == 0) return 0;
         T ret = 0;
-        T threshold = 1;
+        Residual threshold = 1;
         while(threshold <= upper / 2) threshold <<= 1;
         while(threshold && ret < lim) {
-            bfs(s, t, [threshold](const T &cap) { return cap >= threshold; });
+            bfs(s, t, [threshold](const Residual &cap) { return cap >= threshold; });
             if(level[t] < 0){
                 threshold >>= 1;
                 continue;

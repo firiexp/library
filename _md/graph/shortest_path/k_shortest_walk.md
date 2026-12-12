@@ -16,7 +16,8 @@ documentation_of: //graph/shortest_path/k_shortest_walk.cpp
 - `vector<T> k_shortest_walk_reachable(int s, int t, int k, const vector<vector<edge<T>>>& g)`
   `s` から到達できる領域に絞って同じコスト列を返す。領域内の頂点数を $R$、辺数を $E$ とすると、時間 $O(N+(R+E)\log(R+E)+K\log K)$、空間 $O(N+E+R\log E+K)$
 
-どちらの関数も `s` から `t` へのウォークが `k` 本に満たなければ存在する分だけ返し、到達不能なら空配列を返す。
+どちらの関数も、`T` が整数型ならコストが `T` の最大値以下のウォークだけを数える。
+対象のウォークが `k` 本に満たなければ存在する分だけ返し、1本もなければ空配列を返す。
 `s == t` では長さ0の空ウォークも1本に数える。`t` を途中で通って再び戻るウォークも数える。
 
 ## 使い方

@@ -321,6 +321,8 @@ void check_static_shift_xor(integer_sequence<int, Ns...>) {
 }
 
 int main() {
+    static_assert(sizeof(StaticBitset<numeric_limits<int>::max() - 63>) == 33554431 * sizeof(unsigned long long));
+    static_assert(sizeof(StaticBitset<numeric_limits<int>::max()>) == 33554432 * sizeof(unsigned long long));
     check_static_shift_xor(make_integer_sequence<int, 11>());
     check_static_shift_xor(integer_sequence<int, 37, 63, 64, 65, 91, 127, 128, 129, 511, 512, 513, 1803, 8193>());
     check_subset_sum_parity(StaticBitset<257>());

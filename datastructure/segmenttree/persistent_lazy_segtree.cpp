@@ -9,8 +9,9 @@ struct PersistentLazySegmentTree {
     struct Node {
         T val;
         L lazy;
-        int left, right;
-        bool has_lazy;
+        int left;
+        unsigned right : 31;
+        bool has_lazy : 1;
     };
 
     int n;
@@ -23,10 +24,12 @@ struct PersistentLazySegmentTree {
         root.push_back(n ? 0 : -1);
     }
 
-    explicit PersistentLazySegmentTree(const vector<T> &values) : n(values.size()) {
-        if (n) node.reserve(2 * (size_t)n - 1);
+    explicit PersistentLazySegmentTree(const vector<T> &values, size_t node_count = 0) : n(values.size()) {
+        node.reserve(max(node_count, n ? 2 * (size_t)n - 1 : 0));
         root.push_back(n ? build(0, n, values) : -1);
     }
+
+    void reserve(size_t node_count) { node.reserve(node_count); }
 
     int versions() const { return root.size(); }
     int latest_version() const { return versions() - 1; }
@@ -142,13 +145,13 @@ private:
     }
 
     int make_parent(int left, int right) {
-        node.push_back({M::f(node[left].val, node[right].val), M::l(), left, right, false});
+        node.push_back({M::f(node[left].val, node[right].val), M::l(), left, unsigned(right), false});
         return node.size() - 1;
     }
 
     int build(int l, int r, const vector<T> &values) {
         if (r - l == 1) {
-            node.push_back({values[l], M::l(), -1, -1, false});
+            node.push_back({values[l], M::l(), -1, 0, false});
             return node.size() - 1;
         }
         int mid = l + (r - l) / 2;

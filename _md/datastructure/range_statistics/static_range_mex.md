@@ -9,22 +9,19 @@ documentation_of: //datastructure/range_statistics/static_range_mex.cpp
 ## できること
 配列長を $N$、クエリ数を $Q$ とする。
 
-- `vector<int> static_range_mex(a, queries)` : 各半開区間 `[l, r)` の mex を `queries` と同じ順序で返す。$O((N+Q)\log N+Q\log Q)$ 時間、$O(N+Q)$ 追加領域。
+- `vector<int> static_range_mex(a, queries)` : 各半開区間 `[l, r)` の mex を `queries` と同じ順序で返す。空区間の mex は `0`。時間 $O((N+Q)\log N)$、追加領域 $O(N+Q)$。
 
 ## 使い方
-`a` は `int` や `long long` などの符号付き整数の `vector`、`queries` は `vector<pair<int, int>>` とする。区間は `0 <= l <= r <= N` を満たすこと。
+`a` は `int` や `long long` などの符号付き整数の `vector`、`queries` は `vector<pair<int, int>>` とする。
+座標圧縮は不要。負値や $N$ を超える値があっても答えに影響しないので、そのまま渡せる。
 
-値の座標圧縮は不要。負値や $N$ を超える値は答えに影響しないので、そのまま渡せる。
-
+## 例
 ```cpp
 vector<long long> a{0, 2, 1, -5, 1000000000000LL};
 vector<pair<int, int>> queries{ {0, 3}, {1, 3}, {2, 2}};
-auto answer = static_range_mex(a, queries);
+auto answer = static_range_mex(a, queries);  // {3, 0, 0}
 ```
 
-この例の答えは `{3, 0, 0}` になる。
-
 ## 実装上の補足
-空区間の答えは `0`。空のクエリ列には空配列を返す。
-
-クエリを右端の昇順に処理し、値 $0,\ldots,N$ の最終出現位置を区間最小値のセグメント木に保持する。未出現の初期値は $-1$。右端未満の位置だけを反映し、最終出現位置が左端より小さい最初の値を境界探索で求める。
+クエリを右端の昇順に処理する。右端順に並んでいない場合、$Q < \lfloor N / 8 \rfloor$ ならクエリ番号をソートし、それ以外では右端ごとにまとめる。
+値 $0,\ldots,N$ の最終出現位置を $-1$ で初期化し、右端未満の要素を順に反映する。セグメント木で最終出現位置が左端より小さい最初の値を探す。

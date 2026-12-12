@@ -32,8 +32,8 @@ void check(Send send) {
             assert(e.from == u && e.to == v && e.capacity == cap && e.flow == f);
             auto &forward = g.G[u][index];
             auto &reverse = g.G[v][forward.rev];
-            assert(forward.cap == cap - f);
-            assert(reverse.cap == (Directed ? f : cap + f));
+            assert(__int128(forward.cap) == cap - f);
+            assert(__int128(reverse.cap) == (Directed ? f : cap + f));
             assert(reverse.to == u && reverse.rev == index);
             assert(fresh.add_edge(u, v, cap) == id);
         }

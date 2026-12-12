@@ -24,6 +24,10 @@ vector<T> k_shortest_walk(int s, int t, int k, const vector<vector<edge<T>>> &g)
             reverse_edges[cursor[g[v][i].to]++] = {v, i};
         }
     }
+    auto fits = [](T a, T b) {
+        if constexpr (numeric_limits<T>::is_integer) return b <= numeric_limits<T>::max() - a;
+        else return true;
+    };
     vector<T> dist(n);
     vector<char> reached(n);
     vector<int> parent_edge(n, -1), order;
@@ -37,6 +41,7 @@ vector<T> k_shortest_walk(int s, int t, int k, const vector<vector<edge<T>>> &g)
         order.push_back(v);
         for (size_t ei = reverse_start[v]; ei < reverse_start[v + 1]; ++ei) {
             auto [u, i] = reverse_edges[ei];
+            if (!fits(value, g[u][i].cost)) continue;
             T next = value + g[u][i].cost;
             if (reached[u] && dist[u] <= next) continue;
             reached[u] = true;
@@ -81,30 +86,27 @@ vector<T> k_shortest_walk(int s, int t, int k, const vector<vector<edge<T>>> &g)
             continue;
         }
         int heap = 0;
-        if (g[v].size() >= 128) {
-            int first = nodes.size();
-            for (int i = 0; i < (int)g[v].size(); ++i) {
-                const auto &e = g[v][i];
-                if (i == parent_edge[v] || !reached[e.to]) continue;
-                nodes.push_back({e.cost + dist[e.to] - dist[v], e.to, 0, 0, 1});
-            }
-            heap = build(build, first, nodes.size());
-        } else {
-            for (int i = 0; i < (int)g[v].size(); ++i) {
-                const auto &e = g[v][i];
-                if (i == parent_edge[v] || !reached[e.to]) continue;
-                int id = (int)nodes.size();
-                nodes.push_back({e.cost + dist[e.to] - dist[v], e.to, 0, 0, 1});
-                heap = meld(meld, heap, id, false);
-            }
+        bool bulk = g[v].size() >= 128;
+        int first = nodes.size();
+        for (int i = 0; i < (int)g[v].size(); ++i) {
+            const auto &e = g[v][i];
+            if (i == parent_edge[v] || !reached[e.to] || !fits(e.cost, dist[e.to])) continue;
+            int id = (int)nodes.size();
+            T delta = e.cost + dist[e.to] - dist[v];
+            nodes.push_back({delta, e.to, 0, 0, 1});
+            if (!bulk) heap = meld(meld, heap, id, false);
         }
+        if (bulk) heap = build(build, first, nodes.size());
         if (parent_edge[v] != -1) {
             int parent = g[v][parent_edge[v]].to;
             heap = meld(meld, heap, roots[parent], true);
         }
         roots[v] = heap;
     }
-    if (roots[s]) queue.emplace(dist[s] + nodes[roots[s]].delta, roots[s]);
+    auto enqueue = [&](T base, int id) {
+        if (id && fits(base, nodes[id].delta)) queue.emplace(base + nodes[id].delta, id);
+    };
+    enqueue(dist[s], roots[s]);
     while (!queue.empty() && (int)result.size() < k) {
         auto [value, id] = queue.top();
         queue.pop();
@@ -112,10 +114,9 @@ vector<T> k_shortest_walk(int s, int t, int k, const vector<vector<edge<T>>> &g)
         if ((int)result.size() == k) break;
         const auto &node = nodes[id];
         for (int child : {node.left, node.right}) {
-            if (child) queue.emplace(value - node.delta + nodes[child].delta, child);
+            enqueue(value - node.delta, child);
         }
-        int next = roots[node.to];
-        if (next) queue.emplace(value + nodes[next].delta, next);
+        enqueue(value, roots[node.to]);
     }
     return result;
 }

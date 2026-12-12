@@ -2,8 +2,8 @@ template<class T, size_t X>
 struct Binarytrie {
     struct Node {
         int cnt;
-        int nxt[2];
-        Node() : cnt(0), nxt{-1, -1} {}
+        int nxt[4];
+        Node() : cnt(0), nxt{-1, -1, -1, -1} {}
     };
 
     vector<Node> nodes;
@@ -35,7 +35,7 @@ struct Binarytrie {
         size_t width = 1, extra = 0;
         for (size_t depth = 0; depth < X; ++depth) {
             width += min(width, limit - width);
-            extra += width;
+            if ((X - depth) % 2 == 1) extra += width;
         }
         nodes.reserve(nodes.size() + extra);
     }
@@ -55,8 +55,8 @@ struct Binarytrie {
     int count(const T &x) const {
         T key = x ^ lazy_xor;
         int p = 0;
-        for (int i = int(X) - 1; i >= 0; --i) {
-            int f = (key >> i) & 1;
+        for (int i = 2 * (levels - 1); i >= 0; i -= 2) {
+            int f = (key >> i) & 3;
             p = nodes[p].nxt[f];
             if (p == -1) return 0;
         }
@@ -73,8 +73,8 @@ struct Binarytrie {
         T key = x ^ lazy_xor;
         int p = 0;
         nodes[p].cnt += k;
-        for (int i = int(X) - 1; i >= 0; --i) {
-            int f = (key >> i) & 1;
+        for (int i = 2 * (levels - 1); i >= 0; i -= 2) {
+            int f = (key >> i) & 3;
             int to = nodes[p].nxt[f];
             if (to == -1) {
                 to = make_node();
@@ -89,21 +89,21 @@ struct Binarytrie {
         assert(k >= 0);
         if (k == 0) return true;
         T key = x ^ lazy_xor;
-        array<int, X + 1> path;
+        array<int, levels + 1> path;
         int p = 0;
         path[0] = p;
-        for (int i = int(X) - 1, d = 1; i >= 0; --i, ++d) {
-            int f = (key >> i) & 1;
+        for (int i = 2 * (levels - 1), d = 1; i >= 0; i -= 2, ++d) {
+            int f = (key >> i) & 3;
             p = nodes[p].nxt[f];
             if (p == -1) return false;
             path[d] = p;
         }
         if (nodes[p].cnt < k) return false;
         for (int v : path) nodes[v].cnt -= k;
-        for (size_t d = X; d > 0; --d) {
+        for (int d = levels; d > 0; --d) {
             int v = path[d];
             if (nodes[v].cnt != 0) break;
-            int f = (key >> (X - d)) & 1;
+            int f = (key >> (2 * (levels - d))) & 3;
             nodes[path[d - 1]].nxt[f] = -1;
             nodes[v].nxt[0] = free_head;
             free_head = v;
@@ -112,17 +112,16 @@ struct Binarytrie {
     }
 
     T xor_min(const T &x) const {
+        assert(!empty());
         T key = x ^ lazy_xor;
         int p = 0;
         T ret = 0;
-        for (int i = int(X) - 1; i >= 0; --i) {
-            int f = (key >> i) & 1;
-            int to = nodes[p].nxt[f];
-            if (to == -1 || nodes[to].cnt == 0) {
-                f ^= 1;
-                ret |= T(1) << i;
-            }
-            p = nodes[p].nxt[f];
+        for (int i = 2 * (levels - 1); i >= 0; i -= 2) {
+            int f = (key >> i) & 3;
+            int d = 0;
+            while (nodes[p].nxt[f ^ d] < 0) ++d;
+            ret |= T(d) << i;
+            p = nodes[p].nxt[f ^ d];
         }
         return ret;
     }
@@ -141,16 +140,18 @@ struct Binarytrie {
         xor_mask ^= lazy_xor;
         int p = 0;
         T value = 0;
-        for (int i = int(X) - 1; i >= 0; --i) {
-            int f = (xor_mask >> i) & 1;
-            int to = nodes[p].nxt[f];
-            int count = to == -1 ? 0 : nodes[to].cnt;
-            if (k >= count) {
-                k -= count;
-                f ^= 1;
+        for (int i = 2 * (levels - 1); i >= 0; i -= 2) {
+            int f = (xor_mask >> i) & 3;
+            for (int d = 0; d < 4; ++d) {
+                int to = nodes[p].nxt[f ^ d];
+                if (to < 0) continue;
+                if (k < nodes[to].cnt) {
+                    value |= T(f ^ d) << i;
+                    p = to;
+                    break;
+                }
+                k -= nodes[to].cnt;
             }
-            value |= T(f) << i;
-            p = nodes[p].nxt[f];
         }
         return value ^ lazy_xor;
     }
@@ -158,19 +159,20 @@ struct Binarytrie {
     int count_less(T bound, T xor_mask = 0) const {
         xor_mask ^= lazy_xor;
         int p = 0, result = 0;
-        for (int i = int(X) - 1; i >= 0 && p != -1; --i) {
-            int f = (xor_mask >> i) & 1;
-            if ((bound >> i) & 1) {
-                int to = nodes[p].nxt[f];
-                if (to != -1) result += nodes[to].cnt;
-                f ^= 1;
+        for (int i = 2 * (levels - 1); i >= 0 && p >= 0; i -= 2) {
+            int f = (xor_mask >> i) & 3;
+            int b = (bound >> i) & 3;
+            for (int d = 0; d < b; ++d) {
+                int to = nodes[p].nxt[f ^ d];
+                if (to >= 0) result += nodes[to].cnt;
             }
-            p = nodes[p].nxt[f];
+            p = nodes[p].nxt[f ^ b];
         }
         return result;
     }
 
 private:
+    static constexpr int levels = (X + 1) / 2;
     int free_head = -1;
     T lazy_xor = 0;
 

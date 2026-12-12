@@ -89,13 +89,33 @@ void check_fallback(int initial, int n) {
         if (i >= 2) inverses[i] = -Mint(P / i) * inverses[P % i];
         if (i) { fact *= Mint(i); inv_fact *= inverses[i]; }
         assert(f.fact(i) == fact);
-        assert(f.inv(i) == inverses[i]);
+        if (uint(i) < P) assert(f.inv(i) == inverses[i]);
+        else if (i % P == 0) assert(f.inv(i) == Mint(0));
+        else assert(Mint(i) * f.inv(i) == Mint(1));
         assert(f.inv_fact(i) == inv_fact);
         if (i <= initial) assert(f.inv_fact(i) == old[i]);
     }
 }
 
+void check_periodic_inverses() {
+    using Mint = modint<5>;
+    Factorial<Mint> f;
+    for (int n : {0, 30}) {
+        f.ensure(n);
+        assert(f.inv(-1) == Mint(0));
+        for (int k = 0; k <= 25; ++k) {
+            if (k % 5 == 0) assert(f.inv(k) == Mint(0));
+            else assert(Mint(k) * f.inv(k) == Mint(1));
+        }
+        assert(f.inv(INT_MAX) == Mint(3));
+        assert(f.max_n() == max(n, 4));
+    }
+    assert(f.inv_fact(0) == Mint(1));
+    for (int k = 5; k <= 25; ++k) assert(f.inv_fact(k) == Mint(0));
+}
+
 int main() {
+    check_periodic_inverses();
     check_large_extensions();
     check_small_extensions();
     Factorial<modint<5000011>> near_mod(5000010);

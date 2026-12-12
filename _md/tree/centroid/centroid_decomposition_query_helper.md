@@ -5,6 +5,7 @@ documentation_of: //tree/centroid/centroid_decomposition_query_helper.cpp
 
 ## 説明
 重心木を構築し、各頂点から重心祖先までの距離(木の辺数)を求める。
+重心木の根と親子関係だけが必要な場合は、距離を保存しない `CentroidDecomposition` を使う。
 
 ## できること
 頂点数を $N$ とする。

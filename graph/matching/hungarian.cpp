@@ -15,7 +15,6 @@ tuple<T, vector<int>, vector<T>, vector<T>> hungarian(const vector<vector<T>> &c
 
         for (int i = 1; i <= n; ++i) {
             p[0] = i;
-            fill(minv.begin(), minv.end(), numeric_limits<Wide>::max());
             fill(used.begin(), used.end(), 0);
             visited.clear();
             minv[0] = 0;
@@ -25,16 +24,16 @@ tuple<T, vector<int>, vector<T>, vector<T>> hungarian(const vector<vector<T>> &c
                 visited.push_back(j0);
                 int i0 = p[j0], j1 = 0;
                 Wide offset = minv[j0] - u[i0];
-                Wide distance = numeric_limits<Wide>::max();
+                Wide distance = 0;
                 for (int j = 1; j <= m; ++j) {
                     if (used[j]) continue;
                     Wide value = cost[i0 - 1][j - 1];
                     Wide cur = (Minimize ? value : -value) + offset - v[j];
-                    if (cur < minv[j]) {
+                    if (j0 == 0 || cur < minv[j]) {
                         minv[j] = cur;
                         way[j] = j0;
                     }
-                    if (minv[j] < distance) {
+                    if (j1 == 0 || minv[j] < distance) {
                         distance = minv[j];
                         j1 = j;
                     }

@@ -12,7 +12,7 @@ documentation_of: //datastructure/range_statistics/point_set_range_frequency.cpp
 - `PointSetRangeFrequency<T> rf(a)` : 配列 `a` から構築する。期待 $O(N\log N)$ 時間、$O(N)$ 領域。
 - `void set(int p, const T& x)` : `a[p] = x` に更新する。期待 $O(\log N)$。
 - `int freq(int l, int r, const T& x) const` : 半開区間 `[l, r)` 内の `x` の個数を返す。空区間や存在しない値なら `0`。期待 $O(\log N)$。
-- `const T& get(int p) const` : 現在の `a[p]` を定数参照で返す。$O(1)$。
+- `typename vector<T>::const_reference get(int p) const` : 現在の `a[p]` を返す。`T` が `bool` なら値を、それ以外なら定数参照を返す。$O(1)$。
 - `int size() const` : 配列長を返す。$O(1)$。
 
 ## 使い方

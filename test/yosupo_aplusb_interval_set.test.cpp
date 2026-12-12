@@ -26,9 +26,28 @@ void check(const IntervalSet<int>& st, const set<int>& points) {
 }
 
 void update(IntervalSet<int>& st, set<int>& points, bool insert, int l, int r) {
+    vector<pair<int, int>> expected, actual;
+    auto collect = [&](int a, int b) { actual.emplace_back(a, b); };
+    auto runs = [&](bool present) {
+        expected.clear();
+        for (int i = l; i < r; ++i) {
+            if (bool(points.count(i)) != present) continue;
+            if (expected.empty() || expected.back().second != i) expected.emplace_back(i, i + 1);
+            else ++expected.back().second;
+        }
+    };
+    runs(true);
+    as_const(st).for_each_interval(l, r, collect);
+    assert(actual == expected);
+    actual.clear();
+    runs(!insert);
+    auto notify = [&](int a, int b) {
+        assert(st.contains(a) != insert && st.total_length() == (long long)points.size());
+        collect(a, b);
+    };
     if (insert) {
+        auto seg = st.insert(l, r, notify);
         for (int x = l; x < r; ++x) points.insert(x);
-        auto seg = st.insert(l, r);
         if (l >= r) assert(seg.l == l && seg.r == l);
         else {
             int a = l, b = r;
@@ -37,10 +56,12 @@ void update(IntervalSet<int>& st, set<int>& points, bool insert, int l, int r) {
             assert(seg.l == a && seg.r == b);
         }
     } else {
+        auto length = st.erase(l, r, notify);
         int removed = 0;
         for (int x = l; x < r; ++x) removed += points.erase(x);
-        assert(st.erase(l, r) == removed);
+        assert(length == removed);
     }
+    assert(actual == expected);
     int covered = 0;
     for (int x = l; x < r; ++x) covered += points.count(x);
     assert(st.covered_length(l, r) == covered);
@@ -85,6 +106,13 @@ int main() {
     assert(boundary.l == 1 && boundary.r == LLONG_MAX);
     auto end = wide.next_interval(LLONG_MAX);
     assert(end.l == -1 && end.r == -1);
-    wide.insert(-1, 1);
+    const auto* saved = &*left;
+    int calls = 0;
+    wide.insert(-1, 1, [&](auto a, auto b) {
+        static_assert(is_same_v<decltype(a), long long>);
+        assert(a == -1 && b == 1);
+        ++calls;
+    });
+    assert(calls == 1 && &*wide.begin() == saved && saved->r == LLONG_MAX);
     assert(wide.total_length() == length);
 }

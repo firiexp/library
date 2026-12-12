@@ -86,6 +86,19 @@ void check_small_moduli() {
 }
 
 template<class Mint>
+void check_additive_boundary() {
+    Mint a = -1, b = 0;
+    assert((a + a).value() == 2147483646U);
+    assert((b - a).value() == 1);
+    assert((b - Mint(1)).value() == 2147483647U);
+    assert(-a == Mint(1));
+    b -= a;
+    assert(b == Mint(1));
+    a += a;
+    assert(a.value() == 2147483646U);
+}
+
+template<class Mint>
 void check_wide_modulus() {
     uint mod = Mint::M();
     Mint a = -2;
@@ -109,10 +122,9 @@ int main() {
     assert(dynamic_mint::M() == 12 && Other(6).val == 1 && mint::M() == MOD);
     check_small_moduli<32>();
     check_both<1000000000>(999999998, 3, 666666667);
-    using Boundary = modint<1U << 31>;
-    assert((Boundary(-1) + Boundary(-1)).val == (1U << 31) - 2);
-    assert((Boundary(0) - Boundary(1)).val == (1U << 31) - 1);
     check_both<1U << 31>(2147483646, 2147483647, 2147483647);
+    check_additive_boundary<modint<1U << 31>>();
+    check_additive_boundary<dynamic_mint>();
     check_both<4294967295U>(4294967294U, 2, 2147483648U);
     check_wide_modulus<modint<4294967295U>>();
     check_wide_modulus<dynamic_mint>();

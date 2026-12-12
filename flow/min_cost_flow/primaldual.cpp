@@ -53,6 +53,8 @@ struct PrimalDual {
         if (need_potential) initialize_potential();
         priority_queue<P> Q;
         fill(min_cost.begin(),min_cost.end(), INF<C>);
+        fill(prevv.begin(), prevv.end(), -1);
+        prevv[s] = s;
         min_cost[s] = 0;
         Q.emplace(0, s);
         while(!Q.empty()){
@@ -63,8 +65,9 @@ struct PrimalDual {
             for(int i = 0; i < (int)G[v].size(); ++i){
                 edge &e=G[v][i];
                 if(e.cap==0) continue;
-                if(min_cost[v]+e.cost+potential[v]-potential[e.to] < min_cost[e.to]){
-                    min_cost[e.to] = min_cost[v]+e.cost+potential[v]-potential[e.to];
+                C next = min_cost[v] + e.cost + potential[v] - potential[e.to];
+                if (prevv[e.to] == -1 || next < min_cost[e.to]) {
+                    min_cost[e.to] = next;
                     prevv[e.to] = v;
                     preve[e.to] = i;
                     Q.emplace(min_cost[e.to], e.to);
@@ -139,9 +142,9 @@ private:
         if (need_potential) initialize_potential();
         while(amount < limit){
             dijkstra(s, t);
-            if(min_cost[t] == INF<C>) break;
+            if (prevv[t] == -1) break;
             for (int i = 0; i < (int)potential.size(); ++i) {
-                potential[i] += min(min_cost[i], min_cost[t]);
+                potential[i] += prevv[i] == -1 ? min_cost[t] : min(min_cost[i], min_cost[t]);
             }
 
             F d = limit - amount;

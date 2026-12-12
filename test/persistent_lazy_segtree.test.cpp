@@ -152,6 +152,7 @@ void size_constructor_check() {
     assert(empty.all_query(e) == 0 && empty.get(0) == 0);
     int n = INT_MAX;
     PersistentLazySegmentTree<AssignMax> seg(n);
+    assert(seg.node.size() == 1);
     int a = seg.update(0, n, 4);
     int b = seg.update(0, n - 3, n, 9);
     int c = seg.copy_range(a, 0, n - 2);
@@ -163,7 +164,22 @@ void size_constructor_check() {
     assert(seg.search_left(n, at_most_four) == n);
 }
 
+void reserve_check() {
+    vector<AffineSum::T> values{{2, 1}, {3, 1}, {5, 1}};
+    PersistentLazySegmentTree<AffineSum> seg(values, 12);
+    assert(seg.node.size() == 5 && seg.node.capacity() >= 12);
+    int a = seg.update(0, 0, 3, {2, 1});
+    seg.reserve(64);
+    seg.reserve(1);
+    assert(seg.node.capacity() >= 64 && seg.versions() == 2);
+    int b = seg.copy_range(a, 0, 1, 3);
+    int c = seg.update(a, 1, 3, {3, 2});
+    assert(seg.all_query(0)[0] == 10 && seg.all_query(a)[0] == 23);
+    assert(seg.all_query(b)[0] == 13 && seg.all_query(c)[0] == 63);
+}
+
 int main() {
+    reserve_check();
     size_constructor_check();
     shared_copy_check();
     for (unsigned seed : {39u, 2026u, 998244353u}) {

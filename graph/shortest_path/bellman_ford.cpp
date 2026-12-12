@@ -6,8 +6,11 @@
 namespace bellman_ford_detail {
 
 template <typename T>
+using Distance = conditional_t<is_integral_v<T> && sizeof(T) <= 8, __int128, T>;
+
+template <typename T>
 vector<T> distances(int s, int n, const vector<edge<T>> &edges, bool mark_negative) {
-    vector<T> dist(n, INF<T>);
+    vector<Distance<T>> dist(n, INF<T>);
     vector<char> reached(n);
     dist[s] = 0;
     reached[s] = true;
@@ -22,7 +25,7 @@ vector<T> distances(int s, int n, const vector<edge<T>> &edges, bool mark_negati
                 updated = true;
             }
         }
-        if (!updated) return dist;
+        if (!updated) return {dist.begin(), dist.end()};
     }
 
     vector<char> negative(mark_negative ? n : 0);
@@ -36,7 +39,7 @@ vector<T> distances(int s, int n, const vector<edge<T>> &edges, bool mark_negati
             q.push_back(e.to);
         }
     }
-    if (q.empty()) return dist;
+    if (q.empty()) return {dist.begin(), dist.end()};
     vector<vector<int>> next(n);
     for (const auto &e : edges) next[e.from].push_back(e.to);
     for (size_t i = 0; i < q.size(); ++i) {
@@ -49,7 +52,7 @@ vector<T> distances(int s, int n, const vector<edge<T>> &edges, bool mark_negati
     for (int i = 0; i < n; ++i) {
         if (negative[i]) dist[i] = -INF<T>;
     }
-    return dist;
+    return {dist.begin(), dist.end()};
 }
 
 }
@@ -66,7 +69,7 @@ vector<T> bellman_ford_negative_loop(int s, int n, const vector<edge<T>> &edges)
 
 template <typename T>
 vector<int> bellman_ford_negative_cycle(int s, int n, const vector<edge<T>> &edges) {
-    vector<T> dist(n, T(0));
+    vector<bellman_ford_detail::Distance<T>> dist(n);
     vector<unsigned char> reached(n, false);
     vector<int> parent_edge(n, -1);
     reached[s] = true;
@@ -76,7 +79,7 @@ vector<int> bellman_ford_negative_cycle(int s, int n, const vector<edge<T>> &edg
         for (int id = 0; id < (int)edges.size(); ++id) {
             const auto &e = edges[id];
             if (!reached[e.from]) continue;
-            T next = dist[e.from] + e.cost;
+            auto next = dist[e.from] + e.cost;
             if (reached[e.to] && !(next < dist[e.to])) continue;
             dist[e.to] = next;
             reached[e.to] = true;

@@ -26,9 +26,7 @@ int main() {
 
     Prime prime(n, a, b);
 
-    pr.print(prime.count);
-    pr.print(' ');
-    pr.println((prime.count <= b ? 0 : (prime.count - b + a - 1) / a));
+    pr.println(prime.count, prime.picked.size());
 
     pr.println(prime.picked);
 }

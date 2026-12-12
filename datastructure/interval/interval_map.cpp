@@ -7,6 +7,11 @@ class IntervalMap {
     map<long long, T> runs;
 
 public:
+    struct Interval {
+        long long l, r;
+        T value;
+    };
+
     IntervalMap(long long n, const T &value) : n(n) {
         assert(n >= 0);
         if (n > 0) runs.emplace(0, value);
@@ -20,8 +25,23 @@ public:
         }
     }
 
+    long long size() const {
+        return runs.size();
+    }
+
+    bool contains(long long x) const {
+        return 0 <= x && x < n;
+    }
+
+    Interval find_interval(long long x) const {
+        assert(contains(x));
+        auto it = prev(runs.upper_bound(x));
+        auto after = next(it);
+        return {it->first, after == runs.end() ? n : after->first, it->second};
+    }
+
     T get(long long position) const {
-        assert(0 <= position && position < n);
+        assert(contains(position));
         return prev(runs.upper_bound(position))->second;
     }
 
