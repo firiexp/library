@@ -34,6 +34,18 @@ void check(int n, const vector<edge<ll>> &edges) {
 }
 
 void self_check() {
+    vector<edge<int>> loop{{0, 1, 0}, {1, 1, -800000000}};
+    assert(bellman_ford(0, 3, loop).empty());
+    assert((bellman_ford_negative_loop(0, 3, loop) == vector<int>{0, -INF<int>, INF<int>}));
+    assert(bellman_ford_negative_cycle(0, 3, loop) == vector<int>{1});
+    vector<edge<ll>> large{{0, 1, 0}, {1, 1, LLONG_MIN}, {2, 3, 7}, {1, 2, 5}, {4, 4, LLONG_MIN}};
+    assert(bellman_ford(0, 5, large).empty());
+    assert((bellman_ford_negative_loop(0, 5, large) == vector<ll>{0, -INF<ll>, -INF<ll>, -INF<ll>, INF<ll>}));
+    assert(bellman_ford_negative_cycle(0, 5, large) == vector<int>{1});
+    vector<ll> expected{INF<ll>, INF<ll>, 0, 7, INF<ll>};
+    assert(bellman_ford(2, 5, large) == expected);
+    assert(bellman_ford_negative_loop(2, 5, large) == expected);
+    assert(bellman_ford_negative_cycle(2, 5, large).empty());
     for (int w : {400000000, INF<int> - 600000000, 600000000}) {
         int cost = 600000000 + w;
         vector<edge<int>> edges{
