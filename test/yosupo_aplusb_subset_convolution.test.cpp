@@ -55,10 +55,11 @@ void check(const vector<T> &a, const vector<T> &b) {
     assert(a == original_a && b == original_b);
 }
 
+template<unsigned Mod>
 void check_rank_products(int bits, int constant) {
-    using M = modint<998244353>;
+    using M = modint<Mod>;
     int size = 1 << bits;
-    vector<M> a(size), b(size), expected(size);
+    vector<M> a(size + 1), b(size), expected(2 * size);
     for (int rank = 0; rank <= bits; ++rank) {
         int prefix = (1 << rank) - 1;
         a[prefix] = rank == 0 ? constant : -1;
@@ -80,13 +81,19 @@ void self_check() {
         vector<int> a(1 << bits), b(1 << bits);
         for (int &x : a) x = -int(rng() % 256);
         for (int &x : b) x = -int(rng() % 256);
-        using M = modint<998244353>;
-        using Other = modint<1000000007>;
-        check(vector<M>(a.begin(), a.end()), vector<M>(b.begin(), b.end()));
-        check(vector<Other>(a.begin(), a.end()), vector<Other>(b.begin(), b.end()));
+        auto check_mod = [&](auto zero) {
+            using M = decltype(zero);
+            check(vector<M>(a.begin(), a.end()), vector<M>(b.begin(), b.end()));
+        };
+        check_mod(modint<1>{});
+        check_mod(modint<6>{});
+        check_mod(modint<998244353>{});
+        check_mod(modint<1000000007>{});
+        check_mod(modint<2013265921>{});
+        check_mod(modint<1U << 31>{});
         for (unsigned mod : {6U, 998244353U}) {
             dynamic_mint::set_mod(mod);
-            check(vector<dynamic_mint>(a.begin(), a.end()), vector<dynamic_mint>(b.begin(), b.end()));
+            check_mod(dynamic_mint{});
         }
     }
     using M = modint<998244353>;
@@ -101,8 +108,9 @@ void self_check() {
         check(a, vector<M>{});
         check(vector<M>(n, -1), vector<M>(n, -1));
     }
-    for (int bits = 16; bits <= 18; ++bits) check_rank_products(bits, -1);
-    check_rank_products(18, 18);
+    for (int bits = 16; bits <= 18; ++bits) check_rank_products<998244353>(bits, -1);
+    check_rank_products<998244353>(18, 18);
+    for (int bits : {6, 9, 10, 12}) check_rank_products<2013265921>(bits, -1);
     for (int n = 0; n <= 20; ++n) {
         for (int m = 0; m <= 20; ++m) {
             check(vector<ll>(n), vector<ll>(m, 1));
