@@ -10,12 +10,12 @@ struct ExactDiv {
     ExactDiv(T n) : t(T(-1) / n), i(mul_inv(n)) , val(n) {};
     T mul_inv(T n) {
         T x = n;
-        for (int i = 0; i < 5; ++i) x *= 2 - n * x;
+        for (int i = 0; i < 5; ++i) x = T(x * (2u - 1u * n * x));
         return x;
     }
     bool divide(T n) const {
         if(val == 2) return !(n & 1);
-        return n * this->i <= this->t;
+        return T(1u * n * i) <= t;
     }
 };
 
