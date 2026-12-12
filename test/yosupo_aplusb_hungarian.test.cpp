@@ -67,6 +67,11 @@ int main() {
     both<long long>({{LLONG_MAX, LLONG_MAX - 1}, {-LLONG_MAX, -LLONG_MAX + 1}});
     both<long long>({{LLONG_MIN, LLONG_MIN + 1}, {LLONG_MAX, LLONG_MAX - 1}});
     both<int>({{INT_MAX, INT_MAX - 1}, {-INT_MAX, -INT_MAX + 1}});
+    for (double x : {DBL_MAX, -DBL_MAX}) {
+        both<double>({{x}});
+        double sign = x > 0 ? 1 : -1;
+        both<double>({{0, sign, 2 * sign}, {0, 3 * sign, 3 * sign}, {x, x, x}});
+    }
     both<double>({{0.1, -0.2, 0.3}, {-0.4, 0.5, -0.6}});
     const long long bound = 2000000000000000000LL;
     for (int sign : {-1, 1}) {
