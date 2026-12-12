@@ -10,7 +10,7 @@ struct LazySegmentTree{
     explicit LazySegmentTree(int n) : n(n) {
         sz = 1; while(sz < n) sz <<= 1, height++;
         seg.assign(2*sz, M::e());
-        lazy.assign(2*sz, M::l());
+        lazy.assign(sz, M::l());
     }
     explicit LazySegmentTree(const vector<T> &values) : LazySegmentTree(values.size()) {
         for (int i = 0; i < n; ++i) set(i, values[i]);
@@ -23,24 +23,31 @@ struct LazySegmentTree{
         for (int i = sz-1; i > 0; --i) seg[i] = M::f(seg[i<<1], seg[(i<<1)|1]);
     }
 
-    T reflect(int k) const { return lazy[k] == M::l() ? seg[k] : M::g(seg[k], lazy[k]); }
+    void apply(int k, const L &x){
+        seg[k] = M::g(seg[k], x);
+        if(k < sz) lazy[k] = M::h(lazy[k], x);
+    }
 
     void eval(int k){
         if(lazy[k] == M::l()) return;
-        if(k < sz){
-            lazy[(k<<1)|0] = M::h(lazy[(k<<1)|0], lazy[k]);
-            lazy[(k<<1)|1] = M::h(lazy[(k<<1)|1], lazy[k]);
-        }
-        seg[k] = reflect(k);
+        apply(k<<1, lazy[k]);
+        apply((k<<1)|1, lazy[k]);
         lazy[k] = M::l();
     }
     void thrust(int k){ for (int i = height; i; --i) eval(k>>i); }
-    void recalc(int k) { while(k >>= 1) seg[k] = M::f(reflect((k<<1)|0), reflect((k<<1)|1));}
+    void recalc(int k) { while(k >>= 1) seg[k] = M::f(seg[(k<<1)|0], seg[(k<<1)|1]);}
+
+    int push_range(int a, int b, int &ha, int hb){
+        int split = 31 - __builtin_clz((a ^ (b-1)) | 1);
+        if(ha > split && ha > hb) ha = hb > split ? hb : split;
+        for(int i = height; i > ha; --i) eval(a >> i);
+        for(int i = split; i > hb; --i) eval((b-1) >> i);
+        return split;
+    }
 
     void update(int a, const T &x){
         thrust(a += sz);
         seg[a] = x;
-        lazy[a] = M::l();
         recalc(a);
     }
 
@@ -48,22 +55,24 @@ struct LazySegmentTree{
         if(a == b) return;
         a += sz; b += sz;
         int ha = __builtin_ctz(a), hb = __builtin_ctz(b);
-        for(int i = height; i > ha; --i) eval(a >> i);
-        for(int i = height; i > hb; --i) eval((b-1) >> i);
+        int split = push_range(a, b, ha, hb);
         for (int l = a, r = b; l < r; l >>=1, r >>= 1) {
-            if(l&1) lazy[l] = M::h(lazy[l], x), l++;
-            if(r&1) --r, lazy[r] = M::h(lazy[r], x);
+            if(l&1) apply(l++, x);
+            if(r&1) apply(--r, x);
+        }
+        for(int i = hb + 1; i <= split; ++i){
+            int k = (b-1) >> i;
+            seg[k] = M::f(seg[k<<1], seg[(k<<1)|1]);
         }
         recalc(a >> ha);
-        recalc((b-1) >> hb);
     }
 
-    T all_query() const { return reflect(1); }
+    T all_query() const { return seg[1]; }
 
     T get(int k) {
         k += sz;
         thrust(k);
-        return reflect(k);
+        return seg[k];
     }
     T operator[](int k) { return get(k); }
 
@@ -71,12 +80,11 @@ struct LazySegmentTree{
         if(a == b) return M::e();
         a += sz; b += sz;
         int ha = __builtin_ctz(a), hb = __builtin_ctz(b);
-        for(int i = height; i > ha; --i) eval(a >> i);
-        for(int i = height; i > hb; --i) eval((b-1) >> i);
+        push_range(a, b, ha, hb);
         T ll = M::e(), rr = M::e();
         for(int l = a, r = b; l < r; l >>=1, r>>=1) {
-            if (l & 1) ll = M::f(ll, reflect(l++));
-            if (r & 1) rr = M::f(reflect(--r), rr);
+            if (l & 1) ll = M::f(ll, seg[l++]);
+            if (r & 1) rr = M::f(seg[--r], rr);
         }
         return M::f(ll, rr);
     }
@@ -88,11 +96,11 @@ struct LazySegmentTree{
         T val = M::e();
         do {
             while(!(l&1)) l >>= 1;
-            T next = M::f(val, reflect(l));
+            T next = M::f(val, seg[l]);
             if(!cond(next)){
                 while(l < sz) {
                     eval(l); l <<= 1;
-                    next = M::f(val, reflect(l));
+                    next = M::f(val, seg[l]);
                     if (cond(next)){
                         val = move(next);
                         l++;
@@ -114,12 +122,12 @@ struct LazySegmentTree{
         do {
             r--;
             while(r > 1 && r&1) r >>= 1;
-            T next = M::f(reflect(r), val);
+            T next = M::f(seg[r], val);
             if(!cond(next)){
                 while(r < sz) {
                     eval(r);
                     r = ((r << 1)|1);
-                    next = M::f(reflect(r), val);
+                    next = M::f(seg[r], val);
                     if (cond(next)){
                         val = move(next);
                         r--;
