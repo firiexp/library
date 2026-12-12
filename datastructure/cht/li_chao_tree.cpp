@@ -140,7 +140,7 @@ struct OnlineLiChaoTree {
         int id = next_id++;
         if (l >= r) return id;
         if (get_max) a = -a, b = -b;
-        add_segment(root, low, high, l, r, Line(a, b, id));
+        if (l < high && low < r) add_segment(root, low, high, l, r, Line(a, b, id));
         return id;
     }
 
@@ -184,17 +184,61 @@ private:
         else if (x.better(node.line, r - 1)) add_line(node.r, m, r, x);
     }
 
-    void add_segment(int &t, T l, T r, T a, T b, Line x) {
-        if (r <= a || b <= l) return;
-        if (a <= l && r <= b) {
-            add_line(t, l, r, x);
+    void add_full(int &t, T l, T r, const Line &x) {
+        if (t == -1) {
+            t = new_node(x);
             return;
         }
-        if (t == -1) t = new_node(Line());
-        Node &node = nodes[t];
+        Line &y = nodes[t].line;
+        if (y.id == -1 || x.a == y.a) {
+            if (y.id == -1 || x.b < y.b) y = x;
+            return;
+        }
+        add_line(t, l, r, x);
+    }
+
+    int build_segment(T l, T r, T a, T b, const Line &x) {
+        if (a <= l && r <= b) return new_node(x);
+        int t = new_node(Line());
         T m = l + (r - l) / 2;
-        if (a < m) add_segment(node.l, l, m, a, b, x);
-        if (m < b) add_segment(node.r, m, r, a, b, x);
+        if (a < m) nodes[t].l = build_segment(l, m, a, b, x);
+        if (m < b) nodes[t].r = build_segment(m, r, a, b, x);
+        return t;
+    }
+
+    void add_segment(int &t, T l, T r, T a, T b, const Line &x) {
+        int *link = &t;
+        while (l < a || b < r) {
+            if (*link == -1) {
+                *link = build_segment(l, r, a, b, x);
+                return;
+            } else {
+                const Line &y = nodes[*link].line;
+                if (y.id != -1) {
+                    T end = x.a < y.a ? min(r, b) - 1 : max(l, a);
+                    if (!x.better(y, end)) return;
+                }
+            }
+            Node &node = nodes[*link];
+            T m = l + (r - l) / 2;
+            if (b <= m) {
+                link = &node.l;
+                r = m;
+            } else if (m <= a) {
+                link = &node.r;
+                l = m;
+            } else if (r <= b) {
+                add_full(node.r, m, r, x);
+                link = &node.l;
+                r = m;
+            } else {
+                if (a <= l) add_full(node.l, l, m, x);
+                else add_segment(node.l, l, m, a, b, x);
+                link = &node.r;
+                l = m;
+            }
+        }
+        add_full(*link, l, r, x);
     }
 
     optional<pair<T, int>> query(int t, T l, T r, T x) const {

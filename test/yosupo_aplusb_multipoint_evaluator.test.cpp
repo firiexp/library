@@ -56,7 +56,7 @@ int main() {
             assert(evaluator.eval(f) == expected);
         }
     }
-    for (int m : {1023, 1024, 1025, 2049}) {
+    for (int m : {1023, 1024, 1025, 1072, 1073, 2049}) {
         vector<mint> xs(m), repeated(m);
         iota(xs.begin(), xs.end(), mint(0));
         shuffle(xs.begin(), xs.end(), rng);

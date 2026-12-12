@@ -8,16 +8,16 @@ documentation_of: //graph/dynamic/offlinedynamicconnectivity.cpp
 各辺の生存区間を時間セグメント木に乗せ、DFS 中の状態を rollback 可能なデータ構造で持つ。
 
 ## できること
-頂点数を $N$、時刻数を $Q$、辺の生存区間数を $K$、登録する異なる辺の数を $M$ とする。
+頂点数を $N$、時刻数を $Q$、辺の生存区間数を $K$、`build()` の時点で有効な辺の数を $M$ とする。
 
 - `OfflineDynamicConnectivity dc(n, q)`
   頂点数 `n`、時刻数 `q` で初期化する。$O(N+\log Q)$
 - `void insert(int t, int u, int v)`
-  時刻 `t` で辺 `u` - `v` を追加する。$O(\log M)$
+  時刻 `t` で辺 `u` - `v` を追加する。期待償却 $O(1)$
 - `void erase(int t, int u, int v)`
-  時刻 `t` で辺 `u` - `v` を削除する。償却 $O(\log M)$
+  時刻 `t` で辺 `u` - `v` を削除する。期待償却 $O(1)$
 - `void build()`
-  登録済みの追加・削除から各辺の生存区間を構築する。時間 $O(Q+K\log Q)$、領域 $O(N+Q+K\log Q)$
+  登録済みの追加・削除から各辺の生存区間を構築する。期待時間 $O(Q+K\log Q+M\log M)$、領域 $O(N+Q+K\log Q)$
 - `void run(F f)`
   内部の `UndoableUnionFind` を使って DFS し、各時刻で `f(t)` または `f(t, uf)` を呼ぶ。callback を除き $O(Q+K\log Q\log N)$
 - `void dfs(Enter enter, Leave leave, Leaf leaf)`
@@ -50,4 +50,3 @@ dc.run([&](int t, UndoableUnionFind &uf) {
 `dfs` の `edges` は range-for と `size()` を使える読み取り専用の `EdgeRange` であり、vector ではない。
 callback の `edges` は `const auto&` または `const OfflineDynamicConnectivity::EdgeRange&` で受け取る。
 view は次の `build` まで有効。DFS 中には登録内容を変更しない。
-`q=0` では葉の callback を呼ばない。

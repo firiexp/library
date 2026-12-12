@@ -1,26 +1,10 @@
 #ifndef FIRIEXP_LIBRARY_GRAPH_LOWLINK_CPP
 #define FIRIEXP_LIBRARY_GRAPH_LOWLINK_CPP
 
+#include "../internal/csr.cpp"
+
 class LowLink {
-    struct CSR {
-        vector<int> start, elist;
-
-        CSR() = default;
-
-        CSR(int n, const vector<pair<int, int>> &edges) : start(n + 1), elist(edges.size() * 2) {
-            for (auto &&[u, v] : edges) {
-                ++start[u + 1];
-                ++start[v + 1];
-            }
-            for (int i = 0; i < n; ++i) start[i + 1] += start[i];
-            auto counter = start;
-            for (int id = 0; id < (int)edges.size(); ++id) {
-                auto &&[u, v] = edges[id];
-                elist[counter[u]++] = id;
-                elist[counter[v]++] = id;
-            }
-        }
-    };
+    using CSR = graph_detail::CSR<graph_detail::CSRKind::undirected_edge_ids>;
 
     int n = 0;
     int other(int id, int v) const {

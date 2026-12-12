@@ -70,6 +70,17 @@ int main() {
         expected[length + 2] += 1LL * leaves * leaves;
         check(make_tree(parent), expected);
     }
+    for (int arms : {2, 3, 8}) {
+        vector<int> parent{0, 1, 1};
+        for (int i = 0; i < arms; ++i) {
+            int v = 0;
+            for (int j = 0; j < 125 + 2 * i; ++j) {
+                parent.push_back(v);
+                v = parent.size();
+            }
+        }
+        check(make_tree(parent));
+    }
     mt19937 rng(244);
     for (int tc = 0; tc < 1200; ++tc) {
         int size = 1 + rng() % 100;

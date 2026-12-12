@@ -8,15 +8,8 @@ using ull = unsigned long long;
 static const int MOD = 998244353;
 #include "../util/basic/fastio.cpp"
 #include "../math/modular/modint.cpp"
+#include "../math/linear_algebra/matrix.cpp"
 #include "../math/linear_algebra/squarematrix.cpp"
-
-struct SemiRing {
-    using T = mint;
-    static T zero() { return 0; }
-    static T one() { return 1; }
-    static T mul(T a, T b) { return a * b; }
-    static void add(T &a, T b) { a += b; }
-};
 
 int main() {
     Scanner sc;
@@ -24,7 +17,7 @@ int main() {
     int n;
     ll k;
     sc.read(n, k);
-    SquareMatrix<SemiRing, 200> a;
+    SquareMatrix<SemiRing<mint>, 200> a;
     for (int i = 0; i < n; ++i) for (int j = 0; j < n; ++j) {
         int x;
         sc.read(x);

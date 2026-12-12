@@ -1,6 +1,8 @@
 #ifndef FIRIEXP_LIBRARY_MATH_INTEGER_CONVOLUTION_CPP
 #define FIRIEXP_LIBRARY_MATH_INTEGER_CONVOLUTION_CPP
 
+#include "../internal/ntt_radix4.cpp"
+
 #ifndef FIRIEXP_LIBRARY_ARBITRARY_CONVOLUTION_U64_NAIVE_THRESHOLD
 #define FIRIEXP_LIBRARY_ARBITRARY_CONVOLUTION_U64_NAIVE_THRESHOLD 8192
 #endif
@@ -123,6 +125,15 @@ namespace ArbitraryConvolution {
                         ++len;
                     } else {
                         int p = 1 << (h - len - 2);
+#if defined(__GNUC__) && defined(__x86_64__)
+                        if constexpr (MODV < (1U << 30)) {
+                            if (n >= 256 && p >= 8 && __builtin_cpu_supports("avx2")) {
+                                NttRadix4<MODV>::template stage<false>(a.data(), n, p, rate3, root[2]);
+                                len += 2;
+                                continue;
+                            }
+                        }
+#endif
                         mint rot = 1, imag = root[2];
                         for (int s = 0; s < (1 << len); ++s) {
                             mint rot2 = rot * rot;
@@ -169,6 +180,15 @@ namespace ArbitraryConvolution {
                         --len;
                     } else {
                         int p = 1 << (h - len);
+#if defined(__GNUC__) && defined(__x86_64__)
+                        if constexpr (MODV < (1U << 30)) {
+                            if (n >= 256 && p >= 8 && __builtin_cpu_supports("avx2")) {
+                                NttRadix4<MODV>::template stage<true>(a.data(), n, p, irate3, iroot[2]);
+                                len -= 2;
+                                continue;
+                            }
+                        }
+#endif
                         mint irot = 1, iimag = iroot[2];
                         for (int s = 0; s < (1 << (len - 2)); ++s) {
                             mint irot2 = irot * irot;
@@ -253,46 +273,28 @@ namespace ArbitraryConvolution {
             return value;
         }
 
-        inline unsigned long long combine_u64(unsigned int x1, unsigned int x2, unsigned int x3) {
-            static const unsigned long long m1 = 167772161ULL;
-            static const unsigned long long m2 = 469762049ULL;
-            static const unsigned long long m3 = 1224736769ULL;
-            static const unsigned long long m1_inv_m2 = StaticModInt<469762049>(m1).inv().val;
-            static const unsigned long long m12_mod_m3 = (m1 % m3) * (m2 % m3) % m3;
-            static const unsigned long long m12_inv_m3 = StaticModInt<1224736769>(m12_mod_m3).inv().val;
-            static const unsigned long long m12 = m1 * m2;
+        static constexpr unsigned long long m1 = 167772161;
+        static constexpr unsigned long long m2 = 469762049;
+        static constexpr unsigned long long m3 = 1224736769;
+        static constexpr unsigned long long m12 = m1 * m2;
 
-            unsigned long long t = (x2 + m2 - x1 % m2) % m2;
-            t = t * m1_inv_m2 % m2;
-            unsigned long long x12 = (x1 + (__uint128_t)m1 * t) % m3;
-            unsigned long long u = (x3 + m3 - x12) % m3;
-            u = u * m12_inv_m3 % m3;
-            return (unsigned long long)((__uint128_t)x1 + (__uint128_t)m1 * t + (__uint128_t)m12 * u);
+        template<unsigned long long Step>
+        inline unsigned long long combine(unsigned x1, unsigned x2, unsigned x3) {
+            static const auto inv1 = StaticModInt<m2>(m1).inv().val;
+            static const auto inv12 = StaticModInt<m3>(m12 % m3).inv().val;
+            unsigned long long t = (x2 + m2 - x1) * inv1 % m2;
+            unsigned long long x12 = x1 + m1 * t;
+            unsigned long long u = (x3 + m3 - x12 % m3) * inv12 % m3;
+            return x12 + Step * u;
+        }
+
+        inline unsigned long long combine_u64(unsigned x1, unsigned x2, unsigned x3) {
+            return combine<m12>(x1, x2, x3);
         }
 
         template<unsigned int TARGET_MOD>
-        inline unsigned int combine_mod(unsigned int x1, unsigned int x2, unsigned int x3) {
-            static const long long m1 = 167772161LL;
-            static const long long m2 = 469762049LL;
-            static const long long m3 = 1224736769LL;
-            static const long long m1_inv_m2 = StaticModInt<469762049>(m1).inv().val;
-            static const long long m12_mod_m3 = (m1 % m3) * (m2 % m3) % m3;
-            static const long long m12_inv_m3 = StaticModInt<1224736769>(m12_mod_m3).inv().val;
-            static const unsigned long long m12 = (unsigned long long)m1 * (unsigned long long)m2;
-            static const long long m1_mod = m1 % TARGET_MOD;
-            static const long long m12_mod = m12 % TARGET_MOD;
-
-            long long t = ((long long)x2 - (long long)x1) % m2;
-            if (t < 0) t += m2;
-            t = t * m1_inv_m2 % m2;
-            long long x12 = (long long)(((__int128)x1 + (__int128)m1 * t) % m3);
-            long long u = ((long long)x3 - x12) % m3;
-            if (u < 0) u += m3;
-            u = u * m12_inv_m3 % m3;
-            __int128 value = x1 % TARGET_MOD;
-            value += (__int128)m1_mod * t;
-            value += (__int128)m12_mod * u;
-            return (unsigned int)(value % TARGET_MOD);
+        inline unsigned int combine_mod(unsigned x1, unsigned x2, unsigned x3) {
+            return combine<m12 % TARGET_MOD>(x1, x2, x3) % TARGET_MOD;
         }
     }  // namespace internal
 

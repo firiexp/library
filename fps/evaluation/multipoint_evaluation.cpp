@@ -57,7 +57,18 @@ class MultipointEvaluator {
         for (int i = n - 1; i >= 1; --i) {
             const poly &left = prod[i << 1], &right = prod[i << 1 | 1];
             if (right.v.empty()) prod[i] = left;
-            else prod[i] = left * right;
+            else if (left.size() == right.size() && left.size() > 49) {
+                int length = 2 * (left.size() - 1);
+                poly a = left.pre(length + 1), b = right.pre(length);
+                a.v.pop_back();
+                ntt.transform(a.v, 0);
+                ntt.transform(b.v, 0);
+                for (int j = 0; j < length; ++j) a[j] *= b[j];
+                ntt_ifft(a.v);
+                a[0] -= 1;
+                a.v.push_back(1);
+                prod[i] = move(a);
+            } else prod[i] = left * right;
         }
     }
 
@@ -98,6 +109,25 @@ public:
             int left = i << 1, right = left | 1;
             if (prod[right].v.empty()) {
                 self(self, left, begin, w);
+                return;
+            }
+            if (min(prod[left].size(), prod[right].size()) > 49) {
+                int length = 1;
+                while (length < count) length <<= 1;
+                poly spectrum = w.pre(length);
+                ntt.transform(spectrum.v, 0);
+                auto project = [&](int child) {
+                    poly factor = prod[child].pre(length);
+                    ntt.transform(factor.v, 0);
+                    for (int j = 0; j < length; ++j) factor[j] *= spectrum[j];
+                    ntt_ifft(factor.v);
+                    int first = prod[child].size() - 1;
+                    poly result(count - first);
+                    for (int j = first; j < count; ++j) result[j - first] = factor[j];
+                    return result;
+                };
+                self(self, left, begin, project(right));
+                self(self, right, begin + prod[left].size() - 1, project(left));
                 return;
             }
             self(self, left, begin, middle_product(prod[right], w));

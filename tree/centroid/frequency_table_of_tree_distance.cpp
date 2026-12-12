@@ -4,100 +4,137 @@ vector<long long> frequency_table_of_tree_distance(const vector<vector<int>> &g)
     int n = (int)g.size();
     if (n == 0) return {};
 
-    vector<int> sz(n);
-    vector<char> used(n, 0);
-    vector<long long> ordered(n);
-
-    auto dfs_size = [&](auto &&self, int v, int p) -> int {
-        sz[v] = 1;
-        for (auto &&to : g[v]) {
-            if (to == p || used[to]) continue;
-            sz[v] += self(self, to, v);
-        }
-        return sz[v];
-    };
-
-    auto find_centroid = [&](auto &&self, int v, int p, int half) -> int {
-        for (auto &&to : g[v]) {
-            if (to == p || used[to]) continue;
-            if (sz[to] > half) return self(self, to, v, half);
-        }
-        return v;
-    };
-
-    auto collect = [&](auto &&self, int v, int p, int d, vector<unsigned int> &cnt) -> void {
-        if ((int)cnt.size() <= d) cnt.resize(d + 1);
-        ++cnt[d];
-        for (auto &&to : g[v]) {
-            if (to == p || used[to]) continue;
-            self(self, to, v, d + 1, cnt);
-        }
-    };
-
-    auto add_square = [&](const vector<unsigned int> &cnt, int sign) {
-        if (cnt.size() == 1) {
-            ordered[2] += sign * (1LL * cnt[0] * cnt[0]);
-            return;
-        }
-        auto add = [&](const auto &conv) {
-            int lim = min(n - 2, (int)conv.size());
-            for (int d = 0; d < lim; ++d) ordered[d + 2] += sign * (long long)conv[d];
-        };
-        long long len = cnt.size();
-        if (len * len <= ArbitraryConvolution::internal::SQUARE_U64_NAIVE_THRESHOLD) {
-            return add(ArbitraryConvolution::square_u64(cnt));
-        }
-        unsigned long long sum = 0;
-        unsigned int peak = 0;
-        for (unsigned int count : cnt) {
-            sum += count;
-            peak = max(peak, count);
-        }
-        unsigned long long bound = sum * peak;
-        constexpr unsigned long long mod1 = BoundedConvolution::NTT1::MODV;
-        constexpr unsigned long long mod2 = BoundedConvolution::NTT2::MODV;
-        if (bound < mod1 && len <= (1 << 22)) {
-            return add(BoundedConvolution::internal::ntt1().square(cnt));
-        }
-        if (bound < mod1 * mod2 && len <= (1 << 20)) {
-            return add(BoundedConvolution::square_u64(cnt));
-        }
-        add(ArbitraryConvolution::square_u64(cnt));
-    };
-
-    auto solve = [&](auto &&self, int start) -> void {
-        int size = dfs_size(dfs_size, start, -1);
-        if (size <= 2) {
-            if (size == 2) ordered[1] += 2;
-            return;
-        }
-        int centroid = find_centroid(find_centroid, start, -1, size / 2);
-        used[centroid] = 1;
-
-        vector<unsigned int> total;
-        for (auto &&to : g[centroid]) {
-            if (used[to]) continue;
-            vector<unsigned int> cnt;
-            collect(collect, to, centroid, 0, cnt);
-            add_square(cnt, -1);
-            if (total.size() < cnt.size()) total.resize(cnt.size());
-            for (int d = 0; d < (int)cnt.size(); ++d) total[d] += cnt[d];
-        }
-        add_square(total, 1);
-        for (int d = 0; d < (int)total.size(); ++d) ordered[d + 1] += 2LL * total[d];
-
-        for (auto &&to : g[centroid]) {
-            if (!used[to]) self(self, to);
-        }
-    };
-
-    solve(solve, 0);
-
     vector<long long> ans(n);
-    for (int d = 1; d < n; ++d) {
-        assert(ordered[d] % 2 == 0);
-        ans[d] = ordered[d] / 2;
+    vector<int> sz(n, 1), parent(n, -1), order(n);
+    for (int i = 0, end = 1; i < n; ++i) {
+        int v = order[i];
+        for (int to : g[v]) if (to != parent[v]) {
+            parent[to] = v;
+            order[end++] = to;
+        }
     }
+    for (int i = n - 1; i > 0; --i) sz[parent[order[i]]] += sz[order[i]];
+
+    using Counts = vector<unsigned>;
+    Counts total, cnt;
+    vector<Counts> large;
+    auto collect = [&](int root) {
+        cnt.clear();
+        order[0] = root;
+        for (int i = 0, end = 1; i < end;) {
+            int last = end;
+            cnt.push_back(last - i);
+            ans[cnt.size()] += last - i;
+            while (i < last) {
+                int v = order[i++];
+                for (int to : g[v]) if (sz[to] && to != parent[v]) order[end++] = to;
+            }
+        }
+    };
+    auto merge_counts = [&](const Counts &a) {
+        if (a.size() > total.size()) total.resize(a.size());
+        for (size_t i = 0; i < a.size(); ++i) total[i] += a[i];
+    };
+    auto direct = [&](const Counts &a) {
+        for (size_t i = 0; i < a.size(); ++i) {
+            for (size_t j = 0; j < total.size(); ++j) ans[i + j + 2] += 1LL * a[i] * total[j];
+        }
+        merge_counts(a);
+    };
+    using NTT = BoundedConvolution::NTT1;
+    auto combine = [&](int size) {
+        sort(large.begin(), large.end(), [](const Counts &a, const Counts &b) {
+            return a.size() < b.size();
+        });
+        size_t skip_until = 0;
+        for (size_t i = 0; i < large.size();) {
+            const auto &a = large[i];
+            size_t len = 1;
+            while (len < 2 * a.size() - 1) len *= 2;
+            size_t end = i + 1;
+            while (i >= skip_until && end < large.size() && 2 * large[end].size() - 1 <= len) ++end;
+            const auto &ntt = BoundedConvolution::internal::ntt1();
+            if (end - i >= 3 && len <= (1 << 23)) {
+                skip_until = end;
+                Counts sum = total;
+                sum.resize(large[end - 1].size());
+                for (size_t k = i; k < end; ++k) {
+                    for (size_t j = 0; j < large[k].size(); ++j) sum[j] += large[k][j];
+                }
+                if (1LL * size * *max_element(sum.begin(), sum.end()) < NTT::MODV) {
+                    vector<NTT::mint> prefix(len), product(len), next(len);
+                    if (!total.empty()) {
+                        copy(total.begin(), total.end(), prefix.begin());
+                        ntt.ntt(prefix, false);
+                    }
+                    for (; i < end; ++i) {
+                        copy(large[i].begin(), large[i].end(), next.begin());
+                        fill(next.begin() + large[i].size(), next.end(), 0);
+                        ntt.ntt(next, false);
+                        for (size_t j = 0; j < len; ++j) {
+                            product[j] += prefix[j] * next[j];
+                            prefix[j] += next[j];
+                        }
+                    }
+                    ntt.ntt(product, true);
+                    auto scale = ntt.inv_size(len);
+                    for (size_t j = 0; j < 2 * sum.size() - 1 && j + 2 < ans.size(); ++j) {
+                        ans[j + 2] += (product[j] * scale).val;
+                    }
+                    total.swap(sum);
+                    continue;
+                }
+            }
+            ++i;
+            if (total.size() <= 8 || total.size() * a.size() <= 16384) {
+                direct(a);
+                continue;
+            }
+            auto add = [&](const auto &c) {
+                for (size_t j = 0; j < c.size(); ++j) ans[j + 2] += c[j];
+            };
+            size_t need = total.size() + a.size() - 1;
+            long long bound = 1LL * size * *max_element(a.begin(), a.end());
+            if (bound < NTT::MODV && need <= (1 << 23)) {
+                add(ntt.convolution(total, a));
+            } else if (bound < 1LL * NTT::MODV * BoundedConvolution::NTT2::MODV && need <= (1 << 21)) {
+                add(BoundedConvolution::convolution_u64(total, a));
+            } else {
+                add(ArbitraryConvolution::convolution_u64(total, a));
+            }
+            merge_counts(a);
+        }
+        large.clear();
+    };
+
+    auto solve = [&](auto &&self, int v) -> void {
+        int size = sz[v];
+        if (size <= 2) {
+            if (size == 2) ++ans[1];
+            return;
+        }
+        while (true) {
+            int next = -1;
+            for (int to : g[v]) if (sz[to] > size / 2) {
+                next = to;
+                break;
+            }
+            if (next == -1) break;
+            sz[v] = size - sz[next];
+            parent[v] = next;
+            v = next;
+        }
+        sz[v] = 0;
+        total.clear();
+        for (int to : g[v]) if (sz[to]) {
+            collect(to);
+            if (cnt.size() <= 96) direct(cnt);
+            else large.emplace_back(move(cnt));
+        }
+        if (!large.empty()) combine(size);
+        for (int to : g[v]) if (sz[to]) self(self, to);
+    };
+    solve(solve, 0);
     return ans;
 }
 

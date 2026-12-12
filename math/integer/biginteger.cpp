@@ -34,6 +34,7 @@ namespace BigIntegerDetail {
         static constexpr u64 SCHOOLBOOK_AREA = 16384;
         static constexpr size_t KARATSUBA_LIMIT = Radix::IO_BASE == 10 ? 192 : 768;
         static constexpr size_t DIVISION_MIN = 64;
+        static constexpr size_t SHORT_QUOTIENT = Radix::IO_BASE == 10 ? 80 : 128;
         static constexpr u64 DIVISION_AREA = 16384;
         static constexpr size_t DIVIDE_CONQUER_MAX = 4096;
         static constexpr size_t CYCLIC_MIN = 4096;
@@ -240,11 +241,9 @@ namespace BigIntegerDetail {
                 }
                 u64 carry = 0;
                 for (size_t i = 0; i < n; ++i) {
-                    u64 product = q * b[i] + carry;
-                    u64 low = product % BASE;
+                    u64 product = q * b[i] + carry + (BASE - 1 - a[j + i]);
+                    a[j + i] = u32(BASE - 1 - product % BASE);
                     carry = product / BASE;
-                    if (a[j + i] < low) { a[j + i] = u32(u64(a[j + i]) + BASE - low); ++carry; }
-                    else a[j + i] -= u32(low);
                 }
                 bool underflow = a[j + n] < carry;
                 a[j + n] = u32(u64(a[j + n]) + (underflow ? BASE : 0) - carry);
@@ -453,17 +452,19 @@ namespace BigIntegerDetail {
             for (int i = 0; i < 4; ++i) decrement(x);
             size_t size = 1;
             while (size <= n) size *= 2;
+            FixedMultiplier fixed{x};
+            Spectrum work;
             Digits error;
             if (size >= CYCLIC_MIN && size < n + x.size() - 1) {
                 error.resize((n + h) % size + 1);
                 error.back() = 1;
-                error = cyclic_difference(std::move(error), cyclic_product(b, x, size), size);
+                error = cyclic_difference(std::move(error), fixed.product(b, work, size), size);
             } else {
                 error.resize(n + h + 1);
                 error.back() = 1;
-                subtract(error, multiply(b, x));
+                subtract(error, fixed.product(b, work));
             }
-            Digits correction = high(multiply(x, error), 2 * h);
+            Digits correction = high(fixed.product(error, work), 2 * h);
             x.insert(x.begin(), n - h, 0);
             add(x, correction);
             return x;
@@ -513,6 +514,12 @@ namespace BigIntegerDetail {
         static pair<Digits, Digits> newton(const Digits &dividend, const Digits &divisor) {
             size_t m = divisor.size(), end = dividend.size() - m;
             size_t precision = min(end + 1, (m + 1) / 2 + 1);
+            if (end >= 4 * precision && precision > KARATSUBA_LIMIT) {
+                size_t limit = 1;
+                while (limit < 3 * precision) limit *= 2;
+                size_t shorter = limit / 6;
+                if (shorter * 8 >= precision * 7) precision = shorter;
+            }
             Digits inverse = reciprocal(high(divisor, m - precision));
             if (end + 1 <= precision) return divide_with_inverse(dividend, divisor, inverse, precision);
 
@@ -564,7 +571,8 @@ namespace BigIntegerDetail {
             multiply_small(divisor, norm);
             size_t m = divisor.size(), q = dividend.size() - m + 1;
             pair<Digits, Digits> result;
-            if (min(m, q) <= DIVISION_MIN || u64(m) * q <= DIVISION_AREA) {
+            if (min(m, q) <= DIVISION_MIN || u64(m) * q <= DIVISION_AREA ||
+                (m > DIVIDE_CONQUER_MAX && q <= SHORT_QUOTIENT)) {
                 result = knuth(std::move(dividend), divisor);
             } else if (max(m, q) <= DIVIDE_CONQUER_MAX) {
                 result = burnikel(std::move(dividend), std::move(divisor));
@@ -603,11 +611,18 @@ class BasicBigInteger {
     Digits digits;
     bool negative = false;
 
+    struct DigitTable {
+        unsigned char values[256]{};
+        constexpr DigitTable() {
+            for (auto &v : values) v = 36;
+            for (int i = 0; i < 10; ++i) values['0' + i] = i;
+            for (int i = 0; i < 26; ++i) values['A' + i] = values['a' + i] = 10 + i;
+        }
+    };
+
     static int digit_value(char c) {
-        if ('0' <= c && c <= '9') return c - '0';
-        if ('a' <= c && c <= 'z') return c - 'a' + 10;
-        if ('A' <= c && c <= 'Z') return c - 'A' + 10;
-        return -1;
+        static constexpr DigitTable table{};
+        return table.values[static_cast<unsigned char>(c)];
     }
 
     static void append_digits(string &out, u32 value, int base, int width) {
@@ -698,10 +713,6 @@ public:
         if (base < 2 || base > 36 || value.empty()) return false;
         size_t begin = value[0] == '+' || value[0] == '-';
         if (begin == value.size()) return false;
-        for (size_t i = begin; i < value.size(); ++i) {
-            int digit = digit_value(value[i]);
-            if (digit < 0 || digit >= base) return false;
-        }
         while (begin < value.size() && value[begin] == '0') ++begin;
         if (begin == value.size()) return true;
         if (base == IO_BASE) {
@@ -709,11 +720,24 @@ public:
             for (size_t right = value.size(); right > begin;) {
                 size_t left = right - min(size_t(BLOCK_DIGITS), right - begin);
                 u32 block = 0;
-                for (size_t i = left; i < right; ++i) block = block * base + digit_value(value[i]);
+                for (size_t i = left; i < right; ++i) {
+                    int digit = digit_value(value[i]);
+                    if (digit >= IO_BASE) {
+                        digits.clear();
+                        return false;
+                    }
+                    block = block * IO_BASE + digit;
+                }
                 digits.push_back(block);
                 right = left;
             }
-        } else if (IO_BASE == 16 && (base & (base - 1)) == 0) {
+            negative = value[0] == '-';
+            return true;
+        }
+        for (size_t i = begin; i < value.size(); ++i) {
+            if (digit_value(value[i]) >= base) return false;
+        }
+        if (IO_BASE == 16 && (base & (base - 1)) == 0) {
             int bits = __builtin_ctz(unsigned(base)), filled = 0;
             digits.reserve(((value.size() - begin) * bits + 31) / 32);
             u64 buffer = 0;
@@ -768,8 +792,18 @@ public:
         out.reserve(digits.size() * BLOCK_DIGITS + 1);
         if (negative) out.push_back('-');
         if (base == IO_BASE) {
-            append_digits(out, digits.back(), base, 0);
-            for (size_t i = digits.size() - 1; i-- > 0;) append_digits(out, digits[i], base, BLOCK_DIGITS);
+            append_digits(out, digits.back(), IO_BASE, 0);
+            if (digits.size() == 1) return out;
+            size_t pos = out.size();
+            out.resize(pos + (digits.size() - 1) * BLOCK_DIGITS);
+            for (size_t i = digits.size() - 1; i-- > 0;) {
+                u32 block = digits[i];
+                for (int j = BLOCK_DIGITS; j-- > 0;) {
+                    out[pos + j] = "0123456789abcdefghijklmnopqrstuvwxyz"[block % IO_BASE];
+                    block /= IO_BASE;
+                }
+                pos += BLOCK_DIGITS;
+            }
         } else {
             u32 power = 1;
             int count = 0;

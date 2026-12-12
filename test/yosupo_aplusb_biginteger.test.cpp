@@ -66,7 +66,7 @@ template<class BI> void check_small(int base) {
             assert(BI(s, radix) == a);
         }
     }
-    for (string s : {"", "+", "-", "12?3", " 1", "1 ", "--1"}) {
+    for (string s : {"", "+", "-", "12?3", " 1", "1 ", "--1", "-00?1234567890123456", "+z00000001"}) {
         BI value(42);
         assert(!value.assign(s));
         assert(value.is_zero() && !value.is_negative());
@@ -97,7 +97,8 @@ template<class BI> void check_large(int base) {
     };
     vector<pair<int, int>> sizes{{2, 5}, {63, 130}, {64, 129}, {65, 128},
         {511, 513}, {512, 513}, {513, 512}, {513, 513}, {1024, 512},
-        {1024, 513}, {1025, 1025}, {513, 2000}, {4000, 65}, {2049, 2}, {700, 3300}};
+        {1024, 513}, {1025, 1025}, {513, 2000}, {4000, 65}, {2049, 2}, {700, 3300},
+        {4097, 79}, {4097, 80}, {4097, 127}, {4097, 128}, {8193, 5461}};
     for (auto [m, n] : sizes) {
         for (int leading : {1, base / 2, base - 1}) {
             BI b = random_value(m, leading), q = random_value(n, base - 1);
@@ -117,13 +118,13 @@ template<class BI> void check_large(int base) {
     BI b = (power + 1) * (power * power + 1);
     check(b, 2 * (power - 1), BI(0));
     check(b, 2 * (power - 1), b - 1);
-    for (int m : {4095, 4096}) {
+    for (int m : {4095, 4096, 5500}) {
         BI divisor = random_value(m, 1);
         int step = (m + 1) / 2;
         BI block_base("1" + string(8 * step, '0'), base);
         BI sparse = (block_base - 1) * block_base * block_base + 1;
         check(divisor, sparse, BI(0));
-        check(divisor, random_value(3 * step + 7, base - 1), divisor - 1);
+        check(divisor, random_value((m == 5500 ? 5 : 3) * step + 7, base - 1), divisor - 1);
     }
     BI a = random_value(1400, base - 1);
     for (int shift : {31, 32, 33, 1000, 17000}) {

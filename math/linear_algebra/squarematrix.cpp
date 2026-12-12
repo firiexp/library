@@ -1,3 +1,10 @@
+namespace square_matrix_detail {
+template<class H, class Rows>
+bool firiexp_matrix_product(const H *, const Rows &, const Rows &, Rows &, size_t, size_t, size_t) {
+    return false;
+}
+}
+
 template<class H, size_t SIZE>
 struct SquareMatrix {
     using T = typename H::T;
@@ -54,10 +61,17 @@ struct SquareMatrix {
 
     SquareMatrix &mul_assign(const SquareMatrix &B, size_t n = SIZE) {
         SquareMatrix C{};
+        if constexpr (SIZE >= 8) {
+            using square_matrix_detail::firiexp_matrix_product;
+            if (n <= SIZE && firiexp_matrix_product(static_cast<const H *>(nullptr), A, B.A, C.A, n, n, n)) {
+                A.swap(C.A);
+                return *this;
+            }
+        }
         for (size_t i = 0; i < n; ++i) {
             for (size_t k = 0; k < n; ++k) {
                 for (size_t j = 0; j < n; ++j) {
-                    H::add(C[i][j],  H::mul((*this)[i][k], B[k][j]));
+                    H::add(C[i][j], H::mul((*this)[i][k], B[k][j]));
                 }
             }
         }

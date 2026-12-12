@@ -1,22 +1,10 @@
+#ifndef FIRIEXP_LIBRARY_GRAPH_DOMINATOR_TREE_CPP
+#define FIRIEXP_LIBRARY_GRAPH_DOMINATOR_TREE_CPP
+
+#include "../internal/csr.cpp"
+
 class DominatorTree {
-    struct CSR {
-        vector<int> start, elist;
-
-        CSR() = default;
-
-        CSR(int n, const vector<pair<int, int>> &edges, bool rev) : start(n + 1), elist(edges.size()) {
-            for (auto &&[a, b] : edges) {
-                ++start[(rev ? b : a) + 1];
-            }
-            for (int i = 0; i < n; ++i) start[i + 1] += start[i];
-            auto counter = start;
-            for (auto &&[a, b] : edges) {
-                int from = rev ? b : a;
-                int to = rev ? a : b;
-                elist[counter[from]++] = to;
-            }
-        }
-    };
+    using CSR = graph_detail::CSR<graph_detail::CSRKind::directed>;
 
     int n;
     vector<pair<int, int>> edges;
@@ -142,3 +130,5 @@ public:
 /**
  * @brief Dominator Tree
  */
+
+#endif

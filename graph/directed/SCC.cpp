@@ -1,22 +1,10 @@
 #ifndef FIRIEXP_LIBRARY_GRAPH_SCC_CPP
 #define FIRIEXP_LIBRARY_GRAPH_SCC_CPP
 
-namespace scc_detail {
-struct CSR {
-    vector<int> start, elist;
+#include "../internal/csr.cpp"
 
-    CSR() = default;
-    CSR(int n, const vector<pair<int, int>> &edges, bool reverse = false)
-        : start(n + 1), elist(edges.size()) {
-        for (auto [u, v] : edges) ++start[reverse ? v : u];
-        for (int i = 1; i <= n; ++i) start[i] += start[i - 1];
-        for (auto it = edges.rbegin(); it != edges.rend(); ++it) {
-            auto [u, v] = *it;
-            if (reverse) swap(u, v);
-            elist[--start[u]] = v;
-        }
-    }
-};
+namespace scc_detail {
+using CSR = graph_detail::CSR<graph_detail::CSRKind::directed>;
 
 inline int decompose(const CSR &g, vector<int> &vs, vector<int> &used, vector<int> &cmp) {
     int n = int(g.start.size()) - 1;

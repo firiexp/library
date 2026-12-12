@@ -33,6 +33,27 @@ int main() {
     assert(words.freq(0, 3, "bb") == 2);
     assert(words.freq(0, 3, "a") == 1);
 
+    struct Key {
+        int value, id;
+        bool operator<(const Key& x) const { return value < x.value; }
+    };
+    PointSetRangeFrequency<Key> keys({{1, 0}, {2, 1}, {1, 2}});
+    keys.set(0, keys.get(2));
+    assert(keys.get(0).id == 0);
+    keys.set(1, keys.get(2));
+    assert(keys.get(1).id == 2);
+    assert(keys.freq(0, 3, {1, 3}) == 3);
+
+    PointSetRangeFrequency<int> churn(vector<int>(64, 0));
+    for (int i = 1; i <= 4096; ++i) {
+        int p = i % churn.size();
+        churn.set(p, i);
+        assert(churn.freq(0, 64, i - 64) == 0);
+        assert(churn.freq(p, p + 1, i) == 1);
+    }
+    for (int i = 1; i < 64; ++i) churn.set(i, churn.get(0));
+    assert(churn.freq(1, 63, 4096) == 62);
+
     mt19937 rng(406);
     for (int tc = 0; tc < 200; ++tc) {
         int n = 1 + rng() % 80;

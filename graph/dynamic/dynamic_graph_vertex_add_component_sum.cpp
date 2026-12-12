@@ -1,5 +1,7 @@
 using namespace std;
 
+#include "../../datastructure/container/hash_map.cpp"
+
 template<class T = long long>
 struct RollbackUnionFindComponentSum {
     vector<int> parent_or_size;
@@ -102,18 +104,33 @@ struct DynamicGraphVertexAddComponentSum {
         int edge_count = 0;
         for (auto query : queries) edge_count += query.type == 0;
         intervals.reserve(edge_count);
-        map<pair<int, int>, int> appear;
-        for (int t = 0; t < q; ++t) {
-            auto query = queries[t];
-            if (query.type == 0) {
-                appear[minmax(query.u, query.v)] = t;
-            } else if (query.type == 1) {
-                auto e = minmax(query.u, query.v);
-                intervals.push_back({appear[e], t, e.first, e.second});
-                appear.erase(e);
+        {
+            using EdgeKey = unsigned long long;
+            HashMap<EdgeKey, int> active;
+            for (int t = 0; t < q; ++t) {
+                const auto &query = queries[t];
+                if (query.type > 1) continue;
+                auto [u, v] = minmax(query.u, query.v);
+                EdgeKey k = (EdgeKey(u) << 32) | unsigned(v);
+                if (query.type == 0) {
+                    int &interval_id = active[k];
+                    if (interval_id) {
+                        auto &previous = intervals[interval_id - 1];
+                        previous.r = previous.l;
+                    }
+                    intervals.push_back({t, q, u, v});
+                    interval_id = int(intervals.size());
+                } else {
+                    const int *interval_id = active.find(k);
+                    if (interval_id) {
+                        intervals[*interval_id - 1].r = t;
+                        active.erase(k);
+                    } else {
+                        intervals.push_back({0, t, u, v});
+                    }
+                }
             }
         }
-        for (auto &&[e, l] : appear) intervals.push_back({l, q, e.first, e.second});
 
         vector<size_t> edge_offset(2 * sz + 1);
         for (auto e : intervals)
