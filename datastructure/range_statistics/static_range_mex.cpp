@@ -9,23 +9,42 @@ vector<int> static_range_mex(const vector<Value>& a, const vector<pair<int, int>
     };
     int n = (int)a.size(), q = (int)queries.size();
     if (q == 0) return {};
-    vector<int> order(q), result(q);
-    iota(order.begin(), order.end(), 0);
-    sort(order.begin(), order.end(), [&](int i, int j) {
-        return queries[i].second < queries[j].second;
+    vector<int> head, result(q, -1);
+    bool sorted = is_sorted(queries.begin(), queries.end(), [](const auto& x, const auto& y) {
+        return x.second < y.second;
     });
+    if (sorted || q < n / 8) {
+        head.resize(q);
+        iota(head.begin(), head.end(), 0);
+        if (!sorted) {
+            sort(head.begin(), head.end(), [&](int i, int j) {
+                return queries[i].second < queries[j].second;
+            });
+        }
+    } else {
+        head.assign(n + 1, -1);
+        for (int id = 0; id < q; ++id) {
+            int r = queries[id].second;
+            assert(0 <= r && r <= n);
+            result[id] = exchange(head[r], id);
+        }
+    }
     SegmentTree<MinLastOccurrence> last(n + 1);
     for (int v = 0; v <= n; ++v) last.set(v, -1);
     last.build();
     int right = 0;
-    for (int id : order) {
-        auto [l, r] = queries[id];
-        assert(0 <= l && l <= r && r <= n);
-        while (right < r) {
-            if (0 <= a[right] && a[right] <= n) last.update((int)a[right], right);
-            ++right;
+    for (int id : head) {
+        while (id != -1) {
+            int next = result[id];
+            auto [l, r] = queries[id];
+            assert(0 <= l && l <= r && r <= n);
+            while (right < r) {
+                if (0 <= a[right] && a[right] <= n) last.update((int)a[right], right);
+                ++right;
+            }
+            result[id] = last.search_right(0, [&](int position) { return position >= l; });
+            id = next;
         }
-        result[id] = last.search_right(0, [&](int position) { return position >= l; });
     }
     return result;
 }
