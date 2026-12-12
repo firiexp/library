@@ -7,7 +7,8 @@ template<class T> constexpr T INF = numeric_limits<T>::max() / 32 * 15 + 208;
 #include "../flow/min_cost_flow/primaldual.cpp"
 #include "../flow/min_cost_flow/minimum_cost_b_flow.cpp"
 
-void check_edges(const PrimalDual<int, long long> &mf, int n,
+template<class C>
+void check_edges(const PrimalDual<int, C> &mf, int n,
                  const vector<array<int, 4>> &input, int amount, long long cost) {
     auto edges = mf.edges();
     assert(edges.size() == input.size());
@@ -22,13 +23,14 @@ void check_edges(const PrimalDual<int, long long> &mf, int n,
         assert(0 <= e.flow && e.flow <= cap);
         balance[u] += e.flow;
         balance[v] -= e.flow;
-        total += e.flow * e.cost;
+        total += (long long)e.flow * e.cost;
     }
     assert(total == cost);
     for(int v = 0; v < n; ++v)
         assert(balance[v] == (v == 0 ? amount : v == n - 1 ? -amount : 0));
 }
 
+template<class C = long long>
 void check(int n, const vector<array<int, 4>>& edges) {
     int total = 0;
     for (auto e : edges) total += e[2];
@@ -63,7 +65,7 @@ void check(int n, const vector<array<int, 4>>& edges) {
         assert(feasible == (amount <= maximum));
         if (feasible) assert(cost == best[amount]);
     }
-    PrimalDual<int, long long> graph(n);
+    PrimalDual<int, C> graph(n);
     for (int id = 0; id < int(edges.size()); ++id) {
         auto [u, v, cap, cost] = edges[id];
         int added = graph.add_edge(u, v, cap, cost);
@@ -75,8 +77,8 @@ void check(int n, const vector<array<int, 4>>& edges) {
         auto flow_solver = graph;
         auto curve = mf.slope(0, n - 1, limit);
         int amount = min(limit, maximum);
-        assert((curve.front() == pair<int, long long>{0, 0}));
-        assert((curve.back() == pair<int, long long>{amount, best[amount]}));
+        assert((curve.front() == pair<int, C>{0, 0}));
+        assert((curve.back() == pair<int, C>{amount, C(best[amount])}));
         check_edges(mf, n, edges, amount, best[amount]);
         long long previous = 0;
         for (int i = 1; i < (int)curve.size(); ++i) {
@@ -103,12 +105,17 @@ void check(int n, const vector<array<int, 4>>& edges) {
     auto unlimited = graph;
     auto result = unlimited.flow(0, n - 1);
     auto curve = graph.slope(0, n - 1);
-    assert((result == pair<int, long long>{maximum, best[maximum]}));
+    assert((result == pair<int, C>{maximum, C(best[maximum])}));
     assert(result == curve.back());
     check_edges(unlimited, n, edges, result.first, result.second);
 }
 
 int main() {
+    for (int cost : {INF<int> - 600000000, 600000000}) {
+        check<int>(2, {{0, 1, 1, -600000000}, {0, 1, 1, cost}});
+        check<int>(4, {{0, 1, 1, -600000000}, {0, 1, 1, cost},
+                       {1, 3, 2, 0}, {2, 3, 1, -600000000}});
+    }
     check(2, {});
     check(2, {{0, 0, 2, 0}, {0, 1, 2, 0}, {0, 1, 2, 0}, {0, 1, 1, 3}});
     check(5, {{0, 4, 1, 1}, {0, 1, 1, 1}, {1, 2, 1, 0}, {2, 4, 1, 0},
