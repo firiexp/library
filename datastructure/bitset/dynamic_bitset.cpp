@@ -2,6 +2,7 @@
 #define FIRIEXP_LIBRARY_DATASTRUCTURE_DYNAMIC_BITSET_CPP
 
 #include "bitset_count.cpp"
+#include "internal/bitset_shift.cpp"
 
 #if defined(__x86_64__) || defined(_M_X64)
 #include <immintrin.h>
@@ -44,19 +45,6 @@ __attribute__((target("avx2"))) inline void xor_assign_avx2(Word *dst, const Wor
     for (; i < m; ++i) dst[i] ^= src[i];
 }
 
-__attribute__((target("avx2"))) inline bool any_avx2(const Word *src, int m) {
-    __m256i acc = _mm256_setzero_si256();
-    int i = 0;
-    for (; i + 4 <= m; i += 4) {
-        acc = _mm256_or_si256(acc, _mm256_loadu_si256((const __m256i *)(src + i)));
-    }
-    if (!_mm256_testz_si256(acc, acc)) return true;
-    for (; i < m; ++i) {
-        if (src[i]) return true;
-    }
-    return false;
-}
-
 __attribute__((target("avx2"))) inline bool all_full_words_avx2(const Word *src, int m) {
     const __m256i ones = _mm256_set1_epi64x(-1);
     int i = 0;
@@ -78,7 +66,11 @@ inline bool has_avx2() {
 #endif
 }  // namespace dynamic_bitset_detail
 
+namespace matrix_mod2_detail { struct BitsetAccess; }
+
 class DynamicBitset {
+    friend struct matrix_mod2_detail::BitsetAccess;
+
     static constexpr int B = 64;
     using Word = unsigned long long;
 
@@ -175,7 +167,7 @@ public:
         const Word *p = a.data();
 #if defined(__x86_64__) || defined(_M_X64)
         if (m >= dynamic_bitset_detail::avx2_threshold_words && dynamic_bitset_detail::has_avx2()) {
-            return dynamic_bitset_detail::any_avx2(p, m);
+            return bitset_count_detail::any_avx2(p, m);
         }
 #endif
         for (int i = 0; i < m; ++i) {
@@ -205,8 +197,8 @@ public:
         int m = (int)a.size();
         if (m <= 1) return m ? popcount(p[0]) : 0;
 #if defined(__x86_64__) || defined(_M_X64)
-        if (m >= bitset_count_detail::count_threshold_words) {
-            return bitset_count_detail::count_large(p, m);
+        if (m >= bitset_count_detail::popcnt_threshold_words) {
+            return bitset_count_detail::count_dispatched(p, m);
         }
 #endif
         int res = 0;
@@ -223,8 +215,8 @@ public:
         int m = (int)a.size();
         if (m <= 1) return m ? popcount(p[0] & q[0]) : 0;
 #if defined(__x86_64__) || defined(_M_X64)
-        if (m >= bitset_count_detail::count_threshold_words) {
-            return bitset_count_detail::count_large<bitset_count_detail::Operation::And>(p, m, q);
+        if (m >= bitset_count_detail::popcnt_threshold_words) {
+            return bitset_count_detail::count_dispatched<bitset_count_detail::Operation::And>(p, m, q);
         }
 #endif
         int res = 0;
@@ -243,8 +235,8 @@ public:
         int m = (int)a.size();
         if (m <= 1) return m ? popcount(p[0] ^ q[0]) : 0;
 #if defined(__x86_64__) || defined(_M_X64)
-        if (m >= bitset_count_detail::count_threshold_words) {
-            return bitset_count_detail::count_large<bitset_count_detail::Operation::Xor>(p, m, q);
+        if (m >= bitset_count_detail::popcnt_threshold_words) {
+            return bitset_count_detail::count_dispatched<bitset_count_detail::Operation::Xor>(p, m, q);
         }
 #endif
         int res = 0;
@@ -368,6 +360,15 @@ public:
             reset();
             return *this;
         }
+#if defined(__x86_64__) || defined(_M_X64)
+        if ((s & 63) && (int)a.size() - (s >> 6) >= bitset_shift_detail::threshold_words &&
+            dynamic_bitset_detail::has_avx2()) {
+            bitset_shift_detail::shift<true, bitset_shift_detail::Operation::Assign>(
+                a.data(), (int)a.size(), s >> 6, s & 63);
+            normalize();
+            return *this;
+        }
+#endif
         if (s == 1) {
             Word carry = 0;
             for (int i = 0; i < (int)a.size(); ++i) {
@@ -399,6 +400,15 @@ public:
             reset();
             return *this;
         }
+#if defined(__x86_64__) || defined(_M_X64)
+        if ((s & 63) && (int)a.size() - (s >> 6) >= bitset_shift_detail::threshold_words &&
+            dynamic_bitset_detail::has_avx2()) {
+            bitset_shift_detail::shift<false, bitset_shift_detail::Operation::Assign>(
+                a.data(), (int)a.size(), s >> 6, s & 63);
+            normalize();
+            return *this;
+        }
+#endif
         if (s == 1) {
             int m = (int)a.size();
             for (int i = 0; i < m; ++i) {
@@ -430,6 +440,15 @@ public:
         int m = (int)a.size();
         int block = s >> 6;
         int rem = s & 63;
+#if defined(__x86_64__) || defined(_M_X64)
+        if ((rem) && m - (block) >= bitset_shift_detail::threshold_words &&
+            dynamic_bitset_detail::has_avx2()) {
+            bitset_shift_detail::shift<true, bitset_shift_detail::Operation::Or>(
+                a.data(), m, block, rem);
+            normalize();
+            return *this;
+        }
+#endif
         if (rem == 0) {
             for (int i = m - 1; i >= block; --i) a[i] |= a[i - block];
         } else {
@@ -447,6 +466,15 @@ public:
         int m = (int)a.size();
         int block = s >> 6;
         int rem = s & 63;
+#if defined(__x86_64__) || defined(_M_X64)
+        if ((rem) && m - (block) >= bitset_shift_detail::threshold_words &&
+            dynamic_bitset_detail::has_avx2()) {
+            bitset_shift_detail::shift<false, bitset_shift_detail::Operation::Or>(
+                a.data(), m, block, rem);
+            normalize();
+            return *this;
+        }
+#endif
         if (rem == 0) {
             for (int i = 0; i < m - block; ++i) a[i] |= a[i + block];
         } else {
@@ -468,6 +496,15 @@ public:
         int m = (int)a.size();
         int block = s >> 6;
         int rem = s & 63;
+#if defined(__x86_64__) || defined(_M_X64)
+        if ((rem) && m - (block) >= bitset_shift_detail::threshold_words &&
+            dynamic_bitset_detail::has_avx2()) {
+            bitset_shift_detail::shift<true, bitset_shift_detail::Operation::Xor>(
+                a.data(), m, block, rem);
+            normalize();
+            return *this;
+        }
+#endif
         if (rem == 0) {
             for (int i = m - 1; i >= block; --i) a[i] ^= a[i - block];
         } else {
@@ -489,6 +526,15 @@ public:
         int m = (int)a.size();
         int block = s >> 6;
         int rem = s & 63;
+#if defined(__x86_64__) || defined(_M_X64)
+        if ((rem) && m - (block) >= bitset_shift_detail::threshold_words &&
+            dynamic_bitset_detail::has_avx2()) {
+            bitset_shift_detail::shift<false, bitset_shift_detail::Operation::Xor>(
+                a.data(), m, block, rem);
+            normalize();
+            return *this;
+        }
+#endif
         if (rem == 0) {
             for (int i = 0; i < m - block; ++i) a[i] ^= a[i + block];
         } else {

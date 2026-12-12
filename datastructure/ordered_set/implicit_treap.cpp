@@ -1,19 +1,35 @@
-template <class M>
+template <class M, bool commutative = false>
 struct ImplicitTreap {
     using T = typename M::T;
     using L = typename M::L;
 
-    struct Node {
+private:
+    struct OrderedNode {
         int l, r, sz;
         unsigned pri;
         bool rev, has_lazy;
         T val, sum, rsum;
         L lazy;
 
-        Node(unsigned pri, const T &val)
+        OrderedNode(unsigned pri, const T &val)
             : l(-1), r(-1), sz(1), pri(pri), rev(false), has_lazy(false),
               val(val), sum(val), rsum(val), lazy(M::l()) {}
     };
+
+    struct CommutativeNode {
+        int l, r, sz;
+        unsigned pri;
+        bool rev, has_lazy;
+        T val, sum;
+        L lazy;
+
+        CommutativeNode(unsigned pri, const T &val)
+            : l(-1), r(-1), sz(1), pri(pri), rev(false), has_lazy(false),
+              val(val), sum(val), lazy(M::l()) {}
+    };
+
+public:
+    using Node = conditional_t<commutative, CommutativeNode, OrderedNode>;
 
     int root;
     vector<Node> nodes;
@@ -318,8 +334,13 @@ private:
         if (x == -1) return;
         Node &node = nodes[x];
         node.val = M::g(node.val, lazy);
+        if (node.sz == 1) {
+            node.sum = node.val;
+            if constexpr (!commutative) node.rsum = node.val;
+            return;
+        }
         node.sum = M::g(node.sum, lazy);
-        node.rsum = M::g(node.rsum, lazy);
+        if constexpr (!commutative) node.rsum = M::g(node.rsum, lazy);
         if (node.has_lazy) node.lazy = M::h(node.lazy, lazy);
         else {
             node.lazy = lazy;
@@ -330,8 +351,9 @@ private:
     void toggle(int x) {
         if (x == -1) return;
         Node &node = nodes[x];
+        if (node.sz == 1) return;
         swap(node.l, node.r);
-        swap(node.sum, node.rsum);
+        if constexpr (!commutative) swap(node.sum, node.rsum);
         node.rev ^= 1;
     }
 
@@ -354,18 +376,18 @@ private:
         Node &node = nodes[x];
         node.sz = 1;
         node.sum = node.val;
-        node.rsum = node.val;
+        if constexpr (!commutative) node.rsum = node.val;
         if (node.l != -1) {
             const Node &left = nodes[node.l];
             node.sz += left.sz;
             node.sum = M::f(left.sum, node.sum);
-            node.rsum = M::f(node.rsum, left.rsum);
+            if constexpr (!commutative) node.rsum = M::f(node.rsum, left.rsum);
         }
         if (node.r != -1) {
             const Node &right = nodes[node.r];
             node.sz += right.sz;
             node.sum = M::f(node.sum, right.sum);
-            node.rsum = M::f(right.rsum, node.rsum);
+            if constexpr (!commutative) node.rsum = M::f(right.rsum, node.rsum);
         }
     }
 

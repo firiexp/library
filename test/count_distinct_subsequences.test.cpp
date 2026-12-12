@@ -69,6 +69,7 @@ int main() {
     check_vector(vector<long long>{LLONG_MIN, 0, LLONG_MAX, 1LL << 40, LLONG_MIN, LLONG_MAX});
     check_vector(vector<int>{INT_MIN, 0, INT_MAX, INT_MIN});
     check_vector(vector<string>{"red", "blue", "red", "green"});
+    check_vector(vector<pair<int, int>>{{1, 2}, {3, 4}, {1, 2}, {2, 1}});
     check_vector(vector<bool>{true, false, true});
     mt19937 rng(313);
     for (int trial = 0; trial < 300; ++trial) {

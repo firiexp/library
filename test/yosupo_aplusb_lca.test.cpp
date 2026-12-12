@@ -6,42 +6,44 @@ using namespace std;
 #include "../tree/path/lca.cpp"
 #include "../tree/path/lca.cpp"
 
-void check_roots(LCA &tree) {
-    for (int root = 0; root < tree.n; ++root) {
-        vector<int> parent(tree.n, -1), depth(tree.n);
-        queue<int> que;
-        parent[root] = root;
-        que.push(root);
-        while (!que.empty()) {
-            int v = que.front();
-            que.pop();
-            for (int u : tree.G[v]) {
-                if (parent[u] != -1) continue;
-                parent[u] = v;
-                depth[u] = depth[v] + 1;
-                que.push(u);
-            }
-        }
-
-        tree.build(root);
-        const LCA& index = tree;
-        assert(index.depth == depth);
-        assert((int)index.vs.size() == 2 * tree.n - 1);
-        for (int u = 0; u < tree.n; ++u) {
-            assert(index.id[u] == find(index.vs.begin(), index.vs.end(), u) - index.vs.begin());
-            for (int v = 0; v < tree.n; ++v) {
-                int a = u, b = v;
-                while (depth[a] > depth[b]) a = parent[a];
-                while (depth[b] > depth[a]) b = parent[b];
-                while (a != b) {
-                    a = parent[a];
-                    b = parent[b];
-                }
-                assert(index.lca(u, v) == a);
-                assert(index.dist(u, v) == depth[u] + depth[v] - 2 * depth[a]);
-            }
+void check_root(LCA& tree, int root) {
+    vector<int> parent(tree.n, -1), depth(tree.n);
+    queue<int> que;
+    parent[root] = root;
+    que.push(root);
+    while (!que.empty()) {
+        int v = que.front();
+        que.pop();
+        for (int u : tree.G[v]) {
+            if (parent[u] != -1) continue;
+            parent[u] = v;
+            depth[u] = depth[v] + 1;
+            que.push(u);
         }
     }
+
+    tree.build(root);
+    const LCA& index = tree;
+    assert(index.depth == depth);
+    assert((int)index.vs.size() == 2 * tree.n - 1);
+    for (int u = 0; u < tree.n; ++u) {
+        assert(index.id[u] == find(index.vs.begin(), index.vs.end(), u) - index.vs.begin());
+        for (int v = 0; v < tree.n; ++v) {
+            int a = u, b = v;
+            while (depth[a] > depth[b]) a = parent[a];
+            while (depth[b] > depth[a]) b = parent[b];
+            while (a != b) {
+                a = parent[a];
+                b = parent[b];
+            }
+            assert(index.lca(u, v) == a);
+            assert(index.dist(u, v) == depth[u] + depth[v] - 2 * depth[a]);
+        }
+    }
+}
+
+void check_roots(LCA& tree) {
+    for (int root = 0; root < tree.n; ++root) check_root(tree, root);
 }
 
 int main() {
@@ -71,6 +73,16 @@ int main() {
     path.build(n / 2);
     assert(path.lca(0, n - 1) == n / 2 && path.depth[0] == n / 2);
 
+    for (int size : {63, 64, 65, 66, 127, 128, 129, 130, 193, 194}) {
+        for (int shape = 0; shape < 3; ++shape) {
+            LCA boundary(size);
+            for (int v = 1; v < size; ++v) {
+                int parent = shape == 0 ? v - 1 : shape == 1 ? 0 : (v - 1) / 2;
+                boundary.add_edge(parent, v);
+            }
+            for (int root : {0, size / 2, size - 1}) check_root(boundary, root);
+        }
+    }
     mt19937 rng(494);
     for (int n = 1; n <= 32; ++n) {
         for (int rep = 0; rep < 4; ++rep) {

@@ -14,10 +14,15 @@ documentation_of: //tree/centroid/centroid_decomposition_query_helper.cpp
 - `void add_edge(int u, int v)`
   木辺を張る。償却 $O(1)$
 - `int build(int start = 0)`
-  重心分解して重心木の根を返す。時間・領域 $O(N\log N)$
+  重心分解して木を作り、その根を返す。時間・領域 $O(N\log N)$
+- `int build_from(const vector<vector<int>>& g, int start = 0)`
+  $N$ 頂点の隣接リスト `g` から重心木を作り、その根を返す。時間・領域 $O(N\log N)$
+
+どちらも空の木では `-1` を返す。
 
 ## 使い方
-`build()` 後は `tree`、`parent`、`depth`、`path`、`dist` を参照する。
+`build_from(g)` が隣接リスト `g` を参照するのは、構築中だけである。
+構築後は `tree`、`parent`、`depth`、`path`、`dist` を参照する。
 
 - `tree[c]`
   重心木での子重心

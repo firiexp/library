@@ -24,7 +24,7 @@ void check(const vector<vector<int>> &g, mt19937 &rng) {
     }
     vector<long long> values(n);
     for (auto &x : values) x = int(rng() % 101) - 50;
-    RangeContourAdd contour(g, values);
+    RangeContourAdd contour(vector<vector<int>>(g), values);
     for (int u = 0; u < n; ++u) assert(contour.get(u) == values[u]);
     auto update = [&](int v, int l, int r, long long x) {
         contour.add(v, l, r, x);
@@ -50,6 +50,7 @@ void check(const vector<vector<int>> &g, mt19937 &rng) {
 }
 
 int main() {
+    RangeContourAdd empty({}, {});
     mt19937 rng(547);
     for (int n : {1, 2, 7, 16, 31, 64}) {
         vector<vector<int>> path(n), star(n), binary(n);

@@ -13,11 +13,11 @@ documentation_of: //string/subsequence/count_distinct_subsequences.cpp
 - `Count count_distinct_subsequences<Count>(string_view s)`
   `string` または `string_view` の非空部分列数を返す。空入力なら `0`。時間 $O(N)$、作業領域 $O(1)$
 - `Count count_distinct_subsequences<Count>(const vector<T>& a)`
-  配列の非空部分列数を返す。空入力なら `0`。期待時間 $O(N)$、作業領域 $O(N)$
+  配列の非空部分列数を返す。空入力なら `0`。整数型では期待時間 $O(N)$、それ以外の型では時間 $O(N \log N)$、作業領域 $O(N)$
 
 ## 使い方
 `Count` は `0`・`1` からの構築、コピー、`+`・`-` に対応する型を指定する。mod を取る場合は `mint` などを使う。
-配列版では `std::hash<T>` と `==` に対応する要素型を使う。
+配列版では整数型または `<` と `==` で比較できる要素型を使う。
 固定幅整数で数える場合は、空部分列を含む個数の2倍など、中間値もその型に収まることを前提とする。
 
 ```cpp
@@ -33,4 +33,4 @@ long long array_count = count_distinct_subsequences<long long>(a);  // 6
 
 ## 実装上の補足
 空部分列を含む現在の個数を $D$、要素 $c$ の前回追加直前の個数を $L_c$ とする。
-要素 $c$ を追加すると $D'=2D-L_c$ となる。文字列版では256要素の配列、配列版ではハッシュ表に $L_c$ を記録し、最後に空部分列の1通りを引く。
+要素 $c$ を追加すると $D'=2D-L_c$ となる。文字列版では256要素の配列、配列版では整数型ならハッシュ表、それ以外は座標圧縮した配列に $L_c$ を記録し、最後に空部分列の1通りを引く。

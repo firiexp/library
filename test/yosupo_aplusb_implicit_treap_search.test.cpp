@@ -32,7 +32,7 @@ void sum_queries() {
             x = rng() % 10;
             values.push_back({x, 1});
         }
-        ImplicitTreap<SumAffine> tr(values);
+        ImplicitTreap<SumAffine, true> tr(values);
         for (int step = 0; step < 600; ++step) {
             int n = expected.size();
             int l = rng() % (n + 1), r = rng() % (n + 1);
@@ -169,7 +169,7 @@ void noncommutative_queries() {
 
 void whole_ranges() {
     constexpr int n = 100000;
-    ImplicitTreap<SumAffine> tr(vector<SumAffine::T>(n, {1, 1}));
+    ImplicitTreap<SumAffine, true> tr(vector<SumAffine::T>(n, {1, 1}));
     tr.apply(0, n, {0, 7});
     tr.reverse(0, n);
     int calls = 0;

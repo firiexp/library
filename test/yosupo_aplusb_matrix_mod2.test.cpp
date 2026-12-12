@@ -4,6 +4,7 @@
 using namespace std;
 
 #include "../math/gf2/matrix_mod2.cpp"
+#include "../datastructure/bitset/dynamic_bitset.cpp"
 
 vector<DynamicBitset> random_matrix(int n, int m, mt19937 &rng) {
     vector<DynamicBitset> a(n, DynamicBitset(m));
@@ -56,8 +57,27 @@ void check_small_matrix(const vector<DynamicBitset> &a, int m) {
     assert(matrix_determinant_mod2(a) == det);
 }
 
+void check_large_rank(mt19937 &rng) {
+    auto a = random_matrix(513, 137, rng);
+    vector<DynamicBitset> basis(137, DynamicBitset(137));
+    int rank = 0;
+    for (auto row : a) {
+        for (int col = row.find_last(); col != -1; col = row.find_last()) {
+            if (!basis[col].any()) {
+                basis[col] = row;
+                ++rank;
+                break;
+            }
+            row ^= basis[col];
+        }
+    }
+    assert(matrix_rank_mod2(a) == rank);
+}
+
 int main() {
     mt19937 rng(567);
+    check_product(513, 129, 131, rng);
+    check_large_rank(rng);
     for (int n = 0; n <= 3; ++n) {
         for (int m = 0; m <= 3; ++m) {
             for (int mask = 0; mask < (1 << (n * m)); ++mask) {

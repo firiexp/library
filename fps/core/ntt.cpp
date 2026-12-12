@@ -467,28 +467,55 @@ public:
             }
             return res;
         }
+        vector<mint> f, g;
+        int length = 1;
+        while (length < deg) length <<= 1;
+        f.reserve(length);
+        g.reserve(length);
         for (int d = 1; d < deg; d <<= 1) {
-            vector<mint> f(2 * d), g(2 * d);
-            for (int i = 0; i < min(size(), 2 * d); ++i) f[i] = v[i];
-            for (int i = 0; i < d; ++i) g[i] = res[i];
+            int rest = deg - d;
+            int len = d >= 64 && rest <= d / 4 ? d : 2 * d;
+            f.assign(len, mint(0));
+            g.resize(len);
+            copy_n(v.begin(), min(size(), len), f.begin());
+            copy_n(res.v.begin(), d, g.begin());
             ntt.transform(f, 0);
             ntt.transform(g, 0);
-            for (int i = 0; i < 2 * d; ++i) f[i] *= g[i];
-            ntt_ifft(f);
+            for (int i = 0; i < len; ++i) f[i] *= g[i];
+            if (len == d) {
+                ntt_ifft(f);
+                f[0] -= 1;
+                poly high(rest), low(rest);
+                for (int i = 0; i < rest && i + d < size(); ++i) high[i] = v[i + d];
+                for (int i = 0; i < rest; ++i) low[i] = res[i];
+                high *= low;
+                high.v.resize(rest);
+                for (int i = 0; i < rest; ++i) high[i] += f[i];
+                high *= low;
+                for (int i = 0; i < rest; ++i) res[d + i] = -high[i];
+                return res;
+            }
+            ntt.transform(f, 1);
             fill(f.begin(), f.begin() + d, mint(0));
             ntt.transform(f, 0);
-            for (int i = 0; i < 2 * d; ++i) f[i] *= g[i];
-            ntt_ifft(f);
-            for (int i = d; i < min(2 * d, deg); ++i) res[i] = -f[i];
+            for (int i = 0; i < len; ++i) f[i] *= g[i];
+            ntt.transform(f, 1);
+            mint scale = ntt_inv_size(2 * d);
+            scale *= -scale;
+            for (int i = d; i < min(2 * d, deg); ++i) res[i] = f[i] * scale;
         }
-        return res.pre(deg);
+        return res;
     }
 
     poly log(int deg = -1) const {
         assert(!v.empty() && v[0] == mint(1));
         if (deg == -1) deg = (int)this->size();
         if (deg == 0) return poly();
-        return (pre(min(size(), deg)).diff() * inv(deg)).pre(deg - 1).integral();
+        poly derivative(min(size(), deg) - 1);
+        for (int i = 1; i <= derivative.size(); ++i) derivative[i - 1] = v[i] * mint(i);
+        derivative *= inv(deg - 1);
+        derivative.v.resize(deg - 1);
+        return derivative.integral();
     }
 
     poly exp(int deg = -1) const {
@@ -529,31 +556,15 @@ public:
             }
             return res;
         }
-        auto inplace_integral = [&](poly& f) {
-            int n = f.size();
-            ensure_invs(n);
-            f.v.insert(f.v.begin(), mint(0));
-            for (int i = 1; i <= n; ++i) f[i] *= invs[i];
-        };
         poly b(vector<mint>{mint(1), (1 < size() ? v[1] : mint(0))});
-        poly c(vector<mint>{mint(1)}), z1, z2(vector<mint>{mint(1), mint(1)});
+        poly c(vector<mint>{mint(1)}), inverse_ntt(vector<mint>{mint(1), mint(1)});
+        b.v.reserve(deg);
+        c.v.reserve(deg);
         for (int m = 2; m < deg; m <<= 1) {
-            poly y = b;
-            y.v.resize(2 * m);
+            int rest = deg - m;
+            bool partial = rest <= m / 2;
+            poly y = b.pre(partial ? m : 2 * m);
             ntt.transform(y.v, 0);
-            z1 = z2;
-            poly z(m);
-            for (int i = 0; i < m; ++i) z[i] = y[i] * z1[i];
-            ntt_ifft(z.v);
-            fill(z.v.begin(), z.v.begin() + m / 2, mint(0));
-            ntt.transform(z.v, 0);
-            for (int i = 0; i < m; ++i) z[i] *= -z1[i];
-            ntt_ifft(z.v);
-            c.v.insert(c.v.end(), z.v.begin() + m / 2, z.v.end());
-            z2 = c;
-            z2.v.resize(2 * m);
-            ntt.transform(z2.v, 0);
-
             poly x(m);
             for (int i = 0; i + 1 < m && i + 1 < size(); ++i) x[i] = v[i + 1] * mint(i + 1);
             x[m - 1] = mint(0);
@@ -561,24 +572,50 @@ public:
             for (int i = 0; i < m; ++i) x[i] *= y[i];
             ntt_ifft(x.v);
             for (int i = 0; i + 1 < m; ++i) x[i] -= b[i + 1] * mint(i + 1);
+            if (partial) {
+                poly correction(rest);
+                correction[0] = x[m - 1];
+                for (int i = 1; i < rest; ++i) correction[i] = x[i - 1];
+                correction *= c.pre(rest);
+                correction.v.resize(rest);
+                ensure_invs(deg - 1);
+                for (int i = 0; i < rest; ++i) {
+                    correction[i] *= invs[m + i];
+                    if (m + i < size()) correction[i] += v[m + i];
+                }
+                correction *= b.pre(rest);
+                b.v.insert(b.v.end(), correction.v.begin(), correction.v.begin() + rest);
+                return b;
+            }
+            poly z(m);
+            for (int i = 0; i < m; ++i) z[i] = y[i] * inverse_ntt[i];
+            ntt_ifft(z.v);
+            fill(z.v.begin(), z.v.begin() + m / 2, mint(0));
+            ntt.transform(z.v, 0);
+            for (int i = 0; i < m; ++i) z[i] *= -inverse_ntt[i];
+            ntt_ifft(z.v);
+            c.v.insert(c.v.end(), z.v.begin() + m / 2, z.v.end());
+            inverse_ntt = c.pre(2 * m);
+            ntt.transform(inverse_ntt.v, 0);
+
             x.v.resize(2 * m);
             for (int i = 0; i + 1 < m; ++i) {
                 x[m + i] = x[i];
                 x[i] = mint(0);
             }
             ntt.transform(x.v, 0);
-            for (int i = 0; i < 2 * m; ++i) x[i] *= z2[i];
+            for (int i = 0; i < 2 * m; ++i) x[i] *= inverse_ntt[i];
             ntt_ifft(x.v);
-            x.v.pop_back();
-            inplace_integral(x);
+            ensure_invs(2 * m - 1);
+            for (int i = 2 * m - 1; i >= m; --i) x[i] = x[i - 1] * invs[i];
             for (int i = m; i < min(size(), 2 * m); ++i) x[i] += v[i];
             fill(x.v.begin(), x.v.begin() + m, mint(0));
             ntt.transform(x.v, 0);
             for (int i = 0; i < 2 * m; ++i) x[i] *= y[i];
             ntt_ifft(x.v);
-            b.v.insert(b.v.end(), x.v.begin() + m, x.v.end());
+            b.v.insert(b.v.end(), x.v.begin() + m, x.v.begin() + min(2 * m, deg));
         }
-        return b.pre(deg);
+        return b;
     }
 
     poly pow(long long k, int deg = -1) const {
@@ -658,8 +695,7 @@ public:
         g *= k_mint;
         g = g.exp(rem_deg);
         mint coeff = v[lead].pow(k);
-        g *= coeff;
-        for (int i = 0; i < g.size(); ++i) ret[i + shift] = g[i];
+        for (int i = 0; i < g.size(); ++i) ret[i + shift] = g[i] * coeff;
         return ret;
     }
 
@@ -692,14 +728,16 @@ public:
         if (seed == rem_deg) return ret;
 
         poly inverse = poly(vector<mint>(root, root + seed)).inv(seed);
-        vector<mint> inverse_ntt;
+        vector<mint> inverse_ntt, square, error;
         mint minus_half = -mint(2).inv();
         for (int k = seed; k < rem_deg; k <<= 1) {
-            vector<mint> square(2 * k);
+            square.resize(k);
             copy_n(root, k, square.begin());
             ntt.transform(square, 0);
-            if (k > seed) {
-                vector<mint> error(k);
+            int rest = rem_deg - k;
+            bool partial = rest <= k / 2;
+            if (!partial && k > seed) {
+                error.resize(k);
                 for (int i = 0; i < k; ++i) error[i] = square[i] * inverse_ntt[i];
                 ntt_ifft(error);
                 fill(error.begin(), error.begin() + k / 2, mint(0));
@@ -709,17 +747,25 @@ public:
                 inverse.v.resize(k);
                 for (int i = k / 2; i < k; ++i) inverse[i] = -error[i];
             }
+            for (auto &x : square) x *= x;
+            ntt_ifft(square);
+            for (int i = 0; i < min(k, terms); ++i) square[i] -= v[lead + i];
+            for (int i = k; i < min(2 * k, terms); ++i) square[i - k] -= v[lead + i];
+            if (partial) {
+                square.resize(rest);
+                poly correction(move(square));
+                correction *= inverse.pre(rest);
+                for (int i = 0; i < rest; ++i) root[k + i] = correction[i] * minus_half;
+                return ret;
+            }
             inverse_ntt = inverse.v;
             inverse_ntt.resize(2 * k);
             ntt.transform(inverse_ntt, 0);
-            for (auto &x : square) x *= x;
-            ntt_ifft(square);
-            fill(square.begin(), square.begin() + k, mint(0));
-            for (int i = k; i < min(2 * k, terms); ++i) square[i] -= v[lead + i];
+            square.resize(2 * k);
             ntt.transform(square, 0);
             for (int i = 0; i < 2 * k; ++i) square[i] *= inverse_ntt[i];
             ntt_ifft(square);
-            for (int i = k; i < min(2 * k, rem_deg); ++i) root[i] = square[i] * minus_half;
+            for (int i = k; i < min(2 * k, rem_deg); ++i) root[i] = square[i - k] * minus_half;
         }
         return ret;
     }

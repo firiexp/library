@@ -1,6 +1,8 @@
 #ifndef FIRIEXP_LIBRARY_STRING_DFA_CPP
 #define FIRIEXP_LIBRARY_STRING_DFA_CPP
 
+#include "../../datastructure/container/hash_map.cpp"
+
 template<int W>
 struct DFA {
     vector<array<int, W>> next;
@@ -18,7 +20,7 @@ DFA<W> product(const DFA<W>& a, const DFA<W>& b) {
         if (a.initial == -1 || b.initial == -1) return {};
     }
     size_t width = b.next.size() + Union;
-    conditional_t<Sparse, unordered_map<unsigned long long, int>, vector<int>> id;
+    conditional_t<Sparse, HashMap<unsigned long long, int>, vector<int>> id;
     if constexpr (!Sparse) {
         assert(a.next.size() + Union <= vector<int>().max_size() / width);
         id.assign((a.next.size() + Union) * width, -1);
@@ -34,8 +36,9 @@ DFA<W> product(const DFA<W>& a, const DFA<W>& b) {
         int index = states.size();
         if constexpr (Sparse) {
             auto key = (static_cast<unsigned long long>(x + 1) << 32) | unsigned(y + 1);
-            auto [it, inserted] = id.try_emplace(key, index);
-            if (!inserted) return it->second;
+            int& entry = id[key];
+            if (entry != 0) return entry - 1;
+            entry = index + 1;
         } else {
             int& entry = id[size_t(x + Union) * width + (y + Union)];
             if (entry != -1) return entry;

@@ -50,6 +50,10 @@ struct CentroidDecompositionQueryHelper {
     }
 
     int build(int start = 0) {
+        return build_from(G, start);
+    }
+
+    int build_from(const vector<vector<int>> &graph, int start = 0) {
         tree.assign(n, {});
         fill(parent.begin(), parent.end(), -1);
         fill(depth.begin(), depth.end(), 0);
@@ -61,14 +65,14 @@ struct CentroidDecompositionQueryHelper {
             dist.offset = path.offset;
             return root = -1;
         }
-        int total = dfs_size(start);
+        int total = dfs_size(graph, start);
         vector<pair<int, int>> edges;
         edges.reserve(total - 1);
         for (int i = 1; i < total; ++i) {
             int v = order[i];
             edges.emplace_back(dfs_parent[v], v);
         }
-        root = decompose(start, -1, 0, total);
+        root = decompose(graph, start, -1, 0, total);
         for (int v = 0; v < n; ++v)
             path.offset[v + 1] = path.offset[v] + (used[v] ? depth[v] + 1 : 0);
         dist.offset = path.offset;
@@ -88,14 +92,14 @@ struct CentroidDecompositionQueryHelper {
 private:
     vector<int> dfs_parent, order;
 
-    int dfs_size(int v) {
+    int dfs_size(const vector<vector<int>> &graph, int v) {
         order.clear();
         order.push_back(v);
         dfs_parent[v] = -1;
         for (int i = 0; i < (int)order.size(); ++i) {
             int x = order[i];
             sz[x] = 1;
-            for (int u : G[x]) {
+            for (int u : graph[x]) {
                 if (u == dfs_parent[x] || used[u]) continue;
                 dfs_parent[u] = x;
                 order.push_back(u);
@@ -106,10 +110,10 @@ private:
         return sz[v];
     }
 
-    int find_centroid(int v, int p, int half) {
+    int find_centroid(const vector<vector<int>> &graph, int v, int p, int half) {
         while (true) {
             int next = -1;
-            for (int u : G[v]) {
+            for (int u : graph[v]) {
                 if (u != p && !used[u] && sz[u] > half) {
                     next = u;
                     break;
@@ -128,14 +132,14 @@ private:
         for (int i = 0; i < count; ++i) dst[i] = min(dst[i], src[i] + 1);
     }
 
-    int decompose(int start, int p, int dep, int total) {
-        int centroid = find_centroid(start, -1, total / 2);
+    int decompose(const vector<vector<int>> &graph, int start, int p, int dep, int total) {
+        int centroid = find_centroid(graph, start, -1, total / 2);
         used[centroid] = 1;
         parent[centroid] = p;
         depth[centroid] = dep;
-        for (int u : G[centroid]) {
+        for (int u : graph[centroid]) {
             if (used[u]) continue;
-            int child = decompose(u, centroid, dep + 1, dfs_size(u));
+            int child = decompose(graph, u, centroid, dep + 1, dfs_size(graph, u));
             tree[centroid].push_back(child);
         }
         return centroid;
