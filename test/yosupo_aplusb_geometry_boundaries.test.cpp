@@ -548,7 +548,32 @@ void manhattan_check() {
     }
 }
 
+void translated_area_check() {
+    auto check = [](const vector<pair<long long, long long>> &vertices) {
+        for (long long t : {0LL, 100000000LL, 1000000000LL, -1000000000LL}) {
+            Polygon polygon;
+            long long twice = 0;
+            for (size_t i = 0; i < vertices.size(); ++i) {
+                auto [x, y] = vertices[i];
+                auto [u, v] = vertices[(i + 1) % vertices.size()];
+                twice += x * v - y * u;
+                polygon.emplace_back(x + t, y + t);
+            }
+            assert(area(polygon) == twice / 2.0);
+            reverse(polygon.begin(), polygon.end());
+            assert(area(polygon) == -twice / 2.0);
+        }
+    };
+    check({});
+    check({{1, 1}});
+    check({{0, 0}, {1, 2}});
+    check({{0, 0}, {1, 2}, {2, 4}});
+    check({{0, 0}, {1, 0}, {1, 1}, {0, 1}});
+    check({{0, 0}, {5, 0}, {5, 4}, {2, 1}, {0, 4}});
+}
+
 int main() {
+    translated_area_check();
     reflection_check();
     hull_check();
     segment_cross_point_check();

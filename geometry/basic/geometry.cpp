@@ -296,8 +296,8 @@ geometry_real area(const Polygon &v) {
     if (v.size() < 3)
         return 0.0;
     geometry_real ans = 0.0;
-    for (int i = 0; i < v.size(); ++i) {
-        ans += cross(v[i], v[(i + 1) % v.size()]);
+    for (size_t i = 2; i < v.size(); ++i) {
+        ans += cross(v[i - 1] - v[0], v[i] - v[0]);
     }
     return ans / 2;
 }
