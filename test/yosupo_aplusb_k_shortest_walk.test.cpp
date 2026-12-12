@@ -10,11 +10,12 @@ using ll = long long;
 vector<ll> naive(int s, int t, int k, const vector<vector<edge<ll>>> &g) {
     vector<int> count(g.size());
     vector<ll> result;
-    priority_queue<pair<ll, int>, vector<pair<ll, int>>, greater<>> queue;
+    priority_queue<pair<__int128, int>, vector<pair<__int128, int>>, greater<>> queue;
     queue.emplace(0, s);
     while (!queue.empty() && (int)result.size() < k) {
         auto [cost, v] = queue.top();
         queue.pop();
+        if (cost > LLONG_MAX) break;
         if (count[v] == k) continue;
         ++count[v];
         if (v == t) result.push_back(cost);
@@ -90,6 +91,25 @@ void self_check() {
     large_cost[0].emplace_back(2, LLONG_MAX);
     large_cost[0].emplace_back(2, LLONG_MAX - 1);
     check(large_cost, 0, 2, 5);
+    vector<vector<edge<ll>>> loops(1);
+    loops[0].emplace_back(0, LLONG_MAX - 1);
+    loops[0].emplace_back(0, LLONG_MAX);
+    check(loops, 0, 0, 3);
+    check(loops, 0, 0, 6);
+    for (int degree : {3, 128}) {
+        vector<vector<edge<ll>>> graph(5);
+        graph[0].emplace_back(1, LLONG_MAX - 2);
+        graph[1].emplace_back(3, 1);
+        graph[1].emplace_back(3, 2);
+        graph[1].emplace_back(3, 2);
+        graph[1].emplace_back(3, 3);
+        graph[2].emplace_back(3, LLONG_MAX);
+        for (int i = 0; i < degree; ++i) graph[0].emplace_back(2, i);
+        check(graph, 0, 3, 10);
+        graph[0].clear();
+        graph[0].emplace_back(2, 1);
+        check(graph, 0, 3, 1);
+    }
     mt19937 rng(84);
     for (int degree : {0, 1, 30, 31, 32, 33, 64, 126, 127, 128, 129, 257}) {
         for (int mode = 0; mode < 4; ++mode) {
@@ -108,6 +128,11 @@ void self_check() {
         vector<vector<edge<ll>>> graph(n);
         for (int i = 0; i < m; ++i) graph[rng() % n].emplace_back(rng() % n, rng() % 10);
         check(graph, rng() % n, rng() % n, rng() % 25);
+        if (tc < 1000) {
+            for (auto &adj : graph) for (auto &e : adj)
+                if (rng() % 2) e.cost = LLONG_MAX - e.cost;
+            check(graph, rng() % n, rng() % n, 20);
+        }
     }
     vector<vector<edge<int>>> path(20000);
     for (int i = 0; i < 19999; ++i) path[i].emplace_back(i + 1, 1);
