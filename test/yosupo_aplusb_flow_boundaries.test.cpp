@@ -271,6 +271,44 @@ void edge_api_check(Send send) {
     assert(wide.get_edge(id).flow == 0);
 }
 
+template<class T, class Send>
+void undirected_limits(Send send) {
+    T top = numeric_limits<T>::max();
+    for (T cap : {T(top / 2 - 1), T(top / 2), T(top / 2 + 1), T(top - 1), top}) {
+        Dinic<T, false> g(2);
+        int id = g.add_edge(0, 1, cap);
+        auto check = [&](T flow) {
+            auto e = g.get_edge(id);
+            assert(e.capacity == cap && e.flow == flow && g.edges()[id].flow == flow);
+            using U = unsigned __int128;
+            assert(g.G[0][0].cap == (flow < 0 ? U(cap) + (-flow) : U(cap - flow)));
+            assert(g.G[1][0].cap == (flow > 0 ? U(cap) + flow : U(cap + flow)));
+            assert(g.min_cut(0)[1] == (flow < cap));
+            assert(g.min_cut(1)[0] == (flow > -cap));
+        };
+        auto push = [&](int s, T limit, T expected) {
+            T sent = send(g, s, 1 - s, limit);
+            assert(sent == limit);
+            check(expected);
+        };
+        for (int s : {0, 1}) {
+            T sign = s ? -1 : 1;
+            push(s, 1, sign);
+            push(1 - s, 1, 0);
+            push(s, cap, sign * cap);
+            push(1 - s, cap, 0);
+            g.change_edge(id, cap, sign);
+            check(sign);
+            g.change_edge(id, cap, sign * cap);
+            check(sign * cap);
+            T back = min(cap, T(top - cap));
+            push(1 - s, cap + back, -sign * back);
+            g.reset_flow();
+            check(0);
+        }
+    }
+}
+
 int main() {
     maxflow_check<true>();
     maxflow_check<false>();
@@ -282,6 +320,10 @@ int main() {
         auto send = [scaled](auto &g, int s, int t, auto... limit) {
             return scaled ? g.flow_scaling(s, t, limit...) : g.flow(s, t, limit...);
         };
+        undirected_limits<short>(send);
+        undirected_limits<int>(send);
+        undirected_limits<long long>(send);
+        undirected_limits<__int128>(send);
         shortest_layer_check<true>(send);
         shortest_layer_check<false>(send);
         edge_api_check<true>(send);
