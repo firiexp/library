@@ -39,7 +39,7 @@ int main() {
         u--; v--;
         G.add_edge(u, v);
     }
-    int root = G.get(0);
+    int root = G.build();
     vector<int> bad(n);
     poly val;
     auto dfs = [&](int centroid, auto &&f) -> void {
@@ -63,7 +63,7 @@ int main() {
             val -= a * a;
         }
         val += all * all;
-        for (auto &&i : G.out[centroid]) f(i, f);
+        for (auto &&i : G.children[centroid]) f(i, f);
     };
     dfs(root, dfs);
     Factorial<mint> f(n);
