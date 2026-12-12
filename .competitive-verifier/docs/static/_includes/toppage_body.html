@@ -2,7 +2,6 @@
 {%- for top in page.data.top -%}
 {%- if top.type == "Library Files" -%}
 <h2>{{ top.type | xml_escape }}</h2>
-{%- assign root_dirs_str = "|" -%}
 {%- assign guide_count = 0 -%}
 {%- for p in site.pages -%}
   {%- assign p_parts = p.path | split: "/" -%}
@@ -10,17 +9,21 @@
     {%- assign guide_count = guide_count | plus: 1 -%}
   {%- endif -%}
 {%- endfor -%}
-{%- assign total_library_files = guide_count -%}
+{%- assign library_pages = "" | split: "" -%}
+{%- assign internal_pages = "" | split: "" -%}
 {%- for category in top.categories -%}
-  {%- assign total_library_files = total_library_files | plus: category.pages.size -%}
   {%- assign parts = category.name | split: "/" -%}
-  {%- assign rdir = parts[0] | append: "/" -%}
-  {%- assign token = "|" | append: rdir | append: "|" -%}
-  {%- unless root_dirs_str contains token -%}
-    {%- assign root_dirs_str = root_dirs_str | append: rdir | append: "|" -%}
-  {%- endunless -%}
+  {%- for item in category.pages -%}
+    {%- if parts[0] == "test" or parts contains "internal" or parts contains "detail" or site.internal_files contains item.path -%}
+      {%- assign internal_pages = internal_pages | push: item -%}
+    {%- else -%}
+      {%- assign library_pages = library_pages | push: item -%}
+    {%- endif -%}
+  {%- endfor -%}
 {%- endfor -%}
-{%- assign root_dirs = root_dirs_str | split: "|" -%}
+{%- assign total_library_files = library_pages.size | plus: guide_count -%}
+{%- assign groups = library_pages | group_by_exp: "item", "item.path | split: '/' | first | append: '/'" -%}
+{%- assign directory_expr = "item.path | split: '/' | pop | join: '/' | append: '/'" -%}
 
 <div class="library-search-bar">
   <div class="library-search-input-wrap">
@@ -33,25 +36,12 @@
 <nav class="library-toc" id="library-toc" aria-label="ライブラリ目次">
   <div class="library-toc-title">目次</div>
   <ul class="library-toc-list">
-{%- for root_dir in root_dirs -%}
-  {%- if root_dir == "" -%}{%- continue -%}{%- endif -%}
+{%- for group in groups -%}
+  {%- assign root_dir = group.name -%}
   {%- assign root_title = site.directory_titles[root_dir] | default: root_dir -%}
   {%- assign root_slug = root_dir | slugify -%}
-  {%- assign group_total = 0 -%}
-  {%- assign group_cat_count = 0 -%}
-  {%- assign has_self = false -%}
-  {%- for category in top.categories -%}
-    {%- assign parts = category.name | split: "/" -%}
-    {%- assign c_root = parts[0] | append: "/" -%}
-    {%- if c_root == root_dir -%}
-      {%- assign group_total = group_total | plus: category.pages.size -%}
-      {%- assign group_cat_count = group_cat_count | plus: 1 -%}
-      {%- if category.name == root_dir -%}
-        {%- assign has_self = true -%}
-      {%- endif -%}
-    {%- endif -%}
-  {%- endfor -%}
-  {%- if group_cat_count == 1 and has_self -%}
+  {%- assign categories = group.items | group_by_exp: "item", directory_expr -%}
+  {%- if categories.size == 1 and categories.first.name == root_dir -%}
     {%- assign target_id = "directory-" | append: root_slug -%}
   {%- else -%}
     {%- assign target_id = "group-" | append: root_slug -%}
@@ -59,7 +49,7 @@
     <li class="library-toc-item" data-group="{{ target_id }}">
       <a href="#{{ target_id }}">
         <span class="toc-name">{{ root_title | xml_escape }}</span>
-        <span class="toc-meta"><span class="tree-count">{{ group_total }}</span></span>
+        <span class="toc-meta"><span class="tree-count">{{ group.size }}</span></span>
       </a>
     </li>
 {%- endfor -%}
@@ -75,52 +65,36 @@
 </nav>
 
 <div class="library-tree" id="library-list">
-{%- for root_dir in root_dirs -%}
-  {%- if root_dir == "" -%}{%- continue -%}{%- endif -%}
+{%- for group in groups -%}
+  {%- assign root_dir = group.name -%}
   {%- assign root_title = site.directory_titles[root_dir] | default: root_dir -%}
   {%- assign root_slug = root_dir | slugify -%}
-  {%- assign group_total = 0 -%}
-  {%- assign group_cat_count = 0 -%}
-  {%- assign has_self = false -%}
-  {%- for category in top.categories -%}
-    {%- assign parts = category.name | split: "/" -%}
-    {%- assign c_root = parts[0] | append: "/" -%}
-    {%- if c_root == root_dir -%}
-      {%- assign group_total = group_total | plus: category.pages.size -%}
-      {%- assign group_cat_count = group_cat_count | plus: 1 -%}
-      {%- if category.name == root_dir -%}
-        {%- assign has_self = true -%}
-      {%- endif -%}
-    {%- endif -%}
-  {%- endfor -%}
-  {%- if group_cat_count == 1 and has_self -%}
+  {%- assign categories = group.items | group_by_exp: "item", directory_expr -%}
+  {%- if categories.size == 1 and categories.first.name == root_dir -%}
   <div class="library-tree-root is-leaf" id="directory-{{ root_slug }}">
     <div class="library-tree-group">
       <div class="library-tree-group-main">
         <span class="tree-group-title">{{ root_title | xml_escape }}</span>
         <span class="tree-group-path">({{ root_dir | xml_escape }})</span>
-        <span class="tree-count">{{ group_total }}</span>
+        <span class="tree-count">{{ group.size }}</span>
       </div>
       <a class="back-to-toc" href="#library-top">↑ 上へ</a>
     </div>
-    {%- for category in top.categories -%}
-      {%- if category.name != root_dir -%}{%- continue -%}{%- endif -%}
-    <div class="library-leaf-body" data-dir="{{ category.name | xml_escape }}">
+    <div class="library-leaf-body" data-dir="{{ root_dir | xml_escape }}">
       <ul class="library-files">
-      {%- for item in category.pages -%}
+      {%- for item in group.items -%}
         {%- if site.filename-index -%}
           {%- assign name = item.filename -%}
         {%- else -%}
           {%- assign name = item.path -%}
         {%- endif -%}
-        {%- capture search_text -%}{{ item.title }} {{ item.path }} {{ root_title }} {{ category.name }}{%- endcapture -%}
+        {%- capture search_text -%}{{ item.title }} {{ item.path }} {{ root_title }} {{ root_dir }}{%- endcapture -%}
         <li class="library-file" data-search="{{ search_text | downcase | xml_escape }}">
           <a href="{{ item.path | relative_url }}">{{ site.icons[item.icon] }} {% if item.title %}<span class="file-title">{{ item.title | xml_escape }}</span> <small>({{ name | xml_escape }})</small>{% else %}<span class="file-title">{{ name | xml_escape }}</span>{% endif %}</a>
         </li>
       {%- endfor -%}
       </ul>
     </div>
-    {%- endfor -%}
   </div>
   {%- else -%}
   <div class="library-tree-root" id="group-{{ root_slug }}">
@@ -128,15 +102,12 @@
       <div class="library-tree-group-main">
         <span class="tree-group-title">{{ root_title | xml_escape }}</span>
         <span class="tree-group-path">({{ root_dir | xml_escape }})</span>
-        <span class="tree-count">{{ group_total }}</span>
+        <span class="tree-count">{{ group.size }}</span>
       </div>
       <a class="back-to-toc" href="#library-top">↑ 上へ</a>
     </div>
     <ul class="library-tree-children">
-    {%- for category in top.categories -%}
-      {%- assign parts = category.name | split: "/" -%}
-      {%- assign c_root = parts[0] | append: "/" -%}
-      {%- if c_root != root_dir -%}{%- continue -%}{%- endif -%}
+    {%- for category in categories -%}
       {%- assign sub_title = site.directory_titles[category.name] | default: category.name -%}
       {%- if category.name == root_dir -%}
         {%- assign short_name = "./" -%}
@@ -147,10 +118,10 @@
         <div class="library-directory-heading">
           <span class="directory-title">{{ sub_title | xml_escape }}</span>
           <span class="directory-path-inline">({{ short_name | xml_escape }})</span>
-          <span class="directory-count">{{ category.pages.size }}</span>
+          <span class="directory-count">{{ category.size }}</span>
         </div>
         <ul class="library-files">
-        {%- for item in category.pages -%}
+        {%- for item in category.items -%}
           {%- if site.filename-index -%}
             {%- assign name = item.filename -%}
           {%- else -%}
@@ -196,6 +167,16 @@
 {%- endif -%}
   <p class="library-empty-message hidden" id="library-empty">条件に一致するライブラリが見つかりませんでした。</p>
 </div>
+{%- if internal_pages.size > 0 -%}
+<details class="verification-files-collapse" id="internal-files">
+  <summary>内部部品（{{ internal_pages.size }} 件）</summary>
+  <ul class="library-files">
+    {%- for item in internal_pages -%}
+      {%- include collapsed_file.html item=item -%}
+    {%- endfor -%}
+  </ul>
+</details>
+{%- endif -%}
 {%- else -%}
 {%- assign total_other_files = 0 -%}
 {%- for category in top.categories -%}
@@ -207,12 +188,7 @@
   <h3>{{ category.name | xml_escape }}</h3>
   <ul>
     {%- for item in category.pages -%}
-      {%- if site.filename-index -%}
-        {%- assign name = item.filename -%}
-      {%- else -%}
-        {%- assign name = item.path -%}
-      {%- endif -%}
-      <li><a href="{{ item.path | relative_url }}">{{ site.icons[item.icon] }} {% if item.title %}{{ item.title | xml_escape }} <small>({{ name | xml_escape }})</small>{% else %}{{ name | xml_escape }}{% endif %}</a></li>
+      {%- include collapsed_file.html item=item -%}
     {%- endfor -%}
   </ul>
   {%- endfor -%}

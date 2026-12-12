@@ -1,0 +1,7 @@
+{%- assign item = include.item -%}
+{%- if site.filename-index -%}
+  {%- assign name = item.filename -%}
+{%- else -%}
+  {%- assign name = item.path -%}
+{%- endif -%}
+<li><a href="{{ item.path | relative_url }}">{{ site.icons[item.icon] }} {% if item.title %}{{ item.title | xml_escape }} <small>({{ name | xml_escape }})</small>{% else %}{{ name | xml_escape }}{% endif %}</a></li>

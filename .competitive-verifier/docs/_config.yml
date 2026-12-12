@@ -9,10 +9,12 @@ exclude:
 repository: firiexp/library
 url: https://firiexp.github.io
 baseurl: /library
+internal_files:
+  - datastructure/bitset/bitset_count.cpp
+  - string/rolling_hash/rolling_hash_common.cpp
 directory_titles:
   datastructure/: データ構造
   datastructure/bitset/: ビット集合
-  datastructure/bitset/internal/: 内部部品
   datastructure/cht/: CHT・Li Chao Tree・Slope Trick
   datastructure/container/: ハッシュマップ・永続キュー
   datastructure/heap/: ヒープ・優先度付きキュー
@@ -51,8 +53,6 @@ directory_titles:
   math/combinatorics/: 組合せ・二項係数・数え上げ
   math/convolution/: 畳み込み・ゼータ/メビウス変換
   math/gf2/: mod 2 行列・XOR基底
-  graph/internal/: 内部部品
-  math/internal/: 内部部品
   math/integer/: 整数演算・Floor Sum・不定方程式
   math/linear_algebra/: 行列・連立一次方程式
   math/modular/: modint・冪乗・逆元
@@ -68,7 +68,6 @@ directory_titles:
   string/subsequence/: 部分列・LCS
   string/suffix/: Suffix Array・Suffix Automaton・周期・Lyndon
   string/trie/: Trie・Aho-Corasick
-  test/: 検証用の共通部品
   tree/: 木
   tree/centroid/: 重心分解・距離クエリ
   tree/dynamic_tree/: 動的木
