@@ -220,6 +220,24 @@ class LocalReviewWorkflowTest(unittest.TestCase):
         self.assertEqual(lr.build_batch_pr_draft("batch/release", repo_dir=self.root)["base"], "release")
         self.assertEqual(git(self.root, "rev-parse", "batch/release^"), git(self.root, "rev-parse", "release"))
 
+    def test_batch_pr_uses_branch_name_but_compares_against_origin(self) -> None:
+        git(self.root, "update-ref", "refs/remotes/origin/release/v1", "HEAD")
+        branch = "issue/401-feature"
+        git(self.root, "switch", "-c", branch)
+        (self.root / "feature").touch()
+        git(self.root, "add", "feature")
+        git(self.root, "commit", "-m", "feature")
+        lr.submit_branch(branch, base="origin/release/v1", repo_dir=self.root)
+        lr.record_review(branch, "approve", repo_dir=self.root)
+        lr.integrate_branch(branch, "batch/test", repo_dir=self.root)
+
+        draft = lr.build_batch_pr_draft("batch/test", repo_dir=self.root)
+        self.assertEqual(draft["base"], "release/v1")
+        self.assertEqual(len(draft["commits"]), 1)
+        self.assertEqual(draft["stats"]["files"], 1)
+        with lr.locked_state(self.root, write=False) as state:
+            self.assertEqual(state["batches"]["batch/test"]["base"], "origin/release/v1")
+
     def test_patch_keeps_paths_content_and_line_numbers(self) -> None:
         old = 'old "名前".txt'
         new = "sub dir/新しい名前.txt"

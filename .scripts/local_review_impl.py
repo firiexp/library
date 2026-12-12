@@ -1960,6 +1960,13 @@ def integrate_branch(
     }
 
 
+def github_base_branch(base: str) -> str:
+    for prefix in ("origin/", "refs/remotes/origin/", "refs/heads/"):
+        if base.startswith(prefix):
+            return base[len(prefix):]
+    return base
+
+
 def build_batch_pr_draft(
     batch_branch: str,
     title: str | None = None,
@@ -2022,7 +2029,7 @@ def build_batch_pr_draft(
     }
     return {
         "batch": batch_branch,
-        "base": base,
+        "base": github_base_branch(base),
         "title": resolved_title,
         "body": "\n\n".join(body_parts),
         "entries": entries,
