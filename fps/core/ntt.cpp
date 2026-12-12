@@ -238,6 +238,11 @@ bool mod_sqrt(mint a, mint &x) {
 }
 
 struct poly {
+    friend void firiexp_ntt(poly &a, bool inverse) {
+        if (inverse) ntt_ifft(a.v);
+        else ntt.transform(a.v, 0);
+    }
+
     vector<mint> v;
     poly() = default;
     explicit poly(int n) : v(n) {};
