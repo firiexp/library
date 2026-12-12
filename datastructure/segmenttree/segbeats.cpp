@@ -1,34 +1,43 @@
 template<class T>
 class SegmentTreeBeats {
+    using Integer = std::conditional_t<std::is_integral_v<T>, T, int>;
+    using Word = std::conditional_t<std::is_integral_v<T>, std::make_unsigned_t<decltype(+Integer())>, T>;
     static constexpr T upper = std::numeric_limits<T>::max();
     static constexpr T lower = std::numeric_limits<T>::lowest();
 
+    static T value(Word x) {
+        if constexpr (std::is_integral_v<T> && std::is_signed_v<T>) {
+            if (x > Word(upper)) return -1 - T(Word(~x));
+        }
+        return T(x);
+    }
     void assign_(int x, T val) {
         auto& now = seg[x];
         if (!now.len || (now.mn == val && now.mx == val)) return;
-        now.sum = val * now.len;
+        now.sum = Word(val) * now.len;
         now.mn = now.mx = val;
         now.mn2 = upper;
         now.mx2 = lower;
         now.mnc = now.mxc = now.len;
         now.add = 0;
     }
-    void add_(int x, T val){
+    void add_(int x, Word val){
         if(!val || !seg[x].len) return;
         auto& now = seg[x];
         if (now.mn != now.mx) {
-            now.mn2 += val;
-            now.mx2 += val;
+            now.mn2 = value(now.mn2 + val);
+            now.mx2 = value(now.mx2 + val);
             now.add += val;
         }
-        now.sum += val*now.len;
-        now.mn += val; now.mx += val;
+        now.sum += val * now.len;
+        now.mn = value(now.mn + val);
+        now.mx = value(now.mx + val);
     }
     void chmin_(int x, T val){
         if(val >= seg[x].mx) return;
         auto& now = seg[x];
         if (val <= now.mn) return assign_(x, val);
-        now.sum += now.mxc*(val-now.mx);
+        now.sum += now.mxc * (Word(val) - now.mx);
         if(now.mn2 == now.mx) now.mn2 = val;
         now.mx = val;
     }
@@ -36,7 +45,7 @@ class SegmentTreeBeats {
         if(val <= seg[x].mn) return;
         auto& now = seg[x];
         if (val >= now.mx) return assign_(x, val);
-        now.sum += now.mnc*(val-now.mn);
+        now.sum += now.mnc * (Word(val) - now.mn);
         if(now.mx2 == now.mn) now.mx2 = val;
         now.mn = val;
     }
@@ -45,7 +54,6 @@ class SegmentTreeBeats {
         now.sum = l.sum + r.sum;
         now.mn = std::min(l.mn, r.mn);
         now.mx = std::max(l.mx, r.mx);
-        now.len = l.len + r.len;
         if(l.mn < r.mn) now.mnc = l.mnc, now.mn2 = std::min(l.mn2, r.mn);
         else if(r.mn < l.mn) now.mnc = r.mnc, now.mn2 = std::min(r.mn2, l.mn);
         else now.mnc = l.mnc + r.mnc, now.mn2 = std::min(l.mn2, r.mn2);
@@ -60,10 +68,22 @@ class SegmentTreeBeats {
             assign_(x << 1 | 1, now.mn);
             return;
         }
+        if constexpr (!std::is_integral_v<T>) {
+            for (int i = 0; i < 2; ++i) {
+                int child = (x << 1) | i;
+                add_(child, now.add);
+                chmin_(child, now.mx);
+                chmax_(child, now.mn);
+            }
+            now.add = 0;
+            return;
+        }
+        T lo = value(now.mn - now.add), hi = value(now.mx - now.add);
         for (int i = 0; i < 2; ++i) {
-            add_((x<<1)|i, now.add);
-            chmin_((x<<1)|i, now.mx);
-            chmax_((x<<1)|i, now.mn);
+            int child = (x << 1) | i;
+            chmin_(child, hi);
+            chmax_(child, lo);
+            add_(child, now.add);
         }
         now.add = 0;
     }
@@ -118,15 +138,15 @@ public:
     T get(int i) {
         int k = i + n;
         for (int h = height - 1; h > 0; --h) eval(k >> h);
-        return seg[k].sum;
+        return value(seg[k].sum);
     }
-    T all_sum() const { return seg.empty() ? T(0) : seg[1].sum; }
+    T all_sum() const { return seg.empty() ? T(0) : value(seg[1].sum); }
     T all_min() const { return seg.empty() ? upper : seg[1].mn; }
     T all_max() const { return seg.empty() ? lower : seg[1].mx; }
     T sum(int a, int b) {
-        T res = 0;
+        Word res = 0;
         visit_range<false>(a, b, [&](int x) { res += seg[x].sum; });
-        return res;
+        return value(res);
     }
     T range_min(int a, int b) {
         T res = upper;
@@ -139,7 +159,8 @@ public:
         return res;
     }
     struct M {
-        T sum = 0, mx = lower, mx2 = lower, mn = upper, mn2 = upper, add = 0;
+        Word sum = 0, add = 0;
+        T mx = lower, mx2 = lower, mn = upper, mn2 = upper;
         int mxc = 0, mnc = 0, len = 0;
     };
     std::vector<M> seg;
@@ -154,7 +175,10 @@ public:
             seg[i+n].len = 1;
             seg[i+n].mxc = seg[i+n].mnc = 1;
         }
-        for (int i = n-1; i >= 1; --i) pull(i);
+        for (int i = n-1; i >= 1; --i) {
+            seg[i].len = seg[i << 1].len + seg[i << 1 | 1].len;
+            pull(i);
+        }
     }
 };
 

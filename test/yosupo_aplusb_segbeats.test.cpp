@@ -131,7 +131,79 @@ void extreme_values() {
     }
 }
 
+template<class T>
+void composed_updates(T large, T delta) {
+    using Wide = __int128;
+    const T hi = numeric_limits<T>::max();
+    SegmentTreeBeats<T> alternating({0, hi, -hi, 0, 0, 0, hi, 0});
+    assert(alternating.sum(1, 7) == hi);
+    for (int sign : {1, -1}) {
+        auto check = [&](vector<T> v, T shift, T extra) {
+            for (auto& x : v) x *= sign;
+            SegmentTreeBeats<T> seg(v);
+            vector<Wide> a(v.begin(), v.end());
+            int n = v.size();
+            auto add = [&](T x) {
+                seg.add(0, n, sign * x);
+                for (auto& y : a) y += sign * x;
+            };
+            add(shift);
+            if (sign > 0) seg.chmin(0, n, 10);
+            else seg.chmax(0, n, -10);
+            for (auto& y : a) y = sign * min<Wide>(sign * y, 10);
+            add(extra);
+
+            assert(seg.all_sum() == accumulate(a.begin(), a.end(), Wide(0)));
+            assert(seg.all_min() == *min_element(a.begin(), a.end()));
+            assert(seg.all_max() == *max_element(a.begin(), a.end()));
+            for (int i = 0; i < n; ++i) assert(seg.get(i) == a[i]);
+            for (int l = 0; l < n; ++l) for (int r = l + 1; r <= n; ++r) {
+                auto first = a.begin() + l, last = a.begin() + r;
+                assert(seg.sum(l, r) == accumulate(first, last, Wide(0)));
+                assert(seg.range_min(l, r) == *min_element(first, last));
+                assert(seg.range_max(l, r) == *max_element(first, last));
+            }
+        };
+        check({0, large}, 0, delta);
+        check({-hi, 0}, hi, delta);
+        check({0, large, -1, 0}, 0, delta);
+        check({-hi / 2, -hi / 2 + 1}, 0, hi - 2);
+    }
+}
+
+template<class T>
+void delayed_extremes() {
+    using Wide = __int128;
+    const T hi = numeric_limits<T>::max();
+    const T lo = numeric_limits<T>::lowest();
+    for (int sign : {1, -1}) {
+        vector<T> v = {lo, lo + 1, hi, hi - 1, lo, lo + 1, hi, hi - 1};
+        SegmentTreeBeats<T> seg(v);
+        vector<Wide> a(v.begin(), v.end());
+        int l = sign > 0 ? 0 : 2;
+        for (int i = 0; i < 33; ++i) {
+            T delta = (i % 2 ? -sign : sign) * hi;
+            for (int j = 0; j < 2; ++j) {
+                seg.add(l, l + 2, delta);
+                for (int k = l; k < l + 2; ++k) a[k] += delta;
+            }
+        }
+        auto copy = seg;
+        for (int i = 0; i < 8; ++i) assert(copy.get(i) == a[i]);
+        seg.chmin(0, 8, 10);
+        seg.chmax(0, 8, -10);
+        seg.add(0, 8, sign * (hi / 16));
+        for (auto& x : a) x = clamp<Wide>(x, -10, 10) + sign * (hi / 16);
+        for (int i = 0; i < 8; ++i) assert(seg.get(i) == a[i]);
+        assert(seg.all_sum() == accumulate(a.begin(), a.end(), Wide(0)));
+    }
+}
+
 int main() {
+    delayed_extremes<int>();
+    delayed_extremes<ll>();
+    composed_updates<int>(2000000000, 200000000);
+    composed_updates<ll>(9000000000000000000LL, 1000000000000000000LL);
     SegmentTreeBeats<ll> empty;
     check_all(empty, {});
     check_query(empty, {}, 0, 0);
