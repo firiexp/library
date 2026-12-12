@@ -1,6 +1,97 @@
 #ifndef FIRIEXP_LIBRARY_MATH_SUBSET_CONVOLUTION_CPP
 #define FIRIEXP_LIBRARY_MATH_SUBSET_CONVOLUTION_CPP
 
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+#include <immintrin.h>
+
+namespace subset_convolution_detail {
+constexpr unsigned mod = 998244353;
+constexpr int max_bits = 20;
+static_assert(max_bits - 2 <= (~0ULL / (mod - 1)) / (mod - 1));
+
+template<bool Inverse>
+__attribute__((target("avx2"))) inline __m256i combine(__m256i x, __m256i y) {
+    const __m256i m = _mm256_set1_epi32(mod);
+    auto z = Inverse ? _mm256_sub_epi32(x, y) : _mm256_add_epi32(x, y);
+    auto alt = Inverse ? _mm256_add_epi32(z, m) : _mm256_sub_epi32(z, m);
+    return _mm256_min_epu32(z, alt);
+}
+
+template<bool Inverse>
+__attribute__((target("avx2"))) void transform(unsigned *a, int n) {
+    for (int end = 8; end <= n; end += 8) {
+        auto p = (__m256i *)(a + end - 8);
+        auto x = _mm256_loadu_si256(p);
+        x = combine<Inverse>(x, _mm256_slli_epi64(x, 32));
+        x = combine<Inverse>(x, _mm256_slli_si256(x, 8));
+        x = combine<Inverse>(x, _mm256_permute2x128_si256(x, x, 0x08));
+        _mm256_storeu_si256(p, x);
+        for (int step = 8; step < (end & -end); step *= 2) {
+            for (int i = end - step; i < end; i += 8) {
+                auto dst = (__m256i *)(a + i);
+                auto src = (const __m256i *)(a + i - step);
+                auto z = combine<Inverse>(_mm256_loadu_si256(dst), _mm256_loadu_si256(src));
+                _mm256_storeu_si256(dst, z);
+            }
+        }
+    }
+}
+
+__attribute__((target("avx2"))) inline void multiply(unsigned *a, const unsigned *b, int n, int lg) {
+    constexpr int block = 512;
+    int stride = n + 16;
+    for (int start = 0; start < n; start += block) {
+        for (int k = lg - 1; k >= 2; --k) {
+            for (int s = start; s < min(n, start + block); s += 8) {
+                auto even = _mm256_setzero_si256(), odd = even;
+                for (int i = 1; i < k; ++i) {
+                    auto x = _mm256_loadu_si256((const __m256i *)(a + (i - 1) * stride + s));
+                    auto y = _mm256_loadu_si256((const __m256i *)(b + (k - i - 1) * stride + s));
+                    even = _mm256_add_epi64(even, _mm256_mul_epu32(x, y));
+                    odd = _mm256_add_epi64(odd, _mm256_mul_epu32(_mm256_srli_epi64(x, 32), _mm256_srli_epi64(y, 32)));
+                }
+                unsigned long long u[4], v[4];
+                _mm256_storeu_si256((__m256i *)u, even);
+                _mm256_storeu_si256((__m256i *)v, odd);
+                unsigned *dst = a + (k - 1) * stride + s;
+                for (int j = 0; j < 4; ++j) {
+                    dst[2 * j] = u[j] % mod;
+                    dst[2 * j + 1] = v[j] % mod;
+                }
+            }
+        }
+    }
+}
+
+template<class T>
+vector<T> convolution(const vector<T> &a, const vector<T> &b, int lg) {
+    int n = a.size(), stride = n + 16;
+    vector<unsigned> fa(stride * (lg - 1)), fb(fa.size());
+    for (int s = 1; s < n - 1; ++s) {
+        int i = (__builtin_popcount(s) - 1) * stride + s;
+        fa[i] = a[s].val;
+        fb[i] = b[s].val;
+    }
+    for (int i = 0; i < lg - 1; ++i) {
+        transform<false>(fa.data() + i * stride, n);
+        transform<false>(fb.data() + i * stride, n);
+    }
+    multiply(fa.data(), fb.data(), n, lg);
+    for (int i = 1; i < lg - 1; ++i) transform<true>(fa.data() + i * stride, n);
+    vector<T> c(n);
+    c[0] = a[0] * b[0];
+    for (int s = 1; s < n - 1; ++s) {
+        int rank = __builtin_popcount(s);
+        c[s] = a[0] * b[s];
+        c[s] += a[s] * b[0];
+        if (rank >= 2) c[s] += T::raw(fa[(rank - 1) * stride + s]);
+    }
+    for (int s = 0; s < n; ++s) c.back() += a[s] * b[n - 1 - s];
+    return c;
+}
+}
+#endif
+
 namespace subset_convolution_detail {
 template<class T>
 constexpr unsigned firiexp_canonical_modulus(const T *) { return 0; }
@@ -15,6 +106,23 @@ vector<T> subset_convolution(vector<T> a, vector<T> b){
     b.resize(n);
     int lg = 0;
     while ((1 << lg) < n) ++lg;
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+    if constexpr (firiexp_canonical_modulus(static_cast<const T *>(nullptr)) == 998244353) {
+        if (lg <= 6) {
+            vector<T> c(n);
+            for (int s = 0; s < n; ++s) {
+                for (int t = s;; t = (t - 1) & s) {
+                    c[s] += a[t] * b[s ^ t];
+                    if (!t) break;
+                }
+            }
+            return c;
+        }
+        if (lg <= subset_convolution_detail::max_bits && __builtin_cpu_supports("avx2")) {
+            return subset_convolution_detail::convolution(a, b, lg);
+        }
+    }
+#endif
     int w = lg + 1;
     vector<int> pc(n);
     for (int s = 1; s < n; ++s) pc[s] = pc[s >> 1] + (s & 1);

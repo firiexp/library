@@ -89,6 +89,18 @@ void self_check() {
             check(vector<dynamic_mint>(a.begin(), a.end()), vector<dynamic_mint>(b.begin(), b.end()));
         }
     }
+    using M = modint<998244353>;
+    check(vector<M>{}, vector<M>{});
+    for (int bits : {6, 7, 8, 10, 12}) {
+        int n = 1 << bits;
+        vector<M> a(n - 3), b(n / 2 + 1);
+        for (auto &x : a) x = rng();
+        for (auto &x : b) x = rng();
+        check(a, b);
+        check(b, a);
+        check(a, vector<M>{});
+        check(vector<M>(n, -1), vector<M>(n, -1));
+    }
     for (int bits = 16; bits <= 18; ++bits) check_rank_products(bits, -1);
     check_rank_products(18, 18);
     for (int n = 0; n <= 20; ++n) {
