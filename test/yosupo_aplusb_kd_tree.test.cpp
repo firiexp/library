@@ -13,14 +13,17 @@ void check(const vector<Point>& points, long long x, long long y, Distance radiu
            long long l, long long d, long long r, long long u) {
     Tree tree(points);
     long long expected_sum = 0;
-    vector<int> expected_ids, ids;
+    vector<int> expected_ids, ids, rectangle_ids;
     vector<BigInteger> distances;
     for (int i = 0; i < (int)points.size(); ++i) {
         const auto& [px, py, w] = points[i];
         BigInteger dx = BigInteger(x) - px, dy = BigInteger(y) - py;
         distances.push_back(dx * dx + dy * dy);
         if (distances.back() <= radius_squared) expected_ids.push_back(i);
-        if (l <= px && px < r && d <= py && py < u) expected_sum += w;
+        if (l <= px && px < r && d <= py && py < u) {
+            expected_sum += w;
+            rectangle_ids.push_back(i);
+        }
     }
     int nearest = tree.nearest(x, y);
     if (points.empty()) {
@@ -32,6 +35,10 @@ void check(const vector<Point>& points, long long x, long long y, Distance radiu
     tree.enumerate_within(x, y, radius_squared, [&](int id) { ids.push_back(id); });
     sort(ids.begin(), ids.end());
     assert(ids == expected_ids);
+    ids.clear();
+    tree.enumerate_rectangle(l, d, r, u, [&](int id) { ids.push_back(id); });
+    sort(ids.begin(), ids.end());
+    assert(ids == rectangle_ids);
     assert(tree.sum(l, d, r, u) == expected_sum);
 }
 
@@ -42,6 +49,8 @@ int main() {
     vector<Point> corners{{low, low, 1}, {high, high, 2}, {high, high, -3}, {low, high, 9}};
     check(corners, low, low, 2 * span * span, low, low, high, high + 1);
     check(corners, low, low, 2 * span * span - 1, low, low, high + 1, high);
+    check(corners, low, low, 0, low, low, high + 1, high + 1);
+    check(corners, low, low, 0, high, low, high + 1, high + 1);
     check(corners, high, high, 0, high, high, high + 1, high + 1);
     check({{high, high, 1}}, low, low, 0, low, low, high, high);
     check({{-1, 0, 1}, {1, 0, 2}, {1, 0, -3}}, 0, 0, 1, -1, 0, 1, 1);
