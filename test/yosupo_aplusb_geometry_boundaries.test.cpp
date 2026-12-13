@@ -181,6 +181,26 @@ void segment_cross_point_check() {
     check(Segment(Point(0, 0), Point(0, 1)), Segment(Point(-1e-12, 0.5), Point(1e-12, 0.5)));
 }
 
+void circle_segment_check() {
+    Circle c(Point(), 1e8);
+    Point end(1e8, 3e8), hit = end / sqrt(10.0);
+    auto check = [&](Segment s, Polygon expected) {
+        for (int order = 0; order < 2; ++order) {
+            auto points = crossPoint(c, s);
+            assert(points.size() == expected.size());
+            for (size_t i = 0; i < points.size(); ++i)
+                assert(abs(points[i] - expected[i]) < 1e-6);
+            swap(s.a, s.b);
+            reverse(expected.begin(), expected.end());
+        }
+    };
+    check({Point(), end}, {hit});
+    check({end * -1, end}, {hit * -1, hit});
+    check({{1e8, 0}, {1e8, 1e8}}, {{1e8, 0}});
+    check({end, end * 2}, {});
+    check({{1e8, 0}, {1e8, 0}}, {});
+}
+
 void circle_line_check() {
     Circle c(Point(), 1);
     assert(crossPoint(c, Line(Point(0, 2), Point(1, 2))).empty());
@@ -609,6 +629,7 @@ int main() {
     reflection_check();
     hull_check();
     segment_cross_point_check();
+    circle_segment_check();
     circle_line_check();
     circle_pair_check();
     circle_circle_tangent_check();
