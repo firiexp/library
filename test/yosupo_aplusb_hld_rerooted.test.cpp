@@ -46,8 +46,10 @@ void self_check() {
         hld.build(roots);
         auto ids = hld.id, parents = hld.par, depths = hld.dep;
         const auto& index = hld;
-        vector<ll> values(n);
-        LazySegmentTree<SumAdd> seg(n);
+        vector<ll> values(n), edge_values(n);
+        LazySegmentTree<SumAdd> seg(n), edges(n);
+        for (int i = 0; i < n; ++i) edges.set(i, {0, 1});
+        edges.build();
         for (int v = 0; v < n; ++v) seg.set(hld.id[v], {0, 1});
         seg.build();
         for (int root = 0; root < n; ++root) {
@@ -85,6 +87,21 @@ void self_check() {
                 index.rerooted_subtree(v, root, [&](int l, int r) { sum += seg.query(l, r)[0]; });
                 for (int u : expected) oracle += values[u];
                 assert(sum == oracle);
+                vector<int> want, got;
+                for (int u : expected)
+                    if (u != v) want.push_back(hld.edge_index(u, parent[u]));
+                sort(want.begin(), want.end());
+                calls = 0;
+                previous = -1;
+                index.rerooted_subtree(v, root, [&](int l, int r) {
+                    assert(0 <= l && l < r && r <= n && previous <= l);
+                    previous = r;
+                    ++calls;
+                    for (int i = l; i < r; ++i) got.push_back(i);
+                    edges.update(l, r, add);
+                }, true);
+                assert(calls <= 2 && got == want);
+                for (int i : want) edge_values[i] += add;
                 for (int u : order) {
                     int a = u, b = v;
                     while (depth[a] > depth[b]) a = parent[a];
@@ -94,11 +111,23 @@ void self_check() {
                 }
             }
         }
+        for (int i = 0; i < n; ++i) assert(edges.query(i, i + 1)[0] == edge_values[i]);
         assert(hld.id == ids && hld.par == parents && hld.dep == depths);
         for (int v = 0; v < n; ++v) assert(seg.query(hld.id[v], hld.id[v] + 1)[0] == values[v]);
     }
 }
 
 int main() {
+    HeavyLightDecomposition hld(5);
+    hld.add_edge(0, 1);
+    hld.add_edge(1, 2);
+    hld.add_edge(0, 3);
+    hld.build({0, 4});
+    vector<pair<int, int>> intervals;
+    auto collect = [&](int l, int r) { intervals.emplace_back(l, r); };
+    hld.rerooted_subtree(4, 4, collect, true);
+    assert(intervals.empty());
+    hld.rerooted_subtree(0, 2, collect, true);
+    assert(intervals.size() == 1 && intervals[0] == make_pair(3, 4));
     self_check();
 }
