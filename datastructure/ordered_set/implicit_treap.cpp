@@ -143,6 +143,10 @@ public:
         return fold_node(root, l, r);
     }
 
+    pair<T, T> fold_both(int l, int r) {
+        return fold_both_node(root, l, r);
+    }
+
     template<class F>
     int search_right(int l, F cond) {
         if (l == size()) return l;
@@ -274,6 +278,33 @@ private:
         if (l < left_size) res = M::f(fold_node(nodes[v].l, l, left_size), res);
         if (left_size + 1 < r) res = M::f(res, fold_node(nodes[v].r, 0, r - left_size - 1));
         return res;
+    }
+
+    pair<T, T> fold_both_node(int v, int l, int r) {
+        if constexpr (commutative) {
+            T value = fold_node(v, l, r);
+            return {value, value};
+        } else {
+            if (l == r) return {M::e(), M::e()};
+            const Node &node = nodes[v];
+            if (l == 0 && r == node.sz) return {node.sum, node.rsum};
+            push(v);
+            int mid = node.l == -1 ? 0 : nodes[node.l].sz;
+            if (r <= mid) return fold_both_node(node.l, l, r);
+            if (mid < l) return fold_both_node(node.r, l - mid - 1, r - mid - 1);
+            pair<T, T> res{node.val, node.val};
+            if (l < mid) {
+                auto left = fold_both_node(node.l, l, mid);
+                res.first = M::f(left.first, res.first);
+                res.second = M::f(res.second, left.second);
+            }
+            if (mid + 1 < r) {
+                auto right = fold_both_node(node.r, 0, r - mid - 1);
+                res.first = M::f(res.first, right.first);
+                res.second = M::f(right.second, res.second);
+            }
+            return res;
+        }
     }
 
     unsigned next_rand() {
