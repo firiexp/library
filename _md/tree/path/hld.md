@@ -36,8 +36,8 @@ documentation_of: //tree/path/hld.cpp
   頂点パス `a -> b` と `c -> d` の共通部分を、`a -> b` の順に端点の組で返す。空、または4頂点が同じ木に属さなければ `{-1, -1}`。1頂点だけなら両端点が同じになる。$O(\log N)$
 - `pair<int, int> subtree(int v, bool edge = false) const`
   部分木に対応する半開区間 `[l, r)` を返す。辺モードでは部分木の内部の辺だけを含む。$O(1)$
-- `void rerooted_subtree(int v, int root, F f) const`
-  `root` を根とした場合の `v` の部分木に対応する区間へ `f(l, r)` を呼ぶ。半開区間を `id` の昇順で高々2つ渡す。$O(\log N)$
+- `void rerooted_subtree(int v, int root, F f, bool edge = false) const`
+  `root` を根とした場合の `v` の部分木に対応する空でない半開区間を、`id` の昇順で高々2回 `f(l, r)` に渡す。辺モードでは部分木の内部の辺だけを含む。$O(\log N)$
 - `int rerooted_lca(int u, int v, int root) const`
   `root` を根とした場合の `u`, `v` の最近共通祖先を返す。$O(\log N)$
 - `void path(int u, int v, F f, bool edge = false) const`
@@ -67,7 +67,6 @@ documentation_of: //tree/path/hld.cpp
 
 `rerooted_subtree` と `rerooted_lca` はクエリごとに根を指定できる。
 前処理時の根や `id` は変更されない。引数の頂点は同じ連結成分に属することを前提とする。
-`rerooted_subtree` が扱うのは頂点集合で、森ではその成分内の区間だけを渡す。
 
 次は区間和を返す `seg.query(l, r)` と組み合わせる例。
 

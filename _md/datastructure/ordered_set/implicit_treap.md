@@ -45,6 +45,8 @@ documentation_of: //datastructure/ordered_set/implicit_treap.cpp
   半開区間 $[l, r)$ を切り取り、残りの列の位置 `k` の前へ移す。期待 $O(\log N)$
 - `T fold(int l, int r)`
   半開区間 $[l, r)$ の順序付き集約を返す。期待 $O(\log N)$
+- `pair<T, T> fold_both(int l, int r)`
+  半開区間 $[l, r)$ の集約値を `{左から右, 右から左}` で返す。期待 $O(\log N)$
 - `int search_right(int l, F cond)`
   `cond(fold(l, r))` を満たす最大の `r` を返す。末尾まで成立すれば `size()`、1要素も含められなければ `l`。期待 $O(\log N)$
 - `int search_left(int r, F cond)`

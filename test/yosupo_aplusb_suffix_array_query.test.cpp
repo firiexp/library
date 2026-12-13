@@ -26,16 +26,20 @@ void check(const Sequence& s, const vector<int>& values) {
     }
     set<vector<int>> substrings;
     assert(sa.equal_range(Sequence{}) == make_pair(0, n));
-    for (int l = 0; l < n; ++l) for (int r = l + 1; r <= n; ++r) {
+    for (int l = 0; l <= n; ++l) for (int r = l; r <= n; ++r) {
         Sequence pattern(s.begin() + l, s.begin() + r);
         vector<int> expected(values.begin() + l, values.begin() + r);
-        substrings.insert(expected);
-        auto [first, last] = sa.equal_range(pattern);
+        if (l < r) substrings.insert(expected);
+        auto [first, last] = q.equal_range(l, r);
+        assert(sa.equal_range(pattern) == make_pair(first, last));
+        int count = 0;
         for (int i = 0; i < n; ++i) {
             bool matches = i + r - l <= n && equal(expected.begin(), expected.end(), values.begin() + i);
+            count += matches;
             int rank = q.suffix_rank(i);
             assert(matches == (first <= rank && rank < last));
         }
+        assert(last - first == count);
     }
     int k = 0;
     for (const auto& expected : substrings) {
@@ -76,6 +80,14 @@ int main() {
             check(s, values);
         }
     }
+    for (int n = 0; n <= 9; ++n) {
+        for (int mask = 0; mask < (1 << n); ++mask) {
+            vector<int> values(n);
+            for (int i = 0; i < n; ++i) values[i] = (mask >> i & 1) * 255;
+            check(string(values.begin(), values.end()), values);
+        }
+    }
+    check(vector<int>(9, -1), vector<int>(9, -1));
     mt19937 rng(146);
     for (int tc = 0; tc < 250; ++tc) {
         vector<int> values(rng() % 13);

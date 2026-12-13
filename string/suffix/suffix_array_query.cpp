@@ -40,6 +40,26 @@ public:
         return rmq.query(a, b);
     }
 
+    pair<int, int> equal_range(int l, int r) const {
+        if (l == r) return {0, n};
+        int k = rank[l], len = r - l;
+        int low = 0, high = k;
+        while (low < high) {
+            int mid = low + (high - low) / 2;
+            if (rmq.query(mid, k) >= len) high = mid;
+            else low = mid + 1;
+        }
+        int first = low;
+        low = k + 1;
+        high = n;
+        while (low < high) {
+            int mid = low + (high - low) / 2;
+            if (rmq.query(k, mid) >= len) low = mid + 1;
+            else high = mid;
+        }
+        return {first, low};
+    }
+
     int compare(int l1, int r1, int l2, int r2) const {
         int len1 = r1 - l1, len2 = r2 - l2;
         if (lce(l1, l2) >= min(len1, len2))

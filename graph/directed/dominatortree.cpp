@@ -8,7 +8,7 @@ class DominatorTree {
 
     int n;
     vector<pair<int, int>> edges;
-    vector<int> tin, tout;
+    vector<int> tin, tout, unique_entry;
     void unite(int x, int y){
         uf_par[y] = x;
     }
@@ -44,6 +44,11 @@ public:
 
     bool reachable_without_vertex(int target, int removed) const {
         return reachable(target) && !dominates(removed, target);
+    }
+
+    bool reachable_without_edge(int target, int edge_id) const {
+        int v = edges[edge_id].second;
+        return reachable(target) && (unique_entry[v] != edge_id || !dominates(v, target));
     }
 
     void build(int root){
@@ -121,6 +126,12 @@ public:
             tin[v] = timer++;
             stack.push_back(~v);
             for (int to = bucket_head[v]; to != -1; to = bucket_next[to]) stack.push_back(to);
+        }
+        unique_entry.assign(n, -1);
+        for (int i = 0; i < (int)edges.size(); ++i) {
+            auto [u, v] = edges[i];
+            if (!reachable(u) || dominates(v, u)) continue;
+            unique_entry[v] = unique_entry[v] == -1 ? i : -2;
         }
     }
 

@@ -144,15 +144,15 @@ public:
     }
 
     template<typename F>
-    void rerooted_subtree(int v, int root, const F& f) const {
+    void rerooted_subtree(int v, int root, const F& f, bool edge = false) const {
         auto [l, r] = subtree(v);
         if (id[root] < l || r <= id[root]) {
-            f(l, r);
+            if (l + edge < r) f(l + edge, r);
             return;
         }
-        auto [begin, end] = subtree(ancestor(v, dep[v]));
+        auto [begin, end] = subtree(ancestor(v, dep[v]), edge);
         if (v == root) {
-            f(begin, end);
+            if (begin < end) f(begin, end);
             return;
         }
         int child = ancestor(root, dep[root] - dep[v] - 1);

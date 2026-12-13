@@ -435,6 +435,21 @@ public:
         return {cur.value(), sum};
     }
 
+    T weighted_kth(int l, int r, U k) const {
+        auto cur = range_cursor(l, r);
+        assert(U{} <= k && k < cur.sum());
+        while (!cur.is_leaf()) {
+            auto children = split(cur);
+            if (k < children.low.sum()) {
+                cur = children.low;
+            } else {
+                k -= children.low.sum();
+                cur = children.high;
+            }
+        }
+        return cur.value();
+    }
+
     T kth_smallest(int l, int r, int k) const {
         return kth_smallest_with_sum(l, r, k).value;
     }

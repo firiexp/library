@@ -12,7 +12,7 @@ template<class T>
 void check(const vector<T> &a) {
     int n = a.size();
     for (bool strict : {false, true}) {
-        int best = 0, count = 0;
+        int best = 0, count = 0, any = 0, all = -1;
         for (int mask = 0; mask < (1 << n); ++mask) {
             int previous = -1, length = 0;
             bool ok = true;
@@ -23,9 +23,15 @@ void check(const vector<T> &a) {
                 ++length;
             }
             if (ok) {
-                if (length > best) best = length, count = 0;
-                if (length == best) ++count;
+                if (length > best) best = length, count = 0, any = 0, all = -1;
+                if (length == best) ++count, any |= mask, all &= mask;
             }
+        }
+        auto membership = lis_membership(a, strict);
+        assert((int)membership.size() == n);
+        for (int i = 0; i < n; ++i) {
+            int expected = all >> i & 1 ? 2 : any >> i & 1 ? 1 : 0;
+            assert(membership[i] == expected);
         }
         auto indices = lis_indices(a, strict);
         assert((int)indices.size() == best);
@@ -76,10 +82,11 @@ int main() {
         for (int mask = 0; mask < count; ++mask) {
             vector<int> a(n);
             int x = mask;
-            for (auto &v : a) v = x % 3 - 1, x /= 3;
+            for (auto &v : a) v = x % 3, x /= 3;
             check(a);
         }
     }
+    check(vector<int>{1, 3, 2, 4});
     check(vector<long long>{LLONG_MIN, LLONG_MAX, LLONG_MIN, 0, LLONG_MAX, LLONG_MAX});
     check(vector<string>{"b", "a", "a", "c", "b", "d"});
     check(vector<Value>{Value(2), Value(1), Value(1), Value(3)});

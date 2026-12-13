@@ -3,8 +3,13 @@
 #include <bits/stdc++.h>
 using namespace std;
 using ll = long long;
+using uint = unsigned;
+using ull = unsigned long long;
+constexpr int MOD = 998244353;
 #include "../util/basic/fastio.cpp"
 #include "../math/integer/floor_sum.cpp"
+#include "../math/modular/modint.cpp"
+#include "../math/modular/modint_arbitrary.cpp"
 
 __int128 brute(ll n, ll m, ll a, ll b) {
     __int128 ans = 0;
@@ -15,7 +20,24 @@ __int128 brute(ll n, ll m, ll a, ll b) {
     return ans;
 }
 
+void check(ll n, ll m, ll a, ll b) {
+    __int128 expected = brute(n, m, a, b);
+    if (expected >= LLONG_MIN && expected <= LLONG_MAX) {
+        assert(floor_sum(n, m, a, b) == expected);
+    }
+    assert(floor_sum<mint>(n, m, a, b) == mint(expected));
+    assert(floor_sum<dynamic_mint>(n, m, a, b) == dynamic_mint(expected));
+}
+
 void self_check() {
+    static_assert(is_same_v<decltype(floor_sum(0, 1, 0, 0)), ll>);
+    static_assert(is_same_v<decltype(floor_sum<mint>(0, 1, 0, 0)), mint>);
+    dynamic_mint::set_mod(1000);
+    assert(floor_sum<mint>(4000000000LL, 1, 2, 0).val == 469423897);
+    assert(floor_sum<mint>(LLONG_MAX, 1, LLONG_MIN, LLONG_MAX).val == 644042950);
+    assert(floor_sum<dynamic_mint>(LLONG_MAX, 1, LLONG_MIN, LLONG_MAX).val == 681);
+    assert(floor_sum<mint>(LLONG_MAX, LLONG_MAX, -1, 0) == mint(1 - LLONG_MAX));
+    assert(floor_sum(LLONG_MAX, LLONG_MAX, -1, 0) == 1 - LLONG_MAX);
     assert(floor_sum(4000000000LL, 1, 1, 0) == 7999999998000000000LL);
     assert(floor_sum(2, 3, -1, 0) == -1);
     assert(floor_sum(4294967295LL, 1, 1, -2147483647LL) == 0);
@@ -24,7 +46,7 @@ void self_check() {
         for (ll a = -20; a <= 20; ++a) {
             for (ll b = -20; b <= 20; ++b) {
                 for (ll n = 0; n <= 20; ++n) {
-                    assert(floor_sum(n, m, a, b) == brute(n, m, a, b));
+                    check(n, m, a, b);
                 }
             }
         }
@@ -32,12 +54,9 @@ void self_check() {
     vector<ll> edge{LLONG_MIN, LLONG_MIN + 1, -1, 0, 1, LLONG_MAX};
     for (ll a : edge) {
         for (ll b : edge) {
-            for (ll m : {1LL, 3LL, 4294967295LL}) {
+            for (ll m : {1LL, 3LL, 4294967295LL, LLONG_MAX}) {
                 for (ll n = 0; n <= 5; ++n) {
-                    __int128 expected = brute(n, m, a, b);
-                    if (expected >= LLONG_MIN && expected <= LLONG_MAX) {
-                        assert(floor_sum(n, m, a, b) == expected);
-                    }
+                    check(n, m, a, b);
                 }
             }
         }
@@ -48,10 +67,7 @@ void self_check() {
         ll a = (ll)(rng() & LLONG_MAX), b = (ll)(rng() & LLONG_MAX);
         if (rng() & 1) a = -a;
         if (rng() & 1) b = -b;
-        __int128 expected = brute(n, m, a, b);
-        if (expected >= LLONG_MIN && expected <= LLONG_MAX) {
-            assert(floor_sum(n, m, a, b) == expected);
-        }
+        check(n, m, a, b);
     }
 }
 

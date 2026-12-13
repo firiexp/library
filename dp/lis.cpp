@@ -35,6 +35,37 @@ vector<int> lis_indices(const vector<T> &a, bool strict = true) {
     return result;
 }
 
+template<class T>
+vector<int> lis_membership(const vector<T> &a, bool strict = true) {
+    int n = a.size();
+    vector<int> rank(n), tails;
+    auto extend = [&](int i, auto less) {
+        auto it = strict ? lower_bound(tails.begin(), tails.end(), i, less)
+                         : upper_bound(tails.begin(), tails.end(), i, less);
+        int pos = it - tails.begin();
+        if (it == tails.end()) tails.push_back(i);
+        else *it = i;
+        return pos;
+    };
+    for (int i = 0; i < n; ++i)
+        rank[i] = extend(i, [&](int x, int y) { return a[x] < a[y]; });
+    int length = tails.size();
+    vector<int> count(length);
+    vector<int> result(n);
+    tails.clear();
+    for (int i = n - 1; i >= 0; --i) {
+        int right = extend(i, [&](int x, int y) { return a[y] < a[x]; });
+        if (rank[i] + right + 1 == length) {
+            ++count[rank[i]];
+            result[i] = 1;
+        }
+    }
+    for (int i = 0; i < n; ++i)
+        if (result[i] == 1 && count[rank[i]] == 1)
+            result[i] = 2;
+    return result;
+}
+
 template<class U, class T>
 pair<int, U> lis_count(const vector<T> &a, bool strict = true) {
     struct State {

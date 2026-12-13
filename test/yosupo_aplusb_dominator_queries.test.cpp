@@ -27,6 +27,17 @@ void check(const vector<vector<int>> &g) {
     for (int root = n - 1; root >= 0; --root) {
         dt.build(root);
         auto original = bfs(g, root, -1);
+        int edge_id = 0;
+        for (int u = 0; u < n; ++u) {
+            for (int i = 0; i < (int)g[u].size(); ++i) {
+                auto reduced = g;
+                reduced[u].erase(reduced[u].begin() + i);
+                auto expected = bfs(reduced, root, -1);
+                for (int v = 0; v < n; ++v)
+                    assert(queries.reachable_without_edge(v, edge_id) == expected[v]);
+                ++edge_id;
+            }
+        }
         vector<vector<bool>> without;
         for (int removed = 0; removed < n; ++removed) without.push_back(bfs(g, root, removed));
         for (int v = 0; v < n; ++v) {
@@ -79,16 +90,35 @@ void self_check() {
         for (int i = random() % (n * n + 1); i; --i) g[random() % n].push_back(random() % n);
         check(g);
     }
+    for (int tc = 0; tc < 10000; ++tc) {
+        int n = 1 + random() % 8;
+        vector<vector<int>> g(n);
+        for (int i = random() % 21; i; --i) g[random() % n].push_back(random() % n);
+        check(g);
+    }
     DominatorTree dt(3);
     dt.add_edge(0, 1);
     dt.add_edge(1, 2);
     dt.build(0);
     assert(!dt.reachable_without_vertex(2, 1));
+    assert(!dt.reachable_without_edge(2, 0));
+    assert(!dt.reachable_without_edge(2, 1));
     dt.add_edge(0, 2);
     dt.build(0);
     assert(dt.reachable_without_vertex(2, 1));
+    assert(dt.reachable_without_edge(2, 1));
+    assert(dt.reachable_without_edge(2, 2));
+    assert(!dt.reachable_without_edge(1, 0));
     dt.build(2);
+    assert(!dt.reachable_without_edge(1, 2));
+    assert(dt.reachable_without_edge(2, 2));
     assert(!dt.reachable(0) && !dt.reachable(1) && dt.reachable(2));
+    dt.add_edge(2, 0);
+    dt.add_edge(2, 0);
+    dt.build(2);
+    assert(dt.reachable_without_edge(1, 3));
+    assert(dt.reachable_without_edge(1, 4));
+    assert(!dt.reachable_without_edge(1, 0));
 }
 
 int main() {

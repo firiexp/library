@@ -25,6 +25,15 @@ struct StringAffine {
     static L l() { return {1, 0}; }
 };
 
+void check_both(ImplicitTreap<StringAffine> &tr, const string &expected, int l, int r) {
+    auto [forward, backward] = tr.fold_both(l, r);
+    string part = expected.substr(l, r - l);
+    assert(forward == part);
+    reverse(part.begin(), part.end());
+    assert(backward == part);
+    assert(tr.all_fold() == expected);
+}
+
 void check_vector(ImplicitTreap<StringAffine> &tr, const string &expected) {
     vector<string> oracle;
     for (char c : expected) oracle.emplace_back(1, c);
@@ -71,6 +80,7 @@ void move_boundaries() {
                 string before = expected;
                 check_move(tr, expected, l, r, k);
                 for (int begin = 0; begin <= n; ++begin) for (int end = begin; end <= n; ++end) {
+                    check_both(tr, expected, begin, end);
                     assert(tr.fold(begin, end) == expected.substr(begin, end - begin));
                 }
                 check_vector(tr, expected);
@@ -83,7 +93,7 @@ void move_boundaries() {
 }
 
 void mixed_operations() {
-    mt19937 rng(198);
+    mt19937 rng(198), ranges(797);
     for (int initial = 0; initial <= 70; ++initial) {
         string expected(initial, '\0');
         for (char &c : expected) c = rng() % 128;
@@ -129,6 +139,10 @@ void mixed_operations() {
             }
             assert(tr.size() == (int)expected.size());
             assert(tr.all_fold() == expected);
+            for (int repeat = 0; repeat < 4; ++repeat) {
+                int a = ranges() % (tr.size() + 1), b = ranges() % (tr.size() + 1);
+                check_both(tr, expected, min(a, b), max(a, b));
+            }
             if (step % 17 == 0) check_vector(tr, expected);
             if (step % 7 == 0) {
                 n = expected.size();
@@ -174,6 +188,10 @@ void leaf_application() {
     tr.reverse(0, 2);
     assert((tr.to_vector() == vector<CountedSum::T>{ {7, 1}, {5, 1}}));
     tr.apply(0, 2, 4);
+    CountedSum::T total{20, 2}, last{9, 1};
+    assert(tr.fold_both(0, 2) == make_pair(total, total));
+    assert(tr.fold_both(1, 2) == make_pair(last, last));
+    assert(tr.fold_both(1, 1) == make_pair(CountedSum::e(), CountedSum::e()));
     auto first = tr.pop_front();
     assert((first == CountedSum::T{11, 1}));
     assert((tr.all_fold() == CountedSum::T{9, 1}));
@@ -255,6 +273,7 @@ void insertion_and_erasure() {
 }
 
 int main() {
+    static_assert(sizeof(ImplicitTreap<CountedSum, true>::Node) < sizeof(ImplicitTreap<CountedSum>::Node));
     move_boundaries();
     mixed_operations();
     leaf_application<false>();

@@ -4,8 +4,7 @@ documentation_of: //graph/directed/twosat.cpp
 ---
 
 ## 説明
-2-SAT を SCC で解く。
-各変数 $x_i$ とその否定を 2 頂点に対応させ、含意グラフを作る。
+2-SAT の充足解を 1 つ求める。
 
 ## できること
 - `TwoSAT sat(n)`
@@ -26,6 +25,9 @@ documentation_of: //graph/directed/twosat.cpp
   各 `(i, value)` を条件 `x_i == value` として扱い、成立する条件を高々1つに制限する。`i` は元の変数番号 `0..n-1`。候補数を $K$ として償却 $O(K)$ 時間・領域
 - `vector<int> build()`
   全ての制約を満たす代入を元の `n` 変数について返す。充足不能なら空配列。通常の節数を $M$、`at_most_one` に渡した候補数の総和を $S$ として $O(n + M + S)$ 時間・領域
+- `optional<vector<int>> classify()`
+  元の各変数を、常に真なら `1`、常に偽なら `0`、どちらも可能なら `-1` に分類して返す。充足不能なら `nullopt`。
+  補助変数を含む含意グラフの頂点数を $V$、辺数を $E$、ワード幅を $w = 64$ として、時間 $O((V + E)(n / w + 1))$、領域 $O(V + E)$
 
 ## 使い方
 正リテラルを `0..n-1`、負リテラルを `negate(i)` で表す。
@@ -39,6 +41,17 @@ documentation_of: //graph/directed/twosat.cpp
 補助変数は内部で確保され、追加前のリテラル番号は変わらない。
 同じ条件やリテラルを複数回渡した場合は、それぞれの出現を数える。
 
+```cpp
+TwoSAT sat(4);
+sat.fix(0, true);
+sat.add_if(0, sat.negate(1));
+sat.add_or(2, 3);
+auto states = sat.classify(); // {1, 0, -1, -1}
+```
+
 ## 実装上の補足
 `build()` で $x_i$ と $\lnot x_i$ が同じ SCC に入ったら充足不能と判定する。
 代入は SCC 番号の大小で決めている。
+
+`classify()` は `build()` で充足可能と判定した後、各変数とその否定の間の到達可能性を両方向について一括で調べる。
+$x_i$ から $\lnot x_i$ に到達すれば常に偽、逆方向に到達すれば常に真になる。

@@ -232,10 +232,13 @@ Polygon crossPoint(Circle c, Line l) {
 }
 
 Polygon crossPoint(Circle c, Segment s) {
+    Point direction = s.b - s.a;
+    double tol = EPS * abs(direction);
+    if (tol == 0) return {};
     auto tmp = crossPoint(c, Line(s.a, s.b));
     Polygon ret;
     for (auto &&i: tmp) {
-        if (distance(s, i) < EPS)
+        if (dot(direction, i - s.a) > -tol && dot(direction, i - s.b) < tol)
             ret.emplace_back(i);
     }
     return ret;
