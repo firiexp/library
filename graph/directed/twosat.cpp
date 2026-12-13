@@ -1,4 +1,4 @@
-#include "SCC.cpp"
+#include "offline_reachability.cpp"
 
 struct TwoSAT {
     struct SCC {
@@ -40,6 +40,22 @@ struct TwoSAT {
             if (scc[i] == scc[i + 1]) return {};
         }
         return res;
+    }
+
+    optional<vector<int>> classify() {
+        auto result = build();
+        if ((int)result.size() != n) return nullopt;
+        vector<pair<int, int>> queries;
+        queries.reserve(2 * n);
+        for (int i = 0; i < n; ++i) {
+            queries.emplace_back(i, negate(i));
+            queries.emplace_back(negate(i), i);
+        }
+        auto reachable = offline_reachability(scc.n, scc.edges, queries);
+        for (int i = 0; i < n; ++i) {
+            if (!reachable[2 * i] && !reachable[2 * i + 1]) result[i] = -1;
+        }
+        return result;
     }
 
     void at_most_one(const vector<int>& literals) {

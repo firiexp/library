@@ -18,7 +18,20 @@ bool valid(int mask, int n, const vector<pair<int, int>>& clauses, const vector<
 
 void check(TwoSAT& sat, const vector<pair<int, int>>& clauses, const vector<vector<int>>& groups) {
     bool possible = false;
-    for (int mask = 0; mask < (1 << sat.n); ++mask) possible |= valid(mask, sat.n, clauses, groups);
+    vector<int> seen(sat.n);
+    for (int mask = 0; mask < (1 << sat.n); ++mask) {
+        if (!valid(mask, sat.n, clauses, groups)) continue;
+        possible = true;
+        for (int i = 0; i < sat.n; ++i) seen[i] |= 1 << ((mask >> i) & 1);
+    }
+    auto states = sat.classify();
+    assert(states.has_value() == possible);
+    if (possible) {
+        assert((int)states->size() == sat.n);
+        for (int i = 0; i < sat.n; ++i) {
+            assert((*states)[i] == (seen[i] == 3 ? -1 : seen[i] - 1));
+        }
+    }
     auto result = sat.build();
     assert(!result.empty() == possible);
     if (possible) {
@@ -32,12 +45,36 @@ void check(TwoSAT& sat, const vector<pair<int, int>>& clauses, const vector<vect
         assert(sat.negate(sat.negate(i)) == i);
     }
     assert(sat.build() == result);
+    assert(sat.classify() == states);
 }
 
 void self_check() {
     TwoSAT empty(0);
     empty.at_most_one({});
     assert(empty.build().empty());
+    auto states = empty.classify();
+    assert(states && states->empty());
+    {
+        TwoSAT sat(2);
+        sat.add_or(0, 1);
+        check(sat, {{0, 1}}, {});
+        sat.at_most_one({0, 0, 1});
+        check(sat, {{0, 1}}, {{0, 0, 1}});
+        sat.fix(1, false);
+        check(sat, {{0, 1}, {3, 3}}, {{0, 0, 1}});
+    }
+    for (int n : {31, 32, 33, 63, 64, 65, 129}) {
+        TwoSAT sat(n);
+        vector<int> expected(n, -1);
+        for (int i = 0; i < n; ++i) {
+            if (i % 3 == 2) continue;
+            expected[i] = i % 3;
+            sat.fix(i, expected[i]);
+        }
+        assert(sat.classify() == expected);
+        sat.fix(0, true);
+        assert(!sat.classify());
+    }
     {
         TwoSAT sat(4);
         sat.at_most_one({2});
@@ -108,7 +145,7 @@ void self_check() {
         }
     }
     mt19937 rng(145);
-    for (int tc = 0; tc < 2500; ++tc) {
+    for (int tc = 0; tc < 10000; ++tc) {
         int n = 1 + rng() % 8;
         TwoSAT sat(n);
         vector<pair<int, int>> clauses;
@@ -157,6 +194,7 @@ int main() {
     int x = 2 * auxiliary.n;
     auxiliary.add_if(x, auxiliary.negate(x));
     auxiliary.add_if(auxiliary.negate(x), x);
+    assert(!auxiliary.classify());
     auto contradiction = auxiliary.build();
     assert(contradiction.empty() && auxiliary.scc[0] != auxiliary.scc[1]);
     int n = 300000;
