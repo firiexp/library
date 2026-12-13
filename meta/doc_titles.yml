@@ -296,6 +296,7 @@ tree/dynamic_tree/euler_tour_tree.cpp: "動的な木の部分木加算・部分�
 tree/structure/tree_hash.cpp: "木ハッシュ(Tree Hash)"
 tree/structure/tree_isomorphism.cpp: "木の同型判定と頂点対応"
 tree/subtree/rerooting.cpp: "ReRooting(全方位木DP)"
+tree/subtree/dynamic_steiner_tree.cpp: "木の頂点部分集合を結ぶ最小部分木の辺の数"
 tree/subtree/static_top_tree.cpp: "1点更新付き木DP(Static Top Tree)"
 tree/structure/tree_center.cpp: "木の中心(Tree Center)"
 util/basic/fastio.cpp: "高速入出力(Fast IO)"
