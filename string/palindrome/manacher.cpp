@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_STRING_MANACHER_CPP
+#define FIRIEXP_LIBRARY_STRING_MANACHER_CPP
+
 vector<int> manacher(const string &s){
     vector<int> res(s.size());
     int i = 0, j = 0;
@@ -38,3 +41,5 @@ struct PalindromeRadii {
 /**
  * @brief 最長回文半径(Manacher法)
  */
+
+#endif
