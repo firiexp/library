@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_GEOMETRY_HALF_PLANE_INTERSECTION_CPP
+#define FIRIEXP_LIBRARY_GEOMETRY_HALF_PLANE_INTERSECTION_CPP
+
 #include "../basic/geometry.cpp"
 
 namespace internal_half_plane_intersection {
@@ -94,3 +97,5 @@ Polygon half_plane_intersection(vector<Line> ls) {
 /**
  * @brief 半平面共通部分(Half-Plane Intersection)
  */
+
+#endif

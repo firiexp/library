@@ -114,6 +114,7 @@ geometry/point_set/area_of_union_of_rectangles.cpp: "長方形和集合面積(Ar
 geometry/point_set/perimeter_of_union_of_rectangles.cpp: "長方形和集合の周長"
 geometry/point_set/closest_pair.cpp: "Closest Pair"
 geometry/point_set/delaunay_triangulation.cpp: "整数座標点群のドロネー三角形分割"
+geometry/point_set/voronoi_diagram.cpp: "凸多角形で切り取るボロノイ図"
 geometry/point_set/euclidean_mst.cpp: "ユークリッド最小全域木"
 geometry/point_set/minimum_enclosing_circle.cpp: "最小包含円"
 geometry/convex/convex_hull.cpp: "凸包(Convex Hull)"
