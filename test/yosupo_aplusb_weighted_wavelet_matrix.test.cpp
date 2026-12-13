@@ -297,7 +297,38 @@ void check_kth_all_ranges() {
     }
 }
 
+void check_weighted_kth() {
+    const ll big = 1LL << 40;
+    WeightedWaveletMatrix<int, ll> wm({0, 1, 3, 9}, {-1, big, 0, big});
+    assert(wm.weighted_kth(1, 4, big - 1) == 1);
+    assert(wm.weighted_kth(1, 4, big) == 9);
+    assert(wm.weighted_kth(1, 4, 2 * big - 1) == 9);
+
+    mt19937 rng(792);
+    for (int t = 0; t < 300; ++t) {
+        int n = 1 + rng() % 15;
+        vector<int> values(n);
+        vector<ll> weights(n);
+        for (int i = 0; i < n; ++i) {
+            values[i] = int(rng() % 5) - 2;
+            weights[i] = rng() % 4;
+        }
+        WeightedWaveletMatrix<int, ll> tree(values, weights);
+        for (int l = 0; l < n; ++l) {
+            vector<int> sorted;
+            for (int r = l + 1; r <= n; ++r) {
+                sorted.insert(sorted.end(), weights[r - 1], values[r - 1]);
+                sort(sorted.begin(), sorted.end());
+                for (int k = 0; k < (int)sorted.size(); ++k) {
+                    assert(tree.weighted_kth(l, r, k) == sorted[k]);
+                }
+            }
+        }
+    }
+}
+
 int main() {
+    check_weighted_kth();
     WeightedWaveletMatrix<ll, ll> empty;
     check_cursor_tree(empty, empty.range_cursor(0, 0), {});
     assert(empty.sum_k_smallest(0, 0, 0) == 0);

@@ -17,6 +17,8 @@ documentation_of: //datastructure/wavelet_matrix/weighted_wavelet_matrix.cpp
   区間 $[l, r)$ で小さい方、大きい方からそれぞれ `k` 番目の値を返す。順位は 0 始まりで、`0 <= k < r - l` とする。$O(\log \sigma)$
 - `KthResult kth_smallest_with_sum(l, r, k)`
   区間 $[l, r)$ の要素を値の昇順（同値なら元の添字の昇順）に並べたとき、0 始まりで `k` 番目の値を `value`、先頭 `k + 1` 個の重み和を `sum` に返す。`0 <= k < r - l` とする。$O(\log \sigma)$
+- `T weighted_kth(l, r, U k)`
+  区間 $[l, r)$ の要素を値の昇順に並べ、累積重みが `k` を初めて超える値を返す。重みは非負かつ答えが存在する必要がある。$O(\log \sigma)$
 - `U sum_k_smallest(l, r, k)`
   区間 $[l, r)$ の要素を値の昇順（同値なら元の添字の昇順）に並べたとき、先頭 `k` 個の重み和を返す。`0 <= k <= r - l` とし、`k == 0` なら和は 0。$O(\log \sigma)$
 - `freq(l, r, x)`, `sum_equal(l, r, x)`, `count_sum_equal(l, r, x)`
@@ -51,7 +53,7 @@ documentation_of: //datastructure/wavelet_matrix/weighted_wavelet_matrix.cpp
   空でない葉の値を返す。$O(1)$
 
 ## 使い方
-`WeightedWaveletMatrix<T, U> wm(v, w);` で構築する。`v` と `w` は同じ長さにし、`T` は値の型、`U` は重みとその総和の型とする。重みは負でもよい。
+`WeightedWaveletMatrix<T, U> wm(v, w);` で構築する。`v` と `w` は同じ長さにし、`T` は値の型、`U` は重みとその総和の型とする。
 圧縮済みなら、重複のない昇順の値列 `sorted_vals` と各要素の添字列 `idx` で `build_from_index(idx, sorted_vals, w)` を呼ぶ。
 要素数と重み和をまとめて返す API の返り値 `CountSum` は、`count` と `sum` を持つ。
 
@@ -61,6 +63,7 @@ WeightedWaveletMatrix<int, long long> wm({3, 1, 3, 2}, {10, -2, 7, 5});
 auto result = wm.kth_smallest_with_sum(0, 4, 2);
 auto value = result.value;
 auto sum = result.sum;
+auto median = wm.weighted_kth(2, 4, 6); // 3
 ```
 
 選ばれる要素の元の添字は `1, 3, 0` で、`value` は `3`、`sum` は `13` となる。
