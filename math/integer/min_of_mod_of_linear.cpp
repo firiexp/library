@@ -1,3 +1,5 @@
+#include "../modular/modinv.cpp"
+
 ll min_of_mod_of_linear(ll n, ll m, ll a, ll b) {
     ll ans = b;
     while (true) {
@@ -17,6 +19,15 @@ ll min_of_mod_of_linear(ll n, ll m, ll a, ll b) {
         a = next_a;
         b = next_b;
     }
+}
+
+pair<ll, ll> min_of_mod_of_linear_with_index(ll n, ll m, ll a, ll b) {
+    ll value = min_of_mod_of_linear(n, m, a, b);
+    if (value == b) return {value, 0};
+    ll g = gcd(a, m), period = m / g;
+    ll x = ((__int128)value - b) / g * mod_inv(a / g, period) % period;
+    if (x < 0) x += period;
+    return {value, x};
 }
 
 /**

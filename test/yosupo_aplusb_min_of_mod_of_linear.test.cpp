@@ -32,33 +32,45 @@ ll binary_search_min(ll n, ll m, ll a, ll b) {
     return hi;
 }
 
+void check_large(ll n, ll m, ll a, ll b) {
+    auto [value, x] = min_of_mod_of_linear_with_index(n, m, a, b);
+    assert(value == binary_search_min(n, m, a, b));
+    assert(0 <= x && x < n && x < m / gcd(a, m));
+    assert(((__int128)a * x + b) % m == value);
+}
+
 void self_check() {
+    assert(min_of_mod_of_linear_with_index(10, 12, 8, 10) == make_pair(2LL, 2LL));
+    assert(min_of_mod_of_linear_with_index(LLONG_MAX, LLONG_MAX, 1, 1) == make_pair(0LL, LLONG_MAX - 1));
     for (ll m = 1; m <= 50; ++m) {
         for (ll a = 0; a < m; ++a) {
             for (ll b = 0; b < m; ++b) {
-                ll expected = m;
+                pair<ll, ll> expected{m, 0};
                 for (ll n = 1; n <= 60; ++n) {
-                    expected = min(expected, (a * (n - 1) + b) % m);
-                    assert(min_of_mod_of_linear(n, m, a, b) == expected);
+                    expected = min(expected, make_pair((a * (n - 1) + b) % m, n - 1));
+                    assert(min_of_mod_of_linear(n, m, a, b) == expected.first);
+                    assert(min_of_mod_of_linear_with_index(n, m, a, b) == expected);
                 }
             }
         }
     }
     mt19937_64 rng(125);
-    for (int tc = 0; tc < 10000; ++tc) {
+    for (int tc = 0; tc < 100000; ++tc) {
         ll m = 1 + rng() % LLONG_MAX, a = rng() % m, b = rng() % m;
-        ll n = 1 + rng() % 100, expected = m;
+        ll n = 1 + rng() % 100;
+        pair<ll, ll> expected{m, 0};
         for (ll x = 0; x < n; ++x) {
-            expected = min(expected, (ll)(((__int128)a * x + b) % m));
+            expected = min(expected, make_pair((ll)(((__int128)a * x + b) % m), x));
         }
-        assert(min_of_mod_of_linear(n, m, a, b) == expected);
+        assert(min_of_mod_of_linear(n, m, a, b) == expected.first);
+        assert(min_of_mod_of_linear_with_index(n, m, a, b) == expected);
         assert(min_of_mod_of_linear(LLONG_MAX, m, a, b) == b % gcd(a, m));
     }
     for (ll m : {1LL, 2LL, 4294967295LL, LLONG_MAX - 1, LLONG_MAX}) {
         for (ll a : {0LL, m / 2, m - 1}) {
             for (ll b : {0LL, m / 2, m - 1}) {
                 for (ll n : {1LL, 2LL, LLONG_MAX / 2, LLONG_MAX}) {
-                    assert(min_of_mod_of_linear(n, m, a, b) == binary_search_min(n, m, a, b));
+                    check_large(n, m, a, b);
                 }
             }
         }
@@ -66,7 +78,7 @@ void self_check() {
     for (int tc = 0; tc < 1000; ++tc) {
         ll n = 1 + rng() % LLONG_MAX, m = 1 + rng() % LLONG_MAX;
         ll a = rng() % m, b = rng() % m;
-        assert(min_of_mod_of_linear(n, m, a, b) == binary_search_min(n, m, a, b));
+        check_large(n, m, a, b);
     }
 }
 
