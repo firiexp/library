@@ -1,5 +1,7 @@
 using namespace std;
 
+#include "get_prime.cpp"
+
 namespace counting_primes_internal {
 
 constexpr int MAX = 5000000;
@@ -34,26 +36,18 @@ void init() {
     if (initialized) return;
     initialized = true;
 
-    vector<int> min_factor(MAX + 1);
+    primes = get_prime(MAX);
     prime_pi.assign(MAX + 1, 0);
-    for (int i = 2; i <= MAX; ++i) {
-        if (min_factor[i] == 0) {
-            min_factor[i] = i;
-            primes.push_back(i);
-        }
-        for (int p : primes) {
-            ll v = 1LL * i * p;
-            if (v > MAX || p > min_factor[i]) break;
-            min_factor[v] = p;
-        }
-        prime_pi[i] = prime_pi[i - 1] + (min_factor[i] == i);
-    }
+    for (int p : primes) prime_pi[p] = 1;
+    for (int i = 1; i <= MAX; ++i) prime_pi[i] += prime_pi[i - 1];
 
     for (int n = 0; n <= PHI_N; ++n) phi_dp[0][n] = n;
     for (int s = 1; s <= PHI_S; ++s) {
         int p = primes[s - 1];
-        for (int n = 0; n <= PHI_N; ++n) {
-            phi_dp[s][n] = phi_dp[s - 1][n] - phi_dp[s - 1][n / p];
+        for (int q = 0, l = 0; l <= PHI_N; ++q, l += p) {
+            int sub = phi_dp[s - 1][q];
+            int r = min(l + p, PHI_N + 1);
+            for (int n = l; n < r; ++n) phi_dp[s][n] = phi_dp[s - 1][n] - sub;
         }
     }
 }
