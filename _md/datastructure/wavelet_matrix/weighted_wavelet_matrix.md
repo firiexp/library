@@ -13,6 +13,10 @@ documentation_of: //datastructure/wavelet_matrix/weighted_wavelet_matrix.cpp
   値配列 `v` と重み配列 `w` から構築する。$O(N \log N)$
 - `build_from_index(idx, sorted_vals, w)`
   圧縮済み index 列 `idx` と昇順の値列 `sorted_vals`、重み列 `w` から構築する。$O(N \log \sigma)$
+- `bool prev_value(l, r, upper, res)`
+  区間 $[l,r)$ にある `upper` 未満の最大値を `res` に返す。該当する値がなければ `res` を変更せず `false` を返す。$O(\log \sigma)$
+- `bool next_value(l, r, lower, res)`
+  区間 $[l,r)$ にある `lower` 以上の最小値を `res` に返す。該当する値がなければ `res` を変更せず `false` を返す。$O(\log \sigma)$
 - `T kth_smallest(l, r, k)`, `T kth_largest(l, r, k)`
   区間 $[l, r)$ で小さい方、大きい方からそれぞれ `k` 番目の値を返す。順位は 0 始まりで、`0 <= k < r - l` とする。$O(\log \sigma)$
 - `KthResult kth_smallest_with_sum(l, r, k)`

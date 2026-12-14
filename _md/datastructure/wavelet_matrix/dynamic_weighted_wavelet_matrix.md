@@ -16,7 +16,7 @@ $N$ は配列長、$M$ は初期値を含む候補の登録数、$\sigma$ は候
 - `DynamicWeightedWaveletMatrix<T, U> wm(v, w)`
   値を `v` に固定し、`w` を初期重みとして構築する。$O(N \log N)$
 - `DynamicWeightedWaveletMatrix<T, U> wm(v, w, vector<pair<int, T>> candidates)`
-  `candidates` に `(位置, 値)` の組を渡し、↑に加え位置に指定した値を更新候補として構築する。$O(M \log M)$
+  初期値 `v`・初期重み `w` に加え、`candidates` に指定した `(位置, 値)` を更新候補として構築する。$O(M \log M)$
 - `void init(int size)`
   値・重み・登録候補を消去し、長さ `size` の構築前の状態に戻す。初回は $O(1)$、再初期化時は既存要素の破棄に線形
 - `void reserve_candidates(int capacity)`
@@ -52,7 +52,7 @@ $N$ は配列長、$M$ は初期値を含む候補の登録数、$\sigma$ は候
 - `Cursor::info()`
   要素数と重み和を `CountSum` として返す。$O(1)$
 - `Cursor::value()`
-  空でない葉が表す値を返す。葉でない場合や空の場合は呼べない。$O(1)$
+  空でない葉の値を返す。$O(1)$
 - `CountSum count_sum_less_index(int l, int r, int xi) const`
   区間 $[l, r)$ で値の圧縮添字が `xi` 未満の要素数と重み和を返す。 $O(\log \sigma \log M)$
 - `count_sum_less(l, r, x)`
@@ -67,6 +67,10 @@ $N$ は配列長、$M$ は初期値を含む候補の登録数、$\sigma$ は候
   区間 $[l, r)$ のうち `x` 未満の重み和を返す。$O(\log \sigma \log M)$
 - `sum_less_equal(l, r, x)`
   区間 $[l, r)$ のうち `x` 以下の重み和を返す。$O(\log \sigma \log M)$
+- `bool prev_value(l, r, upper, res)`
+  区間 $[l,r)$ にある `upper` 未満の最大値を `res` に返す。該当する値がなければ `res` を変更せず `false` を返す。$O(\log \sigma \log M)$、値固定時は $O(\log \sigma)$
+- `bool next_value(l, r, lower, res)`
+  区間 $[l,r)$ にある `lower` 以上の最小値を `res` に返す。該当する値がなければ `res` を変更せず `false` を返す。$O(\log \sigma \log M)$、値固定時は $O(\log \sigma)$
 - `T kth_smallest(l, r, k) const`
   区間 $[l, r)$ の小さい方から 0-indexed で `k` 番目の値を返す。`0 <= k < r - l`。時間 $O(\log \sigma \log M)$、値固定時は $O(\log \sigma)$。追加領域 $O(1)$
 - `T kth_largest(l, r, k) const`
