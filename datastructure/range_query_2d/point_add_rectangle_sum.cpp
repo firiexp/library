@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_POINT_ADD_RECTANGLE_SUM_CPP
+#define FIRIEXP_LIBRARY_POINT_ADD_RECTANGLE_SUM_CPP
+
 using namespace std;
 
 #include "detail/offline_rectangle_sweep.cpp"
@@ -24,6 +27,8 @@ struct PointAddRectangleSum {
         return offline_rectangle_detail::solve<false, T, Coord>(ops);
     }
 };
+
+#endif
 
 /**
  * @brief 点加算長方形和(Point Add Rectangle Sum)
