@@ -33,7 +33,7 @@ struct Prime {
     vector<int> picked;
 
 private:
-    static void build_sieve(int M, vector<ull>& sieve, int& n0) {
+    static void build_sieve(int M, vector<unsigned long long>& sieve, int& n0) {
         if (M < 7) {
             n0 = -1;
             sieve.clear();
@@ -49,7 +49,7 @@ private:
         if (num & 63) sieve.back() &= (1ULL << (num & 63)) - 1;
 
         auto* sv = sieve.data();
-        array<int, 8> delta{};
+        int delta[8]{};
 
         for (int i = 0; i <= k0; ++i) {
             if (((sv[i >> 6] >> (i & 63)) & 1ULL) == 0) continue;
@@ -114,13 +114,13 @@ public:
         if (M >= 5) primes.push_back(5), ++count;
         if (M < 7) return;
 
-        vector<ull> sieve;
+        vector<unsigned long long> sieve;
         int n0;
         build_sieve(M, sieve, n0);
 
         int words = (n0 + 64) >> 6;
         for (int w = 0; w < words; ++w) {
-            ull bits = sieve[w];
+            unsigned long long bits = sieve[w];
             int base = 240 * w + 7; // 64 candidates = 8 cycles = 240 numbers
             while (bits) {
                 int t = __builtin_ctzll(bits);
@@ -147,13 +147,13 @@ public:
         if (M >= 5) add_small(5);
         if (M < 7) return;
 
-        vector<ull> sieve;
+        vector<unsigned long long> sieve;
         int n0;
         build_sieve(M, sieve, n0);
 
         int words = (n0 + 64) >> 6;
         for (int w = 0; w < words; ++w) {
-            ull bits = sieve[w];
+            unsigned long long bits = sieve[w];
             int pc = __builtin_popcountll(bits);
 
             if (next_pick >= count + pc) {

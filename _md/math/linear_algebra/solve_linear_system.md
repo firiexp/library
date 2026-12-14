@@ -18,8 +18,8 @@ $Ax=b$ を満たす解を1つと、そこからすべての解を表すための
 
 ## 使い方
 `A` は `vector<vector<T>>`、`b` は行数と同じ長さの `vector<T>` で渡す。
-通常は `auto sol = solve_linear_system(A, b);` とする。
-全解は `sol->particular` に `sol->basis` の任意の線形結合を加えたものになり、一意解では `basis` が空になる。
+同じ係数行列で右辺だけを変えて繰り返し解く場合は `LinearSystemDecomposition` を使う。
+`auto sol = solve_linear_system(A, b);` で解が得られたとき、全解は `sol->particular` に `sol->basis` の任意の線形結合を加えたものになり、一意解では `basis` が空になる。
 
 特解だけが必要なら `solve_linear_system(A, b, -1, false)` とすると基底を生成しない。
 行数が 0 で変数数が正なら第 3 引数 `variables` を指定する。空の初期化リストを渡す場合は `solve_linear_system<T>({}, {})` のように型を明示する。

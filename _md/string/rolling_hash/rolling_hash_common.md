@@ -1,14 +1,13 @@
 ---
-title: Rolling Hashの共通処理
+title: ローリングハッシュの共通処理
 documentation_of: //string/rolling_hash/rolling_hash_common.cpp
 ---
 
 ## 説明
-`rolling_hash<M>` と `rolling_hash_ull` の共通処理をまとめた内部実装。
+`RollingHash<M>` と `RollingHashUll` の共通処理をまとめた内部実装。
 
 ## できること
-- 各要素からハッシュ計算に使う整数を求める。1 要素あたり $O(1)$
-- 2 区間のハッシュを比較して最長共通接頭辞長を求める。短い方の区間長を $L$ として $O(\log L)$
+接頭辞のハッシュと base の冪を管理し、区間のハッシュ、連結後のハッシュ、最長共通接頭辞長を求める。
 
 ## 使い方
-mod を指定する場合は `rolling_hash<M>`、mod $2^{61}-1$ を使う場合は `rolling_hash_ull` を使う。
+mod を指定する場合は `RollingHash<M>`、mod $2^{61}-1$ を使う場合は `RollingHashUll` を使う。

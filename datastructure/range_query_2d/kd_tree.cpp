@@ -30,9 +30,15 @@ public:
         enumerate_within(0, nodes.size(), x, y, radius_squared, f);
     }
 
+    template<class F>
+    void enumerate_rectangle(Coord l, Coord d, Coord r, Coord u, F&& f) const {
+        if (l >= r || d >= u) return;
+        enumerate_rectangle(0, nodes.size(), {l, d, r, u}, f);
+    }
+
     T sum(Coord l, Coord d, Coord r, Coord u) const {
         if (l >= r || d >= u) return T{};
-        return sum(0, nodes.size(), l, d, r, u);
+        return sum(0, nodes.size(), {l, d, r, u});
     }
 
 private:
@@ -129,16 +135,46 @@ private:
         enumerate_within(m + 1, r, x, y, radius_squared, f);
     }
 
-    T sum(int first, int last, Coord l, Coord d, Coord r, Coord u) const {
+    struct Rectangle {
+        Coord l, d, r, u;
+
+        bool disjoint(const Node& node) const {
+            return node.xmax < l || r <= node.xmin || node.ymax < d || u <= node.ymin;
+        }
+
+        bool covers(const Node& node) const {
+            return l <= node.xmin && node.xmax < r && d <= node.ymin && node.ymax < u;
+        }
+
+        bool contains(const Point& p) const {
+            return l <= p.x && p.x < r && d <= p.y && p.y < u;
+        }
+    };
+
+    template<class F>
+    void enumerate_rectangle(int first, int last, const Rectangle& rect, F& f) const {
+        if (first == last) return;
+        int m = first + (last - first) / 2;
+        const auto& node = nodes[m];
+        if (rect.disjoint(node)) return;
+        if (rect.covers(node)) {
+            for (int i = first; i < last; ++i) f(nodes[i].id);
+            return;
+        }
+        if (rect.contains(node.point)) f(node.id);
+        enumerate_rectangle(first, m, rect, f);
+        enumerate_rectangle(m + 1, last, rect, f);
+    }
+
+    T sum(int first, int last, const Rectangle& rect) const {
         if (first == last) return T{};
         int m = first + (last - first) / 2;
         const auto& node = nodes[m];
-        if (node.xmax < l || r <= node.xmin || node.ymax < d || u <= node.ymin) return T{};
-        if (l <= node.xmin && node.xmax < r && d <= node.ymin && node.ymax < u) return node.total;
-        const auto& p = node.point;
-        T result = l <= p.x && p.x < r && d <= p.y && p.y < u ? p.w : T{};
-        result += sum(first, m, l, d, r, u);
-        result += sum(m + 1, last, l, d, r, u);
+        if (rect.disjoint(node)) return T{};
+        if (rect.covers(node)) return node.total;
+        T result = rect.contains(node.point) ? node.point.w : T{};
+        result += sum(first, m, rect);
+        result += sum(m + 1, last, rect);
         return result;
     }
 };

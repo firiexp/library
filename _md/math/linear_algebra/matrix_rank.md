@@ -4,7 +4,7 @@ documentation_of: //math/linear_algebra/matrix_rank.cpp
 ---
 
 ## 説明
-体 `T` 上の行列の階数を前進消去で求める。modint を使う場合は素数を法とする。
+体 `T` 上の行列の階数を前進消去で求める。`modint` を使う場合は素数を mod とする。
 
 ## できること
 - `int matrix_rank(vector<vector<T>> A)`
@@ -13,7 +13,7 @@ documentation_of: //math/linear_algebra/matrix_rank.cpp
 ## 使い方
 各行の長さが等しい行列を渡す。
 元の行列が不要なら `matrix_rank(std::move(A))` でコピーを省ける。
-簡約行基本形も必要な場合は `gauss_jordan` を使う。
+簡約行基本形も必要な場合は `gauss_jordan.cpp` の `gauss_jordan` を使う。
 
 ## 実装上の補足
 pivot 行を正規化せず、下側の未確定行だけを消去する。

@@ -19,8 +19,8 @@ using namespace std;
 
 #include "../string/rolling_hash/rolling_hash.cpp"
 
-vector<rolling_hash<MOD1>> hashs1;
-vector<rolling_hash<MOD2>> hashs2;
+vector<RollingHash<MOD1>> hashs1;
+vector<RollingHash<MOD2>> hashs2;
 
 #include "../datastructure/segmenttree/lazysegtree.cpp"
 
@@ -28,8 +28,8 @@ struct Monoid{
     using T = array<ll, 3>;
     using L = char;
     static T f(T a, T b) {
-        return {rolling_hash<MOD1>::concat(a[0], b[0], b[2]),
-                rolling_hash<MOD2>::concat(a[1], b[1], b[2]), a[2] + b[2]};
+        return {RollingHash<MOD1>::concat(a[0], b[0], b[2]),
+                RollingHash<MOD2>::concat(a[1], b[1], b[2]), a[2] + b[2]};
     }
     static T g(T a, L b) {
         if(b == l()) return a;

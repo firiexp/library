@@ -253,5 +253,5 @@ public:
 };
 
 /**
- * @brief 固定長正方行列(mint専用)
+ * @brief 固定サイズの正方行列(固定 mod の mint 専用)
  */

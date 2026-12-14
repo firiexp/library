@@ -54,7 +54,7 @@ template <class H>
 void check_semiring() {
     mt19937 rng(222);
     for (int n = 0; n <= 5; ++n) for (int tc = 0; tc < 30; ++tc) {
-        matrix<H> a(n);
+        Matrix<H> a(n);
         SquareMatrix<H, 6> fixed;
         for (auto &row : fixed.A) for (auto &x : row) x = random_value<H>(rng);
         for (int i = 0; i < n; ++i) for (int j = 0; j < n; ++j) {
@@ -67,7 +67,7 @@ void check_semiring() {
         }
         auto original = a.A;
         auto original_fixed = fixed.A;
-        matrix<H> expected_power = matrix<H>::I(n), expected_sum(n);
+        Matrix<H> expected_power = Matrix<H>::I(n), expected_sum(n);
         for (int k = 0; k <= 25; ++k) {
             auto [p, s] = a.pow_sum(k);
             auto [fp, fs] = fixed.pow_sum(k, n);
@@ -90,11 +90,11 @@ void check_semiring() {
     }
     auto [p, s] = SquareMatrix<H, 0>().pow_sum(LLONG_MAX);
     assert(p.A.empty() && s.A.empty());
-    assert(matrix<H>(0).pow_sum(LLONG_MAX).first.A.empty());
+    assert(Matrix<H>(0).pow_sum(LLONG_MAX).first.A.empty());
 }
 
 void check_large() {
-    matrix<MintRing> a = matrix<MintRing>::I(2);
+    Matrix<MintRing> a = Matrix<MintRing>::I(2);
     SquareMatrix<MintRing, 2> b = SquareMatrix<MintRing, 2>::I();
     SquareMatrixMint<2> c = SquareMatrixMint<2>::I();
     a[0][1] = b[0][1] = c[0][1] = 1;
@@ -113,7 +113,7 @@ void check_large() {
     }
     auto [p, s] = SquareMatrixMint<0>().pow_sum(LLONG_MAX);
     assert(p.A.empty() && s.A.empty());
-    matrix<MinPlus> scalar(1);
+    Matrix<MinPlus> scalar(1);
     scalar[0][0] = 1;
     auto [mp, ms] = scalar.pow_sum(1000000000000000000LL);
     assert(mp[0][0] == 1000000000000000000LL && ms[0][0] == 0);

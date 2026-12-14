@@ -16,21 +16,85 @@ long long symbol(T x) {
     }
 }
 
-template<class Hash>
-int lcp(const Hash& a, int l1, int r1, const Hash& b, int l2, int r2) {
-    int low = 0, high = min(r1 - l1, r2 - l2);
-    while (low < high) {
-        int mid = high - (high - low) / 2;
-        if (a.get(l1, l1 + mid) == b.get(l2, l2 + mid)) low = mid;
-        else high = mid - 1;
+template<class Arithmetic>
+struct BasicRollingHash {
+    using Value = typename Arithmetic::Value;
+    vector<Value> hash;
+
+    static Value& B() {
+        static Value base = Arithmetic::base();
+        return base;
     }
-    return low;
-}
+
+    static vector<Value>& p() {
+        static vector<Value> powers{1, B()};
+        return powers;
+    }
+
+    BasicRollingHash() : hash(1, 0) {}
+
+    template<class S, enable_if_t<is_convertible_v<const S&, string_view>, int> = 0>
+    explicit BasicRollingHash(const S& s) { build(string_view(s)); }
+
+    template<class T>
+    explicit BasicRollingHash(const vector<T>& s) { build(s); }
+
+    Value get(int l, int r) const {
+        return Arithmetic::subtract(hash[r], hash[l], p()[r - l]);
+    }
+
+    static Value val(string_view s) { return fold<false>(s, nullptr); }
+
+    template<class T>
+    static Value val(const vector<T>& s) { return fold<false>(s, nullptr); }
+
+    static Value concat(Value h1, Value h2, int len2) {
+        reserve_powers(len2);
+        return Arithmetic::append(h1, p()[len2], h2);
+    }
+
+    int lcp(int l1, int r1, const BasicRollingHash& other, int l2, int r2) const {
+        int low = 0, high = min(r1 - l1, r2 - l2);
+        while (low < high) {
+            int mid = high - (high - low) / 2;
+            if (get(l1, l1 + mid) == other.get(l2, l2 + mid)) low = mid;
+            else high = mid - 1;
+        }
+        return low;
+    }
+
+    static void reserve_powers(size_t n) {
+        auto& powers = p();
+        size_t first = powers.size();
+        if (first > n) return;
+        Value base = B();
+        powers.insert(powers.end(), n - first + 1, 0);
+        for (size_t i = first; i <= n; ++i) powers[i] = Arithmetic::append(powers[i - 1], base, 0);
+    }
+
+private:
+    template<bool Store, class Sequence>
+    static Value fold(const Sequence& s, Value* prefix) {
+        Value h = 0, base = B();
+        for (size_t i = 0; i < s.size(); ++i) {
+            h = Arithmetic::append(h, base, symbol<Arithmetic::mod>(s[i]));
+            if constexpr (Store) prefix[i + 1] = h;
+        }
+        return h;
+    }
+
+    template<class Sequence>
+    void build(const Sequence& s) {
+        reserve_powers(s.size());
+        hash.resize(s.size() + 1);
+        fold<true>(s, hash.data());
+    }
+};
 
 }
 
 #endif
 
 /**
- * @brief Rolling Hashの共通処理
+ * @brief ローリングハッシュの共通処理
  */

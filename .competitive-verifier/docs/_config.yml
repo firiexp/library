@@ -11,6 +11,7 @@ url: https://firiexp.github.io
 baseurl: /library
 internal_files:
   - datastructure/bitset/bitset_count.cpp
+  - datastructure/wavelet_matrix/wavelet_matrix_common.cpp
   - string/rolling_hash/rolling_hash_common.cpp
 directory_titles:
   datastructure/: データ構造

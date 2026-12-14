@@ -1,3 +1,5 @@
+#include "wavelet_matrix_common.cpp"
+
 template <class T, class U>
 struct DynamicWeightedWaveletMatrix {
     struct CountSum {
@@ -202,70 +204,6 @@ struct DynamicWeightedWaveletMatrix {
         }
     }
 
-    template <class X>
-    static auto encode_key(X x) -> typename make_unsigned<X>::type {
-        using Key = typename make_unsigned<X>::type;
-        Key key = static_cast<Key>(x);
-        if constexpr (is_signed<X>::value) {
-            key ^= Key(1) << (sizeof(X) * 8 - 1);
-        }
-        return key;
-    }
-
-    static inline int popcount(unsigned long long x) {
-#if defined(__x86_64__)
-        if (__builtin_cpu_supports("popcnt")) {
-            unsigned long long result;
-            __asm__("popcnt{q %1, %0| %0, %1}"
-                    : "=r"(result) : "r"(x) : "cc");
-            return (int)result;
-        }
-#endif
-        return __builtin_popcountll(x);
-    }
-
-    static inline void popcount_pair(unsigned long long x,
-                                     unsigned long long y,
-                                     int &x_count, int &y_count) {
-#if defined(__x86_64__)
-        if (__builtin_cpu_supports("popcnt")) {
-            unsigned long long x_result, y_result;
-            __asm__("popcnt{q %1, %0| %0, %1}"
-                    : "=r"(x_result) : "r"(x) : "cc");
-            __asm__("popcnt{q %1, %0| %0, %1}"
-                    : "=r"(y_result) : "r"(y) : "cc");
-            x_count = (int)x_result;
-            y_count = (int)y_result;
-            return;
-        }
-#endif
-        x_count = __builtin_popcountll(x);
-        y_count = __builtin_popcountll(y);
-    }
-
-    static inline void rank1_pair(const unsigned long long *row,
-                                  const int *row_pref,
-                                  int l, int r, int &l1, int &r1) {
-        int l_block = l >> 6;
-        l1 = row_pref[l_block];
-        int l_rem = l & 63;
-        int r_block = r >> 6;
-        r1 = row_pref[r_block];
-        int r_rem = r & 63;
-        if (l_rem && r_rem) {
-            int l_count, r_count;
-            popcount_pair(
-                    row[l_block] & ((1ULL << l_rem) - 1),
-                    row[r_block] & ((1ULL << r_rem) - 1),
-                    l_count, r_count);
-            l1 += l_count;
-            r1 += r_count;
-            return;
-        }
-        if (l_rem) l1 += popcount(row[l_block] & ((1ULL << l_rem) - 1));
-        if (r_rem) r1 += popcount(row[r_block] & ((1ULL << r_rem) - 1));
-    }
-
     template <class V>
     static void fenwick_build(vector<V> &fw, int start, int length) {
         for (int i = 1; i <= length; ++i) {
@@ -381,65 +319,7 @@ struct DynamicWeightedWaveletMatrix {
         slot_count = (int)slot_values.size();
 
         slot_value_index.resize(slot_count);
-        if constexpr (is_integral<T>::value && !is_same<T, bool>::value &&
-                      sizeof(T) <= 8) {
-            using Key = typename make_unsigned<T>::type;
-            vector<Key> keys(slot_count);
-            vector<int> ord(slot_count), buf(slot_count);
-            for (int i = 0; i < slot_count; ++i) {
-                keys[i] = encode_key(slot_values[i]);
-                ord[i] = i;
-            }
-
-            constexpr int radix_bits = 16;
-            constexpr int bucket_count = 1 << radix_bits;
-            constexpr int mask = bucket_count - 1;
-            int passes = (int)(sizeof(Key) * 8 + radix_bits - 1) / radix_bits;
-            vector<int> count(bucket_count), position(bucket_count);
-            for (int pass = 0; pass < passes; ++pass) {
-                fill(count.begin(), count.end(), 0);
-                int shift = pass * radix_bits;
-                for (int id : ord) ++count[(keys[id] >> shift) & mask];
-                position[0] = 0;
-                for (int i = 0; i + 1 < bucket_count; ++i) {
-                    position[i + 1] = position[i] + count[i];
-                }
-                for (int id : ord) {
-                    buf[position[(keys[id] >> shift) & mask]++] = id;
-                }
-                ord.swap(buf);
-            }
-
-            vals.clear();
-            vals.reserve(slot_count);
-            bool has_previous = false;
-            Key previous = 0;
-            for (int id : ord) {
-                if (!has_previous || keys[id] != previous) {
-                    vals.push_back(slot_values[id]);
-                    previous = keys[id];
-                    has_previous = true;
-                }
-                slot_value_index[id] = (int)vals.size() - 1;
-            }
-        }
-        else {
-            vals = slot_values;
-            sort(vals.begin(), vals.end());
-            int value_count = 0;
-            for (int i = 0; i < (int)vals.size(); ++i) {
-                if (value_count == 0 ||
-                    !equivalent(vals[value_count - 1], vals[i])) {
-                    if (value_count != i) vals[value_count] = move(vals[i]);
-                    ++value_count;
-                }
-            }
-            vals.resize(value_count);
-            for (int i = 0; i < slot_count; ++i) {
-                slot_value_index[i] = (int)(lower_bound(
-                        vals.begin(), vals.end(), slot_values[i]) - vals.begin());
-            }
-        }
+        wavelet_matrix_detail::compress_values(slot_values, slot_value_index, vals);
         build_value_search_tree();
         fixed_values = slot_count == n;
         current_slot.resize(n);
@@ -499,7 +379,7 @@ struct DynamicWeightedWaveletMatrix {
             }
             mid[d] = zero_count;
             for (int i = 0; i < blocks; ++i) {
-                row_pref[i + 1] = row_pref[i] + popcount(row[i]);
+                row_pref[i + 1] = row_pref[i] + wavelet_matrix_detail::popcount(row[i]);
             }
 
             int zi = 0, oi = zero_count;
@@ -695,7 +575,7 @@ struct DynamicWeightedWaveletMatrix {
         const int *pref_data = pref.data();
         for (int d = 0, shift = lg - 1; d < lg; ++d, --shift) {
             int l1, r1;
-            rank1_pair(bit_data, pref_data, l, r, l1, r1);
+            wavelet_matrix_detail::rank1_pair<true>(bit_data, pref_data, l, r, l1, r1);
             int l0 = l - l1, r0 = r - r1;
             if ((xi >> shift) & 1) {
                 if (fixed_values) {
@@ -788,7 +668,7 @@ struct DynamicWeightedWaveletMatrix {
         const int *pref_data = pref.data();
         for (int d = 0, shift = lg - 1; d < lg; ++d, --shift) {
             int first_l1, first_r1;
-            rank1_pair(bit_data, pref_data, first_l, first_r, first_l1, first_r1);
+            wavelet_matrix_detail::rank1_pair<true>(bit_data, pref_data, first_l, first_r, first_l1, first_r1);
             int first_l0 = first_l - first_l1;
             int first_r0 = first_r - first_r1;
             if ((first_xi >> shift) & 1) {
@@ -803,7 +683,7 @@ struct DynamicWeightedWaveletMatrix {
             }
 
             int second_l1, second_r1;
-            rank1_pair(bit_data, pref_data, second_l, second_r, second_l1, second_r1);
+            wavelet_matrix_detail::rank1_pair<true>(bit_data, pref_data, second_l, second_r, second_l1, second_r1);
             int second_l0 = second_l - second_l1;
             int second_r0 = second_r - second_r1;
             if ((second_xi >> shift) & 1) {
@@ -836,7 +716,7 @@ struct DynamicWeightedWaveletMatrix {
         const auto *row = bit.data() + cur.depth_ * blocks;
         const int *row_pref = pref.data() + cur.depth_ * (blocks + 1);
         int l1, r1;
-        rank1_pair(row, row_pref, cur.l_, cur.r_, l1, r1);
+        wavelet_matrix_detail::rank1_pair<true>(row, row_pref, cur.l_, cur.r_, l1, r1);
         int l0 = cur.l_ - l1;
         int r0 = cur.r_ - r1;
 
@@ -878,7 +758,7 @@ struct DynamicWeightedWaveletMatrix {
         const int *pref_data = pref.data();
         for (int d = 0; d < lg; ++d) {
             int l1, r1;
-            rank1_pair(bit_data, pref_data, l, r, l1, r1);
+            wavelet_matrix_detail::rank1_pair<true>(bit_data, pref_data, l, r, l1, r1);
             int l0 = l - l1, r0 = r - r1;
             int zero_count = fixed_values ? r0 - l0 :
                     fenwick_range(zero_count_fenwick, row_offset[d], l0, r0);
@@ -920,7 +800,7 @@ struct DynamicWeightedWaveletMatrix {
         const int *pref_data = pref.data();
         for (int d = 0; d < lg; ++d) {
             int l1, r1;
-            rank1_pair(bit_data, pref_data, l, r, l1, r1);
+            wavelet_matrix_detail::rank1_pair<true>(bit_data, pref_data, l, r, l1, r1);
             int l0 = l - l1, r0 = r - r1;
             int zero_count = fixed_values ? r0 - l0 :
                     fenwick_range(zero_count_fenwick, row_offset[d], l0, r0);
@@ -958,7 +838,7 @@ struct DynamicWeightedWaveletMatrix {
         const int *pref_data = pref.data();
         for (int d = 0, shift = lg - 1; d < lg; ++d, --shift) {
             int l1, r1;
-            rank1_pair(bit_data, pref_data, l, r, l1, r1);
+            wavelet_matrix_detail::rank1_pair<true>(bit_data, pref_data, l, r, l1, r1);
             if ((xi >> shift) & 1) {
                 l = mid[d] + l1;
                 r = mid[d] + r1;
@@ -1014,6 +894,22 @@ struct DynamicWeightedWaveletMatrix {
         CountSum hi = count_sum_less(l, r, upper);
         CountSum lo = count_sum_less(l, r, lower);
         return {hi.count - lo.count, hi.sum - lo.sum};
+    }
+
+    bool prev_value(int l, int r, const T &upper, T &res) const {
+        if (l >= r) return false;
+        int k = count_less(l, r, upper);
+        if (!k) return false;
+        res = kth_smallest(l, r, k - 1);
+        return true;
+    }
+
+    bool next_value(int l, int r, const T &lower, T &res) const {
+        if (l >= r) return false;
+        int k = count_less(l, r, lower);
+        if (k == r - l) return false;
+        res = kth_smallest(l, r, k);
+        return true;
     }
 
     int range_freq(int l, int r, const T &lower, const T &upper) const {

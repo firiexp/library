@@ -16,8 +16,8 @@ enum { MASK30, MASK31, rd };
 constexpr int MOD = 1000000007;
 
 void hash_check(const string &s) {
-    const rolling_hash<MOD> small(s);
-    const rolling_hash_ull large(s);
+    const RollingHash<MOD> small(s);
+    const RollingHashUll large(s);
     for (int l = 0; l <= int(s.size()); ++l) {
         ull expected_small = 0, expected_large = 0;
         for (int r = l; r <= int(s.size()); ++r) {
@@ -27,13 +27,13 @@ void hash_check(const string &s) {
                 expected_large = ((__uint128_t)expected_large * 127 + byte) % M;
             }
             const string sub = s.substr(l, r - l);
-            rolling_hash<MOD> small_sub(sub);
-            rolling_hash_ull large_sub(sub);
+            RollingHash<MOD> small_sub(sub);
+            RollingHashUll large_sub(sub);
             assert(small.get(l, r) == ll(expected_small));
             assert(small_sub.get(0, sub.size()) == ll(expected_small));
             assert(large.get(l, r) == expected_large);
             assert(large_sub.get(0, sub.size()) == expected_large);
-            assert(rolling_hash_ull::val(sub) == expected_large);
+            assert(RollingHashUll::val(sub) == expected_large);
         }
     }
 }
@@ -84,20 +84,20 @@ void standalone_hash_check() {
         ull expected = 0;
         for (char &c : s) {
             c = char(rng() % 256);
-            expected = ((__uint128_t)expected * rolling_hash_ull::B() + (unsigned char)c) % M;
+            expected = ((__uint128_t)expected * RollingHashUll::B() + (unsigned char)c) % M;
         }
         for (int prepared : {1, n + 20}) {
-            rolling_hash_ull::p() = {1, rolling_hash_ull::B()};
-            rolling_hash_ull::reserve_powers(prepared);
-            const auto powers = rolling_hash_ull::p();
-            const auto capacity = rolling_hash_ull::p().capacity();
-            assert(rolling_hash_ull::val(s) == expected);
-            assert(rolling_hash_ull::p() == powers);
-            assert(rolling_hash_ull::p().capacity() == capacity);
-            rolling_hash_ull rh(s);
+            RollingHashUll::p() = {1, RollingHashUll::B()};
+            RollingHashUll::reserve_powers(prepared);
+            const auto powers = RollingHashUll::p();
+            const auto capacity = RollingHashUll::p().capacity();
+            assert(RollingHashUll::val(s) == expected);
+            assert(RollingHashUll::p() == powers);
+            assert(RollingHashUll::p().capacity() == capacity);
+            RollingHashUll rh(s);
             assert(rh.get(0, n) == expected);
-            rolling_hash_ull::reserve_powers(n + 100);
-            assert(rolling_hash_ull::p().size() >= size_t(n + 101));
+            RollingHashUll::reserve_powers(n + 100);
+            assert(RollingHashUll::p().size() >= size_t(n + 101));
             assert(rh.get(0, n) == expected);
         }
     }
@@ -106,12 +106,12 @@ void standalone_hash_check() {
 void large_base_hash_check() {
     mt19937_64 rng(224);
     for (ull base : {2ULL, 911382323ULL, M / 2, M - 2, M - 1}) {
-        rolling_hash_ull::B() = base;
-        rolling_hash_ull::p() = {1, base};
+        RollingHashUll::B() = base;
+        RollingHashUll::p() = {1, base};
         for (int tc = 0; tc < 100; ++tc) {
             string s(tc, '\0');
             for (char &c : s) c = char(rng() % 256);
-            rolling_hash_ull rh(s);
+            RollingHashUll rh(s);
             for (int l = 0; l <= int(s.size()); ++l) {
                 ull expected = 0;
                 for (int r = l; r <= int(s.size()); ++r) {
@@ -119,11 +119,11 @@ void large_base_hash_check() {
                     assert(rh.get(l, r) == expected);
                 }
             }
-            assert(rolling_hash_ull::val(s) == rh.get(0, s.size()));
+            assert(RollingHashUll::val(s) == rh.get(0, s.size()));
         }
     }
-    rolling_hash_ull::B() = 127;
-    rolling_hash_ull::p() = {1, 127};
+    RollingHashUll::B() = 127;
+    RollingHashUll::p() = {1, 127};
 }
 
 template<class Hash, class T>
@@ -212,33 +212,33 @@ void api_check(ull mod) {
 }
 
 int main() {
-    using Other = rolling_hash<1000000009>;
+    using Other = RollingHash<1000000009>;
     {
         const Other other("abc");
-        const rolling_hash_ull first("abc"), second("zabc");
+        const RollingHashUll first("abc"), second("zabc");
         assert(other.lcp(0, 3, Other("zabc"), 1, 4) == 3);
         assert(first.lcp(0, 3, second, 1, 4) == 3);
     }
-    rolling_hash<MOD>::B() = 911382323;
-    rolling_hash_ull::B() = 911382323;
-    rolling_hash_ull::p() = {1, 911382323};
-    api_check<rolling_hash<MOD>>(MOD);
-    api_check<rolling_hash_ull>(M);
-    check_symbols<rolling_hash<3>>(vector<unsigned char>{255, 254, 128}, {255, 254, 128}, 3);
-    rolling_hash<INT_MAX>::B() = INT_MAX - 1;
-    check_symbols<rolling_hash<INT_MAX>>(vector<ull>{ULLONG_MAX, 0, INT_MAX - 1},
+    RollingHash<MOD>::B() = 911382323;
+    RollingHashUll::B() = 911382323;
+    RollingHashUll::p() = {1, 911382323};
+    api_check<RollingHash<MOD>>(MOD);
+    api_check<RollingHashUll>(M);
+    check_symbols<RollingHash<3>>(vector<unsigned char>{255, 254, 128}, {255, 254, 128}, 3);
+    RollingHash<INT_MAX>::B() = INT_MAX - 1;
+    check_symbols<RollingHash<INT_MAX>>(vector<ull>{ULLONG_MAX, 0, INT_MAX - 1},
                                          {ULLONG_MAX, 0, INT_MAX - 1}, INT_MAX);
-    rolling_hash_ull::B() = M - 1;
-    rolling_hash_ull::p() = {1, M - 1};
-    check_symbols<rolling_hash_ull>(vector<ull>{M - 1, M - 2, ULLONG_MAX}, {M - 1, M - 2, ULLONG_MAX}, M);
-    rolling_hash<MOD>::B() = 127;
-    rolling_hash<MOD>::p() = {1, 127};
-    rolling_hash_ull::B() = 127;
-    assert(rolling_hash_ull::val("ab") == 'a' * 127 + 'b');
+    RollingHashUll::B() = M - 1;
+    RollingHashUll::p() = {1, M - 1};
+    check_symbols<RollingHashUll>(vector<ull>{M - 1, M - 2, ULLONG_MAX}, {M - 1, M - 2, ULLONG_MAX}, M);
+    RollingHash<MOD>::B() = 127;
+    RollingHash<MOD>::p() = {1, 127};
+    RollingHashUll::B() = 127;
+    assert(RollingHashUll::val("ab") == 'a' * 127 + 'b');
     large_base_hash_check();
     standalone_hash_check();
-    shared_powers_check<rolling_hash<MOD>>();
-    shared_powers_check<rolling_hash_ull>();
+    shared_powers_check<RollingHash<MOD>>();
+    shared_powers_check<RollingHashUll>();
     hash_check("abc");
     hash_check(string(80, '\0'));
     hash_check(string{char(255), char(127), 1, 1, 1, 1, 1});

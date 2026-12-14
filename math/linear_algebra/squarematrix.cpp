@@ -124,5 +124,5 @@ struct SquareMatrix {
 };
 
 /**
- * @brief 固定長正方行列(Square Matrix)
+ * @brief 固定サイズの半環行列
  */

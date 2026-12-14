@@ -5,6 +5,8 @@
 #include <immintrin.h>
 #endif
 
+#include "wavelet_matrix_common.cpp"
+
 template <class T, class U>
 struct WeightedWaveletMatrix {
     struct CountSum {
@@ -59,133 +61,6 @@ struct WeightedWaveletMatrix {
 
     WeightedWaveletMatrix() : n(0), lg(0), blocks(0) {}
     WeightedWaveletMatrix(const vector<T> &v, const vector<U> &w) { build(v, w); }
-
-    static inline void rank1_pair(const unsigned long long *row, const int *row_pref, int l, int r, int &l1, int &r1) {
-        int l_block = l >> 6;
-        l1 = row_pref[l_block];
-        int l_rem = l & 63;
-        if (l_rem) l1 += __builtin_popcountll(row[l_block] & ((1ULL << l_rem) - 1));
-
-        int r_block = r >> 6;
-        r1 = row_pref[r_block];
-        int r_rem = r & 63;
-        if (r_rem) r1 += __builtin_popcountll(row[r_block] & ((1ULL << r_rem) - 1));
-    }
-
-#if defined(__GNUC__) && defined(__x86_64__)
-    __attribute__((target("popcnt,bmi2")))
-    static inline void rank1_pair_bmi2(const unsigned long long *row, const int *row_pref, int l, int r,
-                                       int &l1, int &r1) {
-        int l_block = l >> 6;
-        l1 = row_pref[l_block] + __builtin_popcountll(__builtin_ia32_bzhi_di(row[l_block], l & 63));
-
-        int r_block = r >> 6;
-        r1 = row_pref[r_block] + __builtin_popcountll(__builtin_ia32_bzhi_di(row[r_block], r & 63));
-    }
-#endif
-
-    template <class X>
-    static auto encode_key(X x) -> typename make_unsigned<X>::type {
-        using Key = typename make_unsigned<X>::type;
-        Key key = static_cast<Key>(x);
-        if constexpr (is_signed<X>::value) key ^= (Key(1) << (sizeof(X) * 8 - 1));
-        return key;
-    }
-
-    void compress_generic(const vector<T> &v, vector<int> &cur) {
-        vector<pair<T, int>> ord(n);
-        for (int i = 0; i < n; ++i) ord[i] = {v[i], i};
-        sort(ord.begin(), ord.end(), [](const pair<T, int> &a, const pair<T, int> &b) {
-            return a.first < b.first;
-        });
-        vals.clear();
-        vals.reserve(n);
-        for (int i = 0; i < n; ++i) {
-            if (vals.empty() || vals.back() < ord[i].first || ord[i].first < vals.back()) {
-                vals.push_back(ord[i].first);
-            }
-            cur[ord[i].second] = (int)vals.size() - 1;
-        }
-    }
-
-    void compress_small_integral(const vector<T> &v, vector<int> &cur) {
-        if (all_of(v.begin(), v.end(), [&](T x) { return x == v[0]; })) {
-            vals.assign(1, v[0]);
-            fill(cur.begin(), cur.end(), 0);
-        } else compress_generic(v, cur);
-    }
-
-    void compress_integral(const vector<T> &v, vector<int> &cur) {
-        using Key = typename make_unsigned<T>::type;
-        vector<Key> keys(n);
-        vector<int> ord(n), buf(n);
-        Key min_key = encode_key(v[0]);
-        Key max_key = min_key;
-        for (int i = 0; i < n; ++i) {
-            keys[i] = encode_key(v[i]);
-            ord[i] = i;
-            min_key = min(min_key, keys[i]);
-            max_key = max(max_key, keys[i]);
-        }
-
-        const int B = 16;
-        const int MASK = (1 << B) - 1;
-        const int bucket_count = 1 << B;
-        auto pass_count = [&](Key x) {
-            int passes = 0;
-            while (x) {
-                ++passes;
-                x >>= B;
-            }
-            return passes;
-        };
-        int passes = pass_count(min_key ^ max_key);
-        int normalized_passes = pass_count(max_key - min_key);
-        if (normalized_passes < passes) {
-            for (int i = 0; i < n; ++i) keys[i] -= min_key;
-            passes = normalized_passes;
-        }
-
-        vector<int> cnt(passes ? bucket_count : 0);
-        for (int pass = 0; pass < passes; ++pass) {
-            fill(cnt.begin(), cnt.end(), 0);
-            int shift = pass * B;
-            for (int i = 0; i < n; ++i) ++cnt[(keys[ord[i]] >> shift) & MASK];
-            int sum = 0;
-            for (int i = 0; i < bucket_count; ++i) {
-                int count = cnt[i];
-                cnt[i] = sum;
-                sum += count;
-            }
-            for (int i = 0; i < n; ++i) {
-                int id = ord[i];
-                buf[cnt[(keys[id] >> shift) & MASK]++] = id;
-            }
-            ord.swap(buf);
-        }
-
-        vals.clear();
-        vals.reserve(n);
-        bool has_prev = false;
-        Key prev = 0;
-        for (int i = 0; i < n; ++i) {
-            int id = ord[i];
-            if (!has_prev || keys[id] != prev) {
-                vals.push_back(v[id]);
-                prev = keys[id];
-                has_prev = true;
-            }
-            cur[id] = (int)vals.size() - 1;
-        }
-    }
-
-    void compress_values(const vector<T> &v, vector<int> &cur) {
-        if constexpr (is_integral<T>::value && sizeof(T) <= 8) {
-            if (n <= 1024) compress_small_integral(v, cur);
-            else compress_integral(v, cur);
-        }
-        else compress_generic(v, cur);
-    }
 
 private:
 #if defined(__GNUC__) && defined(__x86_64__)
@@ -321,7 +196,7 @@ public:
         }
 
         vector<int> cur(n);
-        compress_values(v, cur);
+        wavelet_matrix_detail::compress_values(v, cur, vals);
         build_from_index_internal(move(cur), w);
     }
 
@@ -340,7 +215,7 @@ private:
         CountSum res{0, U()};
         for (int d = 0, shift = lg - 1; d < lg; ++d, --shift) {
             int l1, r1;
-            rank1_pair(bit_data, pref_data, l, r, l1, r1);
+            wavelet_matrix_detail::rank1_pair<>(bit_data, pref_data, l, r, l1, r1);
             int l0 = l - l1, r0 = r - r1;
             if ((xi >> shift) & 1) {
                 res.count += r0 - l0;
@@ -371,7 +246,7 @@ private:
         CountSum res{0, U()};
         for (int d = 0, shift = lg - 1; d < lg; ++d, --shift) {
             int l1, r1;
-            rank1_pair_bmi2(bit_data, pref_data, l, r, l1, r1);
+            wavelet_matrix_detail::rank1_pair_bmi2(bit_data, pref_data, l, r, l1, r1);
             int l0 = l - l1, r0 = r - r1;
             if ((xi >> shift) & 1) {
                 res.count += r0 - l0;
@@ -404,7 +279,7 @@ public:
         const auto *row = bit.data() + cur.depth_ * blocks;
         const int *row_pref = pref.data() + cur.depth_ * (blocks + 1);
         int l1, r1;
-        rank1_pair(row, row_pref, cur.l_, cur.r_, l1, r1);
+        wavelet_matrix_detail::rank1_pair<>(row, row_pref, cur.l_, cur.r_, l1, r1);
         int l0 = cur.l_ - l1, r0 = cur.r_ - r1;
         CountSum low{r0 - l0, zero_sum[cur.sum_offset_ + r0] - zero_sum[cur.sum_offset_ + l0]};
         CountSum high{cur.count() - low.count, cur.sum() - low.sum};
@@ -535,6 +410,22 @@ public:
         auto hi = count_sum_less(l, r, upper);
         auto lo = count_sum_less(l, r, lower);
         return {hi.count - lo.count, hi.sum - lo.sum};
+    }
+
+    bool prev_value(int l, int r, const T &upper, T &res) const {
+        if (l >= r) return false;
+        int k = count_less(l, r, upper);
+        if (!k) return false;
+        res = kth_smallest(l, r, k - 1);
+        return true;
+    }
+
+    bool next_value(int l, int r, const T &lower, T &res) const {
+        if (l >= r) return false;
+        int k = count_less(l, r, lower);
+        if (k == r - l) return false;
+        res = kth_smallest(l, r, k);
+        return true;
     }
 
     int range_freq(int l, int r, const T &lower, const T &upper) const {

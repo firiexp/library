@@ -215,7 +215,8 @@ namespace ArbitraryConvolution {
             }
         }
 
-        vector<unsigned int> convolution(const vector<unsigned int> &a, const vector<unsigned int> &b) const {
+        template<class T>
+        vector<unsigned int> convolution(const vector<T> &a, const vector<T> &b) const {
             if (a.empty() || b.empty()) return {};
             int need = (int)a.size() + (int)b.size() - 1;
             int n = 1;
@@ -278,14 +279,14 @@ namespace ArbitraryConvolution {
         static constexpr unsigned long long m3 = 1224736769;
         static constexpr unsigned long long m12 = m1 * m2;
 
-        template<unsigned long long Step>
-        inline unsigned long long combine(unsigned x1, unsigned x2, unsigned x3) {
+        template<unsigned long long Step, class T = unsigned long long>
+        inline T combine(unsigned x1, unsigned x2, unsigned x3) {
             static const auto inv1 = StaticModInt<m2>(m1).inv().val;
             static const auto inv12 = StaticModInt<m3>(m12 % m3).inv().val;
             unsigned long long t = (x2 + m2 - x1) * inv1 % m2;
             unsigned long long x12 = x1 + m1 * t;
             unsigned long long u = (x3 + m3 - x12 % m3) * inv12 % m3;
-            return x12 + Step * u;
+            return x12 + T(Step) * u;
         }
 
         inline unsigned long long combine_u64(unsigned x1, unsigned x2, unsigned x3) {
@@ -297,6 +298,32 @@ namespace ArbitraryConvolution {
             return combine<m12 % TARGET_MOD>(x1, x2, x3) % TARGET_MOD;
         }
     }  // namespace internal
+
+    vector<long long> convolution_i64(const vector<int> &a, const vector<int> &b) {
+        if (a.empty() || b.empty()) return {};
+        size_t n = a.size() + b.size() - 1;
+        assert(n <= (1 << 24));
+        if (a.size() * b.size() <= internal::CONVOLUTION_U64_NAIVE_THRESHOLD) {
+            vector<__int128> sums(n);
+            for (size_t i = 0; i < a.size(); ++i) {
+                for (size_t j = 0; j < b.size(); ++j) {
+                    sums[i + j] += (long long)a[i] * b[j];
+                }
+            }
+            return vector<long long>(sums.begin(), sums.end());
+        }
+
+        auto c1 = internal::ntt1().convolution(a, b);
+        auto c2 = internal::ntt2().convolution(a, b);
+        auto c3 = internal::ntt3().convolution(a, b);
+        constexpr __int128 product = (__int128)internal::m12 * internal::m3;
+        vector<long long> res(n);
+        for (size_t i = 0; i < n; ++i) {
+            auto x = internal::combine<internal::m12, __int128>(c1[i], c2[i], c3[i]);
+            res[i] = x > product / 2 ? x - product : x;
+        }
+        return res;
+    }
 
     vector<unsigned long long> convolution_u64(const vector<unsigned int> &a, const vector<unsigned int> &b) {
         if (a.empty() || b.empty()) return {};

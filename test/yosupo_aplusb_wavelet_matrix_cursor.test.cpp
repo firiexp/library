@@ -5,6 +5,8 @@ using namespace std;
 
 #include "../util/basic/fastio.cpp"
 #include "../datastructure/wavelet_matrix/wavelet_matrix.cpp"
+#include "../datastructure/wavelet_matrix/weighted_wavelet_matrix.cpp"
+#include "../datastructure/wavelet_matrix/dynamic_weighted_wavelet_matrix.cpp"
 
 template<class T>
 T kth(const WaveletMatrix<T> &wm, const vector<pair<int, int>> &ranges, int k) {
@@ -91,6 +93,59 @@ void self_check() {
     assert(kth(strings, {{0, 3}, {1, 4}}, 3) == "b");
 }
 
+template<class Matrix>
+void check_queries(const Matrix& wm, const vector<long long>& v) {
+    int n = v.size();
+    for (int l = 0; l <= n; ++l) {
+        for (int r = l; r <= n; ++r) {
+            vector<long long> a(v.begin() + l, v.begin() + r);
+            sort(a.begin(), a.end());
+            auto cur = wm.range_cursor(l, r);
+            assert(cur.empty() == a.empty() && cur.count() == r - l);
+            if (!cur.is_leaf()) {
+                auto [low, high] = wm.split(cur);
+                assert(low.count() + high.count() == cur.count());
+            }
+            for (int k = 0; k < r - l; ++k) {
+                assert(wm.kth_smallest(l, r, k) == a[k]);
+                assert(wm.kth_largest(l, r, k) == a[r - l - 1 - k]);
+            }
+            for (long long x : {LLONG_MIN, -8LL, -1LL, 0LL, 1LL, 8LL, LLONG_MAX}) {
+                auto it = lower_bound(a.begin(), a.end(), x);
+                long long p = 42, q = 42;
+                bool prev_found = wm.prev_value(l, r, x, p);
+                bool next_found = wm.next_value(l, r, x, q);
+                assert(prev_found == (it != a.begin()) && p == (prev_found ? *prev(it) : 42));
+                assert(next_found == (it != a.end()) && q == (next_found ? *it : 42));
+                assert(wm.range_freq(l, r, x, x) == 0);
+                assert(wm.range_freq(l, r, LLONG_MIN, x) == it - a.begin());
+                assert(wm.range_freq(l, r, LLONG_MAX, x) == 0);
+            }
+        }
+    }
+}
+
+void check_common_queries() {
+    for (vector<long long> v : {vector<long long>{}, {2, 2}, {LLONG_MIN, 2, -1, LLONG_MAX, 2}}) {
+        vector<int> w(v.size(), 1);
+        WaveletMatrix<long long> wm(v);
+        WeightedWaveletMatrix<long long, int> weighted(v, w);
+        DynamicWeightedWaveletMatrix<long long, int> dynamic(v.size());
+        if (!v.empty()) dynamic.add_value_candidate(0, 7);
+        dynamic.build(v, w);
+        check_queries(wm, v);
+        check_queries(weighted, v);
+        check_queries(dynamic, v);
+        if (!v.empty()) {
+            bool changed = dynamic.set_value(0, 7);
+            assert(changed);
+            v[0] = 7;
+            check_queries(dynamic, v);
+        }
+    }
+}
+
 int main() {
+    check_common_queries();
     self_check();
 }

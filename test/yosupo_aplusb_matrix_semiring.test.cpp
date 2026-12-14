@@ -37,10 +37,10 @@ template<bool Maximum>
 void tropical_check() {
     using H = Tropical<Maximum>;
     mt19937 rng(34);
-    assert(matrix<H>(0).A.empty());
+    assert(Matrix<H>(0).A.empty());
     for (int tc = 0; tc < 200; ++tc) {
         int n = 1 + rng() % 4, m = 1 + rng() % 4, k = 1 + rng() % 4;
-        matrix<H> a(n, m), b(m, k);
+        Matrix<H> a(n, m), b(m, k);
         for (auto &row : a.A) for (ll &x : row) {
             assert(x == H::zero());
             if (rng() % 3) x = int(rng() % 15) - 7;
@@ -59,7 +59,7 @@ void tropical_check() {
             }
             assert(product[i][j] == expected);
         }
-        matrix<H> square(n);
+        Matrix<H> square(n);
         for (auto &row : square.A) for (ll &x : row) {
             assert(x == H::zero());
             if (rng() % 3) x = int(rng() % 15) - 7;
@@ -93,7 +93,7 @@ void power_check() {
     assert((SquareMatrix<H, 0>().pow(0).A.empty()));
     assert((SquareMatrix<H, 0>().pow(8).A.empty()));
     for (int n = 0; n <= 6; ++n) for (int tc = 0; tc < 20; ++tc) {
-        matrix<H> a(n), expected = matrix<H>::I(n);
+        Matrix<H> a(n), expected = Matrix<H>::I(n);
         SquareMatrix<H, 6> fixed;
         for (auto &row : fixed.A) for (auto &x : row) x = H::one();
         for (int i = 0; i < n; ++i) for (int j = 0; j < n; ++j)
@@ -121,7 +121,7 @@ struct CountedRing {
 };
 
 void product_count_check() {
-    matrix<CountedRing> a(1);
+    Matrix<CountedRing> a(1);
     SquareMatrix<CountedRing, 1> b;
     a[0][0] = b[0][0] = 1;
     for (auto [exponent, count] : vector<pair<ll, int>>{
@@ -159,7 +159,7 @@ void mint_power_check() {
     }
 }
 
-mint permutation_determinant(const matrix<SemiRing<mint>> &a) {
+mint permutation_determinant(const Matrix<SemiRing<mint>> &a) {
     int n = a.height();
     vector<int> p(n);
     iota(p.begin(), p.end(), 0);
@@ -182,13 +182,13 @@ void determinant_check() {
         vector<int> p(n);
         iota(p.begin(), p.end(), 0);
         do {
-            matrix<SemiRing<mint>> a(n);
+            Matrix<SemiRing<mint>> a(n);
             for (int i = 0; i < n; ++i) a[i][p[i]] = 1;
             mint expected = permutation_determinant(a);
             assert(matrix_determinant(a.A) == expected);
         } while (next_permutation(p.begin(), p.end()));
         for (int tc = 0; tc < 200; ++tc) {
-            matrix<SemiRing<mint>> a(n);
+            Matrix<SemiRing<mint>> a(n);
             for (auto &row : a.A) for (auto &x : row) x = int(rng() % 7) - 3;
             if (n > 1 && tc % 3 == 0) a[0] = a[1];
             mint expected = permutation_determinant(a);
@@ -198,7 +198,7 @@ void determinant_check() {
 }
 
 template<unsigned Mod>
-using FixedMatrix = matrix<SemiRing<modint<Mod>>>;
+using FixedMatrix = Matrix<SemiRing<modint<Mod>>>;
 
 template<unsigned Mod>
 FixedMatrix<Mod> reference_product(const FixedMatrix<Mod> &a, const FixedMatrix<Mod> &b) {
@@ -271,7 +271,7 @@ struct NegativeProduct : SemiRing<mint> {
 };
 
 void custom_mint_ring_check() {
-    matrix<NegativeProduct> a(19), b(19);
+    Matrix<NegativeProduct> a(19), b(19);
     for (auto &row : a.A) for (auto &x : row) x = 1;
     for (auto &row : b.A) for (auto &x : row) x = 2;
     auto c = a * b;
@@ -283,7 +283,7 @@ void custom_mint_ring_check() {
 }
 
 int main() {
-    assert(nested_matrix::matrix<nested_matrix::SemiRing<mint>>::I(1)[0][0] == 1);
+    assert(nested_matrix::Matrix<nested_matrix::SemiRing<mint>>::I(1)[0][0] == 1);
     fixed_product_check<1>();
     fixed_product_check<2>();
     fixed_product_check<998244353>();

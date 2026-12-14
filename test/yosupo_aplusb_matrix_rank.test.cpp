@@ -9,7 +9,7 @@ const int MOD = 3;
 #include "../util/basic/fastio.cpp"
 #include "../math/modular/modint.cpp"
 #include "../math/linear_algebra/matrix_rank.cpp"
-#include "../math/linear_algebra/gauss_jordan_mint.cpp"
+#include "../math/linear_algebra/gauss_jordan.cpp"
 
 int minor_rank(const vector<vector<mint>> &a) {
     int h = a.size(), w = h ? a[0].size() : 0, rank = 0;
