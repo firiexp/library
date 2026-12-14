@@ -44,6 +44,7 @@ void check(int n, const vector<pair<int, int>>& updates) {
 
 int main() {
     check(1, {{0, 0}, {0, 0}});
+    check(6, {{0, 1}, {2, 3}, {2, 4}, {2, 3}, {1, 4}, {0, 5}});
     check(9, {{0, 1}, {2, 3}, {1, 0}, {3, 1}, {4, 5}, {6, 7}, {4, 6}, {0, 7}});
 
     mt19937 rng(738);

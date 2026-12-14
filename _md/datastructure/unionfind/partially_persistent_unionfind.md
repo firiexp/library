@@ -12,7 +12,7 @@ documentation_of: //datastructure/unionfind/partially_persistent_unionfind.cpp
 - `PartiallyPersistentUnionFind uf(n)`
   `n` 頂点をそれぞれ独立した連結成分として作る。$O(N)$
 - `int unite(int u, int v)`
-  `u` と `v` の連結成分を併合し、新しい時刻を返す。すでに連結でも時刻は 1 進む。$O(\log N)$
+  `u` と `v` の連結成分を併合し、新しい時刻を返す。すでに連結でも時刻は 1 進む。償却 $O(\log N)$
 - `int root(int t, int v) const`
   時刻 `t` に `v` が属する連結成分の代表頂点を返す。$O(\log N)$
 - `bool same(int t, int u, int v) const`

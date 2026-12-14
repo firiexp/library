@@ -4,11 +4,12 @@
 class PartiallyPersistentUnionFind {
     struct Node {
         int parent_or_size = -1;
+        int history = -1;
         long long linked_at = numeric_limits<long long>::max();
     };
 
     vector<Node> nodes;
-    map<pair<int, int>, int> size_history;
+    vector<vector<pair<int, int>>> histories;
     int time = 0;
 
 public:
@@ -26,10 +27,11 @@ public:
 
     int size(int t, int v) const {
         int r = root(t, v);
-        auto it = size_history.upper_bound({r, t});
-        if (it == size_history.begin()) return 1;
-        --it;
-        return it->first.first == r ? it->second : 1;
+        if (nodes[r].history == -1) return 1;
+        const auto& history = histories[nodes[r].history];
+        auto it = upper_bound(history.begin(), history.end(), t,
+                              [](int t, const auto& entry) { return t < entry.first; });
+        return it == history.begin() ? 1 : prev(it)->second;
     }
 
     int unite(int u, int v) {
@@ -38,9 +40,14 @@ public:
         if (u != v) {
             if (nodes[u].parent_or_size > nodes[v].parent_or_size) swap(u, v);
             int merged_size = -nodes[u].parent_or_size - nodes[v].parent_or_size;
-            size_history.emplace(make_pair(u, time + 1), merged_size);
+            if (nodes[u].history == -1) {
+                nodes[u].history = histories.size();
+                histories.emplace_back();
+            }
+            histories[nodes[u].history].emplace_back(time + 1, merged_size);
             nodes[u].parent_or_size = -merged_size;
-            nodes[v] = {u, time + 1};
+            nodes[v].parent_or_size = u;
+            nodes[v].linked_at = time + 1;
         }
         return ++time;
     }
