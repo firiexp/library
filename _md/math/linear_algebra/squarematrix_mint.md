@@ -1,5 +1,5 @@
 ---
-title: 固定長正方行列(mint専用)
+title: 固定サイズの正方行列(固定 mod の mint 専用)
 documentation_of: //math/linear_algebra/squarematrix_mint.cpp
 ---
 
@@ -42,13 +42,12 @@ documentation_of: //math/linear_algebra/squarematrix_mint.cpp
   `prepared` に格納した右辺と行ベクトル `x` の積を返す。`scratch` は `VecMulScratch` 型の作業領域とする。$O(SIZE+n^2)$
 
 ## 使い方
-要素が `mint` に固定でよいときに使う。
+固定 mod の `mint` で同じ右辺との積を繰り返すときは、右辺の転置を再利用できる。
 実際に使うサイズが `SIZE` 未満で、行ベクトル積も合わせて回したいときは `mul_vec(x, n)` を使う。
-同じ行列を右辺に何度も使うなら `PreparedMul` を 1 つ作って `prepare_mul` し、行列積と行ベクトル積の両方で共有すると無駄が少ない。
+`PreparedMul` に `prepare_mul` で転置を保存し、行列積と行ベクトル積の両方に使う。
+`auto [power, sum] = A.pow_sum(k);` で冪と累積和を同時に求める。逆元は使わず、$A-I$ が特異でもよい。
 
 汎用の半環版が必要なら `SquareMatrix<H, SIZE>` を使う。
 
 ## 実装上の補足
-`pow` の指数が8未満のときは二分累乗を使い、最初の単位行列との積を有効領域のコピーに置き換える。指数0・1の時間は $O(SIZE^2)$。
-`auto [power, sum] = A.pow_sum(k);` で冪と累積和を同時に求める。逆元は使わず、$A-I$ が特異でもよい。
-`pow_sum` は二分累乗と既存の行列積を組み合わせ、元の行列の転置を再利用する。`pow` の sliding window 法とは別の処理を使う。
+`pow` は大きい指数で sliding window 法を使い、`pow_sum` は二分累乗で元の行列の転置を再利用する。

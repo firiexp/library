@@ -1,11 +1,10 @@
 ---
-title: 固定長正方行列(Square Matrix)
+title: 固定サイズの半環行列
 documentation_of: //math/linear_algebra/squarematrix.cpp
 ---
 
 ## 説明
-サイズ固定になる代わりに `array` を使う正方行列。
-`H` が定める加法と乗法で演算する。
+固定サイズの正方行列を `array` に格納し、半環 `H` の加法と乗法で演算する。
 
 ## できること
 - `SquareMatrix<H, SIZE> A`
@@ -30,7 +29,7 @@ documentation_of: //math/linear_algebra/squarematrix.cpp
   長さ `SIZE` の行ベクトルに右から掛ける。$O(SIZE^2)$
 
 ## 使い方
-サイズが固定で、累乗や遷移行列を繰り返し回すときに使う。
+実行時に行数や列数を決める場合は `Matrix<H>` を使う。
 実際に使うサイズが `SIZE` 未満なら `pow(k, n)` を使うと未使用領域を回さずに済む。
 `H` は `using T`、`static T mul(T, T)`、`static void add(T&, T)`、`static T one()`、`static T zero()` を持てばよい。
 `auto [power, sum] = A.pow_sum(k);` で冪と累積和を同時に求める。減算・逆元は不要で、min-plus などの半環でも使える。

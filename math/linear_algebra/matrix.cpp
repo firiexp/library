@@ -104,25 +104,25 @@ bool firiexp_matrix_product(const SemiRing<T> *, const Rows &a, const Rows &b, R
 }
 
 template<class H>
-struct matrix {
+struct Matrix {
     using T = typename H::T;
     vector<vector<T>> A;
-    matrix() = default;
-    matrix(size_t n, size_t m) : A(n, vector<T>(m, H::zero())) {}
-    explicit matrix(size_t n) : A(n, vector<T>(n, H::zero())) {};
+    Matrix() = default;
+    Matrix(size_t n, size_t m) : A(n, vector<T>(m, H::zero())) {}
+    explicit Matrix(size_t n) : A(n, vector<T>(n, H::zero())) {};
     size_t height() const { return (A.size()); }
     size_t width() const { return (A.empty() ? 0 : A[0].size()); }
 
     const vector<T> &operator [] (int k) const { return A[k]; }
     vector<T> &operator[] (int k) { return A[k]; }
 
-    static matrix I(size_t n){
-        matrix mat(n);
+    static Matrix I(size_t n){
+        Matrix mat(n);
         for (size_t i = 0; i < n; ++i) mat[i][i] = H::one();
         return mat;
     }
 
-    matrix &operator+= (const matrix &B){
+    Matrix &operator+= (const Matrix &B){
         size_t h = height(), w = width();
         for (size_t i = 0; i < h; ++i) {
             for (size_t j = 0; j < w; ++j) {
@@ -132,7 +132,7 @@ struct matrix {
         return (*this);
     }
 
-    matrix &operator-= (const matrix &B){
+    Matrix &operator-= (const Matrix &B){
         size_t h = height(), w = width();
         for (size_t i = 0; i < h; ++i) {
             for (size_t j = 0; j < w; ++j) {
@@ -142,9 +142,9 @@ struct matrix {
         return (*this);
     }
 
-    matrix &operator*=(const matrix &B) {
+    Matrix &operator*=(const Matrix &B) {
         size_t n = height(), m = B.width(), p = width();
-        matrix C(n, m);
+        Matrix C(n, m);
         constexpr unsigned mod = matrix_product_detail::modulus<H>;
         if constexpr (mod != 0) {
             if (firiexp_matrix_product(static_cast<const H *>(nullptr), A, B.A, C.A, n, p, m)) {
@@ -175,9 +175,9 @@ struct matrix {
         return (*this);
     }
 
-    matrix pow(long long n) const {
+    Matrix pow(long long n) const {
         if (n == 0) return I(height());
-        matrix a = *this, res;
+        Matrix a = *this, res;
         bool started = false;
         while (n > 0) {
             if (n & 1) {
@@ -192,7 +192,7 @@ struct matrix {
     vector<T> pow_apply(long long n, const vector<T> &v) const {
         assert(n >= 0 && height() == width() && v.size() == width());
         if (n == 0) return v;
-        auto apply = [](const matrix &a, const vector<T> &x) {
+        auto apply = [](const Matrix &a, const vector<T> &x) {
             vector<T> result(x.size(), H::zero());
             for (size_t i = 0; i < x.size(); ++i) {
                 for (size_t j = 0; j < x.size(); ++j) H::add(result[i], H::mul(a[i][j], x[j]));
@@ -200,7 +200,7 @@ struct matrix {
             return result;
         };
         if (n == 1) return apply(*this, v);
-        matrix a = *this;
+        Matrix a = *this;
         vector<T> result = v;
         while (n > 0) {
             if (n & 1) result = apply(a, result);
@@ -209,10 +209,10 @@ struct matrix {
         }
         return result;
     }
-    pair<matrix, matrix> pow_sum(long long n) const {
+    pair<Matrix, Matrix> pow_sum(long long n) const {
         assert(n >= 0 && height() == width());
-        if (n == 0) return {I(height()), matrix(height())};
-        matrix power = *this, sum = I(height());
+        if (n == 0) return {I(height()), Matrix(height())};
+        Matrix power = *this, sum = I(height());
         for (int bit = 62 - __builtin_clzll(n); bit >= 0; --bit) {
             sum += power * sum;
             power *= power;
@@ -223,15 +223,18 @@ struct matrix {
         }
         return {move(power), move(sum)};
     }
-    matrix operator+(const matrix &B) const {return matrix(*this) += B;}
-    matrix operator-(const matrix &B) const {return matrix(*this) -= B;}
-    matrix operator*(const matrix &B) const {
-        matrix result = *this;
+    Matrix operator+(const Matrix &B) const {return Matrix(*this) += B;}
+    Matrix operator-(const Matrix &B) const {return Matrix(*this) -= B;}
+    Matrix operator*(const Matrix &B) const {
+        Matrix result = *this;
         result *= B;
         return result;
     }
 };
 
+template<class H>
+using matrix = Matrix<H>;
+
 /**
- * @brief 行列(Matrix)
+ * @brief 動的サイズの行列(Matrix)
  */

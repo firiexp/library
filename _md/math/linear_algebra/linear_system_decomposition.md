@@ -4,16 +4,16 @@ documentation_of: //math/linear_algebra/linear_system_decomposition.cpp
 ---
 
 ## 説明
-行列 $A$ に対し、右辺だけが異なる連立一次方程式 $Ax=b$ を繰り返し解く。
-行基本変形を記録し、各右辺に適用する。長方形・ランク不足の行列にも使える。
+体上の行列 $A$ に対し、右辺だけが異なる連立一次方程式 $Ax=b$ を繰り返し解く。
+行基本変形を記録し、各右辺に適用する。長方形の行列や階数が不足した行列にも使える。
 
 ## できること
-$H$ 行 $W$ 列の行列でランクを $R$ とする。modint を使う場合は素数を mod とする。
+$H$ 行 $W$ 列の行列で階数を $R$ とする。modint を使う場合は素数を mod とする。
 
 - `LinearSystemDecomposition(a, variables = -1, bool build_basis = true)`
   係数行列を分解する。`build_basis = true` なら零空間基底も作る。$O(HWR + W^2)$
 - `int rank() const`
-  係数行列のランクを返す。$O(1)$
+  係数行列の階数を返す。$O(1)$
 - `const vector<vector<T>>& basis() const`
   零空間の基底 $W-R$ 本を参照で返す。`build_basis = false` で構築した場合は空。$O(1)$
 - `optional<vector<T>> solve(vector<T> b) const`

@@ -18,7 +18,7 @@ struct MinPlus {
 };
 
 int main() {
-    matrix<MinPlus> a(2);
+    Matrix<MinPlus> a(2);
     a[0][1] = 2;
     a[1][0] = 3;
     const auto inf = MinPlus::zero();

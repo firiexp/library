@@ -5,7 +5,7 @@ using namespace std;
 using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
-#include "../math/linear_algebra/gauss_jordan_mint.cpp"
+#include "../math/linear_algebra/gauss_jordan.cpp"
 #include "../math/linear_algebra/inverse_matrix.cpp"
 #include "../math/linear_algebra/matrix_determinant.cpp"
 #include "../math/linear_algebra/matrix_rank.cpp"

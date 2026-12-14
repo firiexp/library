@@ -1,6 +1,8 @@
 #ifndef FIRIEXP_LIBRARY_MATH_LINEAR_SYSTEM_DECOMPOSITION_CPP
 #define FIRIEXP_LIBRARY_MATH_LINEAR_SYSTEM_DECOMPOSITION_CPP
 
+#include "gauss_jordan.cpp"
+
 template<class T>
 class LinearSystemDecomposition {
     struct Step {
@@ -17,31 +19,13 @@ public:
         : rows(a.size()), columns(variables < 0 ? (rows ? a[0].size() : 0) : variables) {
         assert(variables >= -1);
         for (const auto &row : a) assert((int)row.size() == columns);
-        vector<char> is_pivot(columns);
-        for (int col = 0; col < columns && rank() < rows; ++col) {
-            int r = rank(), pivot = r;
-            while (pivot < rows && a[pivot][col] == T(0)) ++pivot;
-            if (pivot == rows) continue;
-            swap(a[r], a[pivot]);
-            T inverse = T(1) / a[r][col];
-            for (int j = col; j < columns; ++j) a[r][j] *= inverse;
+        vector<int> pivots;
+        elimination_detail::reduce(a, columns, [&](int pivot, int col, T inverse) {
             steps.push_back({pivot, col, inverse, vector<T>(rows, T(0))});
-            for (int i = 0; i < rows; ++i) {
-                if (i == r || a[i][col] == T(0)) continue;
-                T factor = a[i][col];
-                steps.back().factors[i] = factor;
-                for (int j = col; j < columns; ++j) a[i][j] -= a[r][j] * factor;
-            }
-            is_pivot[col] = true;
-        }
-        if (!build_basis) return;
-        for (int col = 0; col < columns; ++col) {
-            if (is_pivot[col]) continue;
-            vector<T> v(columns, T(0));
-            v[col] = T(1);
-            for (int r = 0; r < rank(); ++r) v[steps[r].column] = -a[r][col];
-            kernel.push_back(move(v));
-        }
+            if (build_basis) pivots.push_back(col);
+            return steps.back().factors.data();
+        });
+        if (build_basis) kernel = elimination_detail::kernel_basis(a, columns, pivots);
     }
 
     int rank() const { return steps.size(); }

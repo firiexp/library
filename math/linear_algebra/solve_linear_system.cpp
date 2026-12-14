@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_MATH_LINEAR_ALGEBRA_SOLVE_LINEAR_SYSTEM_CPP
 #define FIRIEXP_LIBRARY_MATH_LINEAR_ALGEBRA_SOLVE_LINEAR_SYSTEM_CPP
 
-#include "gauss_jordan_mint.cpp"
+#include "gauss_jordan.cpp"
 
 template<class T>
 struct LinearSystemSolution {
@@ -20,34 +20,20 @@ optional<LinearSystemSolution<T>> solve_linear_system(
         assert((int)A[row].size() == m);
         A[row].push_back(b[row]);
     }
-    int rank = gauss_jordan(A, true);
+    vector<int> pivot;
+    int rank = elimination_detail::reduce(A, m, [&](int, int col, T) -> T* {
+        pivot.push_back(col);
+        return nullptr;
+    });
     for (int row = rank; row < n; ++row) {
         if (A[row][m] != T(0)) return nullopt;
-    }
-
-    vector<int> pivot(rank), is_pivot(m);
-    for (int row = 0; row < rank; ++row) {
-        for (int col = 0; col < m; ++col) {
-            if (A[row][col] != T(0)) {
-                pivot[row] = col;
-                is_pivot[col] = 1;
-                break;
-            }
-        }
     }
 
     LinearSystemSolution<T> result{rank, vector<T>(m, T(0)), {}};
     for (int row = 0; row < rank; ++row) {
         result.particular[pivot[row]] = A[row][m];
     }
-    if (!build_basis) return result;
-    for (int col = 0; col < m; ++col) {
-        if (is_pivot[col]) continue;
-        vector<T> v(m, T(0));
-        v[col] = T(1);
-        for (int row = 0; row < rank; ++row) v[pivot[row]] = -A[row][col];
-        result.basis.push_back(move(v));
-    }
+    if (build_basis) result.basis = elimination_detail::kernel_basis(A, m, pivot);
     return result;
 }
 

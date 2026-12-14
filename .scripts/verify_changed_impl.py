@@ -162,7 +162,8 @@ def uncovered_library_paths(
     return sorted(
         path
         for path in changed
-        if path.suffix == ".cpp" and path.parts and path.parts[0] in CORE_DIRS and path not in covered
+        if path.suffix == ".cpp" and path.parts and path.parts[0] in CORE_DIRS
+        and path not in covered and (ROOT / path).is_file()
     )
 
 
