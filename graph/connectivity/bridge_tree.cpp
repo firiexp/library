@@ -9,6 +9,14 @@ struct BridgeTree {
 
     explicit BridgeTree(int n) : n(n), component_count(0), tecc(n), id(n, -1) {}
 
+    explicit BridgeTree(const vector<vector<int>> &adj) : BridgeTree(int(adj.size())) {
+        graph_detail::build_undirected(*this, adj);
+    }
+
+    const vector<int> &component_vertices(int c) const { return nodes[c]; }
+    int component_id(int v) const { return id[v]; }
+    bool is_bridge(int u, int v) const { return tecc.is_bridge(u, v); }
+
     void add_edge(int u, int v) {
         tecc.add_edge(u, v);
     }

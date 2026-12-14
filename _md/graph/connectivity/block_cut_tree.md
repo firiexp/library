@@ -11,10 +11,18 @@ documentation_of: //graph/connectivity/block_cut_tree.cpp
 
 - `BlockCutTree g(n)`
   頂点数 `n` のグラフを作る。$O(V)$
+- `BlockCutTree g(const vector<vector<int>>& adj)`
+  [隣接リスト](../../guides/connectivity.html)から構築する。各辺は両端に 1 回ずつ、自己ループは同じ頂点に 2 回入れる。$O(V+E)$
 - `void add_edge(int u, int v)`
   無向辺を追加する。自己ループは無視する。償却 $O(1)$
 - `int build()`
   block-cut tree を構築し、ノード数を返す。$O(V+E)$
+- `const vector<int>& component_vertices(int c) const`
+  成分 `c` の頂点列を参照する。$O(1)$
+- `vector<vector<int>> component_ids() const`
+  各頂点が属する二重連結成分の番号を頂点ごとに昇順で返す。関節点には複数の番号が対応する。$O(V+E)$
+- `bool is_cut_vertex(int v) const`
+  頂点 `v` が関節点なら `true` を返す。$O(1)$
 
 ## 使い方
 二重連結成分の個数を $B$（`block_count`）、全ノード数を $m$（`build()` の返り値）とする。成分ノードの番号は $[0,B)$、関節点ノードの番号は $[B,m)$。

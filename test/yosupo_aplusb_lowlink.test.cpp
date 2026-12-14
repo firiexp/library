@@ -7,6 +7,52 @@ using namespace std;
 #include "../graph/connectivity/lowlink.cpp"
 #include "../graph/connectivity/lowlink.cpp"
 #include "../graph/connectivity/bridge_tree.cpp"
+#include "../graph/connectivity/edge_failure_connectivity.cpp"
+#include "../graph/connectivity/vertex_failure_connectivity.cpp"
+
+void check_adjacency(const vector<vector<int>> &adj) {
+    LowLink g(adj);
+    TwoEdgeConnectedComponents tecc(adj);
+    BridgeTree bt(adj);
+    BiconnectedComponents bcc(adj);
+    BlockCutTree bct(adj);
+    EdgeFailureConnectivity ef(adj);
+    VertexFailureConnectivity vf(adj);
+    assert(tecc.id == bt.id && tecc.out == bt.nodes);
+    assert(bcc.bcc_vertices.size() == size_t(bct.block_count));
+    auto ids = bcc.component_ids();
+    assert(ids == bct.component_ids());
+    int e = 0;
+    for (int u = 0; u < int(adj.size()); ++u) {
+        int c = tecc.component_id(u);
+        assert(c == bt.component_id(u));
+        assert(tecc.component_vertices(c) == bt.component_vertices(c));
+        assert(!ids[u].empty());
+        assert(g.is_cut_vertex(u) == (ids[u].size() > 1));
+        assert(g.is_cut_vertex(u) == bct.is_cut_vertex(u));
+        assert(g.is_cut_vertex(u) == vf.is_cut_vertex(u));
+        if (ids[u].size() == 1) assert(bct.id[u] == ids[u][0]);
+        else assert(bct.rev[bct.id[u]] == u);
+        for (int i : ids[u]) {
+            const auto &vs = bcc.component_vertices(i);
+            assert(vs == bct.component_vertices(i));
+            assert(find(vs.begin(), vs.end(), u) != vs.end());
+        }
+        int loops = 0;
+        for (int v : adj[u]) {
+            if (v < u || (v == u && ++loops % 2 == 0)) continue;
+            assert(tecc.edges[e] == make_pair(u, v));
+            bool bridge = g.is_bridge(u, v);
+            assert(bridge == tecc.is_bridge_edge(e));
+            assert(bridge == bt.is_bridge(u, v));
+            assert(bridge == bcc.is_bridge(u, v));
+            assert(bridge == ef.is_bridge(u, v));
+            assert(bridge != ef.connected_without_edge(u, v, e));
+            ++e;
+        }
+    }
+    assert(e == int(tecc.edges.size()));
+}
 
 int components(int n, const vector<pair<int, int>> &edges, int vertex, int edge) {
     vector<vector<int>> g(n);
@@ -35,6 +81,12 @@ int components(int n, const vector<pair<int, int>> &edges, int vertex, int edge)
 }
 
 void check(int n, const vector<pair<int, int>> &edges) {
+    vector<vector<int>> adj(n);
+    for (auto [u, v] : edges) {
+        adj[u].push_back(v);
+        adj[v].push_back(u);
+    }
+    check_adjacency(adj);
     LowLink g(n);
     TwoEdgeConnectedComponents tecc(n);
     BridgeTree tree(n);
@@ -115,6 +167,7 @@ void check(int n, const vector<pair<int, int>> &edges) {
 }
 
 void self_check() {
+    check_adjacency({{1, 0, 1, 0}, {0, 0, 2}, {1}, {}});
     const int path_size = 200000;
     LowLink path(path_size);
     for (int v = 1; v < path_size; ++v) path.add_edge(v - 1, v);

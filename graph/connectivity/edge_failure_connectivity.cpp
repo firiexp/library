@@ -15,6 +15,12 @@ class EdgeFailureConnectivity {
 public:
     explicit EdgeFailureConnectivity(int n) : tecc(n), component(n) {}
 
+    explicit EdgeFailureConnectivity(const vector<vector<int>> &adj) : EdgeFailureConnectivity(int(adj.size())) {
+        graph_detail::build_undirected(*this, adj);
+    }
+
+    bool is_bridge(int u, int v) const { return tecc.is_bridge(u, v); }
+
     int add_edge(int u, int v) {
         assert(0 <= u && u < (int)component.size());
         assert(0 <= v && v < (int)component.size());

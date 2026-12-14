@@ -11,6 +11,8 @@ documentation_of: //graph/connectivity/lowlink.cpp
 
 - `LowLink g(n)`
   `n` 頂点のグラフを作る。$O(V)$
+- `LowLink g(const vector<vector<int>>& adj)`
+  [隣接リスト](../../guides/connectivity.html)から構築する。各辺は両端に 1 回ずつ、自己ループは同じ頂点に 2 回入れる。$O(V+E)$
 - `void add_edge(int u, int v)`
   無向辺を追加する。自己ループは無視する。償却 $O(1)$
 - `void build()`
@@ -27,6 +29,8 @@ documentation_of: //graph/connectivity/lowlink.cpp
   DFS の訪問順と、`v` の部分木から木辺を下り、後退辺を高々1本使って到達できる頂点の最小訪問順
 - `par[v]`
   DFS 木の親。根なら `-1`
+- `bool is_cut_vertex(int v) const`
+  頂点 `v` が関節点なら `true` を返す。$O(1)$
 
 ## 使い方
 辺を追加した後に `build()` を呼ぶ。

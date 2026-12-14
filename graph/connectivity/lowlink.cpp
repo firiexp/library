@@ -1,17 +1,10 @@
 #ifndef FIRIEXP_LIBRARY_GRAPH_LOWLINK_CPP
 #define FIRIEXP_LIBRARY_GRAPH_LOWLINK_CPP
 
-#include "../internal/csr.cpp"
+#include "../internal/lowlink_dfs.cpp"
 
-class LowLink {
-    using CSR = graph_detail::CSR<graph_detail::CSRKind::undirected_edge_ids>;
-
-    int n = 0;
-    int other(int id, int v) const {
-        return edges[id].first ^ edges[id].second ^ v;
-    }
-
-    void sort_bridges(CSR &G) {
+class LowLink : public graph_detail::LowLinkDFS {
+    void sort_bridges(Graph &G) {
         int b = (int)bridge.size();
         if (b <= 1) return;
         int lg = 32 - __builtin_clz((unsigned)(b - 1));
@@ -36,70 +29,38 @@ class LowLink {
         }
     }
 public:
-    vector<int> ord, low, par, articulation;
+    vector<int> articulation;
     vector<pair<int, int>> bridge;
-    vector<pair<int, int>> edges;
     vector<char> cut;
     LowLink() = default;
-    explicit LowLink(int n): n(n), ord(n, -1), low(n), par(n, -1), cut(n){}
+    explicit LowLink(int n) : LowLinkDFS(n), cut(n) {}
 
-    void add_edge(int u, int v){
-        if(u == v) return;
-        edges.emplace_back(u, v);
+    explicit LowLink(const vector<vector<int>> &adj) : LowLink(int(adj.size())) {
+        graph_detail::build_undirected(*this, adj);
     }
 
-    void build(){
-        CSR G(n, edges);
-        int pos = 0;
-        fill(ord.begin(), ord.end(), -1);
-        fill(par.begin(), par.end(), -1);
+    void add_edge(int u, int v) {
+        if (u != v) edges.emplace_back(u, v);
+    }
+
+    bool is_cut_vertex(int v) const { return cut[v]; }
+
+    void build() {
+        Graph G(n, edges);
         fill(cut.begin(), cut.end(), 0);
         articulation.clear();
         bridge.clear();
-        struct Frame {
-            int vertex, parent_edge, next;
-        };
-        vector<Frame> stack;
-        for (int root = 0; root < n; ++root) {
-            if (ord[root] != -1) continue;
-            int children = 0;
-            ord[root] = low[root] = pos++;
-            stack.push_back({root, -1, G.start[root]});
-            while (!stack.empty()) {
-                auto &frame = stack.back();
-                int v = frame.vertex;
-                if (frame.next == G.start[v + 1]) {
-                    stack.pop_back();
-                    int p = par[v];
-                    if (p == -1) continue;
-                    low[p] = min(low[p], low[v]);
-                    if (p != root && ord[p] <= low[v]) cut[p] = 1;
-                    if (ord[p] < low[v]) bridge.emplace_back(min(p, v), max(p, v));
-                    continue;
-                }
-                int edge = G.elist[frame.next++];
-                if (edge == frame.parent_edge) continue;
-                int u = other(edge, v);
-                if (ord[u] != -1) {
-                    low[v] = min(low[v], ord[u]);
-                    continue;
-                }
-                if (v == root) ++children;
-                par[u] = v;
-                ord[u] = low[u] = pos++;
-                stack.push_back({u, edge, G.start[u]});
-            }
-            cut[root] = children > 1;
-        }
-        for (int i = 0; i < n; ++i) {
-            if(cut[i]) articulation.emplace_back(i);
-        }
+        int children = 0;
+        traverse(G, [&](int, int p) {
+            if (p < 0) children = 0;
+            else if (par[p] < 0 && ++children > 1) cut[p] = 1;
+        }, [&](int p, int v) {
+            if (par[p] >= 0 && ord[p] <= low[v]) cut[p] = 1;
+            if (ord[p] < low[v]) bridge.emplace_back(min(p, v), max(p, v));
+        });
+        for (int i = 0; i < n; ++i)
+            if (cut[i]) articulation.push_back(i);
         sort_bridges(G);
-    }
-
-    bool is_bridge(int i, int j) const {
-        if(ord[i] > ord[j]) swap(i, j);
-        return ord[i] < low[j];
     }
 };
 
