@@ -56,6 +56,7 @@ datastructure/heap/leftist_heap.cpp: "併合・一括加算付きヒープ(Lefti
 datastructure/ordered_set/order_statistic_tree.cpp: "順序木(Order Statistic Tree)"
 datastructure/range_statistics/point_set_range_frequency.cpp: "点更新・区間頻度"
 datastructure/range_statistics/static_range_mode.cpp: "静的配列の区間最頻値"
+datastructure/range_statistics/static_range_inversions.cpp: "静的区間の転倒数"
 datastructure/segmenttree/persistent_segtree.cpp: "永続セグメント木(Persistent Segment Tree)"
 datastructure/segmenttree/persistent_lazy_segtree.cpp: "区間更新・区間コピー付き永続セグメント木"
 datastructure/unionfind/partially_persistent_unionfind.cpp: "部分永続UnionFind"
