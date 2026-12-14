@@ -4,16 +4,19 @@ documentation_of: //math/convolution/integer_convolution.cpp
 ---
 
 ## 説明
-非負整数列の畳み込みを整数値のまま求める。
+整数列の畳み込みを整数値のまま求める。
 
 ## できること
 入力列が空でないとき、出力長 $N$ は長さ $n,m$ の列の畳み込みで $n+m-1$、長さ $n$ の列の自己畳み込みで $2n-1$ となる。入力列のいずれかが空なら空配列を返す。
 
-| 名前空間 | 対応する出力長 $N$ | 各出力係数の条件 |
+| 関数 | 対応する出力長 $N$ | 各出力係数の条件 |
 | --- | --- | --- |
-| `ArbitraryConvolution` | $2^{24}$ 以下 | `unsigned long long` に収まる |
-| `BoundedConvolution` | $2^{21}$ 以下 | $998244353 \times 1004535809$ 未満 |
+| `ArbitraryConvolution::convolution_i64` | $2^{24}$ 以下 | `long long` に収まる |
+| `ArbitraryConvolution` の符号なし版 | $2^{24}$ 以下 | `unsigned long long` に収まる |
+| `BoundedConvolution` の各関数 | $2^{21}$ 以下 | $998244353 \times 1004535809$ 未満 |
 
+- `vector<long long> ArbitraryConvolution::convolution_i64(const vector<int>& a, const vector<int>& b)`
+  符号付き整数列 `a` と `b` の畳み込みを返す。$O(N\log N)$
 - `vector<unsigned long long> ArbitraryConvolution::convolution_u64(const vector<unsigned int>& a, const vector<unsigned int>& b)`
   `a` と `b` の畳み込みを返す。$O(N\log N)$
 - `vector<unsigned long long> ArbitraryConvolution::square_u64(const vector<unsigned int>& a)`
@@ -24,7 +27,11 @@ documentation_of: //math/convolution/integer_convolution.cpp
   `a` の自己畳み込みを返す。$O(N\log N)$
 
 ## 使い方
-通常は `ArbitraryConvolution` を使う。`BoundedConvolution` を選ぶときは、出力係数の上限を呼び出し側で確かめる。
+通常は `ArbitraryConvolution` を使い、負の値を含む列には `convolution_i64` を使う。`BoundedConvolution` は出力係数が上限未満と分かる場合に使う。
+
+```cpp
+auto c = ArbitraryConvolution::convolution_i64({-3, 4}, {5, -6});  // {-15, 38, -24}
+```
 
 ## 実装上の補足
 `ArbitraryConvolution` は小さい入力では直接積を求め、それ以外は 3 素数の NTT と中国剰余定理を使う。`BoundedConvolution` は 2 素数で畳み込む。
