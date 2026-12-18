@@ -66,7 +66,7 @@ void check() {
                 bool expected_merged = !distance[v];
                 bool expected_ok = expected_merged || *distance[v] == w;
                 if (expected_merged) --components;
-                auto result = uf.unite(u, v, w);
+                typename WeightedUnionFind<G>::ConstraintResult result = uf.unite(u, v, w);
                 assert(result.ok == expected_ok);
                 assert(result.merged == expected_merged);
                 assert(!result == !expected_ok);
@@ -84,6 +84,7 @@ void check() {
                     int count = 0;
                     for (int b = 0; b < n; ++b) {
                         assert(uf.same(a, b) == oracle[b].has_value());
+                        assert(uf.try_diff(a, b) == oracle[b]);
                         if (oracle[b]) {
                             ++count;
                             assert(uf.diff(a, b) == *oracle[b]);

@@ -61,7 +61,7 @@ void exercise(vector<typename M::T> initial, Operation operation, mt19937 &rng) 
         auto values = model[t];
         for (int i = l; i < r; ++i) values[i] = M::g(values[i], op);
         size_t before = seg.node.size();
-        int id = t == seg.latest_version() ? seg.update(l, r, op) : seg.update(t, l, r, op);
+        int id = t == seg.latest_version() ? seg.apply(l, r, op) : seg.apply(t, l, r, op);
         assert(id == (int)model.size());
         model.push_back(std::move(values));
         assert(seg.node.size() - before <= (size_t)(8 * height + 1));
@@ -109,7 +109,7 @@ void exercise(vector<typename M::T> initial, Operation operation, mt19937 &rng) 
 void shared_copy_check() {
     vector<AffineSum::T> values(17, {1, 1});
     PersistentLazySegmentTree<AffineSum> seg(values);
-    int a = seg.update(0, 0, 1, {2, 3});
+    int a = seg.apply(0, 0, 1, {2, 3});
     auto unchanged = [&](int dst, int src, int l, int r) {
         size_t before = seg.node.size();
         int version = seg.versions();
@@ -121,12 +121,12 @@ void shared_copy_check() {
     unchanged(a, 0, 1, 16);
     unchanged(a, 0, 5, 5);
     unchanged(a, a, 0, 17);
-    int b = seg.update(0, 0, 8, {3, 2});
-    int c = seg.update(b, 16, 17, {0, 10});
+    int b = seg.apply(0, 0, 8, {3, 2});
+    int c = seg.apply(b, 16, 17, {0, 10});
     unchanged(b, c, 2, 6);
     unchanged(c, b, 2, 6);
-    int d = seg.update(0, 0, 17, {2, 1});
-    int e = seg.update(0, 0, 17, {3, 2});
+    int d = seg.apply(0, 0, 17, {2, 1});
+    int e = seg.apply(0, 0, 17, {3, 2});
     assert(seg.node[seg.root[d]].left == seg.node[seg.root[e]].left);
     int f = seg.copy_range(d, e, 3, 14);
     for (int k = 0; k < 17; ++k) {
@@ -148,13 +148,13 @@ struct AssignMax {
 
 void size_constructor_check() {
     PersistentLazySegmentTree<AssignMax> empty(0);
-    int e = empty.update(0, 0, 4);
+    int e = empty.apply(0, 0, 4);
     assert(empty.all_query(e) == 0 && empty.get(0) == 0);
     int n = INT_MAX;
     PersistentLazySegmentTree<AssignMax> seg(n);
     assert(seg.node.size() == 1);
-    int a = seg.update(0, n, 4);
-    int b = seg.update(0, n - 3, n, 9);
+    int a = seg.apply(0, n, 4);
+    int b = seg.apply(0, n - 3, n, 9);
     int c = seg.copy_range(a, 0, n - 2);
     assert(seg.get(0, n - 1) == 0 && seg.all_query(a) == 4);
     assert(seg.get(b, n - 4) == 0 && seg.get(b, n - 1) == 9);
@@ -168,12 +168,12 @@ void reserve_check() {
     vector<AffineSum::T> values{{2, 1}, {3, 1}, {5, 1}};
     PersistentLazySegmentTree<AffineSum> seg(values, 12);
     assert(seg.node.size() == 5 && seg.node.capacity() >= 12);
-    int a = seg.update(0, 0, 3, {2, 1});
+    int a = seg.apply(0, 0, 3, {2, 1});
     seg.reserve(64);
     seg.reserve(1);
     assert(seg.node.capacity() >= 64 && seg.versions() == 2);
     int b = seg.copy_range(a, 0, 1, 3);
-    int c = seg.update(a, 1, 3, {3, 2});
+    int c = seg.apply(a, 1, 3, {3, 2});
     assert(seg.all_query(0)[0] == 10 && seg.all_query(a)[0] == 23);
     assert(seg.all_query(b)[0] == 13 && seg.all_query(c)[0] == 63);
 }

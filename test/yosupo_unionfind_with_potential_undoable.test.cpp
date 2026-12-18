@@ -25,12 +25,11 @@ int main() {
         if (type == 0) {
             int w;
             in.read(w);
-            uf.unite(v, u, w);
-            bool ok = uf.consistent();
+            bool ok = uf.unite(v, u, w).ok;
             if (!ok) uf.undo();
             out.puts(int(ok));
         } else {
-            auto answer = uf.diff(v, u);
+            auto answer = uf.try_diff(v, u);
             out.puts(answer ? *answer : -1);
         }
     }

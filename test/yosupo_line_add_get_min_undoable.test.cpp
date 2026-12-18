@@ -2,6 +2,7 @@
 
 #include <bits/stdc++.h>
 using namespace std;
+template<class T> constexpr T INF = numeric_limits<T>::max() / 32 * 15 + 208;
 
 #include "../util/basic/fastio.cpp"
 #include "../datastructure/cht/undoable_li_chao_tree.cpp"
@@ -21,10 +22,9 @@ int main() {
         else xs.push_back(query[1]);
     }
     UndoableLiChaoTree<long long> tree(move(xs));
-    int id = 0;
-    for (auto [a, b] : initial) tree.add_line(a, b, id++);
+    for (auto [a, b] : initial) tree.add_line(a, b);
     for (auto [type, a, b] : queries) {
-        if (type == 0) tree.add_line(a, b, id++);
-        else out.puts(tree.query_with_id(a).first);
+        if (type == 0) tree.add_line(a, b);
+        else out.puts(tree.query(a));
     }
 }

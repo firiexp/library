@@ -18,6 +18,7 @@ Dinic 法で有向グラフまたは無向グラフの最大流を求める。
 - `void reset_flow()` : 容量を保ったまま全辺の流量を 0 に戻す。$O(E)$
 - `vector<Edge> edges() const` : 追加順で全辺の情報を返す。$O(E)$
 - `vector<char> min_cut(int s) const` : 現在の残余グラフで `s` から到達可能な頂点を `true` で返す。最大流の計算後に呼ぶと最小カットの始点側になる。$O(V+E)$
+- `vector<int> min_cut_sides(int s, int t) const` : 最大流の計算後に呼ぶと、各頂点が最小カットのどちら側にあるかを返す。常に始点側なら `0`、常に終点側なら `1`、どちらにもなり得るなら `2`。`s` から `t` への増加路が残っていれば空配列を返す。$O(V+E)$
 
 ## 使い方
 無向辺（`directed = false`）には符号付き型を使う。
@@ -29,4 +30,10 @@ int id = mf.add_edge(u, v, capacity);
 long long value = mf.flow_scaling(s, t);
 auto e = mf.get_edge(id);
 auto source_side = mf.min_cut(s);
+auto sides = mf.min_cut_sides(s, t);
+if (!sides.empty()) {
+    bool always_source = sides[v] == 0;
+    bool always_sink = sides[v] == 1;
+    bool either = sides[v] == 2;
+}
 ```

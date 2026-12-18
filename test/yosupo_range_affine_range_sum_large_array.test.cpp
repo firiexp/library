@@ -35,7 +35,7 @@ int main() {
         if (type == 0) {
             int b, c;
             in.read(b, c);
-            seg.update(l, r, {b, c});
+            seg.apply(l, r, {b, c});
         } else {
             out.puts(seg.query(l, r)[0].val);
         }

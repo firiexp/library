@@ -3,7 +3,7 @@ struct LiChaoTree {
     struct Line {
         T a, b;
         int id;
-        Line(T a = 0, T b = inf(), int id = -1) : a(a), b(b), id(id) {}
+        Line(T a = 0, T b = 0, int id = -1) : a(a), b(b), id(id) {}
         T get(T x) const { return a * x + b; }
         bool better(const Line &other, T x) const {
             return make_pair(get(x), id) < make_pair(other.get(x), other.id);
@@ -24,16 +24,20 @@ struct LiChaoTree {
         seg.assign(2 * sz, Line());
     }
 
-    int add_line(T a, T b) {
-        int id = next_id++;
+    int add_line(T a, T b, int id = -1) {
+        if (id == -1) id = next_id;
+        assert(id >= 0);
+        ++next_id;
         if (n == 0) return id;
         if (get_max) a = -a, b = -b;
         add_line_node(1, 0, sz, Line(a, b, id));
         return id;
     }
 
-    int add_segment(T a, T b, T l, T r) {
-        int id = next_id++;
+    int add_segment(T a, T b, T l, T r, int id = -1) {
+        if (id == -1) id = next_id;
+        assert(id >= 0);
+        ++next_id;
         if (n == 0 || l >= r) return id;
         if (get_max) a = -a, b = -b;
         int L = lower_bound(xs.begin(), xs.end(), l) - xs.begin();
@@ -57,30 +61,25 @@ struct LiChaoTree {
     }
 
     T query(T x) const {
-        auto ret = query_with_id(x);
-        return ret ? ret->first : (get_max ? -inf() : inf());
+        return query_with_id(x).first;
     }
 
-    optional<pair<T, int>> query_with_id(T x) const {
-        if (n == 0) return nullopt;
+    pair<T, int> query_with_id(T x) const {
+        if (n == 0) return {get_max ? -INF<T> : INF<T>, -1};
         int i = lower_bound(xs.begin(), xs.end(), x) - xs.begin();
-        if (i == n || xs[i] != x) return nullopt;
+        if (i == n || xs[i] != x) return {get_max ? -INF<T> : INF<T>, -1};
         pair<T, int> best{T(0), -1};
         for (int k = sz + i; k != 0; k /= 2) {
             if (seg[k].id == -1) continue;
             auto value = make_pair(seg[k].get(x), seg[k].id);
             if (best.second == -1 || value < best) best = value;
         }
-        if (best.second == -1) return nullopt;
+        if (best.second == -1) return {get_max ? -INF<T> : INF<T>, -1};
         if (get_max) best.first = -best.first;
         return best;
     }
 
 private:
-    static constexpr T inf() {
-        return numeric_limits<T>::max() / 4;
-    }
-
     void add_line_node(int k, int l, int r, Line x) {
         while (true) {
             if (seg[k].id == -1) {
@@ -109,7 +108,7 @@ struct OnlineLiChaoTree {
     struct Line {
         T a, b;
         int id;
-        Line(T a = 0, T b = inf(), int id = -1) : a(a), b(b), id(id) {}
+        Line(T a = 0, T b = 0, int id = -1) : a(a), b(b), id(id) {}
         T get(T x) const { return a * x + b; }
         bool better(const Line &other, T x) const {
             return make_pair(get(x), id) < make_pair(other.get(x), other.id);
@@ -129,15 +128,19 @@ struct OnlineLiChaoTree {
 
     explicit OnlineLiChaoTree(T low, T high) : low(low), high(high), root(-1) {}
 
-    int add_line(T a, T b) {
-        int id = next_id++;
+    int add_line(T a, T b, int id = -1) {
+        if (id == -1) id = next_id;
+        assert(id >= 0);
+        ++next_id;
         if (get_max) a = -a, b = -b;
         add_line(root, low, high, Line(a, b, id));
         return id;
     }
 
-    int add_segment(T a, T b, T l, T r) {
-        int id = next_id++;
+    int add_segment(T a, T b, T l, T r, int id = -1) {
+        if (id == -1) id = next_id;
+        assert(id >= 0);
+        ++next_id;
         if (l >= r) return id;
         if (get_max) a = -a, b = -b;
         if (l < high && low < r) add_segment(root, low, high, l, r, Line(a, b, id));
@@ -145,21 +148,16 @@ struct OnlineLiChaoTree {
     }
 
     T query(T x) const {
-        auto ret = query_with_id(x);
-        return ret ? ret->first : (get_max ? -inf() : inf());
+        return query_with_id(x).first;
     }
 
-    optional<pair<T, int>> query_with_id(T x) const {
+    pair<T, int> query_with_id(T x) const {
         auto ret = query(root, low, high, x);
-        if (ret && get_max) ret->first = -ret->first;
+        if (get_max) ret.first = -ret.first;
         return ret;
     }
 
 private:
-    static constexpr T inf() {
-        return numeric_limits<T>::max() / 4;
-    }
-
     int new_node(const Line &line) {
         nodes.emplace_back(line);
         return (int)nodes.size() - 1;
@@ -191,7 +189,7 @@ private:
         }
         Line &y = nodes[t].line;
         if (y.id == -1 || x.a == y.a) {
-            if (y.id == -1 || x.b < y.b) y = x;
+            if (y.id == -1 || x.b < y.b || (x.b == y.b && x.id < y.id)) y = x;
             return;
         }
         add_line(t, l, r, x);
@@ -241,13 +239,13 @@ private:
         add_full(*link, l, r, x);
     }
 
-    optional<pair<T, int>> query(int t, T l, T r, T x) const {
-        optional<pair<T, int>> ret;
+    pair<T, int> query(int t, T l, T r, T x) const {
+        pair<T, int> ret{INF<T>, -1};
         while (t != -1) {
             const Node &node = nodes[t];
             if (node.line.id != -1) {
                 auto value = make_pair(node.line.get(x), node.line.id);
-                if (!ret || value < *ret) ret = value;
+                if (ret.second == -1 || value < ret) ret = value;
             }
             if (r - l == 1) break;
             T m = l + (r - l) / 2;

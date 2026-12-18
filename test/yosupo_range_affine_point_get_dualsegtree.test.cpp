@@ -47,11 +47,11 @@ int main() {
         if (t == 0) {
             int l, r, b, c;
             sc.read(l, r, b, c);
-            seg.update(l, r, {b, c});
+            seg.apply(l, r, {b, c});
         } else {
             int i;
             sc.read(i);
-            auto [mul, add] = seg[i];
+            auto [mul, add] = seg.get(i);
             pr.puts((mul * a[i] + add).val);
         }
     }

@@ -29,9 +29,10 @@ void check(int n, const vector<vector<int>> &count, const UndoableUnionFind &uf)
 int main() {
     UndoableUnionFind uf(4);
     uf.unite(0, 1);
-    uf.snapshot();
-    bool merged = uf.unite(1, 0);
-    assert(!merged && uf.get_state() == 2 && uf.count() == 3);
+    int saved = uf.snapshot();
+    assert(saved == 1);
+    auto merged = uf.unite(1, 0);
+    assert(!merged && merged.keep == 0 && merged.absorbed == -1 && uf.get_state() == 2 && uf.count() == 3);
     int inner = uf.get_state();
     uf.unite(2, 3);
     uf.rollback(inner);

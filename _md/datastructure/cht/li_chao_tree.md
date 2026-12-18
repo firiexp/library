@@ -4,41 +4,36 @@ documentation_of: //datastructure/cht/li_chao_tree.cpp
 ---
 
 ## 説明
-直線集合に対して、1点での最小値(または最大値)クエリを処理する。
-最適な直線の ID も取得できる。同じ評価値なら、先に追加した直線を選ぶ。
+直線と線分を追加し、指定した座標での最適値と直線の ID を求める。
+`get_max = false` (既定値) で最小値を求める。`true` なら最大値を求める。
 
 ## できること
-登録座標数を $N$、オンライン版の整数区間長を $C$ とする。
+`LiChaoTree`（オフライン版）はクエリ座標を事前に登録して使う。登録座標数を $N$ とする。
+`OnlineLiChaoTree`（オンライン版）は整数区間 `[low, high)` 上で座標の事前登録なしに使える。区間長を $C$ とする。
 
-- `LiChaoTree<T, false>(xs)` : オフライン版（`xs` に含まれる座標でのみクエリ可能）。$O(N\log N)$
-- `OnlineLiChaoTree<T, false>(low, high)` : オンライン版（区間 `[low, high)`）。$O(1)$
-- `int add_line(a, b)` : 直線 `y = ax + b` を追加し、その ID を返す。オフライン版 $O(\log N)$、オンライン版は償却 $O(\log C)$
-- `int add_segment(a, b, l, r)` : 区間 `[l, r)` のみ有効な直線 `y = ax + b` を追加し、その ID を返す。オフライン版 $O(\log^2 N)$、オンライン版は償却 $O(\log^2 C)$
-- `query(x)` : 座標 `x` での最小値を返す。有効な直線がない場合は `numeric_limits<T>::max() / 4`、最大値版ではその符号を反転した値を返す。オフライン版 $O(\log N)$、オンライン版 $O(\log C)$
-- `optional<pair<T, int>> query_with_id(x)` : 最適な「評価値, ID」を返す。有効な直線がない場合は `nullopt`。同値なら小さい ID を返す。オフライン版 $O(\log N)$、オンライン版 $O(\log C)$
-
-`LiChaoTree<T, true>` / `OnlineLiChaoTree<T, true>` を使うと最大値クエリになる。
-ID は両方の追加操作を通して 0 から順に発行する。空区間や登録座標を含まない区間への追加でも ID を発行する。
-オフライン版の未登録座標では `query_with_id` は `nullopt`、`query` は空集合の番兵を返す。
+- `LiChaoTree<T, get_max> tree(xs)`
+  配列 `xs` の座標を登録する。$O(N\log N)$
+- `OnlineLiChaoTree<T, get_max> tree(low, high)`
+  整数区間 `[low, high)` を扱う。$O(1)$
+- `int add_line(T a, T b, int id = -1)`
+  直線 $y=ax+b$ を追加し、ID を返す。オフライン版 $O(\log N)$、オンライン版は償却 $O(\log C)$
+- `int add_segment(T a, T b, T l, T r, int id = -1)`
+  区間 $[l,r)$ で有効な直線 $y=ax+b$ を追加し、ID を返す。オフライン版 $O(\log^2 N)$、オンライン版は償却 $O(\log^2 C)$
+- `T query(T x) const`
+  $x$ での最適値を返す。有効な直線がなければ `INF<T>`（最大値版は `-INF<T>`）を返す。オフライン版 $O(\log N)$、オンライン版 $O(\log C)$
+- `pair<T, int> query_with_id(T x) const`
+  `query(x)` の返り値と直線の ID を組にして返す。同値なら最小の ID を選ぶ。有効な直線がなければ ID は `-1`。オフライン版 $O(\log N)$、オンライン版 $O(\log C)$
 
 ## 使い方
-追加時に返る ID と遷移元の状態を対応付けると、最適値とともに遷移元を復元できる。
+`id` を省略すると、追加順に 0 始まりの通し番号を割り当てる（`id` を指定した追加や空区間への追加も数え、直線と線分で共有する）。
+オフライン版の未登録座標では、有効な直線がない場合と同じ値を返す。
 
 ```cpp
 LiChaoTree<long long> tree({0, 2, 5});
-vector<int> source;
-int id = tree.add_line(3, 1);
-source.resize(id + 1);
-source[id] = 7;
-auto result = tree.query_with_id(2);
-if (result) {
-    auto [value, line_id] = *result;
-    int parent = source[line_id];
-}
+tree.add_line(3, 1);
+tree.add_segment(-1, 6, 0, 3);
+auto [val, id] = tree.query_with_id(2);  // val = 4, id = 1
 ```
 
 ## 実装上の補足
-直線の評価に必要な乗算・加算と、最大値版の係数・評価値の符号反転は `T` に収まる必要がある。
-オンライン版は整数区間を扱い、`low < high`、`high - low` が `T` に収まることを前提とする。クエリは `[low, high)` 内で行う。
-有効な直線の評価値には、空集合を表す番兵による上限・下限はない。
-各直線に `int` の ID を持つ。`T` のアラインメントにより、ID のサイズ以上に保持領域が増える場合がある。
+オンライン版は整数区間 `[low, high)`（`low < high` かつ `high - low` が `T` に収まる）を扱う。クエリ座標は `[low, high)` 内とする。

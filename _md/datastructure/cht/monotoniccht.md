@@ -1,53 +1,46 @@
 ---
-title: Convex Hull Trick(クエリ単調)
+title: CHT (傾きが単調な直線集合)
 documentation_of: //datastructure/cht/monotoniccht.cpp
 ---
 
 ## 説明
-傾き単調な直線追加と、`x` の単調クエリを高速に処理する Convex Hull Trick。
-最小値版と最大値版をテンプレート引数で切り替える。
+傾きが単調な順に直線を追加する。クエリの座標も単調なら、不要な直線を取り除きながら最適値を求められる。
+`get_max = false` (既定値) で最小値を求める。`true` なら最大値を求める。
 
 ## できること
-追加した直線数を $N$ とする。クエリは直線を1本以上追加してから呼ぶ。
+追加した直線の本数を $N$ とする。使用領域は $O(N)$。
 
-- `CHT<T, false> cht`
-  最小値を取る CHT を作る。$O(1)$
-- `CHT<T, true> cht`
-  最大値を取る CHT を作る。$O(1)$
-- `CHT<T, get_max, true> cht`
-  直線IDを保持する CHT を作る。`get_max` は最小値なら `false`、最大値なら `true`。$O(1)$
-- `void add_line(T a, T b, int id = -1)`
-  直線 `y = ax + b` を追加する。第3テンプレート引数が `true` の場合は `id` を関連付ける。償却 $O(1)$
+- `MonotonicCHT<T, get_max> cht`
+  空の集合を作る。$O(1)$
+- `int add_line(T a, T b, int id = -1)`
+  直線 $y=ax+b$ を追加し、ID を返す。償却 $O(1)$
+- `T query(T x) const`
+  $x$ での最適値を返す。直線がなければ `INF<T>`（最大値版は `-INF<T>`）を返す。$O(\log N)$
+- `pair<T, int> query_with_id(T x) const`
+  `query(x)` の返り値と直線の ID を組にして返す。同値なら最適な直線のうち 1 本を選ぶ。直線がなければ ID は `-1`。$O(\log N)$
+- `T query_increase(T x)` / `T query_decrease(T x)`
+  `query(x)` と同じ値を返す。座標が広義単調増加なら `query_increase`、広義単調減少なら `query_decrease` を使う。償却 $O(1)$
+- `pair<T, int> query_increase_with_id(T x)` / `pair<T, int> query_decrease_with_id(T x)`
+  `query_with_id(x)` と同じ形式で返す。座標の順序はそれぞれ `query_increase`、`query_decrease` と同じ。償却 $O(1)$
 - `bool empty() const`
-  直線が1本もなければ `true` を返す。$O(1)$
+  集合が空なら `true` を返す。$O(1)$
 - `size_t size() const`
-  現在保持している直線の本数を返す。直線の追加や単調クエリで取り除いた直線は数えない。$O(1)$
+  保持している直線の本数を返す。$O(1)$
 - `void clear()`
-  すべての直線を取り除く。直線数を $k$ として、1回の計算量は $O(k)$、償却 $O(1)$。
-- `T query(T x)`
-  任意順クエリで最大値or最小値を返す。$O(\log N)$
-- `T query_increase(T x)`
-  `x` が単調増加するときの最大値or最小値を返す。償却 $O(1)$
-- `T query_decrease(T x)`
-  `x` が単調減少するときの最大値or最小値を返す。償却 $O(1)$
-- `pair<T, int> query_with_id(T x)`
-  任意順クエリで `{最大値or最小値, 直線ID}` を返す。第3テンプレート引数が `true` の CHT で使う。$O(\log N)$
-- `pair<T, int> query_increase_with_id(T x)` / `query_decrease_with_id(T x)`
-  対応する単調順クエリで `{最大値or最小値, 直線ID}` を返す。第3テンプレート引数が `true` の CHT で使う。償却 $O(1)$
+  すべての直線を取り除き、通し番号を 0 に戻す。$O(N)$
 
 ## 使い方
-追加する直線の傾きは単調である必要がある。
-クエリの `x` が単調なら `query_increase` または `query_decrease`、任意順なら `query` を使う。
-ID付きのクエリも同じ順序の制約に従う。単調クエリは不要な直線を削除するので、後からクエリの向きを変えない。
-同じ最良値を達成する直線が複数あれば、そのうち1本のIDを返す。最小IDは保証しない。
-IDは利用側で指定する整数で、重複も許す。省略時は `-1` を使う。
-DPの遷移元を復元するときは `cht.add_line(a, b, state)` のように状態番号を渡す。
+単調クエリは不要な直線を削除するため、途中で座標の進む向きを変えない。
+`id` を省略すると、追加順に 0 始まりの通し番号を割り当てる（`id` を指定した追加も数える）。
+
+```cpp
+MonotonicCHT<long long, true> cht;
+cht.add_line(1, 2, 5);
+cht.add_line(3, 0, 7);
+auto best = cht.query_increase_with_id(2);  // best == {6, 7}
+```
 
 整数係数には 64 bit 以下の整数型を使い、傾き・切片は $|a|, |b| \le 2^{62}$ とする。
-直線評価の積 `a*x` と和 `a*x+b` は `T` に収まる必要がある。最大値版では係数と返り値の符号反転も `T` に収まる必要がある。
-これらの条件は呼び出し側で満たし、ライブラリ内では検査しない。
 
 ## 実装上の補足
-整数の不要直線判定は `__int128` で差の積を比較する。上記の係数制約では差の絶対値が最大 $2^{63}$、積の絶対値が最大 $2^{126}$ となり、符号付き 128 bit に収まる。
-浮動小数点型では `long double` で比較する。
-保持領域は $O(N)$。
+整数の不要直線判定には `__int128`、浮動小数点数では `long double` を使う。

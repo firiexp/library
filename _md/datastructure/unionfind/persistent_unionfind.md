@@ -32,7 +32,7 @@ documentation_of: //datastructure/unionfind/persistent_unionfind.cpp
   `u` と `v` の集合を併合した新しいバージョンを末尾に追加し、その番号を返す。すでに同じ集合なら、同じ状態の新しいバージョンを追加する。償却 $O(\log^2 N)$
 
 ## 使い方
-過去のバージョン番号を持っておき、そこから `unite` して分岐を作る。
+`unite` の返り値は新しいバージョン番号なので、併合の有無は元のバージョンと `count` を比べて調べる。
 Library Checker の `persistent_unionfind` のように、各クエリが「どのバージョンから派生するか」を指定する問題にそのまま使える。
 
 ```cpp

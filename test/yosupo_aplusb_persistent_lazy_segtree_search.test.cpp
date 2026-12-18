@@ -48,7 +48,7 @@ void character_check() {
             auto update = [&](int t, int l, int r, M::L op) {
                 auto values = model[t];
                 for (int i = l; i < r; ++i) values[i] = M::g(values[i], op);
-                int version = seg.update(t, l, r, op);
+                int version = seg.apply(t, l, r, op);
                 assert(version == (int)model.size());
                 model.push_back(std::move(values));
                 return version;
@@ -114,9 +114,9 @@ void sum_check() {
     using M = NonnegativeSum;
     int n = 100003;
     PersistentLazySegmentTree<M> seg(vector<M::T>(n, {1, 1}));
-    int a = seg.update(0, 0, n, {0, 4});
-    int b = seg.update(a, 0, n, {1, 3});
-    int c = seg.update(0, 0, n, {0, 2});
+    int a = seg.apply(0, 0, n, {0, 4});
+    int b = seg.apply(a, 0, n, {1, 3});
+    int c = seg.apply(0, 0, n, {0, 2});
     int d = seg.copy_range(b, c, n / 3, 2 * n / 3);
     vector<long long> prefix(n + 1);
     for (int i = 0; i < n; ++i) prefix[i + 1] = prefix[i] + (n / 3 <= i && i < 2 * n / 3 ? 2 : 7);

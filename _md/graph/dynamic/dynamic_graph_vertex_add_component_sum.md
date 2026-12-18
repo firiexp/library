@@ -12,9 +12,9 @@ documentation_of: //graph/dynamic/dynamic_graph_vertex_add_component_sum.cpp
 - `DynamicGraphVertexAddComponentSum<T> graph(const vector<T>& a, int q)`
   初期頂点値 `a` とクエリ数 `q` を受け取って初期化する。$O(N+Q)$
 - `void add_edge(int u, int v)`
-  現在存在しない辺 $(u,v)$ の追加を登録する。償却 $O(1)$
+  無向辺 $(u,v)$ を 1 本追加する。多重辺も追加できる。償却 $O(1)$
 - `void erase_edge(int u, int v)`
-  現在存在する辺 $(u,v)$ の削除を登録する。償却 $O(1)$
+  無向辺 $(u,v)$ を 1 本削除する。多重辺は 1 本だけ減る。存在する辺のみ指定する。償却 $O(1)$
 - `void add_vertex(int v, T x)`
   頂点 `v` に `x` を足すクエリを登録する。償却 $O(1)$
 - `void add_component_query(int v)`
@@ -23,8 +23,8 @@ documentation_of: //graph/dynamic/dynamic_graph_vertex_add_component_sum.cpp
   各総和クエリの答えを登録順に返す。期待時間 $O(N+(Q+M\log Q)\log N)$、領域 $O(N+Q+M\log Q)$
 
 ## 使い方
-`T` の既定は `long long`。それより大きな総和を求める場合は、例えば `DynamicGraphVertexAddComponentSum<__int128>` を使う。
-クエリを時系列順に `q` 個登録してから `solve()` を呼ぶ。同じクエリ列で `solve()` を繰り返し呼んでも結果は変わらない。
+`T` の既定は `long long`。
+クエリを時系列順に `q` 個登録してから `solve()` を呼ぶ。
 
 ## 実装上の補足
 辺の生存区間を時間セグメント木に登録し、連結成分を rollback Union-Find で管理する。

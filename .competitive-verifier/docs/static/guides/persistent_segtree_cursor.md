@@ -39,7 +39,7 @@ auto left = freq.root_cursor(version[l]);
 auto right = freq.root_cursor(version[r]);
 while (!left.is_leaf()) {
     auto x = freq.split(left), y = freq.split(right);
-    long long low_count = y.low.fold() - x.low.fold();
+    long long low_count = y.low.all_query() - x.low.all_query();
     if (k < low_count) {
         left = x.low;
         right = y.low;

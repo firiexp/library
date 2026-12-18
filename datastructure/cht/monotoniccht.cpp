@@ -1,16 +1,16 @@
-template<class T, bool get_max, bool store_id = false>
-class CHT {
-    struct LineWithId {
+template<class T, bool get_max = false>
+class MonotonicCHT {
+    struct P {
         T first, second;
         int id = -1;
     };
-    using P = conditional_t<store_id, LineWithId, pair<T, T>>;
+    int next_id = 0;
     deque<P> lines;
 public:
-    CHT() = default;
+    MonotonicCHT() = default;
     bool empty() const { return lines.empty(); }
     size_t size() const { return lines.size(); }
-    void clear() { lines.clear(); }
+    void clear() { lines.clear(); next_id = 0; }
 
     bool check(P l1, P l2, P l3){
         if constexpr (is_integral_v<T>) {
@@ -22,79 +22,69 @@ public:
         }
     }
 
-    void add_line(T a, T b, int id = -1) {
+    int add_line(T a, T b, int id = -1) {
+        if (id == -1) id = next_id;
+        assert(id >= 0);
+        ++next_id;
         if(get_max) a = -a, b = -b;
-        P L{a, b};
-        if constexpr (store_id) L.id = id;
+        P L{a, b, id};
         if(lines.empty()){
             lines.emplace_back(L);
-            return;
+            return id;
         }
         if(lines.front().first <= a){
             if(lines.front().first == a){
-                if(lines.front().second <= b) return;
+                if(lines.front().second <= b) return id;
                 else lines.pop_front();
             }
             while(lines.size() >= 2 && check(L, lines.front(), lines[1])) lines.pop_front();
             lines.emplace_front(L);
         }else {
             if(lines.back().first == a){
-                if(lines.back().second <= b) return;
+                if(lines.back().second <= b) return id;
                 else lines.pop_back();
             }
             while(lines.size() >= 2 && check(lines[lines.size()-2], lines.back(), L)) lines.pop_back();
             lines.emplace_back(L);
         }
+        return id;
     }
 
     T val(const P &L, const T &x) const { return L.first * x + L.second; }
 private:
-    template<bool with_id>
-    auto result(const P &line, T x) const {
-        T value = get_max ? -val(line, x) : val(line, x);
-        if constexpr (with_id) {
-            static_assert(store_id, "ID queries require store_id = true");
-            return pair<T, int>{value, line.id};
-        } else {
-            return value;
-        }
+    pair<T, int> result(const P &line, T x) const {
+        return {get_max ? -val(line, x) : val(line, x), line.id};
     }
 
-    template<bool with_id>
-    auto query_impl(T x) const {
-        assert(!lines.empty());
+public:
+    pair<T, int> query_with_id(T x) const {
+        if (lines.empty()) return {get_max ? -INF<T> : INF<T>, -1};
         int l = -1, r = lines.size() - 1;
         while(r - l > 1){
             int mid = (l+r) >> 1;
             if(val(lines[mid], x) >= val(lines[mid+1], x)) l = mid;
             else r = mid;
         }
-        return result<with_id>(lines[r], x);
+        return result(lines[r], x);
     }
 
-    template<bool with_id>
-    auto query_increase_impl(T x){
-        assert(!lines.empty());
+    pair<T, int> query_increase_with_id(T x){
+        if (lines.empty()) return {get_max ? -INF<T> : INF<T>, -1};
         while(lines.size() >= 2 && val(lines.front(), x) >= val(lines[1], x)) lines.pop_front();
-        return result<with_id>(lines.front(), x);
+        return result(lines.front(), x);
     }
 
-    template<bool with_id>
-    auto query_decrease_impl(T x){
-        assert(!lines.empty());
+    pair<T, int> query_decrease_with_id(T x){
+        if (lines.empty()) return {get_max ? -INF<T> : INF<T>, -1};
         while(lines.size() >= 2 && val(lines.back(), x) >= val(lines[lines.size() - 2], x)) lines.pop_back();
-        return result<with_id>(lines.back(), x);
+        return result(lines.back(), x);
     }
 
-public:
-    T query(T x) const { return query_impl<false>(x); }
-    T query_increase(T x) { return query_increase_impl<false>(x); }
-    T query_decrease(T x) { return query_decrease_impl<false>(x); }
-    pair<T, int> query_with_id(T x) const { return query_impl<true>(x); }
-    pair<T, int> query_increase_with_id(T x) { return query_increase_impl<true>(x); }
-    pair<T, int> query_decrease_with_id(T x) { return query_decrease_impl<true>(x); }
+    T query(T x) const { return query_with_id(x).first; }
+    T query_increase(T x) { return query_increase_with_id(x).first; }
+    T query_decrease(T x) { return query_decrease_with_id(x).first; }
 };
 
 /**
- * @brief Convex Hull Trick(クエリ単調)
+ * @brief CHT (傾きが単調な直線集合)
  */

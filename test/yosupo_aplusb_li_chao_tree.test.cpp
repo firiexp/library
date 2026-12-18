@@ -2,6 +2,7 @@
 
 #include <bits/stdc++.h>
 using namespace std;
+template<class T> constexpr T INF = numeric_limits<T>::max() / 32 * 15 + 208;
 using ll = long long;
 
 #include "../util/basic/fastio.cpp"
@@ -9,7 +10,7 @@ using ll = long long;
 
 template<bool get_max>
 void check_limits() {
-    const ll inf = numeric_limits<ll>::max() / 4;
+    const ll inf = INF<ll>;
     const ll empty = get_max ? -inf : inf;
     for (ll value : {0LL, inf, -inf, inf + 1, -inf - 1,
                      3000000000000000000LL, -3000000000000000000LL,
@@ -17,7 +18,7 @@ void check_limits() {
         LiChaoTree<ll, get_max> offline({-2, 0, 2});
         OnlineLiChaoTree<ll, get_max> online(-2, 3);
         assert(offline.query(0) == empty && online.query(0) == empty);
-        assert(!offline.query_with_id(0) && !online.query_with_id(0));
+        assert(offline.query_with_id(0).second == -1 && online.query_with_id(0).second == -1);
         assert(offline.add_segment(0, value, 0, 1) == 0);
         assert(online.add_segment(0, value, 0, 1) == 0);
         assert(offline.query(0) == value && online.query(0) == value);
@@ -25,7 +26,7 @@ void check_limits() {
         assert(online.query_with_id(0) == make_pair(value, 0));
         for (ll x : {-2LL, 2LL}) {
             assert(offline.query(x) == empty && online.query(x) == empty);
-            assert(!offline.query_with_id(x) && !online.query_with_id(x));
+            assert(offline.query_with_id(x).second == -1 && online.query_with_id(x).second == -1);
         }
         assert(offline.add_line(0, value) == 1);
         assert(online.add_line(0, value) == 1);
@@ -39,7 +40,7 @@ void check_limits() {
     assert(empty_tree.add_line(0, 1) == 0);
     assert(empty_tree.add_segment(1, 0, -2, 2) == 1);
     assert(empty_tree.query(0) == empty);
-    assert(!empty_tree.query_with_id(0));
+    assert(empty_tree.query_with_id(0).second == -1);
     LiChaoTree<ll, get_max> single({0, 0});
     OnlineLiChaoTree<ll, get_max> single_online(0, 1);
     assert(single.add_segment(0, 0, 0, 0) == 0);
@@ -51,7 +52,7 @@ void check_limits() {
     assert(single.query_with_id(0) == make_pair(7LL, 1));
     assert(single_online.query_with_id(0) == make_pair(7LL, 1));
     assert(single.query(1) == empty);
-    assert(!single.query_with_id(1));
+    assert(single.query_with_id(1).second == -1);
     if constexpr (!get_max) {
         single.add_line(0, LLONG_MIN);
         single_online.add_line(0, LLONG_MIN);
@@ -62,6 +63,7 @@ void check_limits() {
 
 template<bool get_max>
 void check_ties() {
+    const ll inf = INF<ll>;
     const vector<array<ll, 4>> lines = {
         {0, 0, -4, 5}, {1, 0, -4, 5}, {-1, 0, -4, 5},
         {0, 0, -4, 5}, {0, 0, 0, 1}, {1, -1, 1, 5}
@@ -89,7 +91,7 @@ void check_ties() {
                         expected = make_pair(value, j);
                     }
                 }
-                assert(offline.query_with_id(x) == expected && online.query_with_id(x) == expected);
+                assert(offline.query_with_id(x) == expected.value_or(make_pair(get_max ? -inf : inf, -1)) && online.query_with_id(x) == expected.value_or(make_pair(get_max ? -inf : inf, -1)));
             }
         }
     } while (next_permutation(order.begin(), order.end()));
@@ -135,7 +137,7 @@ void check_random() {
     struct Line {
         ll a, b, l, r;
     };
-    const ll inf = numeric_limits<ll>::max() / 4;
+    const ll inf = INF<ll>;
     mt19937 rng(100 + get_max);
     for (int tc = 0; tc < 200; ++tc) {
         vector<ll> xs;
@@ -174,13 +176,13 @@ void check_random() {
                 }
                 ll value = expected ? expected->first : (get_max ? -inf : inf);
                 assert(online.query(x) == value);
-                assert(online.query_with_id(x) == expected);
+                assert(online.query_with_id(x) == expected.value_or(make_pair(get_max ? -inf : inf, -1)));
                 if (find(xs.begin(), xs.end(), x) == xs.end()) {
                     value = get_max ? -inf : inf;
                     expected = nullopt;
                 }
                 assert(offline.query(x) == value);
-                assert(offline.query_with_id(x) == expected);
+                assert(offline.query_with_id(x) == expected.value_or(make_pair(get_max ? -inf : inf, -1)));
             }
         }
     }

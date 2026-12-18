@@ -10,7 +10,7 @@ void check(int n, int q, int mode, mt19937 &rng) {
     vector<long long> values(n);
     for (auto &x : values) x = (int)(rng() % 21) - 10;
     DynamicGraphVertexAddComponentSum solver(values, q);
-    vector<vector<char>> edges(n, vector<char>(n));
+    vector<vector<int>> edges(n, vector<int>(n));
     vector<long long> expected;
     for (int t = 0; t < q; ++t) {
         int u = rng() % n, v = rng() % n;
@@ -30,9 +30,14 @@ void check(int n, int q, int mode, mt19937 &rng) {
         if (type < 2 && u == v) type = 3;
         if (mode != 1 && t == q - 1) type = 3;
         if (type < 2) {
-            if (edges[u][v]) solver.erase_edge(u, v);
-            else solver.add_edge(u, v);
-            edges[u][v] = edges[v][u] = !edges[u][v];
+            if (type == 1 && edges[u][v]) {
+                solver.erase_edge(u, v);
+                --edges[u][v];
+            } else {
+                solver.add_edge(u, v);
+                ++edges[u][v];
+            }
+            edges[v][u] = edges[u][v];
         } else if (type == 2) {
             long long x = (int)(rng() % 21) - 10;
             solver.add_vertex(u, x);
@@ -60,6 +65,19 @@ void check(int n, int q, int mode, mt19937 &rng) {
 }
 
 int main() {
+    DynamicGraphVertexAddComponentSum parallel({1, 2}, 10);
+    parallel.add_edge(0, 1);
+    parallel.add_edge(1, 0);
+    parallel.erase_edge(0, 1);
+    parallel.add_vertex(1, 4);
+    parallel.add_component_query(0);
+    parallel.erase_edge(1, 0);
+    parallel.add_component_query(0);
+    parallel.add_vertex(0, -1);
+    parallel.add_edge(0, 1);
+    parallel.add_component_query(1);
+    assert(parallel.solve() == vector<long long>({7, 1, 6}));
+
     mt19937 rng(20261010);
     for (int q : {0, 1, 2, 3, 7, 8, 9, 127, 128, 129})
         for (int mode = 0; mode < 5; ++mode)

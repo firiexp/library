@@ -9,9 +9,11 @@ title: Project Selection Problem のモデリング例
 [Project Selection Problem](../flow/min_cut/project_selection_problem.cpp.html) を使って、利益最大化・費用最小化・2 変数のペア制約を立式する手順をまとめる。
 変数が 3 値以上の場合は [多値変数のProject Selection Problem](../flow/min_cut/multi_project_selection.cpp.html) を使う。
 
+制約に矛盾がある場合は `solve()` が `-INF<T>` を返す。
+
 ## 利益最大化・依存制約・グループボーナス
 項目を選ぶ（`1`）か選ばない（`0`）かで利益や依存関係があるときの典型例。
-`add_all_true_profit`・`add_all_false_profit` は内部で補助頂点を追加するため、復元した `get_selected()` は先頭 `n` 個を参照する。
+`add_all_true_profit`・`add_all_false_profit` は補助頂点を追加することがある。元の変数の値は `get_selected()` の先頭 `n` 個を参照する。
 
 ```cpp
 ProjectSelectionProblem<long long> psp(3);
@@ -21,8 +23,10 @@ psp.add_if_then(0, 1);                 // x_0 = 1 なら x_1 = 1
 psp.add_all_true_profit({1, 2}, 7);    // x_1 = x_2 = 1 で +7
 psp.add_penalty(2, 0, 3);              // x_2 = 1 かつ x_0 = 0 で -3
 
-long long best = psp.solve();
-const auto& sel = psp.get_selected();  // sel[0..2] が各変数の 0/1
+auto best = psp.solve();
+if (best != -INF<long long>) {
+    const auto& sel = psp.get_selected();  // best = 17, sel[0..2] = {1, 1, 1}
+}
 ```
 
 ## 費用最小化・2 変数のペアコスト
@@ -58,5 +62,5 @@ $(x_u, 1 - x_v)$ に対する費用表は `(c01, c00, c11, c10)` となり、劣
 psp.add_pair_profit(u, v, -c01, -c00, -c11, -c10);
 ```
 
-すべての制約を登録したら、`-psp.solve()` で最小費用を求める。
+すべての制約を登録し、`auto best = psp.solve();` で解く。
 `const auto& sel = psp.get_selected();` とすると、元の割当は左側が `sel[u]`、右側が `1 - sel[v]` となる。

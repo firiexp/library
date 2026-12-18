@@ -41,7 +41,7 @@ int main() {
         if (type == 0) {
             int b, c;
             in.read(l, r, b, c);
-            versions[i + 1] = seg.update(versions[k + 1], l, r, {b, c});
+            versions[i + 1] = seg.apply(versions[k + 1], l, r, {b, c});
         } else if (type == 1) {
             int s;
             in.read(s, l, r);

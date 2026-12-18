@@ -34,6 +34,11 @@ class RangeParallelUnionFind {
     }
 
 public:
+    struct MergeResult {
+        int keep, absorbed;
+        explicit operator bool() const { return absorbed != -1; }
+    };
+
     explicit RangeParallelUnionFind(int n) : lg(n + 1), components(n) {
         for (int i = 2; i <= n; ++i) lg[i] = lg[i / 2] + 1;
         for (int level = 0; (1LL << level) <= n; ++level)
@@ -44,6 +49,13 @@ public:
     bool same(int a, int b) { return root(a) == root(b); }
     int size(int v) { return -parent[0][root(v)]; }
     int count() const { return components; }
+
+    MergeResult unite(int a, int b) {
+        MergeResult result{root(a), -1};
+        auto record = [&](int keep, int absorbed) { result = {keep, absorbed}; };
+        unite(0, a, b, record);
+        return result;
+    }
 
     template<class F>
     int unite_range(int a, int b, int k, F on_merge) {
@@ -59,5 +71,5 @@ public:
 };
 
 /**
- * @brief Range Parallel UnionFind
+ * @brief 区間を併合する Union-Find
  */

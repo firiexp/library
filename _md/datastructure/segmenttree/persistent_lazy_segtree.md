@@ -1,5 +1,5 @@
 ---
-title: 区間更新・区間コピー付き永続セグメント木
+title: 区間作用と区間コピー（永続遅延セグメント木）
 documentation_of: //datastructure/segmenttree/persistent_lazy_segtree.cpp
 ---
 
@@ -15,9 +15,13 @@ documentation_of: //datastructure/segmenttree/persistent_lazy_segtree.cpp
   各要素が `M::e()` の長さ `n` の配列をバージョン `0` とする。時間・領域ともに $O(1)$
 - `PersistentLazySegmentTree<M> seg(values, node_count = 0)`
   配列からバージョン `0` を作る。`node_count` を指定すると、初期構築分を含めてノード領域を事前確保する。$O(N)$
+- `int size() const`
+  配列の長さを返す。$O(1)$
 - `void reserve(size_t node_count)`
   ノード配列を `node_count` 個分以上事前確保する。
-- `int update(l, r, op)` / `int update(t, l, r, op)`
+- `int set(k, x)` / `int set(t, k, x)`
+  バージョン `t` の位置 `k` に `x` を代入した新しいバージョンを作り、その番号を返す。償却 $O(\log N)$
+- `int apply(l, r, op)` / `int apply(t, l, r, op)`
   バージョン `t` の区間 `[l, r)` に作用素 `op` を適用した新しいバージョンを作り、その番号を返す。償却 $O(\log N)$
 - `int copy_range(src, l, r)` / `int copy_range(dst, src, l, r)`
   バージョン `dst` の区間 `[l, r)` を、バージョン `src` の同じ区間の値で置き換えた新しいバージョンを作り、その番号を返す。償却 $O(\log N)$
@@ -64,7 +68,7 @@ struct Monoid {
 
 vector<Monoid::T> values{ {2, 1}, {3, 1}, {5, 1} };
 PersistentLazySegmentTree<Monoid> seg(values);
-int a = seg.update(0, 2, 4);
+int a = seg.apply(0, 2, 4);
 seg.copy_range(0, 1, 2);
 long long sum = seg.all_query().sum; // 14
 long long old = seg.get(a, 1).sum;   // 7

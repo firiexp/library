@@ -46,7 +46,7 @@ int main() {
     for (int i = 0; i < q; ++i) {
         int a, b, c, d;
         sc.read(a, b, c, d);
-        if(!a) seg.update(b, Monoid::T{c, d});
+        if(!a) seg.set(b, Monoid::T{c, d});
         else {
             auto ans = seg.query(b, c);
             pr.puts((ans[0] * d + ans[1]).val);

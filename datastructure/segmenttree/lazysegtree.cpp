@@ -13,25 +13,27 @@ struct LazySegmentTree{
         lazy.assign(sz, M::l());
     }
     explicit LazySegmentTree(const vector<T> &values) : LazySegmentTree(values.size()) {
-        for (int i = 0; i < n; ++i) set(i, values[i]);
+        for (int i = 0; i < n; ++i) set_raw(i, values[i]);
         build();
     }
 
-    void set(int k, const T &x){ seg[k + sz] = x; }
+    int size() const { return n; }
+
+    void set_raw(int k, const T &x){ seg[k + sz] = x; }
 
     void build(){
         for (int i = sz-1; i > 0; --i) seg[i] = M::f(seg[i<<1], seg[(i<<1)|1]);
     }
 
-    void apply(int k, const L &x){
+    void apply_node(int k, const L &x){
         seg[k] = M::g(seg[k], x);
         if(k < sz) lazy[k] = M::h(lazy[k], x);
     }
 
     void eval(int k){
         if(lazy[k] == M::l()) return;
-        apply(k<<1, lazy[k]);
-        apply((k<<1)|1, lazy[k]);
+        apply_node(k<<1, lazy[k]);
+        apply_node((k<<1)|1, lazy[k]);
         lazy[k] = M::l();
     }
     void thrust(int k){ for (int i = height; i; --i) eval(k>>i); }
@@ -45,20 +47,20 @@ struct LazySegmentTree{
         return split;
     }
 
-    void update(int a, const T &x){
+    void set(int a, const T &x){
         thrust(a += sz);
         seg[a] = x;
         recalc(a);
     }
 
-    void update(int a, int b, const L &x){
+    void apply(int a, int b, const L &x){
         if(a == b) return;
         a += sz; b += sz;
         int ha = __builtin_ctz(a), hb = __builtin_ctz(b);
         int split = push_range(a, b, ha, hb);
         for (int l = a, r = b; l < r; l >>=1, r >>= 1) {
-            if(l&1) apply(l++, x);
-            if(r&1) apply(--r, x);
+            if(l&1) apply_node(l++, x);
+            if(r&1) apply_node(--r, x);
         }
         for(int i = hb + 1; i <= split; ++i){
             int k = (b-1) >> i;

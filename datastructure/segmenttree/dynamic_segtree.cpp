@@ -12,11 +12,13 @@ struct DynamicSegmentTree{
 
     explicit DynamicSegmentTree(long long n): n(n), root(-1) {}
 
+    long long size() const { return n; }
+
     void reserve(size_t sz){
         node.reserve(sz);
     }
 
-    void update(long long k, const T &x){
+    void set(long long k, const T &x){
         if(n == 0) return;
         update_(root, k, x, 0, n);
     }
@@ -162,5 +164,5 @@ struct Monoid{
 */
 
 /**
- * @brief Dynamic Segment Tree
+ * @brief 動的セグメント木
  */

@@ -32,13 +32,12 @@ class ProjectSelectionProblem {
 public:
     ProjectSelectionProblem() : n(0) {}
     explicit ProjectSelectionProblem(int n)
-        : n(n), base_score(0), weight(n, 0), forced_true(n, false), forced_false(n, false), selected(n, 0) {}
+        : n(n), base_score(0), weight(n, 0), forced_true(n, false), forced_false(n, false) {}
 
     int add_vertex() {
         weight.emplace_back(0);
         forced_true.emplace_back(false);
         forced_false.emplace_back(false);
-        selected.emplace_back(0);
         return n++;
     }
 
@@ -107,7 +106,12 @@ public:
         }
         T cut = mf.flow(s, t);
 
+        if (cut == INF<T>) {
+            selected.clear();
+            return -INF<T>;
+        }
         auto vis = mf.min_cut(s);
+        selected.resize(n);
         for (int v = 0; v < n; ++v) {
             selected[v] = vis[v];
         }

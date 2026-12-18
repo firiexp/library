@@ -30,7 +30,7 @@ vector<int> static_range_mex(const vector<Value>& a, const vector<pair<int, int>
         }
     }
     SegmentTree<MinLastOccurrence> last(n + 1);
-    for (int v = 0; v <= n; ++v) last.set(v, -1);
+    for (int v = 0; v <= n; ++v) last.set_raw(v, -1);
     last.build();
     int right = 0;
     for (int id : head) {
@@ -39,7 +39,7 @@ vector<int> static_range_mex(const vector<Value>& a, const vector<pair<int, int>
             auto [l, r] = queries[id];
             assert(0 <= l && l <= r && r <= n);
             while (right < r) {
-                if (0 <= a[right] && a[right] <= n) last.update((int)a[right], right);
+                if (0 <= a[right] && a[right] <= n) last.set((int)a[right], right);
                 ++right;
             }
             result[id] = last.search_right(0, [&](int position) { return position >= l; });

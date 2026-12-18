@@ -1,9 +1,9 @@
 template <class M>
 struct DualSegmentTree{
     using T = typename M::T;
-    int sz, height{};
+    int n, sz, height{};
     vector<T> lazy;
-    explicit DualSegmentTree(int n) {
+    explicit DualSegmentTree(int n) : n(n) {
         sz = 1; while(sz < n) sz <<= 1, height++;
         lazy.assign(2*sz, M::e());
     }
@@ -15,7 +15,14 @@ struct DualSegmentTree{
         lazy[k] = M::e();
     }
     void thrust(int k){ for (int i = height; i; --i) eval(k>>i); }
-    void update(int a, int b, const T &x){
+    int size() const { return n; }
+
+    void set(int k, const T &x) {
+        thrust(k += sz);
+        lazy[k] = x;
+    }
+
+    void apply(int a, int b, const T &x){
         if(a == b) return;
         a += sz; b += sz;
         int ha = __builtin_ctz(a), hb = __builtin_ctz(b);
@@ -27,7 +34,8 @@ struct DualSegmentTree{
         }
     }
 
-    T operator[](int k){
+    T operator[](int k) { return get(k); }
+    T get(int k){
         thrust(k += sz);
         return lazy[k];
     }
@@ -41,5 +49,5 @@ struct Monoid{
 */
 
 /**
- * @brief 双対セグメント木(Dual Segment Tree)
+ * @brief 双対セグメント木（区間作用と点取得）
  */

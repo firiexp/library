@@ -43,7 +43,7 @@ void check(const vector<T>& input, const vector<T>& probes) {
     SegmentTree<Sum> seg(m);
     vector<long long> weights(m);
     for (int i = 0; i < (int)input.size(); ++i) weights[cc.index(input[i])] += i + 1;
-    for (int i = 0; i < m; ++i) seg.set(i, weights[i]);
+    for (int i = 0; i < m; ++i) seg.set_raw(i, weights[i]);
     seg.build();
     for (const T& low : probes) {
         for (const T& high : probes) {

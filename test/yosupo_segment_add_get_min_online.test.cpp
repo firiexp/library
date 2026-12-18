@@ -1,7 +1,9 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/segment_add_get_min"
 
+#include <cassert>
 #include <bits/stdc++.h>
 using namespace std;
+template<class T> constexpr T INF = numeric_limits<T>::max() / 32 * 15 + 208;
 using ll = long long;
 
 #include "../util/basic/fastio.cpp"
@@ -29,8 +31,8 @@ int main() {
             ll x;
             in.read(x);
             auto result = tree.query_with_id(x);
-            if (!result) out.puts("INFINITY");
-            else out.puts(result->first);
+            if (result.second == -1) out.puts("INFINITY");
+            else out.puts(result.first);
         }
     }
 }

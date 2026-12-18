@@ -72,8 +72,8 @@ int main() {
     for (int i = 0; i < n - 1; ++i) {
         auto [a, b] = edges[i];
         int p = position[i] = hld.edge_index(a, b);
-        segl.set(p, MatMonoidL::e());
-        segr.set(p, MatMonoidR::e());
+        segl.set_raw(p, MatMonoidL::e());
+        segr.set_raw(p, MatMonoidR::e());
     }
     segl.build();
     segr.build();
@@ -94,8 +94,8 @@ int main() {
             sc.read(i, x00, x01, x10, x11);
             int p = position[i];
             array<mint, 4> mat = {x00, x01, x10, x11};
-            segl.update(p, mat);
-            segr.update(p, mat);
+            segl.set(p, mat);
+            segr.set(p, mat);
         } else {
             int i, j;
             sc.read(i, j);

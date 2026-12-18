@@ -54,7 +54,7 @@ int main() {
     }
     LazySegmentTree<Monoid> seg(n);
     for (int i = 0; i < n; ++i) {
-        seg.set(i, {s[i], s[i], 1});
+        seg.set_raw(i, {s[i], s[i], 1});
     }
     seg.build();
     int q;
@@ -87,7 +87,7 @@ int main() {
             int a, b; char c;
             cin >> a >> b >> c;
             a--;
-            seg.update(a, b, c);
+            seg.apply(a, b, c);
         }
     }
     return 0;

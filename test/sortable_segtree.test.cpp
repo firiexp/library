@@ -32,7 +32,7 @@ struct Matrix {
 template<class M>
 typename M::T read_fold(SortableSegmentTree<M> &seg, int l, int r) {
     auto before = seg.node_stats();
-    auto value = seg.fold(l, r);
+    auto value = seg.query(l, r);
     auto after = seg.node_stats();
     assert(before.allocations == after.allocations && before.releases == after.releases);
     assert(before.live == after.live && before.peak_live == after.peak_live && before.slots == after.slots);
@@ -125,16 +125,16 @@ int main() {
         wide.set(1, INT_MAX - 1, {11, 13});
         wide.sort_descending(0, 2);
         assert(wide.get(0).first == INT_MAX - 1);
-        assert(wide.fold(0, 2) == Affine::f({11, 13}, {5, 7}));
+        assert(wide.query(0, 2) == Affine::f({11, 13}, {5, 7}));
     }
     SortableSegmentTree<Affine> repeated_values({1, 4, 7}, {{2, 3}, {2, 3}, {5, 7}}, 10);
     repeated_values.sort_descending(0, 3);
-    assert(repeated_values.fold(0, 3) == Affine::f({5, 7}, Affine::f({2, 3}, {2, 3})));
+    assert(repeated_values.query(0, 3) == Affine::f({5, 7}, Affine::f({2, 3}, {2, 3})));
     repeated_values.set(1, 8, {11, 13});
     repeated_values.set(2, 4, {17, 19});
     repeated_values.sort_ascending(0, 3);
     assert((repeated_values.get(0) == pair<int, Affine::T>{4, {17, 19}}));
-    assert(repeated_values.fold(0, 3) == Affine::f(Affine::f({17, 19}, {5, 7}), {11, 13}));
+    assert(repeated_values.query(0, 3) == Affine::f(Affine::f({17, 19}, {5, 7}), {11, 13}));
 
     SortableSegmentTree<Affine> seg({0, INT_MAX, 1}, {{2, 3}, {5, 7}, {11, 13}});
     seg.sort_descending(0, 3);
@@ -144,5 +144,5 @@ int main() {
     seg.set(0, 0, {31, 37});
     seg.sort_ascending(0, 3);
     assert(seg.get(0).first == 0 && seg.get(1).first == 1 && seg.get(2).first == 1000000007);
-    assert(seg.fold(0, 3) == Affine::f(Affine::f({31, 37}, {23, 29}), {17, 19}));
+    assert(seg.query(0, 3) == Affine::f(Affine::f({31, 37}, {23, 29}), {17, 19}));
 }

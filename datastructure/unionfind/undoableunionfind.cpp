@@ -11,6 +11,10 @@ class UndoableUnionFind {
     int snap = 0;
 
 public:
+    struct MergeResult {
+        int keep, absorbed;
+        explicit operator bool() const { return absorbed != -1; }
+    };
 
     explicit UndoableUnionFind(int sz) : uni(sz, -1), forest_size(sz) {}
 
@@ -23,16 +27,16 @@ public:
         return root(a) == root(b);
     }
 
-    bool unite(int a, int b) {
+    MergeResult unite(int a, int b) {
         a = root(a);
         b = root(b);
         hist.push_back({a, b, uni[a], uni[b]});
-        if (a == b) return false;
+        if (a == b) return {a, -1};
         if (uni[a] > uni[b]) swap(a, b);
         uni[a] += uni[b];
         uni[b] = a;
         forest_size--;
-        return true;
+        return {a, b};
     }
 
     int count() const { return forest_size; }
@@ -51,8 +55,9 @@ public:
         uni[b] = size_b;
     }
 
-    void snapshot() {
+    int snapshot() {
         snap = get_state();
+        return snap;
     }
 
     void rollback(int state = -1) {
@@ -65,5 +70,5 @@ public:
 #endif
 
 /**
- * @brief Undoable Union Find
+ * @brief 取り消し可能な Union-Find
  */

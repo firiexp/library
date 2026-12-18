@@ -105,7 +105,7 @@ hld.path_ordered(u, v, [&](int l, int r, bool reversed) {
 ```cpp
 auto [x, y] = hld.path_intersection(a, b, c, d);
 if (x != -1) {
-    hld.path(x, y, [&](int l, int r) { seg.update(l, r, value); });
+    hld.path(x, y, [&](int l, int r) { seg.apply(l, r, value); });
 }
 ```
 

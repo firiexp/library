@@ -13,7 +13,7 @@ void check(ProjectSelectionProblem<ll> &psp, int n, Score score, int fixed = -1)
     for (int mask = 0; mask < (1 << n); ++mask)
         if (fixed == -1 || mask == fixed) best = max(best, score(mask));
     for (int repeat = 0; repeat < 2; ++repeat) {
-        ll value = psp.solve();
+        auto value = psp.solve();
         assert(value == best);
         const auto &selected = psp.get_selected();
         int mask = 0;
@@ -47,8 +47,35 @@ void self_check() {
     assert(empty.size() == 0);
     check(empty, 0, [](int) { return 8LL; });
 
+    ProjectSelectionProblem<ll> chain(3);
+    chain.add_true_profit(0, -7);
+    chain.force_true(0);
+    chain.add_if_then(0, 1);
+    chain.add_if_then(1, 2);
+    auto value = chain.solve();
+    assert(value == -7 && chain.get_selected() == vector<int>({1, 1, 1}));
+    chain.force_false(2);
+    value = chain.solve();
+    assert(value == -INF<ll> && chain.get_selected().empty());
+
+    for (ll optimum : {-INF<ll> - 1, -INF<ll> + 1}) {
+        ProjectSelectionProblem<ll> boundary(1);
+        boundary.add_true_profit(0, optimum);
+        boundary.add_false_profit(0, optimum);
+        check(boundary, 1, [&](int) { return optimum; });
+        boundary.force_true(0);
+        check(boundary, 1, [&](int) { return optimum; }, 1);
+        boundary.force_false(0);
+        auto failed = boundary.solve();
+        assert(failed == -INF<ll> && boundary.get_selected().empty());
+    }
+    ProjectSelectionProblem<ll> large_cut(1);
+    large_cut.add_true_profit(0, 1 - INF<ll>);
+    large_cut.force_true(0);
+    check(large_cut, 1, [](int mask) { return mask ? 1 - INF<ll> : 0LL; }, 1);
+
     mt19937 rng(66), group_rng(540);
-    for (int tc = 0; tc < 2000; ++tc) {
+    for (int tc = 0; tc < 10000; ++tc) {
         int n = 1 + rng() % 6;
         ProjectSelectionProblem<ll> psp(n);
         vector<ll> yes(n), no(n);
@@ -92,6 +119,32 @@ void self_check() {
                 if ((mask & members) == (all_true ? members : 0)) group_score[mask] += profit;
         }
         check(psp, n, score);
+        auto mixed = psp;
+        vector<char> valid(1 << n, true);
+        for (int i = 0; i < 6; ++i) {
+            int u = rng() % n, v = rng() % n, type = rng() % 3;
+            if (type == 0) mixed.force_true(u);
+            if (type == 1) mixed.force_false(u);
+            if (type == 2) mixed.add_if_then(u, v);
+            for (int mask = 0; mask < (1 << n); ++mask) {
+                bool x = mask >> u & 1, y = mask >> v & 1;
+                valid[mask] &= type == 0 ? x : type == 1 ? !x : !x || y;
+            }
+        }
+        optional<ll> best;
+        for (int mask = 0; mask < (1 << n); ++mask)
+            if (valid[mask] && (!best || score(mask) > *best)) best = score(mask);
+        auto result = mixed.solve();
+        assert(result == best.value_or(-INF<ll>));
+        const auto &selected = mixed.get_selected();
+        if (!best) {
+            assert(selected.empty());
+        } else {
+            assert(int(selected.size()) == mixed.size());
+            int mask = 0;
+            for (int i = 0; i < n; ++i) mask |= selected[i] << i;
+            assert(valid[mask] && score(mask) == *best);
+        }
         if (tc >= 100) continue;
         for (int fixed = 0; fixed < (1 << n); ++fixed) {
             auto constrained = psp;

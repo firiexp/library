@@ -43,7 +43,7 @@ void check(const UndoableWeightedUnionFind<XorGroup> &uf, int n,
         for (int v = 0; v < n; ++v) {
             bool same = component[u] == component[v];
             assert(uf.same(u, v) == same);
-            auto delta = uf.diff(u, v);
+            auto delta = uf.try_diff(u, v);
             assert(delta.has_value() == (same && !bad[component[u]]));
             if (delta) assert(*delta == (color[u] ^ color[v]));
         }

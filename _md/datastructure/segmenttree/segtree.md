@@ -1,26 +1,44 @@
 ---
-title: Segment Tree
+title: セグメント木
 documentation_of: //datastructure/segmenttree/segtree.cpp
 ---
 
 ## 説明
-点更新・区間積・左右の境界探索を扱う。
+点代入、区間積、左右の境界探索を扱う。
+区間に作用を適用するなら遅延セグメント木、作用の合成結果だけを各点で読むなら双対セグメント木を使う。
+過去の状態を参照するなら永続版、添字の範囲が広く使う位置が少ないなら動的版が適している。
 
 ## できること
 配列長を $N$ とし、モノイド演算と述語の判定を $O(1)$ とする。
 
-- `SegmentTree<M> seg(n)` : 要素数 `n`、初期値が単位元の木を作る。$O(N)$
-- `SegmentTree<M> seg(values)` : 初期配列 `values`（`vector<T>`）から木を構築する。$O(N)$
-- `set(k, x)` : 葉の初期値を `x` に設定する。$O(1)$
-- `build()` : 設定した葉の値から木を構築する。$O(N)$
-- `update(k, x)` : 位置 `k` の値を `x` に置き換える。$O(\log N)$
-- `T all_query() const` : 配列全体の積を返す。$O(1)$
-- `T query(int l, int r) const` : 半開区間 $[l, r)$ の積を返す。$O(\log N)$
-- `int search_right(int l, F cond) const` : `cond(query(l, r))` を満たす最大の `r` を返す。$O(\log N)$
-- `int search_left(int r, F cond) const` : `cond(query(l, r))` を満たす最小の `l` を返す。$O(\log N)$
-- `seg[k]` : 位置 `k` の値を返す。$O(1)$
+- `SegmentTree<M> seg(n)`
+  要素数 `n`、初期値が単位元の木を作る。$O(N)$
+- `SegmentTree<M> seg(values)`
+  初期配列 `values`（`vector<T>`）から木を構築する。$O(N)$
+- `int size() const`
+  配列の長さを返す。$O(1)$
+- `set_raw(k, x)`
+  葉の初期値を `x` に設定する。$O(1)$
+- `build()`
+  設定した葉の値から木を構築する。$O(N)$
+- `set(k, x)`
+  位置 `k` の値を `x` に置き換える。$O(\log N)$
+- `T all_query() const`
+  配列全体の積を返す。$O(1)$
+- `T query(int l, int r) const`
+  半開区間 $[l, r)$ の積を返す。$O(\log N)$
+- `int search_right(int l, F cond) const`
+  `cond(query(l, r))` を満たす最大の `r` を返す。$O(\log N)$
+- `int search_left(int r, F cond) const`
+  `cond(query(l, r))` を満たす最小の `l` を返す。$O(\log N)$
+- `T get(int k) const` / `seg[k]`
+  位置 `k` の値を返す。$O(1)$
 
 ## 使い方
+初期値を 1 点ずつ指定するときは `set_raw` で葉に書き込み、最後に `build()` を 1 回呼ぶ。
+構築後の点代入には、親の集約値も更新する `set` を使う。
+空区間の `query` は単位元を返す。
+
 `M` に要素型 `T`、結合則を満たす二項演算 `f`、単位元 `e` を定義する。非可換モノイドも使える。
 境界探索の `cond` は単位元で `true` とし、区間を伸ばすと `true` から `false` への変化が高々1回になるものを使う。
 

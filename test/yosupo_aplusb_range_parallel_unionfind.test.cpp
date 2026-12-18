@@ -63,6 +63,13 @@ void check(int n, mt19937& rng) {
 }
 
 int main() {
+    RangeParallelUnionFind small(3);
+    auto first = small.unite(0, 1);
+    auto second = small.unite(2, 1);
+    auto repeated = small.unite(2, 0);
+    assert(first.keep == 0 && first.absorbed == 1);
+    assert(second.keep == 0 && second.absorbed == 2);
+    assert(!repeated && repeated.keep == 0 && small.count() == 1);
     mt19937 rng(128);
     for (int n = 0; n <= 65; ++n) check(n, rng);
     for (int tc = 0; tc < 150; ++tc) check(rng() % 66, rng);

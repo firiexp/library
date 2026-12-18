@@ -2,6 +2,7 @@
 
 #include <bits/stdc++.h>
 using namespace std;
+template<class T> constexpr T INF = numeric_limits<T>::max() / 32 * 15 + 208;
 
 #include "../datastructure/cht/undoable_li_chao_tree.cpp"
 #include "../util/offline/offline_time_intervals.cpp"
@@ -26,8 +27,7 @@ void check(const UndoableLiChaoTree<long long> &tree, const vector<long long> &x
         bool registered = find(xs.begin(), xs.end(), x) != xs.end();
         auto expected = registered ? naive(lines, x) : nullopt;
         auto result = tree.query_with_id(x);
-        if (expected) assert(result == *expected);
-        else assert(result == make_pair(0LL, -1));
+        assert(result == expected.value_or(make_pair(INF<long long>, -1)));
     }
 }
 
@@ -38,7 +38,7 @@ void random_branches() {
         for (auto &x : xs) x = int(rng() % 41) - 20;
         UndoableLiChaoTree<long long> tree(xs);
         vector<TestLine> lines;
-        vector<pair<size_t, size_t>> states{ {tree.snapshot(), 0}};
+        vector<pair<decltype(tree.snapshot()), size_t>> states{ {tree.snapshot(), 0}};
         for (int step = 0; step < 400; ++step) {
             int type = rng() % 5;
             if (type < 3) {
@@ -61,7 +61,7 @@ void random_branches() {
             check(tree, xs, lines);
             assert(tree.snapshot() == state);
         }
-        tree.rollback(0);
+        tree.rollback({});
         check(tree, xs, {});
     }
 }
@@ -95,7 +95,7 @@ void offline_intervals() {
                     auto [a, b, id] = lines[event];
                     tree.add_line(a, b, id);
                 },
-                [&](size_t token) { tree.rollback(token); },
+                [&](auto token) { tree.rollback(token); },
                 [&](int time) {
                     assert(time == answered++);
                     auto active = base;
@@ -121,11 +121,11 @@ int main() {
     assert(single.query_with_id(3) == make_pair(3LL, 0));
     single.rollback(state);
     assert(single.query_with_id(3) == make_pair(3LL, INT_MAX));
-    single.rollback(0);
-    assert(single.query_with_id(3) == make_pair(0LL, -1));
+    single.rollback({});
+    assert(single.query_with_id(3) == make_pair(INF<long long>, -1));
     single.add_line(0, 0, 0);
     assert(single.query_with_id(3) == make_pair(0LL, 0));
-    assert(single.query_with_id(4) == make_pair(0LL, -1));
+    assert(single.query_with_id(4) == make_pair(INF<long long>, -1));
     const __int128 large = 1000000000000000000LL;
     UndoableLiChaoTree<__int128> wide({-large, 0, large});
     wide.add_line(large, large, 17);
