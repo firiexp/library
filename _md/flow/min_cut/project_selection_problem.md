@@ -41,13 +41,12 @@ documentation_of: //flow/min_cut/project_selection_problem.cpp
 - `void force_false(int v)`
   `x_v = 0` を強制する。$O(1)$
 - `T solve()`
-  最大利益を返す。$O(N^2(N+M))$
+  制約を満たす割当があれば最大利益を返し、矛盾すれば `-INF<T>` を返す。$O(N^2(N+M))$
 - `const vector<int>& get_selected() const`
-  直前の `solve()` の最適解を参照する。要素 `i` は `x_i = 1` なら `1`、そうでなければ `0`。$O(1)$
+  直前の `solve()` の最適解を各 $x_i$ に対して `0` または `1` で返す。矛盾時は空配列を返す。$O(1)$
 
 ## 使い方
 `ProjectSelectionProblem<long long> psp(n);` を作り、各利益と制約を追加してから `solve()` を呼ぶ。
-各変数の割り当てが必要なら、`solve()` の後に `get_selected()` を参照する。
 費用を最小化する場合は、各費用の符号を反転して利益として渡す。
 
 ```cpp
@@ -55,8 +54,10 @@ ProjectSelectionProblem<long long> psp(2);
 psp.add_true_profit(0, 10);
 psp.add_false_profit(1, 4);
 psp.add_if_then(0, 1);
-long long best = psp.solve();
-const auto& sel = psp.get_selected();
+auto best = psp.solve();
+if (best != -INF<long long>) {
+    const auto& sel = psp.get_selected();  // best = 10, sel = {1, 1}
+}
 ```
 
 費用最小化やペア制約・二部グラフ反転などの応用例は[Project Selection Problem のモデリング例](../../guides/project_selection_modeling.html)を参照。
@@ -64,4 +65,3 @@ const auto& sel = psp.get_selected();
 ## 実装上の補足
 正の利益を始点側、負の利益を終点側に張り、`x=1, y=0` の罰金を `x -> y` の辺に乗せる最大重み閉包として解く。
 `add_all_true_profit`・`add_all_false_profit` は内部で補助頂点を追加することがあり、`get_selected()` にはその補助頂点も含まれる。
-依存制約や強制制約には容量 `INF<T>` の辺を使うため、実行可能解の最小カット容量は `INF<T>` 未満に収める。
