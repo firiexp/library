@@ -28,6 +28,6 @@ int main() {
         }
         pr.print(2 * radii.odd[i] - 1);
     }
-    pr.println();
+    pr.puts();
     return 0;
 }

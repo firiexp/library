@@ -1,5 +1,3 @@
-using namespace std;
-
 namespace SternBrocotTree {
 
 enum Direction {

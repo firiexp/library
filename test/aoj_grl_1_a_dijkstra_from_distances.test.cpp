@@ -36,8 +36,8 @@ int main() {
     initial[s] = 0;
     auto dist = dijkstra_from_distances(std::move(initial), G);
     for (int i = 0; i < n; ++i) {
-        if (dist[i] == INF<ll>) out.println("INF");
-        else out.println(dist[i]);
+        if (dist[i] == INF<ll>) out.puts("INF");
+        else out.puts(dist[i]);
     }
     return 0;
 }

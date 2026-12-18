@@ -30,7 +30,7 @@ int main() {
         } else if (t == 1) {
             trie.erase(x);
         } else {
-            pr.println(trie.xor_min(x));
+            pr.puts(trie.xor_min(x));
         }
     }
     return 0;

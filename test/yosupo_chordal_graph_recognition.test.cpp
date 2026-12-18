@@ -14,11 +14,11 @@ int main() {
     for (auto &[u, v] : edges) in.read(u, v);
     auto result = recognize_chordal(n, edges);
     if (result.chordal) {
-        out.println("YES");
-        out.println(result.peo);
+        out.puts("YES");
+        out.puts(result.peo);
     } else {
-        out.println("NO");
-        out.println(result.induced_cycle.size());
-        out.println(result.induced_cycle);
+        out.puts("NO");
+        out.puts(result.induced_cycle.size());
+        out.puts(result.induced_cycle);
     }
 }

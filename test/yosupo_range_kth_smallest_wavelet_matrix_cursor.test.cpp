@@ -31,6 +31,6 @@ int main() {
                 b = y.high;
             }
         }
-        out.println(a.empty() ? b.value() : a.value());
+        out.puts(a.empty() ? b.value() : a.value());
     }
 }

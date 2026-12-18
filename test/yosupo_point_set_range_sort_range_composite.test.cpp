@@ -43,7 +43,7 @@ int main() {
                 int x;
                 sc.read(x);
                 auto value = seg.fold(l, r);
-                pr.println((value[0] * x + value[1]).val);
+                pr.puts((value[0] * x + value[1]).val);
             } else if (type == 2) {
                 seg.sort_ascending(l, r);
             } else {

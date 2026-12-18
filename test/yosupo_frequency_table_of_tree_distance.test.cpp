@@ -32,6 +32,6 @@ int main() {
         if (d != 1) pr.print(' ');
         pr.print(ans[d]);
     }
-    pr.println();
+    pr.puts();
     return 0;
 }

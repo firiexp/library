@@ -17,6 +17,6 @@ int main() {
     while (t--) {
         ll n, k;
         sc.read(n, k);
-        pr.println(binom.C(n, k));
+        pr.puts(binom.C(n, k));
     }
 }

@@ -27,12 +27,12 @@ int main() {
     }
     auto res = dmst.solve();
     if (!res.exists) return 0;
-    out.println(res.cost);
+    out.puts(res.cost);
     for (int i = 0; i < n; ++i) {
         if (i) out.print(' ');
         out.print(res.parent[i]);
     }
-    out.println();
+    out.puts();
     return 0;
 }
 

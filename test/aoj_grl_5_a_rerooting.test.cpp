@@ -36,6 +36,6 @@ int main() {
     }
 
     auto dp = rr.solve();
-    pr.println(*max_element(dp.begin(), dp.end()));
+    pr.puts(*max_element(dp.begin(), dp.end()));
     return 0;
 }

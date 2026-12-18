@@ -20,5 +20,5 @@ int main() {
         g[u].emplace_back(v, w);
     }
     auto costs = k_shortest_walk(s, t, k, g);
-    for (int i = 0; i < k; ++i) out.println(i < (int)costs.size() ? costs[i] : -1);
+    for (int i = 0; i < k; ++i) out.puts(i < (int)costs.size() ? costs[i] : -1);
 }

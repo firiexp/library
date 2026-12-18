@@ -112,7 +112,7 @@ int main() {
         }
         for (int i = l; i < r; ++i) {
             int b = active_id[qs[i].second];
-            out.println(b != -1 && dp[b].test(i - l) ? "Yes" : "No");
+            out.puts(b != -1 && dp[b].test(i - l) ? "Yes" : "No");
         }
     }
     return 0;

@@ -18,7 +18,7 @@ int main() {
         g[v].push_back(u);
     }
     auto components = complement_components(g);
-    pr.println(components.size());
+    pr.puts(components.size());
     for (const auto &component : components) {
         pr.print(component.size());
         for (int v : component) {

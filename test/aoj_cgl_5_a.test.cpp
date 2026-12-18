@@ -14,5 +14,5 @@ int main() {
     in.read(n);
     Polygon points(n);
     for (auto &p : points) in.read(p.x, p.y);
-    out.println_fixed(closest_pair(points), 12);
+    out.puts_fixed(closest_pair(points), 12);
 }

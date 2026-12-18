@@ -26,7 +26,7 @@ int main() {
 
     Prime prime(n, a, b);
 
-    pr.println(prime.count, prime.picked.size());
+    pr.puts(prime.count, prime.picked.size());
 
-    pr.println(prime.picked);
+    pr.puts(prime.picked);
 }

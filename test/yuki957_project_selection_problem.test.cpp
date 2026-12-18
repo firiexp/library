@@ -51,6 +51,6 @@ int main() {
         psp.add_true_profit(h + j, col[j]);
     }
 
-    out.println(psp.solve());
+    out.puts(psp.solve());
     return 0;
 }

@@ -1,5 +1,3 @@
-using namespace std;
-
 vector<pair<int, int>> lyndon_factorization(const string &s) {
     int n = (int)s.size();
     vector<pair<int, int>> res;

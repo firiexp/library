@@ -29,6 +29,6 @@ int main() {
         bm.add_edge(a, b);
     }
 
-    out.println(bm.max_matching());
+    out.puts(bm.max_matching());
     return 0;
 }

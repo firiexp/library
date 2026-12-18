@@ -43,7 +43,7 @@ int main() {
         } else {
             int l, r;
             sc.read(l, r);
-            pr.println(seg.query(l, r));
+            pr.puts(seg.query(l, r));
         }
     }
     return 0;

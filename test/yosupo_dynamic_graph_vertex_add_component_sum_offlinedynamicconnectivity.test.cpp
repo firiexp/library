@@ -147,6 +147,6 @@ int main() {
         }
     );
 
-    for (auto &&x : ans) pr.println(x);
+    for (auto &&x : ans) pr.puts(x);
     return 0;
 }

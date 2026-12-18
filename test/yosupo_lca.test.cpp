@@ -30,7 +30,7 @@ int main() {
     while (q--) {
         int u, v;
         sc.read(u, v);
-        pr.println(lca.lca(u, v));
+        pr.puts(lca.lca(u, v));
     }
     return 0;
 }

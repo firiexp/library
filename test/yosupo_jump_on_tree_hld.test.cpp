@@ -20,6 +20,6 @@ int main() {
     while (q--) {
         int u, v, k;
         sc.read(u, v, k);
-        pr.println(hld.jump(u, v, k));
+        pr.puts(hld.jump(u, v, k));
     }
 }

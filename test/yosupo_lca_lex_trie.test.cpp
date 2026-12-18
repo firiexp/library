@@ -22,6 +22,6 @@ int main() {
     while (q--) {
         int a, b;
         sc.read(a, b);
-        pr.println(trie.lca(a, b));
+        pr.puts(trie.lca(a, b));
     }
 }

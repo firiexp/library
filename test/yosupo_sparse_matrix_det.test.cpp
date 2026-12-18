@@ -22,5 +22,5 @@ int main() {
         sc.read(i, j, value);
         a[i].emplace_back(j, value);
     }
-    pr.println(sparse_matrix_determinant(a).val);
+    pr.puts(sparse_matrix_determinant(a).val);
 }

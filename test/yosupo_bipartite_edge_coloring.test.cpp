@@ -13,6 +13,6 @@ int main() {
     vector<pair<int, int>> edges(m);
     for (auto &[u, v] : edges) in.read(u, v);
     auto [count, colors] = bipartite_edge_coloring(l, r, edges);
-    out.println(count);
-    for (int c : colors) out.println(c);
+    out.puts(count);
+    for (int c : colors) out.puts(c);
 }

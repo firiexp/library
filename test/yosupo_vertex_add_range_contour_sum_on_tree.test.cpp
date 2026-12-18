@@ -31,7 +31,7 @@ int main() {
         } else {
             int l, r;
             in.read(l, r);
-            out.println(solver.query(v, l, r));
+            out.puts(solver.query(v, l, r));
         }
     }
 }

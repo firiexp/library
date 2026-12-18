@@ -25,6 +25,6 @@ int main() {
         if (i) pr.print(' ');
         pr.print(z[i]);
     }
-    pr.println();
+    pr.puts();
     return 0;
 }

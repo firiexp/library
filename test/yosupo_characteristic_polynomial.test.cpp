@@ -26,5 +26,5 @@ int main() {
         if (i) pr.print(' ');
         pr.print(p[i].val);
     }
-    pr.println();
+    pr.puts();
 }

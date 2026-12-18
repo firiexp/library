@@ -1,5 +1,3 @@
-using namespace std;
-
 #include "../../datastructure/unionfind/undoableunionfind.cpp"
 
 #include "../../datastructure/container/hash_map.cpp"

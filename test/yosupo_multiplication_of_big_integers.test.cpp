@@ -12,6 +12,7 @@
 #include <vector>
 
 #include <charconv>
+using namespace std;
 #include "../util/basic/fastio.cpp"
 #include "../math/integer/biginteger.cpp"
 
@@ -23,7 +24,7 @@ int main() {
     while (t--) {
         BigInteger x, y;
         sc.read(x, y);
-        pr.println(x * y);
+        pr.puts(x * y);
     }
     return 0;
 }

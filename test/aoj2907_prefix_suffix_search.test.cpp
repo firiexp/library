@@ -104,6 +104,6 @@ int main() {
         ans[e.id] += 1LL * e.sign * bit.sum(e.y);
     }
 
-    for (int i = 0; i < q; ++i) pr.println(ans[i]);
+    for (int i = 0; i < q; ++i) pr.puts(ans[i]);
     return 0;
 }

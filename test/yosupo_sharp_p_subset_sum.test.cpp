@@ -20,5 +20,5 @@ int main() {
         if (s > 1) out.print(' ');
         out.print(result[s].val);
     }
-    out.println();
+    out.puts();
 }

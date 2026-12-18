@@ -51,12 +51,12 @@ int main() {
 
     auto [ok, cost] = mcf.solve();
     if(!ok) {
-        pr.println("infeasible");
+        pr.puts("infeasible");
         return 0;
     }
 
     write_i128(pr, cost);
-    pr.println();
+    pr.puts();
     auto potential = mcf.get_potential();
     for (int i = 0; i < n; ++i) {
         pr.print(potential[i]);
@@ -64,7 +64,7 @@ int main() {
     }
     auto flow = mcf.get_flows();
     for (int i = 0; i < m; ++i) {
-        pr.println(flow[i]);
+        pr.puts(flow[i]);
     }
     return 0;
 }

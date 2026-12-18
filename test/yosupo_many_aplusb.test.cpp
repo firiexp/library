@@ -6,6 +6,7 @@
 #include <type_traits>
 
 #include <charconv>
+using namespace std;
 #include "../util/basic/fastio.cpp"
 
 int main() {
@@ -16,7 +17,7 @@ int main() {
     while (t--) {
         long long a, b;
         in.read(a, b);
-        out.println(a + b);
+        out.puts(a + b);
     }
     return 0;
 }

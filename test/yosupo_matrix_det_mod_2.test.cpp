@@ -17,5 +17,5 @@ int main() {
         in.read(s);
         for (int j = 0; j < n; ++j) if (s[j] == '1') row.set(j);
     }
-    out.println(matrix_determinant_mod2(std::move(a)));
+    out.puts(matrix_determinant_mod2(std::move(a)));
 }

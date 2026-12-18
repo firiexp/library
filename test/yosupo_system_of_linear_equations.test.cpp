@@ -43,11 +43,11 @@ int main() {
 
     auto solution = solve_linear_system(a, b, m);
     if (!solution) {
-        out.println(-1);
+        out.puts(-1);
         return 0;
     }
 
-    out.println((int)solution->basis.size());
+    out.puts((int)solution->basis.size());
     for (int i = 0; i < m; ++i) {
         out.print(solution->particular[i].val);
         out.print(i + 1 == m ? '\n' : ' ');

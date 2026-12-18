@@ -54,6 +54,6 @@ int main() {
     }
 
     auto ans = solver.solve();
-    for (auto &&x : ans) pr.println(x);
+    for (auto &&x : ans) pr.puts(x);
     return 0;
 }

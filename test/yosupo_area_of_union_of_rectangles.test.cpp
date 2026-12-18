@@ -10,6 +10,7 @@
 #include <type_traits>
 
 #include <charconv>
+using namespace std;
 #include "../util/basic/fastio.cpp"
 #include "../geometry/point_set/area_of_union_of_rectangles.cpp"
 
@@ -25,6 +26,6 @@ int main() {
         sc.read(l, d, r, u);
         solver.add_rectangle(l, d, r, u);
     }
-    pr.println(solver.solve());
+    pr.puts(solver.solve());
     return 0;
 }

@@ -16,5 +16,5 @@ int main() {
     in.read(n);
     poly f(n), g(n);
     in.read(f.v, g.v);
-    out.println(composition(f, g, n).v);
+    out.puts(composition(f, g, n).v);
 }

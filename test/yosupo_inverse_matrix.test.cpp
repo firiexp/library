@@ -36,7 +36,7 @@ int main() {
 
     auto B = inverse_matrix(A);
     if (B.empty()) {
-        pr.println(-1);
+        pr.puts(-1);
         return 0;
     }
     for (int i = 0; i < n; ++i) {

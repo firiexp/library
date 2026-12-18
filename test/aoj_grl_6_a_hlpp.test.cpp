@@ -18,5 +18,5 @@ int main() {
         sc.read(u, v, capacity);
         flow.add_edge(u, v, capacity);
     }
-    pr.println(flow.max_flow(0, n - 1));
+    pr.puts(flow.max_flow(0, n - 1));
 }

@@ -8,7 +8,7 @@ documentation_of: //util/basic/fastio.cpp
 interactive 問題のプログラムを端末で直接起動し、手入力で試す場合は、行単位でやり取りする挙動に自動で切り替わる。
 
 ## できること
-整数には標準の整数型のほか、`__int128`・`unsigned __int128` も使える
+整数には標準の整数型のほか、`__int128`・`unsigned __int128` も使える。
 
 ### Scanner
 
@@ -38,20 +38,20 @@ interactive 問題のプログラムを端末で直接起動し、手入力で�
 - `out.print(x)`
   整数、`bool`、`char`、`string`、文字列リテラルを出力する。`double` は小数点以下15桁で出力する
 - `out.print_fixed(double x, int precision = 15)`
-  `double` を小数点以下 `precision` 桁で出力する。
+  `double` を小数点以下 `precision` 桁で出力する
 - `out.print(x)` (`x.value()` を持つ型)
   `x.value()` の値を出力する（`modint` など）
 - `out.print(x)` (`x.to_string()` を持つ型)
   `to_string()` の結果を出力する
 - `out.print(Range const& a)`
   `string` 以外の range を空白区切りで出力する
-- `out.println(x)`
+- `out.puts(x)`
   `print(x)` の後に改行する
-- `out.println(a, b, c, ...)`
+- `out.puts(a, b, c, ...)`
   空白区切りで複数の値を出力して改行する
-- `out.println_fixed(double x, int precision = 15)`
+- `out.puts_fixed(double x, int precision = 15)`
   `out.print_fixed(x, precision)` の後に改行する
-- `out.println()`
+- `out.puts()`
   改行だけ出力する
 - `out.flush()`
   出力バッファを即時 flush する（pipe 接続のインタラクティブ問題で必要）
@@ -73,10 +73,10 @@ in.read(p);
 vector<int> a(n);
 in.read(a);
 
-out.println(a);
-out.println(p.first, p.second);
-out.println(x);
-out.println_fixed(x, 8);
+out.puts(a);
+out.puts(p.first, p.second);
+out.puts(x);
+out.puts_fixed(x, 8);
 ```
 
 ## 実装上の補足

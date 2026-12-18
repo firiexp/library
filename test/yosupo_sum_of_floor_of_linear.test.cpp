@@ -7,6 +7,7 @@ using ll = long long;
 #include <type_traits>
 
 #include <charconv>
+using namespace std;
 #include "../util/basic/fastio.cpp"
 #include "../math/integer/floor_sum.cpp"
 
@@ -19,7 +20,7 @@ int main() {
     while (t--) {
         ll n, m, a, b;
         in.read(n, m, a, b);
-        out.println(floor_sum(n, m, a, b));
+        out.puts(floor_sum(n, m, a, b));
     }
     return 0;
 }

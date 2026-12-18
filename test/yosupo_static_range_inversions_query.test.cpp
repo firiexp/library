@@ -14,6 +14,7 @@
 #include <type_traits>
 
 #include <charconv>
+using namespace std;
 #include "../util/basic/fastio.cpp"
 #include "../datastructure/range_statistics/static_range_inversions.cpp"
 
@@ -26,5 +27,5 @@ int main() {
     for (int i = 0; i < n; ++i) sc.read(a[i]);
     vector<pair<int, int>> ranges(q);
     for (auto& [l, r] : ranges) sc.read(l, r);
-    for (auto x : static_range_inversions(a, ranges)) pr.println(x);
+    for (auto x : static_range_inversions(a, ranges)) pr.puts(x);
 }

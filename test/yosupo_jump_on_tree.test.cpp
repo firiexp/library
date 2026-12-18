@@ -30,7 +30,7 @@ int main() {
     while (q--) {
         int s, t, k;
         sc.read(s, t, k);
-        pr.println(jt.jump(s, t, k));
+        pr.puts(jt.jump(s, t, k));
     }
     return 0;
 }

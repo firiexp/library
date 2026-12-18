@@ -36,13 +36,13 @@ int main() {
     }
     auto res = dijkstra_restore(s, n, edges);
     if (res.dist[t] == INF<ll>) {
-        out.println(-1);
+        out.puts(-1);
         return 0;
     }
     auto path = res.edge_path_to(t);
-    out.println(res.dist[t], (int)path.size());
+    out.puts(res.dist[t], (int)path.size());
     for (int id : path) {
-        out.println(array<int, 2>{edges[id].from, edges[id].to});
+        out.puts(array<int, 2>{edges[id].from, edges[id].to});
     }
     return 0;
 }

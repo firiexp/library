@@ -13,10 +13,10 @@ int main() {
     vector<int> a(n);
     sc.read(a);
     auto indices = lis_indices(a);
-    pr.println(indices.size());
+    pr.puts(indices.size());
     for (int i = 0; i < (int)indices.size(); ++i) {
         if (i) pr.print(' ');
         pr.print(indices[i]);
     }
-    pr.println();
+    pr.puts();
 }

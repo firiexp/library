@@ -30,6 +30,6 @@ int main() {
         sc.read(u, v, c);
         mf.add_edge(u, v, c);
     }
-    pr.println(mf.flow_scaling(0, n - 1));
+    pr.puts(mf.flow_scaling(0, n - 1));
     return 0;
 }

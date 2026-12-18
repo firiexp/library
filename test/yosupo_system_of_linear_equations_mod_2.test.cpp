@@ -21,13 +21,13 @@ int main() {
     for (int i = 0; i < n; ++i) b.assign(i, s[i] == '1');
     auto solution = solve_linear_system_mod2(std::move(a), std::move(b), m);
     if (!solution) {
-        pr.println(-1);
+        pr.puts(-1);
         return 0;
     }
-    pr.println((int)solution->basis.size());
+    pr.puts((int)solution->basis.size());
     auto output = [&](const DynamicBitset& x) {
         for (int j = 0; j < m; ++j) pr.print(x.test(j) ? '1' : '0');
-        pr.println();
+        pr.puts();
     };
     output(solution->particular);
     for (const auto& v : solution->basis) output(v);

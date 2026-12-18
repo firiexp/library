@@ -16,7 +16,7 @@ int main() {
         long long n;
         in.read(n);
         auto pairs = two_square_sum(n);
-        out.println(pairs.size());
-        for (auto [x, y] : pairs) out.println(x, y);
+        out.puts(pairs.size());
+        for (auto [x, y] : pairs) out.puts(x, y);
     }
 }

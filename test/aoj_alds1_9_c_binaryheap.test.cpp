@@ -20,7 +20,7 @@ int main() {
             sc.read(x);
             pq.push(x);
         } else {
-            pr.println(pq.top());
+            pr.puts(pq.top());
             pq.pop();
         }
     }

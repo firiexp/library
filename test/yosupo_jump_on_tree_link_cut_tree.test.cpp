@@ -25,6 +25,6 @@ int main() {
     while (q--) {
         int u, v, k;
         sc.read(u, v, k);
-        pr.println(lct.jump(u, v, k));
+        pr.puts(lct.jump(u, v, k));
     }
 }

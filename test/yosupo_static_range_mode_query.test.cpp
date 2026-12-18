@@ -17,6 +17,6 @@ int main() {
         int l, r;
         sc.read(l, r);
         auto [value, freq] = mode.query(l, r);
-        pr.println(value, freq);
+        pr.puts(value, freq);
     }
 }

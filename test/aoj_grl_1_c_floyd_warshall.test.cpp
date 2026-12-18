@@ -22,7 +22,7 @@ int main() {
     }
     auto dist = floyd_warshall(n, edges);
     if (dist.empty()) {
-        out.println("NEGATIVE CYCLE");
+        out.puts("NEGATIVE CYCLE");
         return 0;
     }
     for (int u = 0; u < n; ++u) {
@@ -31,6 +31,6 @@ int main() {
             if (dist[u][v] == INF<long long>) out.print("INF");
             else out.print(dist[u][v]);
         }
-        out.println();
+        out.puts();
     }
 }

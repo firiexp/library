@@ -54,7 +54,7 @@ int main() {
         } else {
             ll sum = 0;
             hld.rerooted_subtree(v, 0, [&](int l, int r) { sum += seg.query(l, r); });
-            pr.println(sum);
+            pr.puts(sum);
         }
     }
     return 0;

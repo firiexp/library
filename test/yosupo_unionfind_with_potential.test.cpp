@@ -57,10 +57,10 @@ int main() {
             int x;
             sc.read(x);
             PotentialGroup::T w(x);
-            pr.println(uf.unite(v, u, w).ok);
+            pr.puts(uf.unite(v, u, w).ok);
         } else {
-            if (!uf.same(u, v)) pr.println(-1);
-            else pr.println(uf.diff(v, u).v);
+            if (!uf.same(u, v)) pr.puts(-1);
+            else pr.puts(uf.diff(v, u).v);
         }
     }
     return 0;

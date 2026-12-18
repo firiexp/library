@@ -24,6 +24,6 @@ int main() {
 
     auto tree = cartesian_tree(a);
     tree.parent[tree.root] = tree.root;
-    pr.println(tree.parent);
+    pr.puts(tree.parent);
     return 0;
 }

@@ -7,11 +7,11 @@
 #include <string>
 #include <type_traits>
 #include <charconv>
+using namespace std;
 #include "../util/basic/fastio.cpp"
 #include "../datastructure/segmenttree/segbeats.cpp"
 
 using ll = long long;
-using namespace std;
 
 int main() {
     Scanner sc;
@@ -42,7 +42,7 @@ int main() {
         }else {
             int l, r;
             sc.read(l, r);
-            pr.println(seg.sum(l, r));
+            pr.puts(seg.sum(l, r));
         }
     }
     return 0;

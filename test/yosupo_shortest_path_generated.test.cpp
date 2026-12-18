@@ -38,13 +38,13 @@ int main() {
         for (auto [to, cost] : G[v]) emit(to, cost);
     });
     if (res.dist == INF<ll>) {
-        out.println(-1);
+        out.puts(-1);
         return 0;
     }
     const auto &path = res.path;
-    out.println(res.dist, (int)path.size() - 1);
+    out.puts(res.dist, (int)path.size() - 1);
     for (int i = 0; i + 1 < (int)path.size(); ++i) {
-        out.println(array<int, 2>{path[i], path[i + 1]});
+        out.puts(array<int, 2>{path[i], path[i + 1]});
     }
     return 0;
 }

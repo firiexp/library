@@ -28,10 +28,10 @@ int main() {
         hk.add_edge(a, b);
     }
     int ans = hk.max_matching();
-    out.println(ans);
+    out.puts(ans);
     auto pairs = hk.get_pairs();
     for (auto&& [a, b] : pairs) {
-        out.println(a, b);
+        out.puts(a, b);
     }
     return 0;
 }

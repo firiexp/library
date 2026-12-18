@@ -88,7 +88,7 @@ int main() {
         else {
             int l = (int)(lower_bound(xs.begin(), xs.end(), query.a) - xs.begin());
             int r = (int)(lower_bound(xs.begin(), xs.end(), query.c) - xs.begin());
-            pr.println(wm.range_sum(l, r, query.b, query.d));
+            pr.puts(wm.range_sum(l, r, query.b, query.d));
         }
     }
     return 0;

@@ -11,6 +11,6 @@ int main() {
     string s;
     sc.read(s);
     auto runs = enumerate_runs(s);
-    pr.println(runs.size());
-    for (auto [period, l, r] : runs) pr.println(period, l, r);
+    pr.puts(runs.size());
+    for (auto [period, l, r] : runs) pr.puts(period, l, r);
 }

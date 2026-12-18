@@ -30,7 +30,7 @@ int main() {
             in.read(l, r, x);
             contour.add(v, l, r, x);
         } else {
-            out.println(contour.get(v));
+            out.puts(contour.get(v));
         }
     }
 }

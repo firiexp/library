@@ -48,7 +48,7 @@ int main() {
             versions[i + 1] = seg.copy_range(versions[k + 1], versions[s + 1], l, r);
         } else {
             in.read(l, r);
-            out.println(seg.query(versions[k + 1], l, r)[0].val);
+            out.puts(seg.query(versions[k + 1], l, r)[0].val);
         }
     }
 }

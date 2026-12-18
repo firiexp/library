@@ -11,6 +11,7 @@
 #include <type_traits>
 
 #include <charconv>
+using namespace std;
 #include "../util/basic/fastio.cpp"
 #include "../datastructure/range_query_2d/fenwick_tree_2d.cpp"
 
@@ -58,7 +59,7 @@ int main() {
         if (op.type == 0) {
             fw.add(op.x, op.y, op.add);
         } else {
-            pr.println(fw.sum(op.x, op.y, op.z, op.w));
+            pr.puts(fw.sum(op.x, op.y, op.z, op.w));
         }
     }
     return 0;

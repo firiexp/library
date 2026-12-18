@@ -17,5 +17,5 @@ int main() {
     sc.read(n);
     vector<mint> f(1 << n);
     sc.read(f);
-    pr.println(set_power_series_log(f));
+    pr.puts(set_power_series_log(f));
 }

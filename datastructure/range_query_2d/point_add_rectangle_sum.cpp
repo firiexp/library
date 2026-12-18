@@ -1,8 +1,6 @@
 #ifndef FIRIEXP_LIBRARY_POINT_ADD_RECTANGLE_SUM_CPP
 #define FIRIEXP_LIBRARY_POINT_ADD_RECTANGLE_SUM_CPP
 
-using namespace std;
-
 #include "detail/offline_rectangle_sweep.cpp"
 
 template<class T, class Coord = int>

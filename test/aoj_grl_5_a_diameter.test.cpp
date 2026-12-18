@@ -27,6 +27,6 @@ int main() {
         g[t].push_back({s, w});
     }
 
-    pr.println(tree_diameter_weighted(g).first);
+    pr.puts(tree_diameter_weighted(g).first);
     return 0;
 }

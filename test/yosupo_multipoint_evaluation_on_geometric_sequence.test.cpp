@@ -24,5 +24,5 @@ int main() {
         if (i) out.print(' ');
         out.print(result[i].val);
     }
-    out.println();
+    out.puts();
 }

@@ -53,7 +53,7 @@ int main() {
             assert(ok);
         }
         else {
-            pr.println(wm.freq(query.a, query.b, query.c));
+            pr.puts(wm.freq(query.a, query.b, query.c));
         }
     }
     return 0;

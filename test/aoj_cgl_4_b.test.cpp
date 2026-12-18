@@ -14,5 +14,5 @@ int main() {
     in.read(n);
     Polygon polygon(n);
     for (auto &p : polygon) in.read(p.x, p.y);
-    out.println_fixed(diameter(polygon), 12);
+    out.puts_fixed(diameter(polygon), 12);
 }

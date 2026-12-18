@@ -47,7 +47,7 @@ Printer out;
 BigInteger a, b;
 in.read(a, b);
 auto [q, r] = divmod(a, b);
-out.println(q, r);
+out.puts(q, r);
 ```
 
 10 進中心なら `BigInteger`、16 進中心なら `HexBigInteger` を使う。

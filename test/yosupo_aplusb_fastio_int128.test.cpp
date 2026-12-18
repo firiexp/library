@@ -14,8 +14,7 @@ void check_value(S &in, P &out, T expected) {
     T value{};
     in.read(value);
     if (value != expected) abort();
-    out.print(value);
-    out.print('\n');
+    out.puts(value);
 }
 
 template<class S, class P>
@@ -42,6 +41,12 @@ void check_values() {
     check_value(in, out, -42);
     check_value(in, out, true);
     check_value(in, out, 'Z');
+    out.puts();
+    out.puts(1, -2, 3);
+    out.puts_fixed(-1.25, 3);
+    out.puts_fixed(7.0, 0);
+    out.puts_fixed(0.5);
+    out.puts(0.25);
 }
 
 int main() {
@@ -53,6 +58,7 @@ int main() {
         "-9999999999999999\n10000000000000000\n"
         "9999999999999999999\n-10000000000000000000\n18446744073709551617\n"
         "-9223372036854775808\n18446744073709551615\n-42\n1\nZ\n";
+    const string lines = "\n1 -2 3\n-1.250\n7\n0.500000000000000\n0.250000000000000\n";
     FILE *output = tmpfile();
     if (!output || dup2(fileno(output), STDOUT_FILENO) < 0) abort();
     for (int padding : {0, 1024}) {
@@ -67,7 +73,7 @@ int main() {
     if (fflush(stdout)) abort();
     rewind(output);
     for (int i = 0; i < 4; ++i) {
-        for (char c : values) {
+        for (char c : values + lines) {
             if (fgetc(output) != c) abort();
         }
     }

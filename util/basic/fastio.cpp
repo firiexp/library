@@ -1,5 +1,3 @@
-using namespace std;
-
 extern "C" int fileno(FILE *);
 extern "C" int isatty(int);
 
@@ -505,24 +503,24 @@ struct Printer {
     }
 
     template<class T>
-    void println(const T &x) {
+    void puts(const T &x) {
         print(x);
         pc('\n');
     }
 
     template<class Head, class... Tail>
-    void println(const Head &head, const Tail &...tail) {
+    void puts(const Head &head, const Tail &...tail) {
         print(head);
         ((pc(' '), print(tail)), ...);
         pc('\n');
     }
 
-    void println_fixed(double x, int precision = DEFAULT_DOUBLE_PRECISION) {
+    void puts_fixed(double x, int precision = DEFAULT_DOUBLE_PRECISION) {
         print_fixed(x, precision);
         pc('\n');
     }
 
-    void println() {
+    void puts() {
         pc('\n');
     }
 };

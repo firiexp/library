@@ -37,7 +37,7 @@ int main() {
             in.read(b, c);
             seg.update(l, r, {b, c});
         } else {
-            out.println(seg.query(l, r)[0].val);
+            out.puts(seg.query(l, r)[0].val);
         }
     }
 }

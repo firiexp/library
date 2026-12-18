@@ -31,7 +31,7 @@ int main() {
     while (q--) {
         int l, r;
         sc.read(l, r);
-        pr.println(st.query(l, r));
+        pr.puts(st.query(l, r));
     }
     return 0;
 }

@@ -41,6 +41,6 @@ int main() {
         int u, v;
         in.read(u, v);
         int t = uf.same_time(u - 1, v - 1);
-        out.println(roads[t - 1].cost);
+        out.puts(roads[t - 1].cost);
     }
 }

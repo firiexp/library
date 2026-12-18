@@ -18,6 +18,6 @@ int main() {
         vector<IntPoint> points(n);
         for (auto &[x, y] : points) in.read(x, y);
         auto [i, j] = furthest_pair(points);
-        out.println(i, j);
+        out.puts(i, j);
     }
 }

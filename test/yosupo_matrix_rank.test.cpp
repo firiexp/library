@@ -33,6 +33,6 @@ int main() {
             A[i][j] = x;
         }
     }
-    pr.println(matrix_rank(std::move(A)));
+    pr.puts(matrix_rank(std::move(A)));
     return 0;
 }

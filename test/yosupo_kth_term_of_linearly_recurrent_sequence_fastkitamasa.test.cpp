@@ -32,5 +32,5 @@ int main() {
     auto coefficients = FastKitamasa(std::move(f)).kitamasa(n);
     mint answer = 0;
     for (int i = 0; i < d; ++i) answer += coefficients[i] * a[i];
-    out.println(answer.val);
+    out.puts(answer.val);
 }

@@ -50,5 +50,5 @@ int main() {
     }
     vector<long long> answer(m);
     for (int i = 0; i < m; ++i) answer[i] = per_edge[group[i]];
-    out.println(answer);
+    out.puts(answer);
 }

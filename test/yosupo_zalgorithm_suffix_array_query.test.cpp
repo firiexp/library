@@ -15,5 +15,5 @@ int main() {
         if (i) pr.print(' ');
         pr.print(q.lce(0, i));
     }
-    pr.println();
+    pr.puts();
 }

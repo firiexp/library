@@ -31,6 +31,6 @@ int main() {
         xb.add(a);
         total ^= a;
     }
-    pr.println(total == 0 && xb.size() < n - 1 ? "Yes" : "No");
+    pr.puts(total == 0 && xb.size() < n - 1 ? "Yes" : "No");
     return 0;
 }

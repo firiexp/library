@@ -1,6 +1,7 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/discrete_logarithm_mod"
 
 #include <bits/stdc++.h>
+using namespace std;
 #include "../util/basic/fastio.cpp"
 #include "../math/modular_equation/discrete_logarithm.cpp"
 
@@ -12,7 +13,7 @@ int main() {
     while (t--) {
         long long x, y, mod;
         sc.read(x, y, mod);
-        pr.println(discrete_logarithm(x, y, mod));
+        pr.puts(discrete_logarithm(x, y, mod));
     }
     return 0;
 }

@@ -24,7 +24,7 @@ int main() {
         } else {
             int l, r, x;
             sc.read(l, r, x);
-            pr.println(rf.freq(l, r, x));
+            pr.puts(rf.freq(l, r, x));
         }
     }
 }

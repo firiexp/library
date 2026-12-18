@@ -52,7 +52,7 @@ int main() {
             int i;
             sc.read(i);
             auto [mul, add] = seg[i];
-            pr.println((mul * a[i] + add).val);
+            pr.puts((mul * a[i] + add).val);
         }
     }
     return 0;

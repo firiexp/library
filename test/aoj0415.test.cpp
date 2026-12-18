@@ -52,6 +52,6 @@ int main() {
         v[x] += val1;
     };
     dfs(0, -1, dfs);
-    pr.println(ans);
+    pr.puts(ans);
     return 0;
 }

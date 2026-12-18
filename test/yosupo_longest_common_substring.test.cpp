@@ -18,5 +18,5 @@ int main() {
     pr.print(' ');
     pr.print(match.t_l);
     pr.print(' ');
-    pr.println(match.t_r);
+    pr.puts(match.t_r);
 }

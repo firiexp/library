@@ -16,6 +16,6 @@ int main() {
     while (q--) {
         int a, b, c;
         sc.read(a, b, c);
-        pr.println(lcs.query(a, b, c));
+        pr.puts(lcs.query(a, b, c));
     }
 }

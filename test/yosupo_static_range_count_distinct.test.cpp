@@ -17,6 +17,6 @@ int main() {
     while (q--) {
         int l, r;
         in.read(l, r);
-        out.println(distinct.count(l, r));
+        out.puts(distinct.count(l, r));
     }
 }

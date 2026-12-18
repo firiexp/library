@@ -15,5 +15,5 @@ int main() {
     vector<BoundedKnapsackItem> items(n);
     for (auto& item : items) sc.read(item.value, item.weight, item.count);
     auto dp = bounded_knapsack(items, capacity);
-    pr.println(*max_element(dp.begin(), dp.end()));
+    pr.puts(*max_element(dp.begin(), dp.end()));
 }

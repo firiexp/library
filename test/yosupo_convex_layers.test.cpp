@@ -14,5 +14,5 @@ int main() {
     in.read(n);
     vector<IntPoint> points(n);
     for (auto &[x, y] : points) in.read(x, y);
-    for (int layer : convex_layers(points)) out.println(layer);
+    for (int layer : convex_layers(points)) out.puts(layer);
 }

@@ -58,7 +58,7 @@ int main() {
             hld.path_ordered(u, v, [&](int l, int r, bool reversed) {
                 result = Affine::f(result, reversed ? backward.query(l, r) : forward.query(l, r));
             });
-            out.println((result[0] * x + result[1]).val);
+            out.puts((result[0] * x + result[1]).val);
         }
     }
 }

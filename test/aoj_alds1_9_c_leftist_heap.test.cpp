@@ -19,7 +19,7 @@ int main() {
             in.read(x);
             heap.push(0, -x);
         } else {
-            out.println(-heap.top(0));
+            out.puts(-heap.top(0));
             heap.pop(0);
         }
     }

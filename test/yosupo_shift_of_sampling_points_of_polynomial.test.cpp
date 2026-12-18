@@ -33,6 +33,6 @@ int main() {
         if (i) out.print(' ');
         out.print(ans[i].val);
     }
-    out.println();
+    out.puts();
     return 0;
 }

@@ -12,6 +12,7 @@
 #include <vector>
 
 #include <charconv>
+using namespace std;
 #include "../util/basic/fastio.cpp"
 #include "../math/integer/biginteger.cpp"
 
@@ -29,7 +30,7 @@ int main() {
     while (t--) {
         HexBigInteger x, y;
         sc.read(x, y);
-        pr.println(to_upper_hex((x + y).to_string(16)));
+        pr.puts(to_upper_hex((x + y).to_string(16)));
     }
     return 0;
 }

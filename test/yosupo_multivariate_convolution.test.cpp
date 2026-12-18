@@ -19,5 +19,5 @@ int main() {
     int n = accumulate(shape.begin(), shape.end(), 1, multiplies<int>());
     vector<mint> a(n), b(n);
     sc.read(a, b);
-    pr.println(multivariate_convolution(shape, a, b));
+    pr.puts(multivariate_convolution(shape, a, b));
 }

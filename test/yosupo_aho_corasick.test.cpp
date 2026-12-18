@@ -44,11 +44,11 @@ int main() {
     }
     aho.build();
 
-    pr.println((int)aho.v.size());
+    pr.puts((int)aho.v.size());
     for (int v = 1; v < (int)aho.v.size(); ++v) {
         pr.print(parent[v]);
         pr.print(' ');
-        pr.println(aho.v[v].fail);
+        pr.puts(aho.v[v].fail);
     }
     for (int i = 0; i < n; ++i) {
         pr.print(terminal[i]);

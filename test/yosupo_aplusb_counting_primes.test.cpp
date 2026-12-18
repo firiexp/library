@@ -6,6 +6,7 @@
 #include <vector>
 using ll = long long;
 
+using namespace std;
 #include "../math/prime/counting_primes.cpp"
 
 void check_roots(ll x) {
