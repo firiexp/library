@@ -1,3 +1,4 @@
+import io
 import json
 import os
 import shutil
@@ -163,9 +164,103 @@ class LocalReviewWorkflowTest(unittest.TestCase):
         lr.submit_branch("issue/202-b", base="master", repo_dir=self.root)
         lr.record_review("issue/202-b", action="approve", repo_dir=self.root)
 
-        with self.assertRaises(lr.LocalReviewError) as ctx:
-            lr.integrate_branch("issue/202-b", batch_branch="batch/conflict", repo_dir=self.root)
-        self.assertIn("merge conflict", str(ctx.exception))
+        branch = "issue/202-b"
+        batch = "batch/conflict"
+        lr.add_inline_comment(branch, "lib.cpp", 2, "check", repo_dir=self.root)
+        before = lr.load_state_unlocked(lr.state_path(self.root))
+        head = git(self.root, "rev-parse", branch)
+        target = git(self.root, "rev-parse", batch)
+        worktrees = git(self.root, "worktree", "list", "--porcelain")
+        with patch.object(lr, "ROOT", self.root), patch("sys.stderr", new_callable=io.StringIO) as err:
+            self.assertEqual(lr.main(["integrate", branch, "--batch", batch, "--delete-branch"]), 1)
+            self.assertIn("merge conflict", err.getvalue())
+            with patch("sys.stdout", new_callable=io.StringIO) as out:
+                self.assertEqual(lr.main(["list", "--status", "changes_requested", "--json"]), 0)
+                self.assertEqual([i["branch"] for i in json.loads(out.getvalue())["items"]], [branch])
+        after = lr.load_state_unlocked(lr.state_path(self.root))
+        item = after["items"][branch]
+        self.assertEqual(after["batches"], before["batches"])
+        self.assertEqual(item["threads"], before["items"][branch]["threads"])
+        self.assertEqual(item["reviews"][:-1], before["items"][branch]["reviews"])
+        review = item["reviews"][-1]
+        self.assertTrue(review["id"].startswith("rev_"))
+        self.assertEqual(review["author"], "system")
+        self.assertEqual(review["action"], "request_changes")
+        self.assertEqual(review["reason"], "merge_conflict")
+        self.assertEqual(review["batch"], batch)
+        self.assertEqual(review["conflict_paths"], ["lib.cpp"])
+        self.assertEqual(review["head_sha"], head)
+        self.assertEqual(item["last_reviewed_sha"], head)
+        self.assertIn("submit", review["body"])
+        self.assertEqual(git(self.root, "rev-parse", branch), head)
+        self.assertEqual(git(self.root, "rev-parse", batch), target)
+        self.assertEqual(git(self.root, "worktree", "list", "--porcelain"), worktrees)
+        with self.assertRaisesRegex(lr.LocalReviewError, "changes_requested"):
+            lr.integrate_branch(branch, batch, repo_dir=self.root)
+        self.assertEqual(lr.load_state_unlocked(lr.state_path(self.root)), after)
+
+        git(self.root, "restore", "--source", batch, "--", "lib.cpp")
+        (self.root / "extra.cpp").write_text("int extra;\n")
+        git(self.root, "add", ".")
+        git(self.root, "commit", "-m", "Resolve conflict and keep extra change")
+        fixed = lr.submit_branch(branch, repo_dir=self.root)
+        self.assertEqual(fixed["status"], "ready")
+        self.assertEqual(fixed["reviews"], item["reviews"])
+        lr.record_review(branch, "approve", repo_dir=self.root)
+        lr.integrate_branch(branch, batch, repo_dir=self.root)
+        self.assertEqual(git(self.root, "show", batch + ":extra.cpp"), "int extra;")
+
+    def test_merge_failure_and_changed_heads_do_not_request_changes(self) -> None:
+        branch = "issue/203-test"
+        git(self.root, "switch", "-c", branch)
+        (self.root / "lib.cpp").write_text("int source;\n")
+        git(self.root, "commit", "-am", "source")
+        lr.submit_branch(branch, repo_dir=self.root)
+        lr.record_review(branch, "approve", repo_dir=self.root)
+        git(self.root, "switch", "master")
+        (self.root / "lib.cpp").write_text("int target;\n")
+        git(self.root, "commit", "-am", "target")
+        before = lr.load_state_unlocked(lr.state_path(self.root))
+        run = lr.run_git
+
+        def fail_merge(args, **kwargs):
+            if args[:2] == ["merge", "--squash"]:
+                return subprocess.CompletedProcess(args, 128, "", "merge unavailable")
+            return run(args, **kwargs)
+
+        with patch.object(lr, "run_git", fail_merge), self.assertRaisesRegex(lr.LocalReviewError, "merge unavailable"):
+            lr.integrate_branch(branch, "batch/new", repo_dir=self.root)
+        self.assertEqual(lr.load_state_unlocked(lr.state_path(self.root)), before)
+        for ref in ["batch/new", branch]:
+            def change_ref(wt):
+                git(self.root, "update-ref", f"refs/heads/{ref}", "master")
+                return False
+
+            with patch.object(lr, "try_auto_resolve_doc_titles", change_ref), self.assertRaisesRegex(
+                lr.LocalReviewError, "merge conflict"
+            ):
+                lr.integrate_branch(branch, "batch/new", repo_dir=self.root)
+            self.assertEqual(lr.load_state_unlocked(lr.state_path(self.root)), before)
+
+    def test_new_batch_conflict_preserves_paths_and_creates_no_batch(self) -> None:
+        branch = "issue/204-files"
+        batch = "batch/new"
+        paths = ["lib.cpp", "追加 ファイル.cpp"]
+        git(self.root, "switch", "-c", branch)
+        for ref in [branch, "master"]:
+            git(self.root, "switch", ref)
+            for name in paths:
+                (self.root / name).write_text(ref + "\n")
+            git(self.root, "add", ".")
+            git(self.root, "commit", "-m", ref)
+        lr.submit_branch(branch, repo_dir=self.root)
+        lr.record_review(branch, "approve", repo_dir=self.root)
+        with self.assertRaisesRegex(lr.LocalReviewError, "merge conflict"):
+            lr.integrate_branch(branch, batch, repo_dir=self.root)
+        report = lr.get_comments_report(branch, repo_dir=self.root)
+        self.assertEqual(report["reviews"][-1]["conflict_paths"], paths)
+        self.assertFalse(lr.branch_exists(batch, self.root))
+        self.assertEqual(lr.load_state_unlocked(lr.state_path(self.root))["batches"], {})
 
     def test_catalog_conflict_preserves_independent_entries(self) -> None:
         catalog = self.root / "meta/doc_titles.yml"
@@ -190,6 +285,9 @@ class LocalReviewWorkflowTest(unittest.TestCase):
                     lr.integrate_branch(branch, "batch/titles", repo_dir=self.root)
             else:
                 lr.integrate_branch(branch, "batch/titles", repo_dir=self.root)
+        items = lr.load_state_unlocked(lr.state_path(self.root))["items"]
+        self.assertEqual([r["action"] for r in items["issue/2-title"]["reviews"]], ["approve"])
+        self.assertEqual(items["issue/3-title"]["reviews"][-1]["conflict_paths"], ["meta/doc_titles.yml"])
         self.assertEqual(git(self.root, "show", "batch/titles:meta/doc_titles.yml").splitlines(),
                          ['lib.cpp: "library"', 'a.cpp: "title 1"', 'b.cpp: "title 2"'])
 
@@ -344,7 +442,10 @@ class LocalReviewWorkflowTest(unittest.TestCase):
         path.write_text(path.read_text().replace("a + b", "a - b"))
         git(self.root, "commit", "-am", "Change operator")
         lr.submit_branch(branch, repo_dir=self.root)
-        git(self.root, "branch", "issue/404-next", branch)
+        git(self.root, "switch", "-c", "issue/404-next", "master")
+        path.write_text(path.read_text().replace("a + b", "a / b"))
+        git(self.root, "commit", "-am", "Different operator")
+        git(self.root, "switch", branch)
 
         assets = Path(self.tmp.name) / "assets"
         shutil.copytree(lr.ASSETS_DIR, assets)

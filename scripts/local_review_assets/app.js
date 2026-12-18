@@ -1937,6 +1937,7 @@ async function integrateSingle(branch, batchName, deleteBranch) {
     await selectBatch(res.batch);
   } catch (err) {
     showToast(err.message, true);
+    await refreshAll(branch).catch((refreshErr) => showToast(refreshErr.message, true));
   }
 }
 
@@ -2215,6 +2216,7 @@ function bindEvents() {
     const approved = state.overview.items.filter((i) => i.status === "approved" && i.branch_exists);
     let lastBatch = batchName;
     let integratedCount = 0;
+    let failedBranch = null;
     for (const item of approved) {
       try {
         const res = await apiPost("/api/integrate", {
@@ -2225,6 +2227,7 @@ function bindEvents() {
         lastBatch = res.batch;
         integratedCount += 1;
       } catch (err) {
+        failedBranch = item.branch;
         showToast(`${item.branch}: ${err.message}`, true);
         break;
       }
@@ -2233,10 +2236,10 @@ function bindEvents() {
       state.batchTargetMode = "existing";
       state.batchTargetExisting = lastBatch;
       state.batchTargetNewEdited = false;
-      showToast(`${integratedCount} 件を ${lastBatch} へ統合しました`);
+      if (!failedBranch) showToast(`${integratedCount} 件を ${lastBatch} へ統合しました`);
     }
-    await refreshAll();
-    if (lastBatch) await selectBatch(lastBatch);
+    await refreshAll(failedBranch);
+    if (!failedBranch && lastBatch) await selectBatch(lastBatch);
   });
 
   document.getElementById("btn-copy-pr-body").addEventListener("click", async () => {

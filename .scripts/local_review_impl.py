@@ -805,6 +805,33 @@ def set_thread_resolved(
         raise LocalReviewError(f"thread not found: {thread_id}")
 
 
+def append_review(item: dict[str, Any], action: str, body: str, author: str, effective_sha: str) -> dict[str, Any]:
+    timestamp = now_iso()
+    review = {
+        "id": new_id("rev"),
+        "action": action,
+        "author": author,
+        "body": body.rstrip(),
+        "head_sha": effective_sha,
+        "created_at": timestamp,
+    }
+    item.setdefault("reviews", []).append(review)
+    item["head_sha"] = effective_sha
+    if action in {"approve", "request_changes", "reject"}:
+        item["last_reviewed_sha"] = effective_sha
+    if action == "approve":
+        item["status"] = "approved"
+    elif action == "request_changes":
+        item["status"] = "changes_requested"
+    elif action == "reject":
+        item["status"] = "rejected"
+    elif action == "pass_doc_review":
+        item["status"] = "ready"
+        item["doc_reviewed_sha"] = effective_sha
+    item["updated_at"] = timestamp
+    return review
+
+
 def record_review(
     branch: str,
     action: str,
@@ -815,7 +842,6 @@ def record_review(
 ) -> dict[str, Any]:
     if action not in VALID_REVIEW_ACTIONS:
         raise LocalReviewError(f"invalid review action: {action}")
-    timestamp = now_iso()
 
     with locked_state(repo_dir, write=True) as state:
         item = state["items"].get(branch)
@@ -826,28 +852,7 @@ def record_review(
         effective_sha = resolve_commit(f"refs/heads/{branch}", repo_dir)
         if expected_head and effective_sha != expected_head:
             raise LocalReviewError("branch changed since the diff was loaded; reload before reviewing")
-        review = {
-            "id": new_id("rev"),
-            "action": action,
-            "author": author,
-            "body": body.rstrip(),
-            "head_sha": effective_sha,
-            "created_at": timestamp,
-        }
-        item.setdefault("reviews", []).append(review)
-        item["head_sha"] = effective_sha
-        if action in {"approve", "request_changes", "reject"}:
-            item["last_reviewed_sha"] = effective_sha
-        if action == "approve":
-            item["status"] = "approved"
-        elif action == "request_changes":
-            item["status"] = "changes_requested"
-        elif action == "reject":
-            item["status"] = "rejected"
-        elif action == "pass_doc_review":
-            item["status"] = "ready"
-            item["doc_reviewed_sha"] = effective_sha
-        item["updated_at"] = timestamp
+        append_review(item, action, body, author, effective_sha)
         return enrich_item(item, repo_dir)
 
 
@@ -1798,8 +1803,8 @@ def build_squash_commit_message(item: dict[str, Any], custom_message: str | None
 
 
 def conflicted_files(worktree_dir: Path) -> list[str]:
-    proc = run_git(["diff", "--name-only", "--diff-filter=U"], cwd=worktree_dir, check=False)
-    return [line.strip() for line in proc.stdout.splitlines() if line.strip()]
+    proc = run_git(["diff", "--name-only", "--diff-filter=U", "-z"], cwd=worktree_dir)
+    return [path for path in proc.stdout.split("\0") if path]
 
 
 def try_auto_resolve_doc_titles(worktree_dir: Path) -> bool:
@@ -1842,6 +1847,48 @@ def try_auto_resolve_doc_titles(worktree_dir: Path) -> bool:
     return not conflicted_files(worktree_dir)
 
 
+class IntegrationConflict(LocalReviewError):
+    def __init__(
+        self, branch: str, source: str, batch: str, base: str | None, target: str, paths: list[str]
+    ):
+        super().__init__(f"merge conflict integrating {branch} into {batch}: {', '.join(paths)}")
+        self.source = source
+        self.batch = batch
+        self.base = base
+        self.target = target
+        self.paths = paths
+
+
+@contextlib.contextmanager
+def integration_state(repo: Path, branch: str):
+    with locked_state(repo, write=True) as state:
+        try:
+            yield state
+            return
+        except IntegrationConflict as conflict:
+            item = state["items"][branch]
+            if (
+                item.get("status") != "approved"
+                or item.get("head_sha") != conflict.source
+                or item.get("last_reviewed_sha") != conflict.source
+                or resolve_commit(f"refs/heads/{branch}", repo) != conflict.source
+                or branch_exists(conflict.batch, repo) != (conflict.base is None)
+                or resolve_commit(conflict.base or f"refs/heads/{conflict.batch}", repo) != conflict.target
+            ):
+                raise
+            paths = "\n".join(f"- {path}" for path in conflict.paths)
+            body = (
+                f"{conflict.batch} への統合時に次のファイルで競合が残ったため、自動で差し戻しました。\n\n"
+                f"{paths}\n\n"
+                f"{branch} で統合先の変更を確認し、競合を解消してください。"
+                "修正を追加コミットし、対象のテストを実行してから `submit` で再提出してください。"
+            )
+            review = append_review(item, "request_changes", body, "system", conflict.source)
+            review.update(reason="merge_conflict", batch=conflict.batch, conflict_paths=conflict.paths)
+            failure = conflict
+    raise failure
+
+
 def integrate_branch(
     branch: str,
     batch_branch: str | None = None,
@@ -1856,7 +1903,7 @@ def integrate_branch(
     if not branch_exists(branch, repo):
         raise LocalReviewError(f"local branch not found: {branch}")
 
-    with locked_state(repo, write=True) as state:
+    with integration_state(repo, branch) as state:
         item = state["items"].get(branch)
         if item is None:
             raise LocalReviewError(f"branch is not registered in local review: {branch}")
@@ -1889,8 +1936,12 @@ def integrate_branch(
                 merge_proc = run_git(["merge", "--squash", source_sha], cwd=wt_dir, check=False)
                 if merge_proc.returncode and not (auto_sync_titles and try_auto_resolve_doc_titles(wt_dir)):
                     conflicts = conflicted_files(wt_dir)
-                    detail = ", ".join(conflicts) if conflicts else (merge_proc.stderr or merge_proc.stdout).strip()
-                    raise LocalReviewError(f"merge conflict integrating {branch} into {target_batch}: {detail}")
+                    if conflicts:
+                        raise IntegrationConflict(
+                            branch, source_sha, target_batch, None if batch_exists else target_base, start_sha, conflicts
+                        )
+                    detail = (merge_proc.stderr or merge_proc.stdout).strip()
+                    raise LocalReviewError(f"merge failed integrating {branch} into {target_batch}: {detail}")
 
                 if not run_git(["diff", "--cached", "--name-only"], cwd=wt_dir).stdout:
                     raise LocalReviewError(f"no staged changes when integrating {branch} into {target_batch}")

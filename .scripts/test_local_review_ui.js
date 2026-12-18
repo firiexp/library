@@ -233,6 +233,11 @@
     await apiPost("/api/review", { branch: nextBranch, action: "approve" });
     await refreshAll(null, true);
     check(find("#btn-next-ready").getClientRects().length === 0, "next button visible for an empty ready queue");
+    await integrateSingle(nextBranch, batchName, false);
+    check(find("#pr-status-badge").textContent === "changes requested", "missing conflict status");
+    check(find("#pr-reviews-list").textContent.includes("system") &&
+      find("#pr-reviews-list").textContent.includes("lib.cpp"), "missing automatic conflict review");
+    check(find("#integrate-bar").classList.contains("hidden"), "failed integration still offered");
     document.body.dataset.reviewTest = "passed";
   } catch (err) {
     document.body.dataset.reviewTest = String(err);

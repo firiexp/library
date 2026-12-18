@@ -125,6 +125,14 @@ python3 scripts/local_review.py integrate <branch> --batch batch/YYYYMMDD --dele
 - 競合ファイルが `meta/doc_titles.yml` のみの場合は、`python3 scripts/sync_doc_titles.py --write` で自動解消を試みる。
 - 複数 issue が同じライブラリヘッダを触っていた場合は、統合後に影響範囲の verify を再実行する。
 
+### 統合時に競合が残った場合
+
+CLI と Web UI は競合が残ると統合を中止する。承認後に元のブランチが変わっておらず、統合中に統合先も変わっていなければ、対象を `changes_requested` に戻す。統合先と元のブランチは変更しない。Web UI の `Changes` または `comments <branch> --json` で、統合先と競合したファイルを確認できる。
+
+自動の差し戻しは `author` が `system`、`action` が `request_changes`、`reason` が `merge_conflict` のレビューとして記録する。`head_sha` は承認時のコミット、`batch` は統合先、`conflict_paths` は競合したファイルの一覧を示す。
+
+元のブランチで統合先の変更を確認し、競合を解消する。修正を追加コミットし、対象のテストを実行してから `python3 scripts/local_review.py submit --branch <branch>` で再提出する。再承認後に統合をやり直す。
+
 ## 6. バッチ PR の出荷とマージ後同期
 
 良いコミットが集まったタイミングで、バッチ全体を 1 本の PR として GitHub へ出荷する。
