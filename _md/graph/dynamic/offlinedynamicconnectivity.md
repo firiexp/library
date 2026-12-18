@@ -13,9 +13,9 @@ documentation_of: //graph/dynamic/offlinedynamicconnectivity.cpp
 - `OfflineDynamicConnectivity dc(n, q)`
   頂点数 `n`、時刻数 `q` で初期化する。$O(N+\log Q)$
 - `void insert(int t, int u, int v)`
-  時刻 `t` で辺 `u` - `v` を追加する。期待償却 $O(1)$
+  時刻 `t` に無向辺 $(u,v)$ を 1 本追加する。多重辺も追加できる。期待償却 $O(1)$
 - `void erase(int t, int u, int v)`
-  時刻 `t` で辺 `u` - `v` を削除する。期待償却 $O(1)$
+  時刻 `t` に無向辺 $(u,v)$ を 1 本削除する。多重辺は 1 本だけ減る。存在する辺のみ指定する。期待償却 $O(1)$
 - `void build()`
   登録済みの追加・削除から各辺の生存区間を構築する。期待時間 $O(Q+K\log Q+M\log M)$、領域 $O(N+Q+K\log Q)$
 - `void run(F f)`
@@ -25,8 +25,8 @@ documentation_of: //graph/dynamic/offlinedynamicconnectivity.cpp
 
 ## 使い方
 単に連結判定だけをしたいなら `insert` / `erase` を全て登録して `build()` し、`run` で葉を処理する。
-時刻は `0 <= t < q` とし、操作を時刻順に登録する。同じ辺を複数回追加すると参照数を持ち、最後の削除まで有効となる。
-削除は追加済みの辺に限る。削除しなかった辺は時刻 `q` の直前まで有効となる。
+時刻は `0 <= t < q` とし、操作を時刻順に登録する。
+削除しなかった辺は時刻 `q` の直前まで有効となる。
 `run` の callback は UF の状態を変更しないこと。終了時には開始時の UF の状態へ戻る。
 
 ```cpp
@@ -43,10 +43,7 @@ dc.run([&](int t, UndoableUnionFind &uf) {
 
 `dfs` の `k` は時間セグメント木のノード番号、`edges` はそのノードの時間区間全体で有効な辺の列を表す。
 辺以外の rollback 付き状態も一緒に処理したいときに使う。
-たとえば頂点加算や成分和のように、別の時間セグメント木を同じ DFS で重ねて処理できる。
 
 ## 実装上の補足
-時間木のイベントは辺の組を1本の配列へ詰め、ノードごとの offset で参照する。
-`dfs` の `edges` は range-for と `size()` を使える読み取り専用の `EdgeRange` であり、vector ではない。
-callback の `edges` は `const auto&` または `const OfflineDynamicConnectivity::EdgeRange&` で受け取る。
-view は次の `build` まで有効。DFS 中には登録内容を変更しない。
+`dfs` の `edges` は range-for と `size()` を使える読み取り専用の `EdgeRange` で、次の `build()` まで有効。
+callback は `const auto&` で受け取り、DFS 中に登録内容を変更しない。
