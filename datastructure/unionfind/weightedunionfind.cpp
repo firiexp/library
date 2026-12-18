@@ -6,7 +6,7 @@ class WeightedUnionFind {
     int components;
 
 public:
-    struct UniteResult {
+    struct ConstraintResult {
         bool ok, merged;
 
         explicit operator bool() const { return ok; }
@@ -31,7 +31,7 @@ public:
         return root(a) == root(b);
     }
 
-    UniteResult unite(int a, int b, T w) {
+    ConstraintResult unite(int a, int b, T w) {
         int ra = root(a), rb = root(b);
         if (ra == rb) {
             return {G::op(G::inv(weights[a]), weights[b]) == w, false};
@@ -54,6 +54,11 @@ public:
 
     int size(int a) {
         return -uni[root(a)];
+    }
+
+    optional<T> try_diff(int x, int y) {
+        if (!same(x, y)) return nullopt;
+        return G::op(G::inv(weights[x]), weights[y]);
     }
 
     T diff(int x, int y) {

@@ -81,9 +81,9 @@ void check(const UndoableWeightedUnionFind<G> &uf, int n, const vector<Constrain
         for (int u = 0; u < n; ++u) {
             bool same = component[v] == component[u];
             assert(uf.same(v, u) == same);
-            auto delta = uf.diff(v, u);
+            auto delta = uf.try_diff(v, u);
             assert(delta.has_value() == (same && valid[component[v]]));
-            if (delta) assert(*delta == G::op(G::inv(potential[v]), potential[u]));
+            if (delta) assert(uf.diff(v, u) == *delta && *delta == G::op(G::inv(potential[v]), potential[u]));
         }
     }
     assert(uf.consistent() == consistent);
@@ -96,7 +96,10 @@ void check_group(typename G::T x, typename G::T y) {
     vector<Constraint<G>> edges;
     auto add = [&](int a, int b, typename G::T w) {
         bool merged = !uf.same(a, b);
-        assert(uf.unite(a, b, w) == merged);
+        auto before = uf.try_diff(a, b);
+        typename UndoableWeightedUnionFind<G>::ConstraintResult result = uf.unite(a, b, w);
+        assert(result.merged == merged && bool(result) == result.ok);
+        if (merged || before) assert(result.ok == (merged || *before == w));
         edges.push_back({a, b, w});
         assert(uf.get_state() == (int)edges.size());
         check(uf, 8, edges);
@@ -106,7 +109,7 @@ void check_group(typename G::T x, typename G::T y) {
     add(0, 0, x);
     add(2, 3, y);
     add(2, 2, x);
-    assert(!uf.diff(0, 0) && uf.diff(4, 4) == G::e());
+    assert(!uf.try_diff(0, 0) && uf.diff(4, 4) == G::e());
     add(4, 5, y);
     add(6, 0, y);
     add(0, 2, x);
@@ -117,7 +120,8 @@ void check_group(typename G::T x, typename G::T y) {
         check(uf, 8, edges);
     }
     uf.unite(0, 1, x);
-    uf.snapshot();
+    int saved = uf.snapshot();
+    assert(saved == 1);
     uf.unite(0, 0, x);
     int inner = uf.get_state();
     uf.unite(2, 3, y);

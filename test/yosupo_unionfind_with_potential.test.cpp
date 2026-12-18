@@ -1,5 +1,6 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/unionfind_with_potential"
 
+#include <optional>
 #include <vector>
 using namespace std;
 
@@ -59,8 +60,8 @@ int main() {
             PotentialGroup::T w(x);
             pr.puts(uf.unite(v, u, w).ok);
         } else {
-            if (!uf.same(u, v)) pr.puts(-1);
-            else pr.puts(uf.diff(v, u).v);
+            auto d = uf.try_diff(v, u);
+            pr.puts(d ? d->v : -1);
         }
     }
     return 0;

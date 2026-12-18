@@ -1,5 +1,5 @@
 ---
-title: Quick Find
+title: Quick Find（頂点一覧を持つ素集合）
 documentation_of: //datastructure/unionfind/quickfind.cpp
 ---
 
@@ -11,17 +11,19 @@ documentation_of: //datastructure/unionfind/quickfind.cpp
 
 - `QuickFind(int n)`
   `0..n-1` をそれぞれ別集合として初期化する。$O(N)$
-- `int root(int a)`
+- `int root(int a) const`
   `a` が属する集合の代表元を返す。$O(1)$
-- `bool same(int a, int b)`
+- `bool same(int a, int b) const`
   `a` と `b` が同じ集合なら `true` を返す。$O(1)$
-- `bool unite(int a, int b)`
-  `a` と `b` の集合を併合する。もともと同じなら `false`。最悪 $O(N)$、成功した併合全体で $O(N \log N)$
-- `bool unite(int a, int b, F&& on_merge)`
-  `a` と `b` の集合を併合する。異なる集合なら併合直前に `on_merge(keep, absorbed)` を1回呼ぶ。`keep` は残る代表元、`absorbed` は吸収される代表元で、同サイズなら `a` の代表元が残る。もともと同じ集合なら `false`。コールバックの処理時間を除き、最悪 $O(N)$、成功した併合全体で $O(N \log N)$
-- `size_t size(int a)`
+- `MergeResult unite(int a, int b)`
+  `a` と `b` の集合を併合し、`MergeResult{keep, absorbed}`（残る代表元と吸収される代表元）を返す。同じ集合なら `{root(a), -1}`。条件式では併合したときだけ真になる。最悪 $O(N)$、成功した併合全体で $O(N \log N)$
+- `MergeResult unite(int a, int b, F&& on_merge)`
+  `a` と `b` の集合を併合する。異なる集合なら併合直前に `on_merge(keep, absorbed)` を1回呼ぶ。コールバックの処理時間を除き、最悪 $O(N)$、成功した併合全体で $O(N \log N)$
+- `int count() const`
+  集合の数を返す。$O(1)$
+- `int size(int a) const`
   `a` が属する集合のサイズを返す。$O(1)$
-- `const vector<int>& components(int x)`
+- `const vector<int>& components(int x) const`
   `x` が属する集合の頂点一覧を返す。$O(1)$
 
 ## 使い方
@@ -29,13 +31,12 @@ documentation_of: //datastructure/unionfind/quickfind.cpp
 
 ```cpp
 QuickFind uf(3);
-vector<int> moves(3);
 vector<int> sum = {2, 3, 5};
 auto merge = [&](int keep, int absorbed) {
-    for (int x : uf.components(absorbed)) ++moves[x];
     sum[keep] += sum[absorbed];
 };
-uf.unite(0, 1, merge);
+auto r = uf.unite(0, 1, merge);  // 真, r.keep == 0, r.absorbed == 1
+auto same = uf.unite(1, 0);      // 偽, same.keep == 0, same.absorbed == -1
 uf.unite(2, 1, merge);
-int total = sum[uf.root(2)];  // 10
+int total = sum[uf.root(2)];     // 10
 ```
