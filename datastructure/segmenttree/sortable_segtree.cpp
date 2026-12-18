@@ -133,8 +133,8 @@ private:
         roots[start] = parts.first;
         roots[position] = parts.second;
         descending[position] = descending[start];
-        outer.update(start, product(start));
-        outer.update(position, product(position));
+        outer.set(start, product(start));
+        outer.set(position, product(position));
         starts.insert(position);
     }
 
@@ -146,12 +146,12 @@ private:
         for (int start = starts.next(l + 1); start < r; start = starts.next(start + 1)) {
             root = meld(root, roots[start]);
             roots[start] = 0;
-            outer.update(start, M::e());
+            outer.set(start, M::e());
             starts.erase(start);
         }
         roots[l] = root;
         descending[l] = reverse;
-        outer.update(l, product(l));
+        outer.set(l, product(l));
     }
 
 public:
@@ -165,7 +165,7 @@ public:
         for (int i = 0; i < n; ++i) {
             assert(keys[i] >= 0 && uint64_t(keys[i]) < key_upper);
             roots[i] = singleton(keys[i], values[i]);
-            outer.set(i, values[i]);
+            outer.set_raw(i, values[i]);
         }
         outer.build();
     }
@@ -196,13 +196,15 @@ public:
         release(roots[position]);
         roots[position] = singleton(key, value);
         descending[position] = false;
-        outer.update(position, value);
+        outer.set(position, value);
     }
 
     void sort_ascending(int l, int r) { sort_range(l, r, false); }
     void sort_descending(int l, int r) { sort_range(l, r, true); }
 
-    T fold(int l, int r) const {
+    T all_query() const { return outer.all_query(); }
+
+    T query(int l, int r) const {
         assert(0 <= l && l <= r && r <= n);
         if (l == r) return M::e();
         int start = starts.prev(l), end = starts.next(start + 1);
@@ -222,5 +224,5 @@ public:
 };
 
 /**
- * @brief 区間ソートと区間積
+ * @brief 区間ソートと区間積が可能なセグメント木
  */

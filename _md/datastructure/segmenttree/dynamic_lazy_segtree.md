@@ -13,7 +13,9 @@ documentation_of: //datastructure/segmenttree/dynamic_lazy_segtree.cpp
   長さ `n` の配列を作る。長さ `len` の区間の初期集約値は `M::initial(len)`。時間・領域ともに $O(1)$
 - `long long size() const`
   配列のサイズを返す。$O(1)$
-- `void update(long long l, long long r, const L &op)`
+- `void set(long long k, const T &x)`
+  位置 `k` の値を `x` に置き換える。償却 $O(\log N)$
+- `void apply(long long l, long long r, const L &op)`
   半開区間 $[l,r)$ の各要素に作用 `op` を適用する。時間・追加ノード数ともに $O(\log N)$
 - `T query(long long l, long long r) const`
   半開区間 $[l,r)$ の集約値を返す。$O(\log N)$
@@ -49,7 +51,7 @@ struct AddSum {
 };
 
 DynamicLazySegmentTree<AddSum> seg(1'000'000'000'000'000'000LL);
-seg.update(10, 20, 3);
+seg.apply(10, 20, 3);
 long long sum = seg.query(15, 25).sum; // 25
 long long r = seg.search_right(10, [](AddSum::T v) { return v.sum <= 16; }); // 14
 ```

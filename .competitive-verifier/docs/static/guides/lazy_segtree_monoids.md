@@ -25,7 +25,7 @@ struct RangeAddMin {
 };
 
 LazySegmentTree<RangeAddMin> seg(vector<long long>{5, 2, 7, 3});
-seg.update(1, 4, -2);
+seg.apply(1, 4, -2);
 long long mn = seg.query(0, 3); // 0
 ```
 
@@ -44,7 +44,7 @@ struct RangeAssignMax {
 };
 
 LazySegmentTree<RangeAssignMax> seg(vector<long long>{5, 2, 7, 3});
-seg.update(0, 3, 4);
+seg.apply(0, 3, 4);
 long long mx = seg.query(1, 4); // 4
 ```
 
@@ -65,7 +65,7 @@ struct RangeAssignSum {
 vector<RangeAssignSum::T> init(n);
 for (int i = 0; i < n; ++i) init[i] = {a[i], 1};
 LazySegmentTree<RangeAssignSum> seg(init);
-seg.update(l, r, v);
+seg.apply(l, r, v);
 long long s = seg.query(ql, qr).sum;
 ```
 
@@ -89,7 +89,7 @@ struct RangeAffineSum {
 vector<RangeAffineSum::T> init(n);
 for (int i = 0; i < n; ++i) init[i] = {a[i], 1};
 LazySegmentTree<RangeAffineSum> seg(init);
-seg.update(l, r, {b, c});
+seg.apply(l, r, {b, c});
 mint s = seg.query(ql, qr).sum;
 ```
 

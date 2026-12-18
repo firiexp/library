@@ -21,12 +21,12 @@ struct LetterAffine {
 
 void check_affine_order() {
     DynamicLazySegmentTree<LetterAffine> seg(9);
-    seg.update(2, 7, {0, 3});
-    seg.update(0, 9, {2, 1});
-    seg.update(0, 9, {3, 2});
+    seg.apply(2, 7, {0, 3});
+    seg.apply(0, 9, {2, 1});
+    seg.apply(0, 9, {3, 2});
     assert(seg.query(0, 9) == "eecccccee");
     assert(seg.query(1, 8) == "eccccce");
-    seg.update(1, 4, {0, 6});
+    seg.apply(1, 4, {0, 6});
     assert(seg.query(0, 9) == "egggcccee");
     assert(seg.query(3, 8) == "gccce");
 }
@@ -45,8 +45,8 @@ void compare_dense() {
             if (l > r) swap(l, r);
             if (step % 5 == 0) l = 0, r = n;
             LetterAffine::L op{int(rng() % 7), int(rng() % 7)};
-            sparse.update(l, r, op);
-            dense.update(l, r, op);
+            sparse.apply(l, r, op);
+            dense.apply(l, r, op);
             for (int i = l; i < r; ++i) {
                 model[i] = 'a' + ((model[i] - 'a') * op[0] + op[1]) % 7;
             }
@@ -90,7 +90,7 @@ void check_large_range() {
     const auto &view = seg;
     auto update = [&](long long l, long long r, long long x) {
         AddSum::initial_calls = 0;
-        seg.update(l, r, x);
+        seg.apply(l, r, x);
         assert(AddSum::initial_calls <= 4 * 60);
     };
     auto check = [&](long long l, long long r, long long sum) {

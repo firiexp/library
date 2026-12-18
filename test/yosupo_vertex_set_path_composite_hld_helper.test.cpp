@@ -55,8 +55,8 @@ int main() {
     hld.build();
     for (int i = 0; i < n; ++i) {
         int p = hld.id[i];
-        segl.set(p, {a[i], b[i]});
-        segr.set(p, {a[i], b[i]});
+        segl.set_raw(p, {a[i], b[i]});
+        segr.set_raw(p, {a[i], b[i]});
     }
     segl.build();
     segr.build();
@@ -70,8 +70,8 @@ int main() {
         sc.read(t, p, c, d);
         if (t == 0) {
             int v = hld.id[p];
-            segl.update(v, {c, d});
-            segr.update(v, {c, d});
+            segl.set(v, {c, d});
+            segr.set(v, {c, d});
         } else {
             auto val = hld.path_query_ordered(p, c, Ml::e(), ql, qr, merge, false);
             pr.puts((val[0] * d + val[1]).val);

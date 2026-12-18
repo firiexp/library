@@ -48,7 +48,7 @@ int main() {
         if(!t){
             int l, r, b, c;
             in.read(l, r, b, c);
-            seg.update(l, r, {b, c});
+            seg.apply(l, r, {b, c});
         }else {
             int l, r;
             in.read(l, r);

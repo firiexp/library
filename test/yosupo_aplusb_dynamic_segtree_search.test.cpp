@@ -33,7 +33,7 @@ void sum_check() {
                     seg.add(k, x);
                     a[k] += x;
                 } else {
-                    seg.update(k, x);
+                    seg.set(k, x);
                     a[k] = x;
                 }
             }
@@ -69,7 +69,7 @@ void noncommutative_check() {
                     seg.add(k, value);
                 } else {
                     a[k] = value;
-                    seg.update(k, value);
+                    seg.set(k, value);
                 }
             }
             int limit = rng() % (n + 1);
@@ -108,14 +108,14 @@ void sparse_check() {
         assert(seg.node.empty());
         for (ll k : {0LL, n / 2, n - 1}) assert(seg.get(k) == 0);
         assert(seg.node.empty());
-        seg.update(n - 1, 1);
+        seg.set(n - 1, 1);
         assert(seg.get(n - 1) == 1);
         if (n > 1) assert(seg.get(n / 2) == 0);
         assert(seg.search_right(0, zero) == n - 1);
         assert(seg.search_left(n, zero) == n);
         assert(seg.search_left(n - 1, zero) == 0);
         assert(seg.search_right(n, zero) == n);
-        seg.update(0, 1);
+        seg.set(0, 1);
         assert(seg[0] == 1 && seg[n - 1] == 1);
         assert(seg.search_right(0, zero) == 0);
         assert(seg.search_left(n, [](ll x) { return x <= 2; }) == 0);

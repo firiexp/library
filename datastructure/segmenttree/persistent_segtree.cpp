@@ -10,7 +10,7 @@ struct PersistentSegmentTree{
             : owner_(owner), id_(id), l_(l), r_(r) {}
 
     public:
-        T fold() const { return owner_->node[id_].val; }
+        T all_query() const { return owner_->node[id_].val; }
         pair<int, int> range() const { return {l_, r_}; }
         bool empty() const { return l_ == r_; }
         bool is_leaf() const { return r_ - l_ == 1; }
@@ -48,6 +48,8 @@ struct PersistentSegmentTree{
         }
     }
 
+    int size() const { return n; }
+
     void reserve(size_t node_count) { node.reserve(node_count); }
 
     int latest_version() const { return root.size()-1; }
@@ -68,7 +70,7 @@ struct PersistentSegmentTree{
         };
     }
 
-    int update(int t, int k, const T &x){
+    int set(int t, int k, const T &x){
         if(n == 0){
             root.push_back(root[t]);
             return latest_version();
@@ -76,7 +78,7 @@ struct PersistentSegmentTree{
         root.push_back(update_(root[t], k, x, 0, n));
         return latest_version();
     }
-    int update(int k, const T &x){ return update(latest_version(), k, x); }
+    int set(int k, const T &x){ return set(latest_version(), k, x); }
 
     int add(int t, int k, const T &x){
         if(n == 0){
@@ -93,6 +95,10 @@ struct PersistentSegmentTree{
         return query_(root[t], a, b, 0, n);
     }
     T query(int a, int b) const { return query(latest_version(), a, b); }
+
+    T all_query(int t) const { return node[root[t]].val; }
+    T all_query() const { return all_query(latest_version()); }
+    T get(int k) const { return get(latest_version(), k); }
 
     T get(int t, int k) const {
         if(n == 0) return M::e();
@@ -213,5 +219,5 @@ struct Monoid{
 */
 
 /**
- * @brief 永続セグメント木(Persistent Segment Tree)
+ * @brief 永続セグメント木
  */

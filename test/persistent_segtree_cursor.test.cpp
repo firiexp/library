@@ -13,13 +13,13 @@ using Tree = PersistentSegmentTree<Sum>;
 
 int kth(const Tree &seg, vector<pair<Tree::Cursor, int>> cursors, int k) {
     int total = 0;
-    for (auto [cur, sign] : cursors) total += sign * cur.fold();
+    for (auto [cur, sign] : cursors) total += sign * cur.all_query();
     assert(0 <= k && k < total);
     size_t nodes = seg.node.size();
     int versions = seg.versions();
     while (!cursors[0].first.is_leaf()) {
         int low = 0;
-        for (auto [cur, sign] : cursors) low += sign * seg.split(cur).low.fold();
+        for (auto [cur, sign] : cursors) low += sign * seg.split(cur).low.all_query();
         assert(0 <= low && low <= total);
         bool go_low = k < low;
         if (!go_low) k -= low;
@@ -45,22 +45,22 @@ int main() {
     for (bool from_array : {false, true}) {
         Tree empty = from_array ? Tree(vector<int>{}) : Tree(0);
         auto cur = empty.root_cursor();
-        assert(cur.empty() && !cur.is_leaf() && cur.fold() == 0);
+        assert(cur.empty() && !cur.is_leaf() && cur.all_query() == 0);
         assert(cur.range() == make_pair(0, 0));
     }
     Tree large(1000000000);
     auto cur = large.root_cursor();
     while (!cur.is_leaf()) cur = large.split(cur).high;
-    assert(cur.index() == 999999999 && cur.fold() == 0);
+    assert(cur.index() == 999999999 && cur.all_query() == 0);
     assert(large.node.size() == 1 && large.versions() == 1);
     large.add(0, 999999999, 7);
-    assert(cur.index() == 999999999 && cur.fold() == 0);
+    assert(cur.index() == 999999999 && cur.all_query() == 0);
 
     vector<string> words = {"a", "bc", "", "d", "ef"};
     PersistentSegmentTree<Concatenate> strings(words);
     auto visit = [&](auto &&self, auto cursor) -> void {
         auto [l, r] = cursor.range();
-        assert(cursor.fold() == accumulate(words.begin() + l, words.begin() + r, string()));
+        assert(cursor.all_query() == accumulate(words.begin() + l, words.begin() + r, string()));
         assert(!cursor.empty());
         if (cursor.is_leaf()) assert(cursor.index() == l && r == l + 1);
         else {
@@ -86,7 +86,7 @@ int main() {
         for (int l = 0; l <= n; ++l) for (int r = l; r <= n; ++r) {
             vector<int> sorted(a.begin() + l, a.begin() + r);
             sort(sorted.begin(), sorted.end());
-            assert(prefix[r].fold() - prefix[l].fold() == r - l);
+            assert(prefix[r].all_query() - prefix[l].all_query() == r - l);
             for (int k = 0; k < r - l; ++k)
                 assert(kth(seg, {{prefix[r], 1}, {prefix[l], -1}}, k) == sorted[k]);
         }

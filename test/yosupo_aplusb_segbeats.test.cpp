@@ -41,7 +41,7 @@ void apply_update(SegmentTreeBeats<ll>& seg, vector<ll>& a, int op, int l, int r
             for (int i = l; i < r; ++i) a[i] += x;
             break;
         case 3:
-            seg.update(l, r, x);
+            seg.assign(l, r, x);
             fill(a.begin() + l, a.begin() + r, x);
     }
 }

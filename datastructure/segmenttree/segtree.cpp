@@ -20,13 +20,15 @@ struct SegmentTree{
         build();
     }
 
-    void set(int k, const T &x){ seg[k + sz] = x; }
+    int size() const { return n; }
+
+    void set_raw(int k, const T &x){ seg[k + sz] = x; }
 
     void build(){
         for (int i = sz-1; i > 0; --i) seg[i] = M::f(seg[2*i], seg[2*i+1]);
     }
 
-    void update(int k, const T &x){
+    void set(int k, const T &x){
         k += sz;
         seg[k] = x;
         while (k >>= 1) seg[k] = M::f(seg[2*k], seg[2*k+1]);
@@ -92,7 +94,8 @@ struct SegmentTree{
         } while((r & -r) != r);
         return 0;
     }
-    T operator[](const int &k) const { return seg[k + sz]; }
+    T get(int k) const { return seg[k + sz]; }
+    T operator[](int k) const { return get(k); }
 };
 
 
@@ -107,5 +110,5 @@ struct Monoid{
 #endif
 
 /**
- * @brief Segment Tree
+ * @brief セグメント木
  */

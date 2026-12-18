@@ -34,7 +34,7 @@ for (auto [u, v, w] : edges) {
 LazySegmentTree<RangeAddSum> seg(init);
 
 // パス u - v 上の全辺に delta を加算
-hld.path(u, v, [&](int l, int r) { seg.update(l, r, delta); }, true);
+hld.path(u, v, [&](int l, int r) { seg.apply(l, r, delta); }, true);
 
 // パス u - v 上の辺重みの和
 long long sum = hld.path_query(
@@ -66,7 +66,7 @@ for (int v = 0; v < n; ++v) init[hld.id[v]] = { {a[v], b[v]}, {a[v], b[v]} };
 SegmentTree<DirAffineMonoid> seg(init);
 
 // 頂点 v の更新
-seg.update(hld.id[v], { {na, nb}, {na, nb} });
+seg.set(hld.id[v], { {na, nb}, {na, nb} });
 
 // パス u -> v の合成結果に x を代入
 Linear fn = hld.path_query_ordered(

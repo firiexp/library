@@ -35,9 +35,9 @@ void check_search(const PersistentSegmentTree<M> &seg, int version,
 void self_check() {
     PersistentSegmentTree<Monoid> large(1000000000);
     assert(large.node.size() == 1);
-    int a = large.update(0, 0, "a");
+    int a = large.set(0, 0, "a");
     int b = large.add(a, 999999999, "z");
-    int c = large.update(0, 500000000, "m");
+    int c = large.set(0, 500000000, "m");
     assert(large.query(0, 0, 1000000000) == "");
     assert(large.query(b, 0, 1000000000) == "az");
     assert(large.query(b, 1, 999999999) == "");
@@ -74,7 +74,7 @@ void self_check() {
                 at = t == seg.latest_version() ? seg.add(k, s) : seg.add(t, k, s);
                 if (n) next[k] += s;
             } else {
-                at = t == seg.latest_version() ? seg.update(k, s) : seg.update(t, k, s);
+                at = t == seg.latest_version() ? seg.set(k, s) : seg.set(t, k, s);
                 if (n) next[k] = s;
             }
             assert(at == (int)versions.size());
@@ -126,7 +126,7 @@ void sum_check() {
             auto a = versions[t];
             long long value = rng() % 20;
             if(n) a[k] = value;
-            int id = seg.update(t, k, value);
+            int id = seg.set(t, k, value);
             assert(id == int(versions.size()));
             versions.push_back(a);
             for(int q = 0; q < 10; ++q) {
@@ -143,12 +143,12 @@ void reserve_check() {
     PersistentSegmentTree<Sum> seg(vector<long long>{2, 3, 5}, 12);
     auto cur = seg.root_cursor();
     assert(seg.node.size() == 5 && seg.node.capacity() >= 12);
-    int a = seg.update(0, 1, 8);
+    int a = seg.set(0, 1, 8);
     int b = seg.add(0, 2, 4);
     seg.reserve(64);
     seg.reserve(1);
     assert(seg.node.capacity() >= 64 && seg.versions() == 3);
-    assert(cur.fold() == 10 && seg.split(cur).low.fold() == 2);
+    assert(cur.all_query() == 10 && seg.split(cur).low.all_query() == 2);
     assert(seg.query(a, 0, 3) == 15 && seg.query(b, 0, 3) == 14);
     int c = seg.add(a, 0, 1);
     assert(seg.query(c, 0, 3) == 16 && seg.query(0, 0, 3) == 10);

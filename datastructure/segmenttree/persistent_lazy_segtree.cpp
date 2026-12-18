@@ -34,7 +34,17 @@ struct PersistentLazySegmentTree {
     int versions() const { return root.size(); }
     int latest_version() const { return versions() - 1; }
 
-    int update(int t, int l, int r, const L &op) {
+    int size() const { return n; }
+
+    int set(int t, int k, const T &x) {
+        assert(0 <= t && t < versions() && 0 <= k && k < n);
+        root.push_back(update_node<true>(root[t], k, k + 1, 0, n, x, M::l(), false));
+        return latest_version();
+    }
+
+    int set(int k, const T &x) { return set(latest_version(), k, x); }
+
+    int apply(int t, int l, int r, const L &op) {
         assert(0 <= t && t < versions() && 0 <= l && l <= r && r <= n);
         int id = root[t];
         if (l < r) id = update_node(id, l, r, 0, n, op, M::l(), false);
@@ -42,7 +52,7 @@ struct PersistentLazySegmentTree {
         return latest_version();
     }
 
-    int update(int l, int r, const L &op) { return update(latest_version(), l, r, op); }
+    int apply(int l, int r, const L &op) { return apply(latest_version(), l, r, op); }
 
     int copy_range(int dst, int src, int l, int r) {
         assert(0 <= dst && dst < versions() && 0 <= src && src < versions());
@@ -173,13 +183,19 @@ private:
         return {node[id].has_lazy ? M::h(node[id].lazy, carry) : carry, true};
     }
 
-    int update_node(int id, int a, int b, int l, int r, const L &op, const L &carry, bool has_carry) {
+    template<bool point = false, class X>
+    int update_node(int id, int a, int b, int l, int r, const X &op, const L &carry, bool has_carry) {
         if (b <= l || r <= a) return has_carry ? apply_copy(id, carry) : id;
-        if (a <= l && r <= b) return apply_copy(id, has_carry ? M::h(carry, op) : op);
+        if (a <= l && r <= b) {
+            if constexpr (point) {
+                node.push_back({op, M::l(), -1, 0, false});
+                return node.size() - 1;
+            } else return apply_copy(id, has_carry ? M::h(carry, op) : op);
+        }
         auto [next, has_next] = descend(id, carry, has_carry);
         int left = node[id].left, right = node[id].right, mid = l + (r - l) / 2;
-        left = update_node(left, a, b, l, mid, op, next, has_next);
-        right = update_node(right, a, b, mid, r, op, next, has_next);
+        left = update_node<point>(left, a, b, l, mid, op, next, has_next);
+        right = update_node<point>(right, a, b, mid, r, op, next, has_next);
         return make_parent(left, right);
     }
 
@@ -211,5 +227,5 @@ private:
 #endif
 
 /**
- * @brief 区間更新・区間コピー付き永続セグメント木
+ * @brief 区間作用と区間コピー（永続遅延セグメント木）
  */

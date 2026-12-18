@@ -40,7 +40,7 @@ int main() {
     hld.build({n - 1});
 
     SegmentTree<SumMonoid> seg(n);
-    for (int v = 0; v < n; ++v) seg.set(hld.id[v], a[v]);
+    for (int v = 0; v < n; ++v) seg.set_raw(hld.id[v], a[v]);
     seg.build();
 
     for (int i = 0; i < q; ++i) {
@@ -50,7 +50,7 @@ int main() {
             ll x;
             sc.read(x);
             int p = hld.id[v];
-            seg.update(p, seg[p] + x);
+            seg.set(p, seg[p] + x);
         } else {
             ll sum = 0;
             hld.rerooted_subtree(v, 0, [&](int l, int r) { sum += seg.query(l, r); });

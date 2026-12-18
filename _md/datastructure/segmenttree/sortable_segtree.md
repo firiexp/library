@@ -1,5 +1,5 @@
 ---
-title: 区間ソートと区間積
+title: 区間ソートと区間積が可能なセグメント木
 documentation_of: //datastructure/segmenttree/sortable_segtree.cpp
 ---
 
@@ -11,21 +11,23 @@ key と値を一緒に区間ソートし、区間積を求める。
 要素数を $N$、`key_upper` を $U$ とする。
 
 - `SortableSegmentTree<M> seg(keys, values, key_upper = uint64_t(1) << 31)`
-  同じ長さの `vector<int>` と `vector<T>` から構築する。`key_upper` は `1` 以上、各 key は相異なる非負整数とする。時間・領域 $O(N)$。
-- `void set(int i, int key, const T& value)`
-  位置 `i` の key と値を置き換える。新しい key は $[0,U)$ に収まる非負の `int` で、ほかの位置の key と異なるものとする。$O(\log N+\log U)$。
-- `void sort_ascending(int l, int r)`
-  `[l,r)` を key の昇順にソートする。$Q$ 回の操作通算で構築と合わせて償却 $O((N+Q)(\log N+\log U))$。
-- `void sort_descending(int l, int r)`
-  `[l,r)` を key の降順にソートする。$Q$ 回の操作通算で構築と合わせて償却 $O((N+Q)(\log N+\log U))$。
-- `T fold(int l, int r) const`
-  現在の配列の半開区間 `[l,r)` の値を左から順に合成する。$O(\log N+\log U)$。
-- `pair<int,T> get(int i) const`
-  位置 `i` の key と値を返す。$O(\log N+\log U)$。
+  同じ長さの `vector<int>` と `vector<T>` から構築する。`key_upper` は `1` 以上、各 key は相異なる非負整数とする。時間・領域 $O(N)$
 - `int size() const`
-  要素数を返す。$O(1)$。
+  要素数を返す。$O(1)$
+- `void set(int i, int key, const T& value)`
+  位置 `i` の key と値を置き換える。新しい key は $[0,U)$ に収まる非負の `int` で、ほかの位置の key と異なるものとする。$O(\log N+\log U)$
+- `void sort_ascending(int l, int r)`
+  `[l,r)` を key の昇順にソートする。$Q$ 回の操作通算で構築と合わせて償却 $O((N+Q)(\log N+\log U))$
+- `void sort_descending(int l, int r)`
+  `[l,r)` を key の降順にソートする。$Q$ 回の操作通算で構築と合わせて償却 $O((N+Q)(\log N+\log U))$
+- `T all_query() const`
+  現在の順序で配列全体の積を返す。$O(1)$
+- `T query(int l, int r) const`
+  現在の配列の半開区間 `[l,r)` の値を左から順に合成する。$O(\log N+\log U)$
+- `pair<int,T> get(int i) const`
+  位置 `i` の key と値を返す。$O(\log N+\log U)$
 - `NodeStats node_stats() const`
-  確保数・解放数・生存数・最大生存数・確保済みスロット数（`allocations`, `releases`, `live`, `peak_live`, `slots`）を返す。$O(1)$。
+  確保数・解放数・生存数・最大生存数・確保済みスロット数（`allocations`, `releases`, `live`, `peak_live`, `slots`）を返す。$O(1)$
 
 ## 使い方
 `M` に値型 `T`、結合的な合成 `f`、単位元 `e()` を定義する。
@@ -39,7 +41,7 @@ struct Concat {
 };
 SortableSegmentTree<Concat> seg({3, 0, 2}, {"A", "B", "C"}, 4);
 seg.sort_ascending(0, 3);
-string value = seg.fold(0, 3);  // "BCA"
+string value = seg.query(0, 3);  // "BCA"
 ```
 
 将来の更新 key の事前読み込みや座標圧縮は不要で、削除済み key は再利用できる。
@@ -47,5 +49,5 @@ string value = seg.fold(0, 3);  // "BCA"
 
 ## 実装上の補足
 各ブロックを正順・逆順の積を持つ値域木で表す。分岐のない経路は省き、各要素を葉 1 個に格納する。
-`fold` はブロックを分割せず、両端の部分区間の積を値域木から、その間のブロックの積を外側の SegmentTree から求める。
+`query` はブロックを分割せず、両端の部分区間の積を値域木から、その間のブロックの積を外側の SegmentTree から求める。
 分割や併合で回収したノードは、後の併合や点更新で再利用する。

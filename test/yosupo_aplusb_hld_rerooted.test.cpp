@@ -48,9 +48,9 @@ void self_check() {
         const auto& index = hld;
         vector<ll> values(n), edge_values(n);
         LazySegmentTree<SumAdd> seg(n), edges(n);
-        for (int i = 0; i < n; ++i) edges.set(i, {0, 1});
+        for (int i = 0; i < n; ++i) edges.set_raw(i, {0, 1});
         edges.build();
-        for (int v = 0; v < n; ++v) seg.set(hld.id[v], {0, 1});
+        for (int v = 0; v < n; ++v) seg.set_raw(hld.id[v], {0, 1});
         seg.build();
         for (int root = 0; root < n; ++root) {
             vector<int> parent(n, -2), depth(n), order{root};
@@ -81,7 +81,7 @@ void self_check() {
                 sort(actual.begin(), actual.end());
                 assert(actual == expected && 1 <= calls && calls <= 2);
                 ll add = int(rng() % 11) - 5;
-                index.rerooted_subtree(v, root, [&](int l, int r) { seg.update(l, r, add); });
+                index.rerooted_subtree(v, root, [&](int l, int r) { seg.apply(l, r, add); });
                 for (int u : expected) values[u] += add;
                 ll sum = 0, oracle = 0;
                 index.rerooted_subtree(v, root, [&](int l, int r) { sum += seg.query(l, r)[0]; });
@@ -98,7 +98,7 @@ void self_check() {
                     previous = r;
                     ++calls;
                     for (int i = l; i < r; ++i) got.push_back(i);
-                    edges.update(l, r, add);
+                    edges.apply(l, r, add);
                 }, true);
                 assert(calls <= 2 && got == want);
                 for (int i : want) edge_values[i] += add;

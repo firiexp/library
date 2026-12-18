@@ -36,7 +36,12 @@ public:
         return search_node<false>(&nodes[0], 0, n, r, acc, cond, M::l());
     }
 
-    void update(long long l, long long r, const L &op) {
+    void set(long long k, const T &x) {
+        assert(0 <= k && k < n);
+        update_node<true>(nodes[0], 0, n, k, k + 1, x);
+    }
+
+    void apply(long long l, long long r, const L &op) {
         assert(0 <= l && l <= r && r <= n);
         if (l < r) update_node(nodes[0], 0, n, l, r, op);
     }
@@ -57,14 +62,16 @@ private:
     long long n;
     std::deque<Node> nodes;
 
-    static void apply(Node &node, const L &op) {
+    static void apply_node(Node &node, const L &op) {
         node.value = M::g(node.value, op);
         node.lazy = M::h(node.lazy, op);
     }
 
-    void update_node(Node &node, long long l, long long r, long long a, long long b, const L &op) {
+    template<bool point = false, class X>
+    void update_node(Node &node, long long l, long long r, long long a, long long b, const X &op) {
         if (a <= l && r <= b) {
-            apply(node, op);
+            if constexpr (point) node = {op, M::l(), 0};
+            else apply_node(node, op);
             return;
         }
         long long mid = l + (r - l) / 2;
@@ -75,12 +82,12 @@ private:
         }
         Node &left = nodes[node.left], &right = nodes[node.left + 1];
         if (!(node.lazy == M::l())) {
-            apply(left, node.lazy);
-            apply(right, node.lazy);
+            apply_node(left, node.lazy);
+            apply_node(right, node.lazy);
             node.lazy = M::l();
         }
-        if (a < mid) update_node(left, l, mid, a, b, op);
-        if (mid < b) update_node(right, mid, r, a, b, op);
+        if (a < mid) update_node<point>(left, l, mid, a, b, op);
+        if (mid < b) update_node<point>(right, mid, r, a, b, op);
         node.value = M::f(left.value, right.value);
     }
 

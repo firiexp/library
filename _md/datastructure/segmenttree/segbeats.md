@@ -11,13 +11,17 @@ documentation_of: //datastructure/segmenttree/segbeats.cpp
 
 - `SegmentTreeBeats<T> seg(v)`
   配列 `v` から構築する。$O(N)$
+- `int size() const`
+  配列の長さを返す。$O(1)$
 - `void chmin(int l, int r, T x)`
   区間 `[l, r)` の各値 $a_i$ を $\min(a_i, x)$ にする。償却 $O(\log^2 N)$
 - `void chmax(int l, int r, T x)`
   区間 `[l, r)` の各値 $a_i$ を $\max(a_i, x)$ にする。償却 $O(\log^2 N)$
 - `void add(int l, int r, T x)`
   区間 `[l, r)` の各値に `x` を加える。$O(\log N)$
-- `void update(int l, int r, T x)`
+- `void set(int k, T x)`
+  位置 `k` の値を `x` に置き換える。$O(\log N)$
+- `void assign(int l, int r, T x)`
   区間 `[l, r)` の各値に `x` を代入する。$O(\log N)$
 - `T sum(int l, int r)`
   区間 `[l, r)` の総和を返す。$O(\log N)$
@@ -38,7 +42,7 @@ documentation_of: //datastructure/segmenttree/segbeats.cpp
 ```cpp
 SegmentTreeBeats<long long> seg({2, -1, 5, 3});
 
-seg.update(1, 3, 4);
+seg.assign(1, 3, 4);
 seg.add(0, 2, -3);
 long long lo = seg.range_min(0, 3);  // -1
 long long hi = seg.range_max(0, 3);  // 4

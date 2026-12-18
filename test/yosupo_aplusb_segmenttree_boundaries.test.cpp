@@ -61,23 +61,23 @@ struct CountedConcatMap : ConcatMap {
 
 void minimal_check() {
     SegmentTree<Sum> plain(1);
-    plain.set(0, 1);
+    plain.set_raw(0, 1);
     plain.build();
     assert(plain.search_left(1, [](auto x) { return x < 1; }) == 1);
 
     LazySegmentTree<SumAffine> lazy(1);
-    lazy.set(0, {0, 1});
+    lazy.set_raw(0, {0, 1});
     lazy.build();
-    lazy.update(0, 1, {1, 5});
+    lazy.apply(0, 1, {1, 5});
     assert(lazy.search_right(0, [](auto x) { return x.first < 1; }) == 0);
-    lazy.update(0, SumAffine::T{2, 1});
+    lazy.set(0, SumAffine::T{2, 1});
     assert(lazy.query(0, 1).first == 2);
-    lazy.update(1, 1, {1, 5});
+    lazy.apply(1, 1, {1, 5});
     assert(lazy.query(0, 1).first == 2);
 
     DualSegmentTree<Sum> dual(2);
-    dual.update(0, 1, 7);
-    dual.update(2, 2, 5);
+    dual.apply(0, 1, 7);
+    dual.apply(2, 2, 5);
     assert(dual[0] == 7 && dual[1] == 0);
 }
 
@@ -85,8 +85,8 @@ void access_check() {
     const vector<string> values{"a", "b", "c", "a"};
     const SegmentTree<CountedConcatMap> plain(values);
     LazySegmentTree<CountedConcatMap> lazy(values);
-    lazy.update(1, 2, {2, 2, 2});
-    lazy.update(0, 4, {1, 2, 0});
+    lazy.apply(1, 2, {2, 2, 2});
+    lazy.apply(0, 4, {1, 2, 0});
     CountedConcatMap::products = 0;
     assert(plain.all_query() == "abca");
     assert(as_const(lazy).all_query() == "baab");
@@ -102,7 +102,7 @@ void exhaustive_search_check() {
             vector<int> a(n);
             SegmentTree<Sum> seg(n);
             int digits = mask;
-            for (int i = 0; i < n; ++i, digits /= 3) seg.set(i, a[i] = digits % 3);
+            for (int i = 0; i < n; ++i, digits /= 3) seg.set_raw(i, a[i] = digits % 3);
             seg.build();
             for (int end = 0; end <= n; ++end) {
                 for (int limit = 0; limit <= 2 * n + 1; ++limit) {
@@ -126,7 +126,7 @@ void mixed_update_check() {
         DualSegmentTree<Affine> dual(n);
         SegmentTree<Sum> plain(n);
         vector<long long> a(n), b(n);
-        for (int i = 0; i < n; ++i) lazy.set(i, {0, 1});
+        for (int i = 0; i < n; ++i) lazy.set_raw(i, {0, 1});
         lazy.build();
         plain.build();
         for (int step = 0; step < 500; ++step) {
@@ -134,22 +134,22 @@ void mixed_update_check() {
             if (l > r) swap(l, r);
             // Assignment and addition are noncommutative affine actions.
             Affine::T op = {rng() % 2, rng() % 8};
-            lazy.update(l, r, op);
-            dual.update(l, r, op);
+            lazy.apply(l, r, op);
+            dual.apply(l, r, op);
             for (int i = l; i < r; ++i) {
                 a[i] = a[i] * op.first + op.second;
                 b[i] = b[i] * op.first + op.second;
-                plain.update(i, a[i]);
+                plain.set(i, a[i]);
             }
             if (n && step % 3 == 0) {
                 int i = rng() % n;
                 a[i] = rng() % 20;
-                lazy.update(i, SumAffine::T{a[i], 1});
-                plain.update(i, a[i]);
+                lazy.set(i, SumAffine::T{a[i], 1});
+                plain.set(i, a[i]);
             }
             for (int end : {0, n / 2, n}) {
-                lazy.update(end, end, {0, 99});
-                dual.update(end, end, {0, 99});
+                lazy.apply(end, end, {0, 99});
+                dual.apply(end, end, {0, 99});
                 assert(lazy.query(end, end) == SumAffine::e());
             }
             long long limit = rng() % 100;
@@ -188,7 +188,7 @@ void noncommutative_search_check() {
         for (int step = 0; step < 100; ++step) {
             if (n) {
                 int i = rng() % n;
-                seg.update(i, string(1, s[i] = 'a' + rng() % 3));
+                seg.set(i, string(1, s[i] = 'a' + rng() % 3));
             }
             assert(view.all_query() == s);
             int limit = rng() % (n + 1);
@@ -234,8 +234,8 @@ void deferred_action_check() {
             }
             CharacterMap::T op;
             for(auto &x : op) x = rng() % 3;
-            lazy.update(l, r, op);
-            dual.update(l, r, op);
+            lazy.apply(l, r, op);
+            dual.apply(l, r, op);
             for(int i = l; i < r; ++i) {
                 a[i] = 'a' + op[a[i] - 'a'];
                 b[i] = 'a' + op[b[i] - 'a'];
@@ -243,7 +243,7 @@ void deferred_action_check() {
             if(n && step % 9 == 0) {
                 int k = rng() % n;
                 a[k] = 'a' + rng() % 3;
-                lazy.update(k, a.substr(k, 1));
+                lazy.set(k, a.substr(k, 1));
             }
             assert(lazy.all_query() == a);
             if(step % 8 != 0) continue;
@@ -278,7 +278,7 @@ template<template<class> class Tree>
 void search_product_check() {
     for(int n = 0; n <= 33; ++n) {
         Tree<CountedConcatMap> seg(n);
-        for(int i = 0; i < n; ++i) seg.set(i, "a");
+        for(int i = 0; i < n; ++i) seg.set_raw(i, "a");
         seg.build();
         for(int end = 0; end <= n; ++end) for(int limit : {0, 1, n / 2, n}) {
             int predicates = 0;

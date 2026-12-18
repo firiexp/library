@@ -42,8 +42,8 @@ int main() {
     SegmentTree<Affine> forward(n);
     SegmentTree<ReverseAffine> backward(n);
     for (int v = 0; v < n; ++v) {
-        forward.set(hld.id[v], values[v]);
-        backward.set(hld.id[v], values[v]);
+        forward.set_raw(hld.id[v], values[v]);
+        backward.set_raw(hld.id[v], values[v]);
     }
     forward.build();
     backward.build();
@@ -51,8 +51,8 @@ int main() {
         int type, u, v, x;
         in.read(type, u, v, x);
         if (type == 0) {
-            forward.update(hld.id[u], {v, x});
-            backward.update(hld.id[u], {v, x});
+            forward.set(hld.id[u], {v, x});
+            backward.set(hld.id[u], {v, x});
         } else {
             auto result = Affine::e();
             hld.path_ordered(u, v, [&](int l, int r, bool reversed) {

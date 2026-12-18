@@ -24,7 +24,7 @@ struct CommonIntervalDecompositionTree {
         if (n == 0) return;
         nodes.reserve(2 * n - 1);
         LazySegmentTree<RangeMinAdd> width_plus_left(n);
-        for (int i = 0; i < n; ++i) width_plus_left.set(i, i);
+        for (int i = 0; i < n; ++i) width_plus_left.set_raw(i, i);
         width_plus_left.build();
         vector<int> minima, maxima, roots;
         for (int i = 0; i < n; ++i) {
@@ -33,7 +33,7 @@ struct CommonIntervalDecompositionTree {
                     int j = stack.back();
                     stack.pop_back();
                     int l = stack.empty() ? 0 : stack.back() + 1;
-                    width_plus_left.update(l, j + 1, abs(p[i] - p[j]));
+                    width_plus_left.apply(l, j + 1, abs(p[i] - p[j]));
                 }
                 stack.push_back(i);
             };

@@ -60,7 +60,7 @@ vector<long long> count(cc.size());
 for (long long x : values) ++count[cc.index(x)];
 
 SegmentTree<Sum> seg(cc.size());
-for (int i = 0; i < cc.size(); ++i) seg.set(i, count[i]);
+for (int i = 0; i < cc.size(); ++i) seg.set_raw(i, count[i]);
 seg.build();
 
 auto [l, r] = cc.range_closed(15, 40); // [1, 3)

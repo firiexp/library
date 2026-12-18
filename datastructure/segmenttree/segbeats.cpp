@@ -132,7 +132,9 @@ public:
     void add(int a, int b, T val) {
         visit_range<true>(a, b, [&](int x) { add_(x, val); });
     }
-    void update(int a, int b, T val) {
+    int size() const { return seg.empty() ? 0 : seg[1].len; }
+    void set(int k, T x) { assign(k, k + 1, x); }
+    void assign(int a, int b, T val) {
         visit_range<true>(a, b, [&](int x) { assign_(x, val); });
     }
     T get(int i) {
