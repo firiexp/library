@@ -59,6 +59,7 @@ void check_flow_state(const Flow &mf, const vector<tuple<int, int, long long>> &
     }
     assert(mf.min_cut(s) == reachable);
     assert(bool(reachable[t]) == !complete);
+    assert(mf.min_cut_sides(s, t).empty() == !complete);
     if(complete) {
         long long cut = 0;
         for(auto [u, v, cap] : input) {
@@ -78,7 +79,12 @@ void maxflow_check(bool wide = false) {
         for (int i = 0; i < 20; ++i)
             edges.push_back({int(rng() % n), int(rng() % n),
                              (long long)(rng() % (wide ? 1000000000001LL : 8))});
+        if (tc == 0) {
+            n = 5;
+            edges = {{0, 1, 3}, {1, 4, 3}, {0, 2, 0}, {2, 4, 1}};
+        }
         long long expected = LLONG_MAX;
+        int common = 0, possible = 0;
         for (int mask = 0; mask < (1 << n); ++mask) {
             if (!(mask & 1) || (mask >> (n - 1) & 1)) continue;
             long long cut = 0;
@@ -86,7 +92,13 @@ void maxflow_check(bool wide = false) {
                 if ((mask >> u & 1) && !(mask >> v & 1)) cut += cap;
                 if (!Directed && (mask >> v & 1) && !(mask >> u & 1)) cut += cap;
             }
-            expected = min(expected, cut);
+            if (cut < expected) {
+                expected = cut;
+                common = possible = mask;
+            } else if (cut == expected) {
+                common &= mask;
+                possible |= mask;
+            }
         }
         for (long long limit : {0LL, 1LL, 3LL, expected / 2, expected, LLONG_MAX}) {
             Dinic<long long, Directed> dinic(n);
@@ -117,6 +129,13 @@ void maxflow_check(bool wide = false) {
             }
             assert(dinic.flow_scaling(0, n - 1) == expected - first);
             assert(scaling.flow(0, n - 1) == expected - first);
+            vector<int> sides(n, 2);
+            for (int v = 0; v < n; ++v) {
+                if (common >> v & 1) sides[v] = 0;
+                if (!(possible >> v & 1)) sides[v] = 1;
+            }
+            assert(dinic.min_cut_sides(0, n - 1) == sides);
+            assert(scaling.min_cut_sides(0, n - 1) == sides);
             check_flow_state<Directed>(dinic, edges, 0, n - 1, expected, true);
             check_flow_state<Directed>(scaling, edges, 0, n - 1, expected, true);
             check_residual(dinic.G, di);

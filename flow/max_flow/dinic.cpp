@@ -151,6 +151,27 @@ public:
         return reachable;
     }
 
+    vector<int> min_cut_sides(int s, int t) const {
+        auto reachable = min_cut(s);
+        if (reachable[t]) return {};
+        vector<int> side(G.size(), 2);
+        for (int v = 0; v < int(G.size()); ++v)
+            if (reachable[v]) side[v] = 0;
+        queue<int> q;
+        side[t] = 1;
+        q.push(t);
+        while (!q.empty()) {
+            int v = q.front();
+            q.pop();
+            for (const auto &e : G[v]) {
+                if (side[e.to] != 2 || G[e.to][e.rev].cap <= 0) continue;
+                side[e.to] = 1;
+                q.push(e.to);
+            }
+        }
+        return side;
+    }
+
     T flow(int s, int t, T lim = INF<T>){
         T ret = 0;
         while(lim > 0) {
