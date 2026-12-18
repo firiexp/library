@@ -18,6 +18,6 @@ int main() {
             return p * y <= q * x;
         });
         if (left.first * y == left.second * x) right = left;
-        pr.println(left.first, left.second, right.first, right.second);
+        pr.puts(left.first, left.second, right.first, right.second);
     }
 }

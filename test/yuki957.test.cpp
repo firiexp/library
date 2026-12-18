@@ -62,6 +62,6 @@ int main() {
     }
 
     ll min_cost = base + mf.flow(s, t);
-    out.println(-min_cost);
+    out.puts(-min_cost);
     return 0;
 }

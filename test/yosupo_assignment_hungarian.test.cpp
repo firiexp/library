@@ -28,12 +28,12 @@ int main() {
         }
     }
     auto [ans, match, row, col] = hungarian<long long>(a);
-    out.println(ans);
+    out.puts(ans);
     for (int i = 0; i < n; ++i) {
         if (i) out.print(' ');
         out.print(match[i]);
     }
-    out.println();
+    out.puts();
 
     return 0;
 }

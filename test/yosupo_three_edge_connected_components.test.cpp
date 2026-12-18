@@ -14,6 +14,6 @@ int main() {
     vector<pair<int, int>> edges(m);
     for (auto &[u, v] : edges) sc.read(u, v);
     auto result = three_edge_connected_components(n, edges);
-    pr.println(result.groups.size());
-    for (const auto &group : result.groups) pr.println(group.size(), group);
+    pr.puts(result.groups.size());
+    for (const auto &group : result.groups) pr.puts(group.size(), group);
 }

@@ -54,7 +54,7 @@ int main() {
             int x;
             sc.read(x);
             auto [a, b] = deq.fold();
-            pr.println((a * x + b).val);
+            pr.puts((a * x + b).val);
         }
     }
     return 0;

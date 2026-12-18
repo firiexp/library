@@ -49,6 +49,6 @@ int main() {
             ans += max(dp1[i], dp2[i]);
         }
     }
-    pr.println(ans);
+    pr.puts(ans);
     return 0;
 }

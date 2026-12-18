@@ -9,6 +9,7 @@
 #include <type_traits>
 
 #include <charconv>
+using namespace std;
 #include "../util/basic/fastio.cpp"
 #include "../datastructure/range_query_2d/rectangle_add_point_get.cpp"
 
@@ -41,6 +42,6 @@ int main() {
     }
 
     auto ans = solver.solve();
-    for (auto &&x : ans) pr.println(x);
+    for (auto &&x : ans) pr.puts(x);
     return 0;
 }

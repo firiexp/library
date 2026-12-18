@@ -29,8 +29,8 @@ int main() {
             ll x;
             in.read(x);
             auto result = tree.query_with_id(x);
-            if (!result) out.println("INFINITY");
-            else out.println(result->first);
+            if (!result) out.puts("INFINITY");
+            else out.puts(result->first);
         }
     }
 }

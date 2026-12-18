@@ -33,7 +33,7 @@ int main() {
         th.add_edge(p, v);
     }
     auto id = th.build(0);
-    pr.println(th.kinds());
+    pr.puts(th.kinds());
     for (int i = 0; i < n; ++i) {
         pr.print(id[i]);
         pr.print(i + 1 == n ? '\n' : ' ');

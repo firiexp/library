@@ -31,14 +31,14 @@ int main() {
     for (auto &&v : comp) sort(v.begin(), v.end());
     sort(comp.begin(), comp.end());
 
-    pr.println(k);
+    pr.puts(k);
     for (auto &&v : comp) {
         pr.print((int)v.size());
         for (auto &&x : v) {
             pr.print(' ');
             pr.print(x);
         }
-        pr.println();
+        pr.puts();
     }
     return 0;
 }

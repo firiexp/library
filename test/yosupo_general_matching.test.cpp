@@ -25,9 +25,9 @@ int main() {
         gm.add_edge(u, v);
     }
     int ans = gm.max_matching();
-    out.println(ans);
+    out.puts(ans);
     for (auto&& [u, v] : gm.get_pairs()) {
-        out.println(u, v);
+        out.puts(u, v);
     }
     return 0;
 }

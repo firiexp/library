@@ -16,7 +16,7 @@ int main() {
         vector<IntPoint> points(n);
         for (auto &p : points) sc.read(p.x, p.y);
         auto ids = convex_hull_indices(points);
-        pr.println(int(ids.size()));
-        for (int id : ids) pr.println(points[id].x, points[id].y);
+        pr.puts(int(ids.size()));
+        for (int id : ids) pr.puts(points[id].x, points[id].y);
     }
 }

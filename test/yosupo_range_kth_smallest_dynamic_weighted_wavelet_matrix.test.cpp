@@ -17,6 +17,6 @@ int main() {
     while (q--) {
         int l, r, k;
         in.read(l, r, k);
-        out.println(wm.kth_smallest(l, r, k));
+        out.puts(wm.kth_smallest(l, r, k));
     }
 }

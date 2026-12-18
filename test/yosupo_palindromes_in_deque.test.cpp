@@ -24,6 +24,6 @@ int main() {
         } else {
             tree.pop_back();
         }
-        pr.println(tree.distinct_count(), tree.longest_prefix(), tree.longest_suffix());
+        pr.puts(tree.distinct_count(), tree.longest_prefix(), tree.longest_suffix());
     }
 }

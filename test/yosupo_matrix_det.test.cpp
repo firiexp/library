@@ -33,6 +33,6 @@ int main() {
             A[i][j] = x;
         }
     }
-    pr.println(matrix_determinant(A).val);
+    pr.puts(matrix_determinant(A).val);
     return 0;
 }

@@ -37,15 +37,15 @@ int main() {
         } else if (c == 1) {
             st.erase(k, k + 1);
         } else if (c == 2) {
-            pr.println(st.contains(k) ? 1 : 0);
+            pr.puts(st.contains(k) ? 1 : 0);
         } else if (c == 3) {
             auto seg = st.next_interval(k);
-            if (seg.l == -1) pr.println(-1);
-            else pr.println(max(k, seg.l));
+            if (seg.l == -1) pr.puts(-1);
+            else pr.puts(max(k, seg.l));
         } else {
             auto seg = st.prev_interval(k);
-            if (seg.l == -1) pr.println(-1);
-            else pr.println(min(k, seg.r - 1));
+            if (seg.l == -1) pr.puts(-1);
+            else pr.puts(min(k, seg.r - 1));
         }
     }
     return 0;

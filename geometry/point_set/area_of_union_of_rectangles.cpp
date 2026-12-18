@@ -1,5 +1,3 @@
-using namespace std;
-
 template<class Coord = long long, class Area = long long>
 struct AreaOfUnionOfRectangles {
     struct Rectangle {

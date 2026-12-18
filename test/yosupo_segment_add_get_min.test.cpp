@@ -64,8 +64,8 @@ int main() {
             li.add_segment(qu.a, qu.b, qu.l, qu.r);
         } else {
             auto ans = li.query_with_id(qu.p);
-            if (!ans) out.println("INFINITY");
-            else out.println(ans->first);
+            if (!ans) out.puts("INFINITY");
+            else out.puts(ans->first);
         }
     }
     return 0;

@@ -18,5 +18,5 @@ int main() {
         g.add_edge(u, v);
     }
     g.build();
-    for (int v : g.articulation) out.println(v);
+    for (int v : g.articulation) out.puts(v);
 }

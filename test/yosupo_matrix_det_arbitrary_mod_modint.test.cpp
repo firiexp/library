@@ -21,5 +21,5 @@ int main() {
         in.read(value);
         x = value;
     }
-    out.println(matrix_determinant_mod(a).value());
+    out.puts(matrix_determinant_mod(a).value());
 }

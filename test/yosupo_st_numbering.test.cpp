@@ -23,12 +23,12 @@ int main() {
         }
         auto order = st_numbering(g, s, t);
         if (order.empty()) {
-            out.println("No");
+            out.puts("No");
             continue;
         }
         vector<int> rank(n);
         for (int i = 0; i < n; ++i) rank[order[i]] = i;
-        out.println("Yes");
-        out.println(rank);
+        out.puts("Yes");
+        out.puts(rank);
     }
 }

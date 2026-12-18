@@ -11,6 +11,8 @@ documentation_of: //graph/connectivity/vertex_failure_connectivity.cpp
 
 - `VertexFailureConnectivity g(n)`
   `n` 頂点のグラフを作る。$O(V)$
+- `VertexFailureConnectivity g(const vector<vector<int>>& adj)`
+  [隣接リスト](../../guides/connectivity.html)から構築する。各辺は両端に 1 回ずつ、自己ループは同じ頂点に 2 回入れる。$O(V+E)$
 - `void add_edge(int u, int v)`
   無向辺を追加する。自己ループと多重辺も受け付ける。償却 $O(1)$
 - `void build()`
@@ -19,9 +21,11 @@ documentation_of: //graph/connectivity/vertex_failure_connectivity.cpp
   頂点 `x` を除いたグラフで `u` と `v` が連結なら `true`。端点が `x` なら `false`。$O(\log V)$
 - `int component_size_without_vertex(int u, int x) const`
   頂点 `x` を除いたグラフで、`u` が属する連結成分の頂点数を返す。`u == x` なら `0`。$O(\log V)$
+- `bool is_cut_vertex(int v) const`
+  頂点 `v` が関節点なら `true` を返す。$O(1)$
 
 ## 使い方
-辺を追加し、`build()` 後にクエリを呼ぶ。
+`add_edge` で辺を追加したら、クエリの前に `build()` を呼ぶ。
 
 ```cpp
 VertexFailureConnectivity g(4);

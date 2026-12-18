@@ -21,6 +21,6 @@ int main() {
     while (q--) {
         int i, j, k;
         in.read(i, j, k);
-        out.println(triangles.count(i, j, k));
+        out.puts(triangles.count(i, j, k));
     }
 }

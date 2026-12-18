@@ -43,6 +43,6 @@ int main() {
         tie(cost, u, v) = i;
         if (uf.unite(u, v)) ans += cost;
     }
-    pr.println(ans / 2);
+    pr.puts(ans / 2);
     return 0;
 }

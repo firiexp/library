@@ -21,6 +21,6 @@ int main() {
 
     long long n;
     sc.read(n);
-    pr.println(eulerphi(n));
+    pr.puts(eulerphi(n));
     return 0;
 }

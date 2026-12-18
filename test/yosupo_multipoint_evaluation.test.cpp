@@ -40,6 +40,6 @@ int main() {
         if (i) out.print(' ');
         out.print(ys[i].val);
     }
-    out.println();
+    out.puts();
     return 0;
 }

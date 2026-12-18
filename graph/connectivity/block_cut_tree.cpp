@@ -12,6 +12,17 @@ struct BlockCutTree {
 
     explicit BlockCutTree(int n) : n(n), block_count(0), bcc(n), id(n, -1), is_articulation(n, 0) {}
 
+    explicit BlockCutTree(const vector<vector<int>> &adj) : BlockCutTree(int(adj.size())) {
+        graph_detail::build_undirected(*this, adj);
+    }
+
+    const vector<int> &component_vertices(int c) const { return nodes[c]; }
+    bool is_cut_vertex(int v) const { return is_articulation[v]; }
+
+    vector<vector<int>> component_ids() const {
+        return graph_detail::block_ids(n, block_count, nodes);
+    }
+
     void add_edge(int u, int v) {
         bcc.add_edge(u, v);
     }

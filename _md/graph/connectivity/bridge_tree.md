@@ -11,10 +11,18 @@ documentation_of: //graph/connectivity/bridge_tree.cpp
 
 - `BridgeTree g(n)`
   頂点数 `n` のグラフを作る。$O(V)$
+- `BridgeTree g(const vector<vector<int>>& adj)`
+  [隣接リスト](../../guides/connectivity.html)から構築する。各辺は両端に 1 回ずつ、自己ループは同じ頂点に 2 回入れる。$O(V+E)$
 - `void add_edge(int u, int v)`
   無向辺を追加する。償却 $O(1)$
 - `int build()`
   bridge tree を構築し、成分数を返す。$O(V+E)$
+- `const vector<int>& component_vertices(int c) const`
+  成分 `c` の頂点列を参照する。$O(1)$
+- `int component_id(int v) const`
+  頂点 `v` が属する二辺連結成分の番号を返す。$O(1)$
+- `bool is_bridge(int u, int v) const`
+  辺で結ばれた頂点 `u` と `v` の間の辺が橋なら `true` を返す。$O(1)$
 
 ## 使い方
 `build()` 後は `tree`、`nodes`、`edges`、`id` を参照する。

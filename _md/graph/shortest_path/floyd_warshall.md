@@ -23,8 +23,8 @@ Printer out;
 vector<edge<long long>> edges{ {0, 1, 3}, {1, 2, -5}, {0, 2, 4}};
 auto dist = floyd_warshall(3, edges);
 if (dist.empty()) {
-    out.println("NEGATIVE CYCLE");
+    out.puts("NEGATIVE CYCLE");
 } else {
-    out.println(dist[0][2]);
+    out.puts(dist[0][2]);
 }
 ```

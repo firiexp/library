@@ -1,4 +1,3 @@
-using namespace std;
 
 #include "../../datastructure/container/hash_map.cpp"
 

@@ -16,5 +16,5 @@ int main() {
     sc.read(n);
     vector<int> a(n);
     sc.read(a);
-    pr.println(count_distinct_subsequences<modint<998244353>>(a).val);
+    pr.puts(count_distinct_subsequences<modint<998244353>>(a).val);
 }

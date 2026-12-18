@@ -21,7 +21,7 @@ int main() {
             in.read(x);
             queue.push(version, x);
         } else {
-            out.println(queue.front(version));
+            out.puts(queue.front(version));
             queue.pop(version);
         }
     }

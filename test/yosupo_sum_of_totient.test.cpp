@@ -11,5 +11,5 @@ int main() {
     long long n;
     sc.read(n);
     TotientMobiusSum sums(n);
-    pr.println((int)(sums.get_big(n).first % 998244353));
+    pr.puts((int)(sums.get_big(n).first % 998244353));
 }

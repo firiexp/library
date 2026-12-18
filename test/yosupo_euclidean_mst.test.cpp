@@ -13,5 +13,5 @@ int main() {
     in.read(n);
     vector<IntPoint> points(n);
     for (auto &p : points) in.read(p.x, p.y);
-    for (auto [u, v] : euclidean_mst(points)) out.println(u, v);
+    for (auto [u, v] : euclidean_mst(points)) out.puts(u, v);
 }

@@ -27,7 +27,7 @@ int main() {
             sc.read(ps[i].x, ps[i].y);
         }
         auto [a, b] = closest_pair(ps);
-        pr.println(a, b);
+        pr.puts(a, b);
     }
     return 0;
 }

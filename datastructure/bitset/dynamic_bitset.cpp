@@ -8,8 +8,6 @@
 #include <immintrin.h>
 #endif
 
-using namespace std;
-
 namespace dynamic_bitset_detail {
 using Word = unsigned long long;
 constexpr int avx2_threshold_words = 8;

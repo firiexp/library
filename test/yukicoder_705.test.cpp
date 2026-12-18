@@ -20,5 +20,5 @@ int main() {
     };
     Larsch search(n, value);
     for (int row = 0; row < n; ++row) dp[row + 1] = value(row, search.next());
-    pr.println(dp.back());
+    pr.puts(dp.back());
 }

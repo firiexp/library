@@ -15,6 +15,6 @@ int main() {
     auto primes = get_prime(n);
     vector<int> picked;
     for (long long i = b; i < (int)primes.size(); i += a) picked.push_back(primes[i]);
-    pr.println(primes.size(), picked.size());
-    pr.println(picked);
+    pr.puts(primes.size(), picked.size());
+    pr.puts(picked);
 }

@@ -24,7 +24,7 @@ int main() {
         }
     }
     auto curve = graph.slope(s, t, n);
-    out.println(curve.back().second);
+    out.puts(curve.back().second);
     for (int i = 0; i < n; ++i) {
         if (i) out.print(' ');
         for (int j = 0; j < n; ++j) {
@@ -34,5 +34,5 @@ int main() {
             }
         }
     }
-    out.println();
+    out.puts();
 }

@@ -22,7 +22,7 @@ int main() {
             values[k] = v;
         } else {
             auto p = values.find(k);
-            out.println(p ? *p : 0LL);
+            out.puts(p ? *p : 0LL);
         }
     }
 }

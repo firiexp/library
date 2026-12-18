@@ -79,7 +79,7 @@ int main() {
     dsu.run_add_reset(add, query, reset);
 
     for (auto &&x : ans) {
-        if (x != -1) pr.println(x);
+        if (x != -1) pr.puts(x);
     }
     return 0;
 }

@@ -26,5 +26,5 @@ int main() {
         sc.read(l, d, r, u);
         solver.add_query(l, d, r, u);
     }
-    for (auto x : solver.solve()) pr.println(x.val);
+    for (auto x : solver.solve()) pr.puts(x.val);
 }

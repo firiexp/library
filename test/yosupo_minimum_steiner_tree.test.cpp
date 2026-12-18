@@ -26,6 +26,6 @@ int main() {
     in.read(terminals);
     st.build(terminals);
     auto ids = st.restore(terminals[0]);
-    out.println(st.cost(terminals[0]), (int)ids.size());
-    out.println(ids);
+    out.puts(st.cost(terminals[0]), (int)ids.size());
+    out.puts(ids);
 }

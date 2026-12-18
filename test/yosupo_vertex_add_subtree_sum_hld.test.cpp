@@ -52,7 +52,7 @@ int main() {
             int p = hld.id[v];
             seg.update(p, seg[p] + x);
         } else {
-            pr.println(hld.subtree_query(v, [&](int l, int r) { return seg.query(l, r); }));
+            pr.puts(hld.subtree_query(v, [&](int l, int r) { return seg.query(l, r); }));
         }
     }
     return 0;

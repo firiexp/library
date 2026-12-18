@@ -9,6 +9,12 @@ class VertexFailureConnectivity {
 public:
     explicit VertexFailureConnectivity(int n) : bct(n), hld(0) {}
 
+    explicit VertexFailureConnectivity(const vector<vector<int>> &adj) : VertexFailureConnectivity(int(adj.size())) {
+        graph_detail::build_undirected(*this, adj);
+    }
+
+    bool is_cut_vertex(int v) const { return bct.is_cut_vertex(v); }
+
     void add_edge(int u, int v) {
         bct.add_edge(u, v);
     }

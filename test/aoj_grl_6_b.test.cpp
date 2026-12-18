@@ -18,5 +18,5 @@ int main() {
         mf.add_edge(u, v, cap, cost);
     }
     auto [sent, cost] = mf.flow(0, n - 1, amount);
-    pr.println(sent == amount ? cost : -1);
+    pr.puts(sent == amount ? cost : -1);
 }

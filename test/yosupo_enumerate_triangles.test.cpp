@@ -20,5 +20,5 @@ int main() {
     enumerate_triangles(n, edges, [&](int a, int b, int c) {
         answer = (answer + values[a] * values[b] % mod * values[c]) % mod;
     });
-    out.println(answer);
+    out.puts(answer);
 }

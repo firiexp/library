@@ -37,18 +37,18 @@ int main() {
         } else if (t == 1) {
             st.erase_one(x);
         } else if (t == 2) {
-            if (st.size() < x) pr.println(-1);
-            else pr.println(st.find_by_order(x - 1));
+            if (st.size() < x) pr.puts(-1);
+            else pr.puts(st.find_by_order(x - 1));
         } else if (t == 3) {
-            pr.println(st.order_of_key(x + 1));
+            pr.puts(st.order_of_key(x + 1));
         } else if (t == 4) {
             int k = st.order_of_key(x + 1);
-            if (k == 0) pr.println(-1);
-            else pr.println(st.find_by_order(k - 1));
+            if (k == 0) pr.puts(-1);
+            else pr.puts(st.find_by_order(k - 1));
         } else {
             int k = st.order_of_key(x);
-            if (k == st.size()) pr.println(-1);
-            else pr.println(st.find_by_order(k));
+            if (k == st.size()) pr.puts(-1);
+            else pr.puts(st.find_by_order(k));
         }
     }
     return 0;

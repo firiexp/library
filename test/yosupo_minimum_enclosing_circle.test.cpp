@@ -15,5 +15,5 @@ int main() {
     auto circle = minimum_enclosing_circle(points);
     string answer(n, '0');
     for (int i : circle->boundary_indices) answer[i] = '1';
-    pr.println(answer);
+    pr.puts(answer);
 }

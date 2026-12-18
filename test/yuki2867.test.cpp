@@ -17,5 +17,5 @@ int main() {
     string n;
     sc.read(n);
     auto a = avoid_patterns<10, '0'>({"404"});
-    pr.println(digit_count<mint>("1", n, a).val);
+    pr.puts(digit_count<mint>("1", n, a).val);
 }

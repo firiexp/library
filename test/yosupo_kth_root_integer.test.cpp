@@ -7,6 +7,7 @@
 using ull = unsigned long long;
 
 #include <charconv>
+using namespace std;
 #include "../util/basic/fastio.cpp"
 #include "../math/integer/kth_root_integer.cpp"
 
@@ -19,7 +20,7 @@ int main() {
         ull a;
         int k;
         sc.read(a, k);
-        pr.println(kth_root_integer(a, k));
+        pr.puts(kth_root_integer(a, k));
     }
     return 0;
 }

@@ -15,5 +15,5 @@ int main() {
     sc.read(n, m);
     vector<SpanningTreeEdge> edges(m);
     for (auto &edge : edges) sc.read(edge.u, edge.v);
-    pr.println(count_spanning_trees(n, edges).val);
+    pr.puts(count_spanning_trees(n, edges).val);
 }

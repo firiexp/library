@@ -47,8 +47,8 @@ SuffixArray sa("banana");
 Printer out;
 for (string_view pattern : {"ana", "na", "apple"}) {
     auto [l, r] = sa.equal_range(pattern);
-    out.println(r - l);
-    for (int i = l; i < r; ++i) out.println(sa[i]);
+    out.puts(r - l);
+    for (int i = l; i < r; ++i) out.puts(sa[i]);
 }
 auto lc = sa.lcp();
 auto [sub_l, sub_r] = sa.kth_substring(2);  // "ana" の出現区間 [3, 6)

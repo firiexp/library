@@ -32,13 +32,13 @@ int main() {
 
     auto dist = bellman_ford(s, n, es);
     if (dist.empty()) {
-        pr.println("NEGATIVE CYCLE");
+        pr.puts("NEGATIVE CYCLE");
         return 0;
     }
 
     for (int i = 0; i < n; ++i) {
-        if (dist[i] == INF<ll>) pr.println("INF");
-        else pr.println(dist[i]);
+        if (dist[i] == INF<ll>) pr.puts("INF");
+        else pr.puts(dist[i]);
     }
     return 0;
 }

@@ -42,6 +42,6 @@ int main() {
         if (i) pr.print(' ');
         pr.print(c[i].val);
     }
-    pr.println();
+    pr.puts();
     return 0;
 }

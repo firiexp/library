@@ -73,7 +73,7 @@ int main() {
             sx = tx;
             sy = ty;
         }
-        out.println(ans);
+        out.puts(ans);
     }
     return 0;
 }

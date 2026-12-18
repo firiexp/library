@@ -34,7 +34,7 @@ int main() {
     }
     DijkstraResult<ll> result{dijkstra_radix_heap(s, g), vector<int>(n, -1)};
     if (result.dist[t] == INF<ll>) {
-        pr.println(-1);
+        pr.puts(-1);
         return 0;
     }
     vector<int> order{s};
@@ -48,7 +48,7 @@ int main() {
         }
     }
     auto path = result.path_to(t);
-    pr.println(result.dist[t], (int)path.size() - 1);
-    for (size_t i = 1; i < path.size(); ++i) pr.println(path[i - 1], path[i]);
+    pr.puts(result.dist[t], (int)path.size() - 1);
+    for (size_t i = 1; i < path.size(); ++i) pr.puts(path[i - 1], path[i]);
     return 0;
 }

@@ -30,6 +30,6 @@ int main() {
                 out.print(x);
             }
         }
-        out.println();
+        out.puts();
     }
 }

@@ -48,6 +48,6 @@ int main() {
         int type, u, v, c;
         in.read(type, u, v, c);
         if (type == 1) tree.apply(u - 1, v - 1, c);
-        else out.println(tree.fold(u - 1, v - 1).best);
+        else out.puts(tree.fold(u - 1, v - 1).best);
     }
 }

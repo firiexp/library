@@ -12,6 +12,7 @@ using ll = long long;
 #include <type_traits>
 
 #include <charconv>
+using namespace std;
 #include "../util/basic/fastio.cpp"
 #include "../math/integer/stern_brocot_tree.cpp"
 
@@ -36,7 +37,7 @@ int main() {
                 pr.print(' ');
                 pr.print(move.steps);
             }
-            pr.println();
+            pr.puts();
         } else if (op == "DECODE_PATH") {
             int k;
             sc.read(k);
@@ -48,23 +49,23 @@ int main() {
                 path[i] = {c == 'L' ? Left : Right, steps};
             }
             auto node = decode_path(path);
-            pr.println(node.num(), node.den());
+            pr.puts(node.num(), node.den());
         } else if (op == "LCA") {
             ll a, b, c, d;
             sc.read(a, b, c, d);
             auto node = lca(a, b, c, d);
-            pr.println(node.num(), node.den());
+            pr.puts(node.num(), node.den());
         } else if (op == "ANCESTOR") {
             ll k, a, b;
             sc.read(k, a, b);
             auto node = ancestor(a, b, k);
-            if (node.num() == -1) pr.println(-1);
-            else pr.println(node.num(), node.den());
+            if (node.num() == -1) pr.puts(-1);
+            else pr.puts(node.num(), node.den());
         } else {
             ll a, b;
             sc.read(a, b);
             auto node = range(a, b);
-            pr.println(node.p, node.q, node.r, node.s);
+            pr.puts(node.p, node.q, node.r, node.s);
         }
     }
     return 0;

@@ -33,7 +33,7 @@ int main() {
     }
 
     auto [dist, path] = tree_diameter_weighted_path(g);
-    pr.println(dist, (int)path.size());
-    pr.println(path);
+    pr.puts(dist, (int)path.size());
+    pr.puts(path);
     return 0;
 }

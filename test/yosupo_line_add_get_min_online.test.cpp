@@ -28,7 +28,7 @@ int main() {
         } else {
             ll x;
             in.read(x);
-            out.println(tree.query(x));
+            out.puts(tree.query(x));
         }
     }
 }

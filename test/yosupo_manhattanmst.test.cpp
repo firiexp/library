@@ -45,7 +45,7 @@ int main() {
         used.emplace_back(u, v);
     }
 
-    pr.println(total);
-    for (auto [u, v] : used) pr.println(u, v);
+    pr.puts(total);
+    for (auto [u, v] : used) pr.puts(u, v);
     return 0;
 }

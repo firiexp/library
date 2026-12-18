@@ -67,6 +67,6 @@ int main() {
             sc.read(values[v].b, values[v].c);
         }
         tree.set(v, values[v]);
-        pr.println(tree.all_prod().total.sum.val);
+        pr.puts(tree.all_prod().total.sum.val);
     }
 }

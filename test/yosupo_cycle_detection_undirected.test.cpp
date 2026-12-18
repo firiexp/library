@@ -24,20 +24,20 @@ int main() {
     }
     auto res = cycle_detection_undirected(edges, n);
     if (res.vertices.empty()) {
-        pr.println(-1);
+        pr.puts(-1);
         return 0;
     }
     int l = res.vertices.size();
-    pr.println(l);
+    pr.puts(l);
     for (int i = 0; i < l; ++i) {
         if (i) pr.print(' ');
         pr.print(res.vertices[i]);
     }
-    pr.println();
+    pr.puts();
     for (int i = 0; i < l; ++i) {
         if (i) pr.print(' ');
         pr.print(res.edge_ids[i]);
     }
-    pr.println();
+    pr.puts();
     return 0;
 }

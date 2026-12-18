@@ -24,7 +24,7 @@ int main() {
     while (q--) {
         ull n;
         sc.read(n);
-        pr.println(miller_rabin(n) ? "Yes" : "No");
+        pr.puts(miller_rabin(n) ? "Yes" : "No");
     }
     return 0;
 }

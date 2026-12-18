@@ -25,7 +25,7 @@ int main() {
 
     int m = pattern.size();
     if (m == 0) {
-        for (int i = 0; i <= (int)text.size(); ++i) pr.println(i);
+        for (int i = 0; i <= (int)text.size(); ++i) pr.puts(i);
         return 0;
     }
 
@@ -38,7 +38,7 @@ int main() {
         cur <<= 1;
         cur |= head;
         cur &= mask[(unsigned char)text[i]];
-        if (cur.test(m - 1)) pr.println(i - m + 1);
+        if (cur.test(m - 1)) pr.puts(i - m + 1);
     }
     return 0;
 }

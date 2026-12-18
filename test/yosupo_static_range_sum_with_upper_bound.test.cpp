@@ -31,7 +31,7 @@ int main() {
         in.read(r);
         in.read(x);
         auto res = wm.count_sum_less_equal(l, r, x);
-        out.println(res.count, res.sum);
+        out.puts(res.count, res.sum);
     }
     return 0;
 }

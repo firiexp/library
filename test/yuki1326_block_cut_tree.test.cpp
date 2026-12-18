@@ -10,6 +10,7 @@
 #include <type_traits>
 
 #include <charconv>
+using namespace std;
 #include "../util/basic/fastio.cpp"
 #include "../graph/connectivity/block_cut_tree.cpp"
 #include "../tree/path/hld.cpp"
@@ -46,7 +47,7 @@ int main() {
         sc.read(x, y);
         --x, --y;
         if (x == y) {
-            pr.println(0);
+            pr.puts(0);
             continue;
         }
         int u = g.id[x], v = g.id[y];
@@ -54,7 +55,7 @@ int main() {
         int ans = pref[u] + pref[v] - 2 * pref[a] + (g.rev[a] != -1);
         if (g.is_articulation[x]) --ans;
         if (g.is_articulation[y]) --ans;
-        pr.println(ans);
+        pr.puts(ans);
     }
     return 0;
 }

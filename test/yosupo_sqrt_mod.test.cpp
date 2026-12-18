@@ -7,6 +7,7 @@
 #include <type_traits>
 
 #include <charconv>
+using namespace std;
 #include "../util/basic/fastio.cpp"
 #include "../math/modular_equation/mod_sqrt.cpp"
 
@@ -18,7 +19,7 @@ int main() {
     while (t--) {
         long long y, p;
         sc.read(y, p);
-        pr.println(mod_sqrt(y, p));
+        pr.puts(mod_sqrt(y, p));
     }
     return 0;
 }

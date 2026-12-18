@@ -30,6 +30,6 @@ int main() {
             answer += sum[keep] * sum[absorbed];
             sum[keep] += sum[absorbed];
         });
-        pr.println(answer.val);
+        pr.puts(answer.val);
     }
 }

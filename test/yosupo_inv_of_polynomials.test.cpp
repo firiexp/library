@@ -17,9 +17,9 @@ int main() {
     in.read(f.v, g.v);
     auto inverse = poly_inv_mod(move(f), move(g));
     if (inverse) {
-        out.println(inverse->size());
-        out.println(inverse->v);
+        out.puts(inverse->size());
+        out.puts(inverse->v);
     } else {
-        out.println(-1);
+        out.puts(-1);
     }
 }

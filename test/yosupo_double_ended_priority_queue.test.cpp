@@ -22,9 +22,9 @@ int main() {
             in.read(x);
             heap.push(x);
         } else if (type == 1) {
-            out.println(heap.pop_min());
+            out.puts(heap.pop_min());
         } else {
-            out.println(heap.pop_max());
+            out.puts(heap.pop_max());
         }
     }
 }

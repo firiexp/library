@@ -10,10 +10,16 @@
 ## 使い方
 
 各ライブラリは [snippets/template.cpp](snippets/template.cpp) に貼り付けて使うことを想定している。
-テンプレートには標準ライブラリ、`ll` / `uint` / `ull`、`INF<T>` などの共通定義と、高速入出力の `din` / `dout` が含まれる。
-別のテンプレートを使う場合は、これらの定義が足りずコンパイルエラーになることがある。
+テンプレートには標準ライブラリ、`using namespace std;`、`ll` / `uint` / `ull`、`INF<T>` などの共通定義と、高速入出力の `din` / `dout` が含まれる。
+別のテンプレートを使う場合も、ライブラリのコードより前に `using namespace std;` と必要な共通定義を置く。
 
-テンプレートの `din` / `dout` は `din.read(...)` / `din >> x`、`dout.print(...)` / `dout.puts(...)` / `dout.puts_fixed(x, p)` / `dout << x` を提供する。単体ライブラリの [util/basic/fastio.cpp](util/basic/fastio.cpp) では改行付き出力が `println` / `println_fixed` になる点が異なる。
+テンプレートの `din` / `dout` は [util/basic/fastio.cpp](util/basic/fastio.cpp) と同じ API で、`din.read(...)` / `din >> x`、`dout.print(...)` / `dout << x`、`dout.puts(...)` / `dout.puts_fixed(x, p)` を使える。
+
+```cpp
+dout.puts(3, 5);           // 3 5
+dout.puts_fixed(1.25, 3);  // 1.250
+dout.puts();               // 空行
+```
 
 ### GitHub Pages からコピーする
 

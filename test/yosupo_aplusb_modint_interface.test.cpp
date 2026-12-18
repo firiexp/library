@@ -11,6 +11,7 @@ using uint = unsigned;
 using ull = unsigned long long;
 
 #include <charconv>
+using namespace std;
 #include "../util/basic/fastio.cpp"
 
 static constexpr uint MOD = 998244353;

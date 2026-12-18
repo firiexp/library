@@ -14,6 +14,6 @@ int main() {
     while (t--) {
         ll n, m, a, b;
         in.read(n, m, a, b);
-        out.println(min_of_mod_of_linear(n, m, a, b));
+        out.puts(min_of_mod_of_linear(n, m, a, b));
     }
 }

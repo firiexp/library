@@ -30,10 +30,10 @@ int main() {
         in.read(a);
         auto fac = prime_factor(a);
         out.print((int)fac.size());
-        if (fac.empty()) out.println();
+        if (fac.empty()) out.puts();
         else {
             out.print(' ');
-            out.println(fac);
+            out.puts(fac);
         }
     }
     return 0;

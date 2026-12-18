@@ -100,7 +100,7 @@ int main() {
             int i, j;
             sc.read(i, j);
             auto ans = hld.path_query_ordered(i, j, MatMonoidL::e(), ql, qr, merge, true);
-            pr.println(ans[0].val, ans[1].val, ans[2].val, ans[3].val);
+            pr.puts(ans[0].val, ans[1].val, ans[2].val, ans[3].val);
         }
     }
     return 0;

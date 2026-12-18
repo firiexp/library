@@ -30,10 +30,10 @@ int main() {
     LinearSystemDecomposition system(move(a), w);
     auto x = system.solve(move(b));
     if (!x) {
-        pr.println(-1);
+        pr.puts(-1);
         return 0;
     }
-    pr.println((int)system.basis().size());
+    pr.puts((int)system.basis().size());
     for (int i = 0; i < w; ++i) {
         pr.print((*x)[i].val);
         pr.print(i + 1 == w ? '\n' : ' ');

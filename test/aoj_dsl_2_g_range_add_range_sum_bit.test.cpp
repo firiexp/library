@@ -21,7 +21,7 @@ int main() {
             in.read(x);
             bit.add(l, r, x);
         } else {
-            out.println(bit.sum(l, r));
+            out.puts(bit.sum(l, r));
         }
     }
 }

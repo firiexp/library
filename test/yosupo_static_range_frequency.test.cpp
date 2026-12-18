@@ -37,8 +37,8 @@ int main() {
         in.read(r);
         in.read(x);
         int xi = (int)(lower_bound(vals.begin(), vals.end(), x) - vals.begin());
-        if (xi == (int)vals.size() || vals[xi] != x) out.println(0);
-        else out.println(wm.count_equal_index(l, r, xi));
+        if (xi == (int)vals.size() || vals[xi] != x) out.puts(0);
+        else out.puts(wm.count_equal_index(l, r, xi));
     }
     return 0;
 }

@@ -12,6 +12,7 @@ using ll = long long;
 #include <type_traits>
 
 #include <charconv>
+using namespace std;
 #include "../util/basic/fastio.cpp"
 #include "../math/prime/counting_primes.cpp"
 
@@ -20,6 +21,6 @@ int main() {
     Printer pr;
     long long n;
     sc.read(n);
-    pr.println(counting_primes(n));
+    pr.puts(counting_primes(n));
     return 0;
 }

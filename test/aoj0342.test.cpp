@@ -66,6 +66,6 @@ int main() {
     }
     sort(begin(G), end(G), [](const edge<double> &a, const edge<double> &b) { return a.cost < b.cost; });
     for(auto &e : G) if(uf.unite(e.from, e.to)) ans += e.cost;
-    pr.println_fixed(ans, 8);
+    pr.puts_fixed(ans, 8);
     return 0;
 }

@@ -34,6 +34,6 @@ int main() {
             answer = (answer + x * y) % mod;
             x = (x + y) % mod;
         }
-        out.println(answer);
+        out.puts(answer);
     }
 }

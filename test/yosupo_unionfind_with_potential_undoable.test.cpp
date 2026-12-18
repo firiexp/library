@@ -28,10 +28,10 @@ int main() {
             uf.unite(v, u, w);
             bool ok = uf.consistent();
             if (!ok) uf.undo();
-            out.println(int(ok));
+            out.puts(int(ok));
         } else {
             auto answer = uf.diff(v, u);
-            out.println(answer ? *answer : -1);
+            out.puts(answer ? *answer : -1);
         }
     }
 }

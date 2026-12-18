@@ -29,20 +29,20 @@ int main() {
         }
         auto res = g.solve();
         if (!res.exists) {
-            out.println("No");
+            out.puts("No");
             continue;
         }
-        out.println("Yes");
+        out.puts("Yes");
         for (int i = 0; i < (int)res.vertices.size(); ++i) {
             if (i) out.print(' ');
             out.print(res.vertices[i]);
         }
-        out.println();
+        out.puts();
         for (int i = 0; i < (int)res.edge_ids.size(); ++i) {
             if (i) out.print(' ');
             out.print(res.edge_ids[i]);
         }
-        out.println();
+        out.puts();
     }
     return 0;
 }

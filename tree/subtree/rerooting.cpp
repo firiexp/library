@@ -1,5 +1,3 @@
-using namespace std;
-
 template <typename M>
 class ReRooting {
 public:

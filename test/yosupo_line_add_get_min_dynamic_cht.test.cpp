@@ -25,7 +25,7 @@ int main() {
         else {
             long long x;
             in.read(x);
-            out.println(cht.query(x));
+            out.puts(cht.query(x));
         }
     }
 }

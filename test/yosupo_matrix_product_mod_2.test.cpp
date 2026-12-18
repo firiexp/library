@@ -24,6 +24,6 @@ int main() {
     auto b = read_matrix(m, k);
     for (const auto &row : matrix_product_mod2(a, b)) {
         for (int j = 0; j < k; ++j) out.print(row.test(j) ? '1' : '0');
-        out.println();
+        out.puts();
     }
 }

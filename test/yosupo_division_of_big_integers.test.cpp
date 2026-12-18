@@ -12,6 +12,7 @@
 #include <vector>
 
 #include <charconv>
+using namespace std;
 #include "../util/basic/fastio.cpp"
 #include "../math/integer/biginteger.cpp"
 
@@ -24,7 +25,7 @@ int main() {
         BigInteger x, y;
         sc.read(x, y);
         auto qr = divmod(x, y);
-        pr.println(qr.first, qr.second);
+        pr.puts(qr.first, qr.second);
     }
     return 0;
 }

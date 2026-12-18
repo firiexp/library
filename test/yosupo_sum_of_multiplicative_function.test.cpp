@@ -26,6 +26,6 @@ int main() {
         auto h = sieve.prime_sum([](long long x) { return mint(x) * (x + 1) / 2; });
         for (size_t i = 0; i < g.size(); ++i) g[i] = g[i] * a + h[i] * b;
         auto ans = sieve.sum(move(g), [&](int p, int e) { return mint(a) * e + mint(b) * p; });
-        pr.println(ans.val);
+        pr.puts(ans.val);
     }
 }

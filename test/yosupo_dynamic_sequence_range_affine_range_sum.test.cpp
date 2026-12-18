@@ -68,7 +68,7 @@ int main() {
         } else {
             int l, r;
             sc.read(l, r);
-            pr.println(tr.fold(l, r)[0].val);
+            pr.puts(tr.fold(l, r)[0].val);
         }
     }
     return 0;

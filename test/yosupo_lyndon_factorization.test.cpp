@@ -25,6 +25,6 @@ int main() {
         pr.print(' ');
         pr.print(p.second);
     }
-    pr.println();
+    pr.puts();
     return 0;
 }

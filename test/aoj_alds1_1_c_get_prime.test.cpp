@@ -38,6 +38,6 @@ int main() {
         sc.read(x);
         ans += is_prime_number(x, primes);
     }
-    pr.println(ans);
+    pr.puts(ans);
     return 0;
 }

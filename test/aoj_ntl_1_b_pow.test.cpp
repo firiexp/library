@@ -11,5 +11,5 @@ int main() {
     Printer pr;
     long long a, n;
     sc.read(a, n);
-    pr.println(pow_(a, n, 1000000007LL));
+    pr.puts(pow_(a, n, 1000000007LL));
 }

@@ -29,7 +29,7 @@ int main() {
         in.read(l);
         in.read(r);
         in.read(k);
-        out.println(wm.kth_smallest(l, r, k));
+        out.puts(wm.kth_smallest(l, r, k));
     }
     return 0;
 }

@@ -12,6 +12,7 @@
 #include <vector>
 
 #include <charconv>
+using namespace std;
 #include "../util/basic/fastio.cpp"
 #include "../math/integer/biginteger.cpp"
 
@@ -30,7 +31,7 @@ int main() {
         HexBigInteger x, y;
         sc.read(x, y);
         auto qr = divmod(x, y);
-        pr.println(to_upper_hex(qr.first.to_string(16)), to_upper_hex(qr.second.to_string(16)));
+        pr.puts(to_upper_hex(qr.first.to_string(16)), to_upper_hex(qr.second.to_string(16)));
     }
     return 0;
 }

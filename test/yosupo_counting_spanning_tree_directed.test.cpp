@@ -15,5 +15,5 @@ int main() {
     sc.read(n, m, root);
     vector<DirectedSpanningTreeEdge> edges(m);
     for (auto &edge : edges) sc.read(edge.from, edge.to);
-    pr.println(count_directed_spanning_trees(n, root, edges).val);
+    pr.puts(count_directed_spanning_trees(n, root, edges).val);
 }

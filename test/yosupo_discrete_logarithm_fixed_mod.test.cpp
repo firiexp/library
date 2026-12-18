@@ -18,6 +18,6 @@ int main() {
     while (n--) {
         ll y;
         sc.read(y);
-        pr.println(table.log(y));
+        pr.puts(table.log(y));
     }
 }

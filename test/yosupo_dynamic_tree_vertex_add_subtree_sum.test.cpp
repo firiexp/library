@@ -34,7 +34,7 @@ int main() {
         } else {
             int v, p;
             in.read(v, p);
-            out.println(tree.subtree_sum(v, p));
+            out.puts(tree.subtree_sum(v, p));
         }
     }
 }

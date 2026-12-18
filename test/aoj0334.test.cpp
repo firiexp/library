@@ -33,12 +33,12 @@ int main() {
     }
     auto matching = G.max_matching();
     if (matching != n) {
-        pr.println("no");
+        pr.puts("no");
         return 0;
     }
-    pr.println("yes");
+    pr.puts("yes");
     for (int i = 0; i < n; ++i) {
-        pr.println(G.match_left[i] + 1);
+        pr.puts(G.match_left[i] + 1);
     }
     return 0;
 }

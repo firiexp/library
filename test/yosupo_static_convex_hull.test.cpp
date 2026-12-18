@@ -30,8 +30,8 @@ int main() {
             sc.read(ps[i].x, ps[i].y);
         }
         auto ch = convex_hull(ps);
-        pr.println((int)ch.size());
-        for (auto [x, y] : ch) pr.println(x, y);
+        pr.puts((int)ch.size());
+        for (auto [x, y] : ch) pr.puts(x, y);
     }
     return 0;
 }

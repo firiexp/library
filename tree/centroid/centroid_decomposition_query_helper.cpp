@@ -1,8 +1,6 @@
 #ifndef FIRIEXP_LIBRARY_TREE_CENTROID_DECOMPOSITION_QUERY_HELPER_CPP
 #define FIRIEXP_LIBRARY_TREE_CENTROID_DECOMPOSITION_QUERY_HELPER_CPP
 
-using namespace std;
-
 #include "centroid_decomposition.cpp"
 
 struct CentroidDecompositionQueryHelper {

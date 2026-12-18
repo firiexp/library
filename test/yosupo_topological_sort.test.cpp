@@ -26,6 +26,6 @@ int main() {
         g[a].push_back(b);
     }
     auto ord = topological_sort(g);
-    for (auto &&x : ord) pr.println(x);
+    for (auto &&x : ord) pr.puts(x);
     return 0;
 }

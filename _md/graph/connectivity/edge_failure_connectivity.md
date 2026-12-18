@@ -8,22 +8,25 @@ documentation_of: //graph/connectivity/edge_failure_connectivity.cpp
 頂点番号と入力順の辺IDで指定でき、平行辺・自己ループ・非連結グラフも扱う。
 
 ## できること
-頂点数を $V$、辺数を $E$ とする。保持領域は $O(V+E)$。
+頂点数を $V$、辺数を $E$ とする。
 
 - `EdgeFailureConnectivity g(n)`
-  `n` 頂点のグラフを作る。$O(V)$。
+  `n` 頂点のグラフを作る。$O(V)$
+- `EdgeFailureConnectivity g(const vector<vector<int>>& adj)`
+  隣接リストから構築する。各辺は両端に 1 回ずつ、自己ループは同じ頂点に 2 回入れる。辺番号は[隣接リストの走査順](../../guides/connectivity.html)に 0 から付ける。$O(V+E)$
 - `int add_edge(u, v)`
-  無向辺を追加し、0から始まる追加順の辺IDを返す。自己ループにもIDを割り当てる。償却 $O(1)$。
+  無向辺を追加し、0 から始まる追加順の辺 ID を返す。自己ループにも ID を割り当てる。償却 $O(1)$
 - `void build()`
-  全連結成分を前処理する。時間・追加領域 $O(V+E)$。
+  全連結成分を前処理する。$O(V+E)$
 - `bool connected_without_edge(u, v, edge_id) const`
-  指定した辺を除いたとき、`u` と `v` が連結なら `true` を返す。最悪 $O(1)$。
+  指定した辺を除いたとき、`u` と `v` が連結なら `true` を返す。$O(1)$
 - `int component_size_without_edge(u, edge_id) const`
-  指定した辺を除いたとき、`u` から到達できる頂点数を `u` 自身も含めて返す。最悪 $O(1)$。
+  指定した辺を除いたとき、`u` から到達できる頂点数を `u` 自身も含めて返す。$O(1)$
+- `bool is_bridge(int u, int v) const`
+  辺で結ばれた頂点 `u` と `v` の間の辺が橋なら `true` を返す。$O(1)$
 
 ## 使い方
-頂点番号は $[0,V)$、辺IDは `add_edge` の返り値を使う。
-クエリの前に `build()` を呼ぶ。辺を追加した後は再構築が必要。
+入力順の辺 ID が必要なら `add_edge` の返り値を使う。辺の追加後は `build()` を呼ぶ。
 
 ```cpp
 EdgeFailureConnectivity g(3);

@@ -13,5 +13,5 @@ int main() {
     in.read(n);
     vector<IntPoint> points(n);
     for (auto &p : points) in.read(p.x, p.y);
-    for (int i : arg_sort_indices(points)) out.println(points[i].x, points[i].y);
+    for (int i : arg_sort_indices(points)) out.puts(points[i].x, points[i].y);
 }

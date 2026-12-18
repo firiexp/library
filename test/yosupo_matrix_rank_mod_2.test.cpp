@@ -22,5 +22,5 @@ int main() {
             else a[i].set(j);
         }
     }
-    out.println(matrix_rank_mod2(std::move(a)));
+    out.puts(matrix_rank_mod2(std::move(a)));
 }

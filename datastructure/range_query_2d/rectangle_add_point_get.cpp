@@ -1,5 +1,3 @@
-using namespace std;
-
 #include "detail/offline_rectangle_sweep.cpp"
 
 template<class T, class Coord = int>

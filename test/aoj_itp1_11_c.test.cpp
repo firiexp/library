@@ -13,9 +13,9 @@ int main() {
     sc.read(b.u, b.f, b.r, b.l, b.b, b.d);
     for (const auto& pose : a.orientations()) {
         if (pose == b) {
-            pr.println("Yes");
+            pr.puts("Yes");
             return 0;
         }
     }
-    pr.println("No");
+    pr.puts("No");
 }

@@ -13,5 +13,5 @@ int main() {
     in.read(n, mod);
     vector<vector<ll>> a(n, vector<ll>(n));
     for (auto& row : a) for (auto& x : row) in.read(x);
-    out.println(matrix_determinant_mod(a, mod));
+    out.puts(matrix_determinant_mod(a, mod));
 }

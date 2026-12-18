@@ -19,5 +19,5 @@ int main() {
         if (i) pr.print(' ');
         pr.print(order[i]);
     }
-    pr.println();
+    pr.puts();
 }

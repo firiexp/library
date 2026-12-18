@@ -11,5 +11,5 @@ int main() {
     string s, t;
     sc.read(s, t);
     for (int matched : wildcard_pattern_matching(s, t)) pr.print((char)('0' + matched));
-    pr.println();
+    pr.puts();
 }

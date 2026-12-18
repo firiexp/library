@@ -49,7 +49,7 @@ int main() {
         if(!a) seg.update(b, Monoid::T{c, d});
         else {
             auto ans = seg.query(b, c);
-            pr.println((ans[0] * d + ans[1]).val);
+            pr.puts((ans[0] * d + ans[1]).val);
         }
     }
     return 0;

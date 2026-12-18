@@ -16,6 +16,6 @@ int main() {
     while (t--) {
         ll k, y, p;
         in.read(k, y, p);
-        out.println(kth_root_mod(k, y, p));
+        out.puts(kth_root_mod(k, y, p));
     }
 }

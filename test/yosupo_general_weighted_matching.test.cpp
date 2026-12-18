@@ -13,6 +13,6 @@ int main() {
     vector<tuple<int, int, long long>> edges(m);
     for (auto &[u, v, w] : edges) in.read(u, v, w);
     auto [weight, pairs] = GeneralWeightedMatching<>::solve(n, edges);
-    out.println(pairs.size(), weight);
-    for (auto [u, v] : pairs) out.println(u, v);
+    out.puts(pairs.size(), weight);
+    for (auto [u, v] : pairs) out.puts(u, v);
 }

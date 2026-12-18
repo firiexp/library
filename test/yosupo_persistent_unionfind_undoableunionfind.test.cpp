@@ -61,7 +61,7 @@ int main() {
     }
 
     for (int i = 1; i <= q; ++i) {
-        if (ans[i] != -1) pr.println(ans[i]);
+        if (ans[i] != -1) pr.puts(ans[i]);
     }
     return 0;
 }

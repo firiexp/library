@@ -32,7 +32,7 @@ int main() {
     while (q--) {
         int l, r;
         sc.read(l, r);
-        pr.println(dst.query(l, r));
+        pr.puts(dst.query(l, r));
     }
     return 0;
 }

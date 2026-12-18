@@ -16,5 +16,5 @@ int main() {
     in.read(n);
     poly f(n);
     in.read(f.v);
-    out.println(compositional_inverse(f, n).v);
+    out.puts(compositional_inverse(f, n).v);
 }

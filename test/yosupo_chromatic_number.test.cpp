@@ -13,5 +13,5 @@ int main() {
     in.read(n, m);
     vector<pair<int, int>> edges(m);
     for (auto &[u, v] : edges) in.read(u, v);
-    out.println(chromatic_number(n, edges));
+    out.puts(chromatic_number(n, edges));
 }

@@ -1,4 +1,3 @@
-using namespace std;
 
 #include "get_prime.cpp"
 

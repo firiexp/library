@@ -62,7 +62,7 @@ int common = trie.lcp(b, c);
 
 ```cpp
 Printer out;
-out.println(trie.restore_string(b));
+out.puts(trie.restore_string(b));
 ```
 
 この例では `abc` を出力する。
