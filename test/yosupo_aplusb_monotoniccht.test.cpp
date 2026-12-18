@@ -2,6 +2,7 @@
 
 #include <bits/stdc++.h>
 using namespace std;
+template<class T> constexpr T INF = numeric_limits<T>::max() / 32 * 15 + 208;
 using ll = long long;
 
 #include "../util/basic/fastio.cpp"
@@ -9,7 +10,7 @@ using ll = long long;
 #include "../datastructure/cht/monotoniccht.cpp"
 
 void check_products() {
-    CHT<ll, false> cht;
+    MonotonicCHT<ll, false> cht;
     auto check = [&](const array<ll, 6> &v) {
         BigInteger lhs = (BigInteger(v[3]) - v[1]) * (BigInteger(v[2]) - v[4]);
         BigInteger rhs = (BigInteger(v[5]) - v[3]) * (BigInteger(v[0]) - v[2]);
@@ -45,8 +46,8 @@ void check_queries() {
         }
         sort(lines.begin(), lines.end());
         if (rep & 1) reverse(lines.begin(), lines.end());
-        CHT<ll, get_max, true> cht;
-        CHT<ll, get_max> values_only;
+        MonotonicCHT<ll, get_max> cht;
+        MonotonicCHT<ll, get_max> values_only;
         vector<pair<ll, ll>> added;
         auto brute = [&](ll x) {
             ll best = get_max ? LLONG_MIN : LLONG_MAX;
@@ -92,7 +93,7 @@ void check_boundaries() {
     for (bool reverse_order : {false, true}) {
         vector<pair<ll, ll>> lines{{limit, limit}, {limit - 1, -limit}, {-limit, limit}};
         if (reverse_order) reverse(lines.begin(), lines.end());
-        CHT<ll, get_max> cht;
+        MonotonicCHT<ll, get_max> cht;
         for (auto [a, b] : lines) cht.add_line(a, b);
         auto inc = cht, dec = cht;
         ll expected = get_max ? limit : -limit;
@@ -108,7 +109,7 @@ void check_ties_and_interleaved() {
         vector<pair<ll, ll>> lines{{-2, 0}, {-2, -1}, {-2, 1}, {-1, 0}, {0, 0}, {0, 0}, {1, 0}, {2, 0}};
         if (reverse_order) reverse(lines.begin(), lines.end());
         for (int direction : {-1, 0, 1}) {
-            CHT<ll, get_max, true> cht;
+            MonotonicCHT<ll, get_max> cht;
             for (int i = 0; i < int(lines.size()); ++i) {
                 auto [a, b] = lines[i];
                 cht.add_line(a, b, 7 * i + 11);
@@ -128,7 +129,7 @@ void check_ties_and_interleaved() {
 }
 
 void check_clear_and_reuse() {
-    CHT<ll, false, true> cht;
+    MonotonicCHT<ll, false> cht;
     const auto &view = cht;
     assert(view.empty() && view.size() == 0);
 
@@ -157,12 +158,12 @@ int main() {
     check_boundaries<true>();
     check_ties_and_interleaved<false>();
     check_ties_and_interleaved<true>();
-    CHT<double, false, true> floating;
+    MonotonicCHT<double, false> floating;
     floating.add_line(0.5, 1.25, 42);
-    floating.add_line(1.5, 0.25, -100);
+    floating.add_line(1.5, 0.25, 100);
     auto [value, id] = floating.query_with_id(2.0);
     assert(value == 2.25 && id == 42);
-    CHT<ll, true, true> default_id;
+    MonotonicCHT<ll, true> default_id;
     default_id.add_line(1, 0);
-    assert((default_id.query_with_id(2) == pair<ll, int>{2, -1}));
+    assert((default_id.query_with_id(2) == pair<ll, int>{2, 0}));
 }

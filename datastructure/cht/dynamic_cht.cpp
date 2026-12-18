@@ -7,12 +7,14 @@ class DynamicCHT {
         T a;
         mutable T b;
         mutable Bound last;
+        mutable int id;
 
         bool operator<(const Line &other) const { return get_max ? a < other.a : a > other.a; }
         bool operator<(Bound x) const { return last < x; }
     };
     using Hull = set<Line, less<>>;
     Hull hull;
+    int next_id = 0;
 
     static long double scaled_difference(long double a, long double b, int &exponent) {
         long double diff = a - b;
@@ -62,15 +64,19 @@ class DynamicCHT {
     }
 
 public:
-    void add_line(T a, T b) {
-        auto [line, inserted] = hull.insert({a, b, 0});
+    int add_line(T a, T b, int id = -1) {
+        if (id == -1) id = next_id;
+        assert(id >= 0);
+        ++next_id;
+        auto [line, inserted] = hull.insert({a, b, 0, id});
         if (!inserted) {
-            if (get_max ? b <= line->b : b >= line->b) return;
+            if (get_max ? b <= line->b : b >= line->b) return id;
             line->b = b;
+            line->id = id;
         }
         auto right = next(line);
         while (update_end(line, right)) right = hull.erase(right);
-        if (line == hull.begin()) return;
+        if (line == hull.begin()) return id;
         auto left = prev(line);
         if (update_end(left, line)) update_end(left, hull.erase(line));
         while (left != hull.begin()) {
@@ -79,16 +85,21 @@ public:
             update_end(before, hull.erase(left));
             left = before;
         }
+        return id;
+    }
+
+    pair<T, int> query_with_id(T x) const {
+        if (hull.empty()) return {get_max ? -INF<T> : INF<T>, -1};
+        const Line &line = *hull.lower_bound(Bound(x));
+        if constexpr (is_integral_v<T>) return pair<T, int>{T(Bound(line.a) * x + line.b), line.id};
+        else return pair<T, int>{fma(line.a, x, line.b), line.id};
     }
 
     T query(T x) const {
-        assert(!hull.empty());
-        const Line &line = *hull.lower_bound(Bound(x));
-        if constexpr (is_integral_v<T>) return Bound(line.a) * x + line.b;
-        else return fma(line.a, x, line.b);
+        return query_with_id(x).first;
     }
 };
 
 /**
- * @brief 直線の追加と最小値・最大値クエリ（動的 CHT）
+ * @brief CHT (傾きを任意の順に追加する、動的)
  */

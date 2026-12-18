@@ -1,13 +1,14 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/segment_add_get_min"
 
+#include <cassert>
 #include <algorithm>
 #include <deque>
 #include <limits>
-#include <optional>
 #include <vector>
 
 using ll = long long;
 using namespace std;
+template<class T> constexpr T INF = numeric_limits<T>::max() / 32 * 15 + 208;
 
 #include <cstdio>
 #include <cstring>
@@ -64,8 +65,8 @@ int main() {
             li.add_segment(qu.a, qu.b, qu.l, qu.r);
         } else {
             auto ans = li.query_with_id(qu.p);
-            if (!ans) out.puts("INFINITY");
-            else out.puts(ans->first);
+            if (ans.second == -1) out.puts("INFINITY");
+            else out.puts(ans.first);
         }
     }
     return 0;
