@@ -5,9 +5,7 @@ using namespace std;
 
 #include "../util/basic/fastio.cpp"
 #include "../math/prime/linear_sieve.cpp"
-#include "../math/prime/get_min_factor.cpp"
-#include "../math/multiplicative/eulerphi_all.cpp"
-#include "../math/multiplicative/mobius_all.cpp"
+#include "../math/prime/linear_sieve.cpp"
 #include "../math/prime/divisor.cpp"
 
 void self_check() {

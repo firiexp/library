@@ -5,15 +5,21 @@ using namespace std;
 using ull = unsigned long long;
 using uint = unsigned;
 
+struct mod64 {};
+struct u128 {};
+struct suspect {};
+
 const vector<int> primes{2, 3, 5, 7};
 
 #include "../math/prime/primefactor_ll.cpp"
 #include "../math/prime/primefactor_ll.cpp"
 #include "../math/prime/miller_rabin.cpp"
 #include "../math/prime/primefactor.cpp"
+#include "../math/prime/primefactor.cpp"
+#include "../math/prime/exact_div.cpp"
 #include "../math/convolution/gcd_transform.cpp"
-#include "../math/prime/get_prime2.cpp"
-#include "../math/prime/get_prime2.cpp"
+#include "../math/prime/get_prime_exact_div.cpp"
+#include "../math/prime/get_prime_exact_div.cpp"
 #include "../math/prime/linear_sieve.cpp"
 #include "../math/prime/get_prime.cpp"
 

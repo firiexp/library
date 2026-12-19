@@ -1,25 +1,12 @@
 #ifndef FIRIEXP_LIBRARY_MATH_PRIME_PRIMEFACTOR_LL_CPP
 #define FIRIEXP_LIBRARY_MATH_PRIME_PRIMEFACTOR_LL_CPP
 
+#include "exact_div.cpp"
 #include "miller_rabin.cpp"
 
 namespace primefactor_ll_detail {
 
-template<typename T>
-struct ExactDiv {
-    T t, i, val;
-    ExactDiv() {}
-    ExactDiv(T n) : t(T(-1) / n), i(mul_inv(n)) , val(n) {};
-    T mul_inv(T n) {
-        T x = n;
-        for (int i = 0; i < 5; ++i) x *= 2 - n * x;
-        return x;
-    }
-    bool divide(T n) const {
-        if(val == 2) return !(n & 1);
-        return n * this->i <= this->t;
-    }
-};
+using miller_rabin_detail::u128;
 
 vector<ExactDiv<ull>> get_prime(int n){
     if(n <= 1) return vector<ExactDiv<ull>>();
@@ -39,7 +26,10 @@ vector<ExactDiv<ull>> get_prime(int n){
 }
 
 constexpr int pollard_pm1_bound = 3000;
-const auto primes = get_prime(pollard_pm1_bound);
+const auto &primes() {
+    static const auto table = get_prime(pollard_pm1_bound);
+    return table;
+}
 
 constexpr ull pollard_batch_size = 208;
 constexpr ull pollard_pm1_trigger = 2048;
@@ -81,7 +71,7 @@ ull mod64_lazy::mod, mod64_lazy::inv, mod64_lazy::r2;
 vector<ull> get_pollard_pm1_exponents() {
     vector<ull> res;
     ull product = 1;
-    for (auto &&p : primes) {
+    for (auto &&p : primes()) {
         if (p.val > pollard_pm1_bound) break;
         ull power = p.val;
         while (power <= pollard_pm1_bound / p.val) power *= p.val;
@@ -95,9 +85,10 @@ vector<ull> get_pollard_pm1_exponents() {
     return res;
 }
 
-const auto pollard_pm1_exponents = get_pollard_pm1_exponents();
-
-mt19937_64 rng(0x8a5cd789635d2dffULL);
+const auto &pollard_pm1_exponents() {
+    static const auto table = get_pollard_pm1_exponents();
+    return table;
+}
 
 mod64_lazy pow_mod64_lazy(mod64_lazy x, ull exponent) {
     mod64_lazy res = x;
@@ -111,7 +102,7 @@ mod64_lazy pow_mod64_lazy(mod64_lazy x, ull exponent) {
 ull pollard_pm1(ull n) {
     mod64_lazy::set_mod(n);
     mod64_lazy x(2), one(1);
-    for (ull exponent : pollard_pm1_exponents) {
+    for (ull exponent : pollard_pm1_exponents()) {
         x = pow_mod64_lazy(x, exponent);
     }
     ull diff = x.n > one.n ? x.n - one.n : one.n - x.n;
@@ -119,8 +110,14 @@ ull pollard_pm1(ull n) {
     return g != 1 && g != n ? g : 0;
 }
 
+mt19937_64 &pollard_rng() {
+    static mt19937_64 rng(0x8a5cd789635d2dffULL);
+    return rng;
+}
+
 template<class Mint>
 ull pollard_rho_impl(ull nn, bool use_pm1) {
+    auto &rng = pollard_rng();
     uniform_int_distribution<ull> ra(1, nn - 1);
     Mint::set_mod(nn);
     bool pm1_done = !use_pm1;
@@ -166,7 +163,7 @@ ull pollard_rho_impl(ull nn, bool use_pm1) {
 }
 
 template<class T>
-T pollard_rho2(T n) {
+T pollard_rho(T n) {
     assert(n >= 4 && static_cast<ull>(n) < (1ULL << 63));
     ull nn = n;
     if ((nn & 1) == 0) return 2;
@@ -174,7 +171,7 @@ T pollard_rho2(T n) {
         return (T)primefactor_ll_detail::pollard_rho_impl<primefactor_ll_detail::mod64_lazy>(
             nn, nn >= primefactor_ll_detail::pollard_pm1_mod_threshold);
     }
-    return (T)primefactor_ll_detail::pollard_rho_impl<mod64>(nn, false);
+    return (T)primefactor_ll_detail::pollard_rho_impl<miller_rabin_detail::mod64>(nn, false);
 }
 
 namespace primefactor_ll_detail {
@@ -182,7 +179,7 @@ namespace primefactor_ll_detail {
 template<class T>
 void prime_factor_impl(T n, vector<T> &res, bool trial){
     if(trial) {
-        for (auto &&i : primes) {
+        for (auto &&i : primes()) {
             while (i.divide(n)){
                 res.emplace_back(i.val);
                 n /= i.val;
@@ -205,7 +202,7 @@ void prime_factor_impl(T n, vector<T> &res, bool trial){
         for (size_t i = first; i < last; ++i) res.push_back(res[i]);
         return;
     }
-    T x = pollard_rho2(n);
+    T x = pollard_rho(n);
     prime_factor_impl(x, res, false);
     prime_factor_impl(n / x, res, false);
 }

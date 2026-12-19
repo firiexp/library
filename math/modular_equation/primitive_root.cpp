@@ -6,6 +6,7 @@ ll primitive_root(ll m) {
     if (m == 2) return 1;
     auto divs = prime_factor(m - 1);
     divs.erase(unique(divs.begin(), divs.end()), divs.end());
+    using miller_rabin_detail::mod64;
     mod64::set_mod(m);
     const mod64 one(1);
     auto mod_pow = [&](ll x, ll n) {

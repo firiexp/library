@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_MATH_GET_PRIME_WHEEL_CPP
 #define FIRIEXP_LIBRARY_MATH_GET_PRIME_WHEEL_CPP
 
-struct Prime {
+struct PrimeWheelSieve {
     static constexpr int wheel[8]  = {4, 2, 4, 2, 4, 6, 2, 6};
     static constexpr int wheel2[8] = {7, 11, 13, 17, 19, 23, 29, 31};
     static constexpr int wheel_sum[30] = {
@@ -104,7 +104,7 @@ private:
     }
 
 public:
-    Prime(int M) {
+    PrimeWheelSieve(int M) {
         if (M >= 17) {
             primes.reserve(max(0, (int)(M / (log((double)M) - 1.12))));
         }
@@ -131,7 +131,7 @@ public:
         }
     }
 
-    Prime(int M, int a, int b) {
+    PrimeWheelSieve(int M, int a, int b) {
         long long next_pick = b;
 
         auto add_small = [&](int p) {
@@ -175,10 +175,10 @@ public:
     }
 };
 
-constexpr int Prime::wheel[8];
-constexpr int Prime::wheel2[8];
-constexpr int Prime::wheel_sum[30];
-constexpr int Prime::off64[64];
+constexpr int PrimeWheelSieve::wheel[8];
+constexpr int PrimeWheelSieve::wheel2[8];
+constexpr int PrimeWheelSieve::wheel_sum[30];
+constexpr int PrimeWheelSieve::off64[64];
 
 #endif
 

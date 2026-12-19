@@ -31,7 +31,7 @@ void self_check() {
 }
 
 void check_sampling(int n, int a, int b) {
-    Prime all(n), sampled(n, a, b);
+    PrimeWheelSieve all(n), sampled(n, a, b);
     vector<int> expected;
     for (long long i = b; i < (long long)all.primes.size(); i += a) {
         expected.push_back(all.primes[i]);

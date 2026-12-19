@@ -1,6 +1,8 @@
 #ifndef FIRIEXP_LIBRARY_MATH_PRIME_MILLER_RABIN_CPP
 #define FIRIEXP_LIBRARY_MATH_PRIME_MILLER_RABIN_CPP
 
+namespace miller_rabin_detail {
+
 using u128 = __uint128_t;
 
 struct mod64 {
@@ -61,6 +63,8 @@ bool suspect(unsigned long long a, unsigned long long s, unsigned long long d, u
     return false;
 }
 
+}
+
 template<class T>
 bool miller_rabin(T m){
     if (m <= 1) return false;
@@ -76,12 +80,12 @@ bool miller_rabin(T m){
     if(n < 4759123141ULL) {
         for (auto p : small) {
             if(p >= n) break;
-            if(!suspect(p, s, d, n)) return false;
+            if(!miller_rabin_detail::suspect(p, s, d, n)) return false;
         }
     } else {
         for (auto p : large) {
             if(p >= n) break;
-            if(!suspect(p, s, d, n)) return false;
+            if(!miller_rabin_detail::suspect(p, s, d, n)) return false;
         }
     }
     return true;

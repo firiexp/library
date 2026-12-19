@@ -89,6 +89,20 @@ private:
     }
 };
 
+vector<int> get_min_factor(int n) {
+    return LinearSieve(n, true).min_factor;
+}
+
+vector<int> eulerphi_all(int M) {
+    if (M <= 0) return {};
+    return LinearSieve(M - 1, false, true).phi;
+}
+
+vector<int> mobius_all(int M) {
+    if (M <= 0) return {};
+    return LinearSieve(M - 1, false, false, true).mobius;
+}
+
 /**
  * @brief 線形篩(Linear Sieve)
  */

@@ -3,7 +3,7 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../math/prime/get_prime2.cpp"
+#include "../math/prime/exact_div.cpp"
 
 template<class T>
 void check_large(mt19937_64& rng) {

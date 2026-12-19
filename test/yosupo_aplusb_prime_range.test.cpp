@@ -44,7 +44,7 @@ void check_factor(ull n) {
     assert(product == n);
     assert(prime_factor((long long)n) == vector<long long>(factors.begin(), factors.end()));
     if (n >= 4 && !reference(n)) {
-        ull factor = pollard_rho2(n);
+        ull factor = pollard_rho(n);
         assert(1 < factor && factor < n && n % factor == 0);
     }
 }
