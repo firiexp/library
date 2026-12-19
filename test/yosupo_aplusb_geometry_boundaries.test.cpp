@@ -577,9 +577,32 @@ void manhattan_check() {
             assert(0 <= u && u < n && 0 <= v && v < n && u != v);
             sparse[u][v] = sparse[v][u] = complete[u][v];
         }
-        assert(prim(complete) == prim(sparse));
+        auto [cost, tree] = manhattan_mst_tree(x, y);
+        assert(int(tree.size()) == max(0, n - 1));
+        UnionFind uf(n);
+        long long sum = 0;
+        for (auto [u, v] : tree) {
+            assert(0 <= u && u < n && 0 <= v && v < n);
+            auto result = uf.unite(u, v);
+            assert(result);
+            sum += complete[u][v];
+        }
+        assert(sum == cost && cost == prim(complete) && cost == prim(sparse));
     };
     check(vector<signed char>{100, -100, 100}, vector<signed char>{-110, 110, -100});
+    auto far = manhattan_mst_tree(vector<int>{INT_MAX, INT_MIN}, vector<int>{0, 0});
+    assert(far.first == 4294967295LL && far.second.size() == 1);
+    auto wide = manhattan_mst_tree<__int128_t>(vector<long long>{LLONG_MIN, LLONG_MAX},
+                                              vector<long long>{0, 0});
+    assert(wide.first == __int128_t(LLONG_MAX) - LLONG_MIN && wide.second.size() == 1);
+    for (int n : {511, 512, 513}) {
+        vector<int> x(n), y(n);
+        for (int i = 0; i < n; ++i) {
+            x[i] = (i * 197) % 13 - 6;
+            y[i] = (i * 379) % 1000 - 500;
+        }
+        check(x, y);
+    }
     for (int mask = 0; mask < 1024; ++mask) {
         vector<long long> x(5), y(5);
         for (int i = 0; i < 5; ++i) {

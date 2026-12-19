@@ -1,12 +1,9 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/manhattanmst"
 
 #include <algorithm>
-#include <cstdlib>
-#include <tuple>
+#include <utility>
 #include <vector>
 using namespace std;
-
-using ll = long long;
 
 #include <cstdio>
 #include <cstring>
@@ -16,7 +13,6 @@ using ll = long long;
 #include <charconv>
 #include "../util/basic/fastio.cpp"
 #include "../graph/spanning_tree/manhattanmst.cpp"
-#include "../datastructure/unionfind/unionfind.cpp"
 
 int main() {
     Scanner sc;
@@ -24,27 +20,10 @@ int main() {
 
     int n;
     sc.read(n);
-    vector<ll> xs(n), ys(n);
+    vector<int> xs(n), ys(n);
     for (int i = 0; i < n; ++i) sc.read(xs[i], ys[i]);
 
-    auto cand = manhattan_mst(xs, ys);
-    vector<tuple<ll, int, int>> edges;
-    edges.reserve(cand.size());
-    for (auto [u, v] : cand) {
-        ll cost = llabs(xs[u] - xs[v]) + llabs(ys[u] - ys[v]);
-        edges.emplace_back(cost, u, v);
-    }
-    sort(edges.begin(), edges.end());
-
-    UnionFind uf(n);
-    vector<pair<int, int>> used;
-    ll total = 0;
-    for (auto [cost, u, v] : edges) {
-        if (!uf.unite(u, v)) continue;
-        total += cost;
-        used.emplace_back(u, v);
-    }
-
+    auto [total, used] = manhattan_mst_tree(xs, ys);
     pr.puts(total);
     for (auto [u, v] : used) pr.puts(u, v);
     return 0;

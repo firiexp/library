@@ -1,11 +1,8 @@
 #define PROBLEM "https://onlinejudge.u-aizu.ac.jp/challenges/sources/PCK/Final/0403"
 #include <algorithm>
-#include <cstdlib>
-#include <tuple>
+#include <utility>
 #include <vector>
 using namespace std;
-
-using ll = long long;
 
 #include <cstdio>
 #include <cstring>
@@ -15,7 +12,6 @@ using ll = long long;
 #include <charconv>
 #include "../util/basic/fastio.cpp"
 #include "../graph/spanning_tree/manhattanmst.cpp"
-#include "../datastructure/unionfind/unionfind.cpp"
 
 int main() {
     Scanner sc;
@@ -29,20 +25,6 @@ int main() {
         sc.read(x, y);
         xs[i] = x+y, ys[i] = x-y;
     }
-    auto res = manhattan_mst(xs, ys);
-    vector<tuple<int, int, int>> r(res.size());
-    for (int i = 0; i < (int)res.size(); ++i) {
-        auto &&x = res[i];
-        r[i] = {abs(xs[x.first]-xs[x.second])+abs(ys[x.first]-ys[x.second]), x.first, x.second};
-    }
-    sort(r.begin(), r.end());
-    UnionFind uf(n);
-    ll ans = 0;
-    for (auto &&i : r) {
-        int cost, u, v;
-        tie(cost, u, v) = i;
-        if (uf.unite(u, v)) ans += cost;
-    }
-    pr.puts(ans / 2);
+    pr.puts(manhattan_mst_tree(xs, ys).first / 2);
     return 0;
 }
