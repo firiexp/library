@@ -14,8 +14,8 @@ int main() {
     sc.read(q, s, t);
     PrefixSubstringLCS lcs(s, t);
     while (q--) {
-        int a, b, c;
+        unsigned a, b, c;
         sc.read(a, b, c);
-        pr.puts(lcs.query(a, b, c));
+        pr.puts(unsigned(lcs.query(a, b, c)));
     }
 }

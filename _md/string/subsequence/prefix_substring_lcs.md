@@ -10,7 +10,7 @@ documentation_of: //string/subsequence/prefix_substring_lcs.cpp
 $M$ を $S$ の長さ、$N$ を $T$ の長さとする。
 
 - `PrefixSubstringLCS lcs(S, T)`
-  文字列 `S`, `T` からクエリ用の表を作る。時間・領域ともに $O(MN)$
+  文字列 `S`, `T` からクエリ用の表を構築する。時間・領域ともに $O(MN)$
 - `int query(int a, int b, int c) const`
   $S[0,a)$ と $T[b,c)$ の LCS の長さを返す。添字は 0 始まりで、$0 \le a \le M$、$0 \le b \le c \le N$ とする。$O(\log N)$
 
@@ -22,5 +22,5 @@ int y = lcs.query(2, 2, 4);  // "ab" と "bc" の LCS 長は 1
 ```
 
 ## 実装上の補足
-Seaweed 法で $S$ を 1 文字ずつ読み、$T[b,c)$ の右端 $c$ ごとに、LCS の長さが 1 増える左端 $b$ の上限を記録する。
-$\Theta(\log N)$ 行ごとに Wavelet Matrix を $O(N\log N)$ 時間で構築する。クエリでは直前の Wavelet Matrix で求めた長さに、残りの行で伸びた分を足す。
+Seaweed 法で $S$ を 1 文字ずつ処理し、一定行数ごとに Wavelet Matrix（$N$ が小さいときはビット列の表）でチェックポイントを構築する。
+クエリでは直前のチェックポイントでの値に、残りの行で LCS が伸びる回数を足して求める。
