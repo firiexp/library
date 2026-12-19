@@ -2,14 +2,14 @@ template<class T>
 class PersistentQueue {
     struct Node {
         T value;
-        size_t offset;
+        int parent, table;
     };
     struct Version {
         int tail, length;
     };
 
     vector<Node> nodes;
-    vector<int> ancestors;
+    vector<vector<int>> rows;
     vector<Version> versions{{-1, 0}};
 
 public:
@@ -17,14 +17,31 @@ public:
         assert(0 <= version && version < (int)versions.size());
         auto state = versions[version];
         int length = state.length + 1;
-        size_t offset = ancestors.size();
-        ancestors.push_back(state.tail);
-        for (int bit = 1; (1LL << bit) < length; ++bit) {
-            int half = ancestors[offset + bit - 1];
-            ancestors.push_back(ancestors[nodes[half].offset + bit - 1]);
+        int table = -1;
+        if (state.tail != -1) {
+            int &phase = nodes[state.tail].table;
+            if (phase > -7) {
+                table = min(0, phase) - 1;
+            } else {
+                if (phase == -7) {
+                    rows.emplace_back();
+                    phase = -7 - (int)rows.size();
+                }
+                table = -8 - phase;
+                auto &row = rows[table];
+                if (length > 8 && row.empty()) {
+                    int node = state.tail;
+                    for (int i = 1; i < 8; ++i) node = nodes[node].parent;
+                    row.push_back(node);
+                }
+                while ((8LL << row.size()) < length) {
+                    int half = row.back();
+                    row.push_back(rows[nodes[half].table][row.size() - 1]);
+                }
+            }
         }
         int id = (int)nodes.size();
-        nodes.push_back({value, offset});
+        nodes.push_back({value, state.tail, table});
         versions.push_back({id, length});
         return (int)versions.size() - 1;
     }
@@ -44,8 +61,14 @@ public:
     T get(int version, int k) const {
         int node = versions[version].tail;
         int distance = versions[version].length - 1 - k;
-        for (int bit = 0; distance; ++bit, distance >>= 1)
-            if (distance & 1) node = ancestors[nodes[node].offset + bit];
+        while (distance && nodes[node].table < 0) {
+            node = nodes[node].parent;
+            --distance;
+        }
+        for (int bit = 0, blocks = distance / 8; blocks; ++bit, blocks >>= 1) {
+            if (blocks & 1) node = rows[nodes[node].table][bit];
+        }
+        for (int i = 0; i < distance % 8; ++i) node = nodes[node].parent;
         return nodes[node].value;
     }
 
