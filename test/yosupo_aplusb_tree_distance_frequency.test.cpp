@@ -32,6 +32,12 @@ void check(const vector<vector<int>>& g, vector<long long> expected = {}) {
     }
     auto actual = frequency_table_of_tree_distance(g);
     assert(actual == expected);
+    vector<pair<int, int>> edges;
+    for (int v = 0; v < n; ++v) {
+        for (int to : g[v]) if (v < to) edges.emplace_back(to, v);
+    }
+    auto from_edges = frequency_table_of_tree_distance(n, edges);
+    assert(from_edges == expected);
     assert((int)actual.size() == n);
     assert(n == 0 || actual[0] == 0);
     assert(accumulate(actual.begin(), actual.end(), 0LL) == 1LL * n * (n - 1) / 2);
@@ -79,6 +85,19 @@ int main() {
                 v = parent.size();
             }
         }
+        check(make_tree(parent));
+    }
+    for (int runs : {1, 2, 3, 4, 5, 9}) {
+        vector<int> parent;
+        for (int arm = 0; arm < 2; ++arm) {
+            int v = 0;
+            for (int j = 0; j < 256; ++j) {
+                parent.push_back(v);
+                v = parent.size();
+                if ((j * runs / 256) % 2) parent.push_back(v);
+            }
+        }
+        parent.insert(parent.end(), 15, 0);
         check(make_tree(parent));
     }
     mt19937 rng(244);
