@@ -117,6 +117,17 @@ struct Sum {
 };
 
 void sum_check() {
+    for (int n : {1'500'000'000, INT_MAX}) {
+        PersistentSegmentTree<Sum> seg(n);
+        int last = n - 1;
+        int first = seg.set(last, 7);
+        int second = seg.add(first, last - 1, 3);
+        int branch = seg.set(0, last, 11);
+        assert(seg.query(0, last - 1, n) == 0);
+        assert(seg.get(first, last) == 7 && seg.get(first, last - 1) == 0);
+        assert(seg.query(second, last - 1, n) == 10 && seg.query(second, 0, last) == 3);
+        assert(seg.query(branch, last - 1, n) == 11 && seg.get(branch, last - 1) == 0);
+    }
     mt19937 rng(206);
     for(int n : {0, 1, 2, 3, 7, 8, 9, 31, 32, 33, 65}) {
         PersistentSegmentTree<Sum> seg(n);
