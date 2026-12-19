@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_FLOW_MIN_CUT_GOMORY_HU_TREE_CPP
+#define FIRIEXP_LIBRARY_FLOW_MIN_CUT_GOMORY_HU_TREE_CPP
+
 #include "../max_flow/dinic.cpp"
 
 template<class T>
@@ -108,6 +111,8 @@ public:
         return side;
     }
 };
+
+#endif
 
 /**
  * @brief 全頂点対最小カット(Gomory–Hu木)

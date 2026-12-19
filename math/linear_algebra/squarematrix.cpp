@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_MATH_LINEAR_ALGEBRA_SQUAREMATRIX_CPP
+#define FIRIEXP_LIBRARY_MATH_LINEAR_ALGEBRA_SQUAREMATRIX_CPP
+
 namespace square_matrix_detail {
 template<class H, class Rows>
 bool firiexp_matrix_product(const H *, const Rows &, const Rows &, Rows &, size_t, size_t, size_t) {
@@ -122,6 +125,8 @@ struct SquareMatrix {
     SquareMatrix operator-(const SquareMatrix &B) const {return SquareMatrix(*this) -= B;}
     SquareMatrix operator*(const SquareMatrix &B) const {return SquareMatrix(*this) *= B;}
 };
+
+#endif
 
 /**
  * @brief 固定サイズの半環行列

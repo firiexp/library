@@ -37,7 +37,7 @@ using ull = unsigned long long;
 #include "../graph/shortest_path/bfs01.cpp"
 #include "../graph/shortest_path/bellman_ford.cpp"
 
-#include "../graph/directed/SCC.cpp"
+#include "../graph/directed/scc.cpp"
 #include "../graph/directed/twosat.cpp"
 #include "../graph/directed/offline_reachability.cpp"
 

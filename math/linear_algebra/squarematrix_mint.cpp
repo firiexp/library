@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_MATH_LINEAR_ALGEBRA_SQUAREMATRIX_MINT_CPP
+#define FIRIEXP_LIBRARY_MATH_LINEAR_ALGEBRA_SQUAREMATRIX_MINT_CPP
+
 #include "../modular/modint.cpp"
 
 namespace squarematrix_mint_detail {
@@ -251,6 +254,8 @@ public:
     SquareMatrixMint operator-(const SquareMatrixMint &B) const { return SquareMatrixMint(*this) -= B; }
     SquareMatrixMint operator*(const SquareMatrixMint &B) const { return SquareMatrixMint(*this) *= B; }
 };
+
+#endif
 
 /**
  * @brief 固定サイズの正方行列(固定 mod の mint 専用)

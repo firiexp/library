@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_STRING_PALINDROME_PALINDROMIC_TREE_DEQUE_CPP
+#define FIRIEXP_LIBRARY_STRING_PALINDROME_PALINDROMIC_TREE_DEQUE_CPP
+
 class PalindromicTreeDeque {
     static constexpr int block_size = 16;
     static_assert(UCHAR_MAX + 1 == block_size * block_size);
@@ -111,6 +114,8 @@ public:
     int longest_prefix() const { return text.empty() ? 0 : nodes[text.front().surface[front]].len; }
     int longest_suffix() const { return text.empty() ? 0 : nodes[text.back().surface[back]].len; }
 };
+
+#endif
 
 /**
  * @brief 両端操作付き回文木

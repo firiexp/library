@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_MATH_COMBINATORICS_COMB_TABLE_CPP
+#define FIRIEXP_LIBRARY_MATH_COMBINATORICS_COMB_TABLE_CPP
+
 vector<vector<mint>> comb_table(int n, int m){
     vector<vector<mint>> res(n+1, vector<mint>(m+1, 0));
     for (int i = 0; i <= n; ++i){
@@ -8,6 +11,8 @@ vector<vector<mint>> comb_table(int n, int m){
     }
     return res;
 }
+
+#endif
 
 /**
  * @brief 二項係数テーブル(Pascalの三角形)

@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_STRING_SUBSEQUENCE_LCS_RESTORE_CPP
+#define FIRIEXP_LIBRARY_STRING_SUBSEQUENCE_LCS_RESTORE_CPP
+
 #include "lcs_bit.cpp"
 
 vector<pair<int, int>> lcs_restore(const string &a, const string &b) {
@@ -70,6 +73,8 @@ vector<pair<int, int>> lcs_restore(const string &a, const string &b) {
     }
     return result;
 }
+
+#endif
 
 /**
  * @brief 最長共通部分列の添字復元

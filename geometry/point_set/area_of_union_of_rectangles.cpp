@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_GEOMETRY_POINT_SET_AREA_OF_UNION_OF_RECTANGLES_CPP
+#define FIRIEXP_LIBRARY_GEOMETRY_POINT_SET_AREA_OF_UNION_OF_RECTANGLES_CPP
+
 template<class Coord = long long, class Area = long long>
 struct AreaOfUnionOfRectangles {
     struct Rectangle {
@@ -155,6 +158,8 @@ private:
         return ans;
     }
 };
+
+#endif
 
 /**
  * @brief 長方形和集合面積(Area of Union of Rectangles)

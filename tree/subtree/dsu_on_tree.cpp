@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_TREE_SUBTREE_DSU_ON_TREE_CPP
+#define FIRIEXP_LIBRARY_TREE_SUBTREE_DSU_ON_TREE_CPP
+
 struct DSUonTree {
     int n, root;
     vector<pair<int, int>> edges;
@@ -135,6 +138,8 @@ private:
         dfs_order(dfs_order, root, -1);
     }
 };
+
+#endif
 
 /**
  * @brief DSU on Tree

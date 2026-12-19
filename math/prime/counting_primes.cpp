@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_MATH_PRIME_COUNTING_PRIMES_CPP
+#define FIRIEXP_LIBRARY_MATH_PRIME_COUNTING_PRIMES_CPP
+
 
 #include "get_prime.cpp"
 
@@ -90,6 +93,8 @@ long long counting_primes(long long n) {
     counting_primes_internal::init();
     return counting_primes_internal::lehmer_pi(n);
 }
+
+#endif
 
 /**
  * @brief 素数数え上げ(Prime Counting)

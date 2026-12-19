@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_MATH_MODULAR_EQUATION_TETRATION_CPP
+#define FIRIEXP_LIBRARY_MATH_MODULAR_EQUATION_TETRATION_CPP
+
 #include "../multiplicative/eulerphi.cpp"
 #include "../modular/pow.cpp"
 
@@ -39,6 +42,8 @@ ull tetration(ll a, ll n, ll M, bool &large) {
     large = tetration_detail::at_least(a, n, M);
     return static_cast<ull>(tetration(a, n, M)) + (large ? M : 0);
 }
+
+#endif
 
 /**
  * @brief Tetration Mod

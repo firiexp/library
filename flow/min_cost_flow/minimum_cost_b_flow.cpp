@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_FLOW_MIN_COST_FLOW_MINIMUM_COST_B_FLOW_CPP
+#define FIRIEXP_LIBRARY_FLOW_MIN_COST_FLOW_MINIMUM_COST_B_FLOW_CPP
+
 template<class Flow, class Cost>
 struct MinimumCostBFlow {
     using Sum = __int128_t;
@@ -218,6 +221,8 @@ struct MinimumCostBFlow {
         return {ok, value};
     }
 };
+
+#endif
 
 /**
  * @brief 最小費用b-flow(Min-Cost b-Flow)

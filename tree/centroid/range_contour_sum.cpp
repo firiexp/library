@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_TREE_CENTROID_RANGE_CONTOUR_SUM_CPP
+#define FIRIEXP_LIBRARY_TREE_CENTROID_RANGE_CONTOUR_SUM_CPP
+
 #include "centroid_decomposition_query_helper.cpp"
 
 class RangeContourSum {
@@ -69,6 +72,8 @@ public:
         return answer;
     }
 };
+
+#endif
 
 /**
  * @brief 木の頂点加算・距離区間和

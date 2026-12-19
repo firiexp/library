@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_WAVELET_MATRIX_DYNAMIC_WEIGHTED_WAVELET_MATRIX_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_WAVELET_MATRIX_DYNAMIC_WEIGHTED_WAVELET_MATRIX_CPP
+
 #include "wavelet_matrix_common.cpp"
 
 template <class T, class U>
@@ -931,6 +934,8 @@ private:
         return l >= r || !(lower < upper);
     }
 };
+
+#endif
 
 /**
  * @brief 動的重み付きWavelet Matrix(Dynamic Weighted Wavelet Matrix)

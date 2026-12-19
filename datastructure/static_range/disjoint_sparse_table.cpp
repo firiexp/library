@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_STATIC_RANGE_DISJOINT_SPARSE_TABLE_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_STATIC_RANGE_DISJOINT_SPARSE_TABLE_CPP
+
 template<class F>
 struct DisjointSparseTable {
     using T = typename F::T;
@@ -39,6 +42,8 @@ struct DisjointSparseTable {
         return F::f(table[k + 1][l], table[k + 1][r]);
     }
 };
+
+#endif
 
 /**
  * @brief Disjoint Sparse Table

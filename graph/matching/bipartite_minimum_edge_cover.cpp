@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_GRAPH_MATCHING_BIPARTITE_MINIMUM_EDGE_COVER_CPP
+#define FIRIEXP_LIBRARY_GRAPH_MATCHING_BIPARTITE_MINIMUM_EDGE_COVER_CPP
+
 #include "hopcroft_karp.cpp"
 
 vector<int> bipartite_minimum_edge_cover(
@@ -30,6 +33,8 @@ vector<int> bipartite_minimum_edge_cover(
     }
     return result;
 }
+
+#endif
 
 /**
  * @brief 二部グラフの最小辺被覆

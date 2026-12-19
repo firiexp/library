@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_GEOMETRY_CONVEX_MINKOWSKI_SUM_CPP
+#define FIRIEXP_LIBRARY_GEOMETRY_CONVEX_MINKOWSKI_SUM_CPP
+
 #include "convex_hull.cpp"
 
 vector<IntPoint> minkowski_sum(const vector<IntPoint> &a, const vector<IntPoint> &b) {
@@ -42,6 +45,8 @@ vector<IntPoint> minkowski_sum(const vector<IntPoint> &a, const vector<IntPoint>
     }
     return result;
 }
+
+#endif
 
 /**
  * @brief 整数凸多角形のミンコフスキー和

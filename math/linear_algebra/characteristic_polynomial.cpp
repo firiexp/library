@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_MATH_LINEAR_ALGEBRA_CHARACTERISTIC_POLYNOMIAL_CPP
+#define FIRIEXP_LIBRARY_MATH_LINEAR_ALGEBRA_CHARACTERISTIC_POLYNOMIAL_CPP
+
 namespace characteristic_polynomial_detail {
 template<class T>
 constexpr unsigned firiexp_canonical_modulus(const T *) { return 0; }
@@ -75,3 +78,5 @@ vector<T> characteristic_polynomial(vector<vector<T>> a) {
 /**
  * @brief 特性多項式
  */
+
+#endif

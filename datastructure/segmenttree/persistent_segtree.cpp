@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_SEGMENTTREE_PERSISTENT_SEGTREE_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_SEGMENTTREE_PERSISTENT_SEGTREE_CPP
+
 template <class M>
 struct PersistentSegmentTree{
     using T = typename M::T;
@@ -217,6 +220,8 @@ struct Monoid{
     static T e() { return 0; }
 };
 */
+
+#endif
 
 /**
  * @brief 永続セグメント木

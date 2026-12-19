@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_MATH_INTEGER_KTH_ROOT_INTEGER_CPP
+#define FIRIEXP_LIBRARY_MATH_INTEGER_KTH_ROOT_INTEGER_CPP
+
 ull kth_root_integer(ull a, ull k) {
     if (k == 1 || a <= 1) return a;
     unsigned bits = 64 - __builtin_clzll(a);
@@ -17,6 +20,8 @@ ull kth_root_integer(ull a, ull k) {
     }
     return low;
 }
+
+#endif
 
 /**
  * @brief 整数k乗根(K-th Root Integer)

@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_RANGE_STATISTICS_STATIC_RANGE_MODE_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_RANGE_STATISTICS_STATIC_RANGE_MODE_CPP
+
 #include "../wavelet_matrix/wavelet_matrix_common.cpp"
 
 template<class T>
@@ -156,3 +159,5 @@ public:
 /**
  * @brief 静的配列の区間最頻値
  */
+
+#endif

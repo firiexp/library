@@ -1,5 +1,5 @@
-#ifndef FIRIEXP_LIBRARY_MATH_PRIME_TWO_SQUARE_SUM_CPP
-#define FIRIEXP_LIBRARY_MATH_PRIME_TWO_SQUARE_SUM_CPP
+#ifndef FIRIEXP_LIBRARY_MATH_INTEGER_TWO_SQUARE_SUM_CPP
+#define FIRIEXP_LIBRARY_MATH_INTEGER_TWO_SQUARE_SUM_CPP
 
 #include "../prime/primefactor_ll.cpp"
 #include "../modular_equation/mod_sqrt.cpp"

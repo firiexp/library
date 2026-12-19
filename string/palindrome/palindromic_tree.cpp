@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_STRING_PALINDROME_PALINDROMIC_TREE_CPP
+#define FIRIEXP_LIBRARY_STRING_PALINDROME_PALINDROMIC_TREE_CPP
+
 template<int W, char start = 'a'>
 struct PalindromicTree {
     struct Node {
@@ -181,6 +184,8 @@ public:
         return result;
     }
 };
+
+#endif
 
 /**
  * @brief 回文木(Palindromic Tree)

@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_MATH_INTEGER_STERN_BROCOT_TREE_CPP
+#define FIRIEXP_LIBRARY_MATH_INTEGER_STERN_BROCOT_TREE_CPP
+
 namespace SternBrocotTree {
 
 enum Direction {
@@ -133,6 +136,8 @@ Node lca(ll a, ll b, ll c, ll d) {
 }
 
 }  // namespace SternBrocotTree
+
+#endif
 
 /**
  * @brief Stern-Brocot木

@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_RANGE_STATISTICS_POINT_SET_RANGE_FREQUENCY_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_RANGE_STATISTICS_POINT_SET_RANGE_FREQUENCY_CPP
+
 #include "../ordered_set/order_statistic_tree.cpp"
 
 template<class T>
@@ -156,6 +159,8 @@ public:
         return positions_.order_of_key({x, r}) - positions_.order_of_key({x, l});
     }
 };
+
+#endif
 
 /**
  * @brief 点更新・区間頻度

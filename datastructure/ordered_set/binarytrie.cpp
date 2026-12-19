@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_ORDERED_SET_BINARYTRIE_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_ORDERED_SET_BINARYTRIE_CPP
+
 template<class T, size_t X>
 struct Binarytrie {
     struct Node {
@@ -192,6 +195,8 @@ private:
         else return T((make_unsigned_t<T>(1) << X) - 1);
     }
 };
+
+#endif
 
 /**
  * @brief Binary Trie

@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_HEAP_LEFTIST_HEAP_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_HEAP_LEFTIST_HEAP_CPP
+
 template<class T>
 class LeftistHeap {
     struct Node {
@@ -86,6 +89,8 @@ public:
 
     void add_all(int i, const T &delta) { apply(roots[i], delta); }
 };
+
+#endif
 
 /**
  * @brief 併合・一括加算付きヒープ(Leftist Heap)

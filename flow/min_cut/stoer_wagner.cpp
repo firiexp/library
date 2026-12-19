@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_FLOW_MIN_CUT_STOER_WAGNER_CPP
+#define FIRIEXP_LIBRARY_FLOW_MIN_CUT_STOER_WAGNER_CPP
+
 template<class T>
 pair<T, vector<int>> stoer_wagner(vector<vector<T>> graph) {
     int n = graph.size();
@@ -38,6 +41,8 @@ pair<T, vector<int>> stoer_wagner(vector<vector<T>> graph) {
     }
     return best;
 }
+
+#endif
 
 /**
  * @brief 無向グラフの全域最小カット(Stoer–Wagner法)

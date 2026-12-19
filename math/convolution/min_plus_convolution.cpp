@@ -1,5 +1,5 @@
-#ifndef FIRIEXP_LIBRARY_MATH_MIN_PLUS_CONVOLUTION_CPP
-#define FIRIEXP_LIBRARY_MATH_MIN_PLUS_CONVOLUTION_CPP
+#ifndef FIRIEXP_LIBRARY_MATH_CONVOLUTION_MIN_PLUS_CONVOLUTION_CPP
+#define FIRIEXP_LIBRARY_MATH_CONVOLUTION_MIN_PLUS_CONVOLUTION_CPP
 
 template<class T, bool WithArgmin = false, class F>
 vector<T> min_plus_convolution_monotone(int n, int m, F f, vector<int> *argmin = nullptr) {

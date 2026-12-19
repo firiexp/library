@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_GRAPH_DIRECTED_FUNCTIONAL_GRAPH_CPP
+#define FIRIEXP_LIBRARY_GRAPH_DIRECTED_FUNCTIONAL_GRAPH_CPP
+
 struct FunctionalGraph {
     static constexpr int LOG = 63;
 
@@ -168,6 +171,8 @@ struct FunctionalGraph {
         return cycles[id];
     }
 };
+
+#endif
 
 /**
  * @brief Functional Graph

@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_GEOMETRY_BASIC_ARGSORT_CPP
+#define FIRIEXP_LIBRARY_GEOMETRY_BASIC_ARGSORT_CPP
+
 #include "int_point.cpp"
 
 namespace geometry_argsort_detail {
@@ -111,6 +114,8 @@ vector<int> arg_sort_indices(const vector<IntPoint> &v) {
     divide(divide, 0, n, 0);
     return order;
 }
+
+#endif
 
 /**
  * @brief 偏角ソート(Argument Sort)

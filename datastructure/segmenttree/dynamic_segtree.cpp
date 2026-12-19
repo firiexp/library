@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_SEGMENTTREE_DYNAMIC_SEGTREE_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_SEGMENTTREE_DYNAMIC_SEGTREE_CPP
+
 template <class M>
 struct DynamicSegmentTree{
     using T = typename M::T;
@@ -162,6 +165,8 @@ struct Monoid{
     static T e() { return 0; }
 };
 */
+
+#endif
 
 /**
  * @brief 動的セグメント木

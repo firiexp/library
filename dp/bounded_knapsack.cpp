@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DP_BOUNDED_KNAPSACK_CPP
+#define FIRIEXP_LIBRARY_DP_BOUNDED_KNAPSACK_CPP
+
 struct BoundedKnapsackItem {
     int weight;
     long long value, count;
@@ -53,6 +56,8 @@ vector<long long> bounded_knapsack(const vector<BoundedKnapsackItem>& items, int
     }
     return dp;
 }
+
+#endif
 
 /**
  * @brief 個数制限付きナップサック

@@ -1,4 +1,7 @@
-#include "SCC.cpp"
+#ifndef FIRIEXP_LIBRARY_GRAPH_DIRECTED_INCREMENTAL_SCC_CPP
+#define FIRIEXP_LIBRARY_GRAPH_DIRECTED_INCREMENTAL_SCC_CPP
+
+#include "scc.cpp"
 
 vector<int> incremental_scc(int n, const vector<pair<int, int>>& edges) {
     struct Edge {
@@ -97,6 +100,8 @@ vector<int> incremental_scc(int n, const vector<pair<int, int>>& edges) {
     solve(solve, 0, count, 2, m, n);
     return answer;
 }
+
+#endif
 
 /**
  * @brief 辺追加時の強連結成分の合流時刻

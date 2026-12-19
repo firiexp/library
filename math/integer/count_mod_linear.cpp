@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_MATH_INTEGER_COUNT_MOD_LINEAR_CPP
+#define FIRIEXP_LIBRARY_MATH_INTEGER_COUNT_MOD_LINEAR_CPP
+
 #include "floor_sum.cpp"
 
 ll count_mod_linear(ll n, ll m, ll a, ll b, ll l, ll r) {
@@ -12,6 +15,8 @@ ll count_mod_linear(ll n, ll m, ll a, ll b, ll l, ll r) {
     if (b < 0) b += m;
     return floor_sum(n, m, a, b + m - l) - floor_sum(n, m, a, b + m - r);
 }
+
+#endif
 
 /**
  * @brief 一次式の剰余の区間個数

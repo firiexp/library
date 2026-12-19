@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_ORDERED_SET_IMPLICIT_TREAP_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_ORDERED_SET_IMPLICIT_TREAP_CPP
+
 template <class M, bool commutative = false>
 struct ImplicitTreap {
     using T = typename M::T;
@@ -458,6 +461,8 @@ private:
         return {a, b, c};
     }
 };
+
+#endif
 
 /**
  * @brief Implicit Treap

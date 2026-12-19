@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_GRAPH_SUBGRAPH_COUNT_C4_CPP
+#define FIRIEXP_LIBRARY_GRAPH_SUBGRAPH_COUNT_C4_CPP
+
 namespace count_c4_detail {
 
 template<class Arc, class Make, class Process>
@@ -157,3 +160,5 @@ vector<long long> count_c4_per_edge(int n, const vector<pair<int, int>>& edges) 
 /**
  * @brief 無向グラフの長さ4の閉路数
  */
+
+#endif

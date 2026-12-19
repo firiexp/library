@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DP_MONOTONE_MINIMA_CPP
+#define FIRIEXP_LIBRARY_DP_MONOTONE_MINIMA_CPP
+
 template<class F>
 vector<int> monotone_minima(int height, int width, F select) {
     assert(height >= 0 && width >= 0);
@@ -17,6 +20,8 @@ vector<int> monotone_minima(int height, int width, F select) {
     solve(solve, 0, height, 0, width - 1);
     return argmin;
 }
+
+#endif
 
 /**
  * @brief Monotone Minima

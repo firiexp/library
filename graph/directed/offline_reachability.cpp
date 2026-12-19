@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_GRAPH_DIRECTED_OFFLINE_REACHABILITY_CPP
 #define FIRIEXP_LIBRARY_GRAPH_DIRECTED_OFFLINE_REACHABILITY_CPP
 
-#include "SCC.cpp"
+#include "scc.cpp"
 
 vector<char> offline_reachability(int n, const vector<pair<int, int>> &edges,
                                   const vector<pair<int, int>> &queries) {

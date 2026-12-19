@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_UNIONFIND_WEIGHTEDUNIONFIND_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_UNIONFIND_WEIGHTEDUNIONFIND_CPP
+
 template <class G>
 class WeightedUnionFind {
     using T = typename G::T;
@@ -74,6 +77,8 @@ struct Group {
     static T e() { return 0; }
 };
 */
+
+#endif
 
 /**
  * @brief 重み付きUnionFind(Weighted Union Find)

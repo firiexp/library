@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_MATH_CONVOLUTION_OR_CONVOLUTION_CPP
+#define FIRIEXP_LIBRARY_MATH_CONVOLUTION_OR_CONVOLUTION_CPP
+
 template<class T>
 void subset_zeta_transform(vector<T> &v){
     int n = 1;
@@ -34,6 +37,8 @@ vector<T> or_convolution(vector<T> a, vector<T> b){
     subset_mobius_transform(a);
     return a;
 }
+
+#endif
 
 /**
  * @brief OR畳み込み(Bitwise OR Convolution)

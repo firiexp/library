@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_GRAPH_SUBGRAPH_INDEPENDENTSET_CPP
+#define FIRIEXP_LIBRARY_GRAPH_SUBGRAPH_INDEPENDENTSET_CPP
+
 class IndependentSet {
     int n;
     vector<ull> G;
@@ -60,6 +63,8 @@ public:
         return best;
     }
 };
+
+#endif
 
 /**
  * @brief 最大独立集合(Maximum Independent Set)

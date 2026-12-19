@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_UNIONFIND_PERSISTENT_UNIONFIND_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_UNIONFIND_PERSISTENT_UNIONFIND_CPP
+
 class PersistentUnionFind {
     struct Node {
         int val;
@@ -106,6 +109,8 @@ private:
         return make_node(0, nl, nr);
     }
 };
+
+#endif
 
 /**
  * @brief 完全永続UnionFind(Fully Persistent Union Find)

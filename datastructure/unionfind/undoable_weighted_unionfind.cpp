@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_UNIONFIND_UNDOABLE_WEIGHTED_UNIONFIND_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_UNIONFIND_UNDOABLE_WEIGHTED_UNIONFIND_CPP
+
 template<class G>
 class UndoableWeightedUnionFind {
     using T = typename G::T;
@@ -99,6 +102,8 @@ public:
         while (get_state() > state) undo();
     }
 };
+
+#endif
 
 /**
  * @brief 重み付き rollback Union-Find

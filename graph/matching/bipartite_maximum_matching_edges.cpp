@@ -1,5 +1,8 @@
+#ifndef FIRIEXP_LIBRARY_GRAPH_MATCHING_BIPARTITE_MAXIMUM_MATCHING_EDGES_CPP
+#define FIRIEXP_LIBRARY_GRAPH_MATCHING_BIPARTITE_MAXIMUM_MATCHING_EDGES_CPP
+
 #include "hopcroft_karp.cpp"
-#include "../directed/SCC.cpp"
+#include "../directed/scc.cpp"
 
 pair<int, vector<int>> bipartite_maximum_matching_edges(
     int l, int r, const vector<pair<int, int>> &edges) {
@@ -55,6 +58,8 @@ pair<int, vector<int>> bipartite_maximum_matching_edges(
     }
     return {size, move(result)};
 }
+
+#endif
 
 /**
  * @brief 二部グラフの最大マッチングの辺分類

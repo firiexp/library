@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_STRING_SUFFIX_LYNDON_FACTORIZATION_CPP
+#define FIRIEXP_LIBRARY_STRING_SUFFIX_LYNDON_FACTORIZATION_CPP
+
 vector<pair<int, int>> lyndon_factorization(const string &s) {
     int n = (int)s.size();
     vector<pair<int, int>> res;
@@ -16,6 +19,8 @@ vector<pair<int, int>> lyndon_factorization(const string &s) {
     }
     return res;
 }
+
+#endif
 
 /**
  * @brief Lyndon分解(Lyndon Factorization)

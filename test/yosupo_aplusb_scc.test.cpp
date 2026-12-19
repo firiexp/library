@@ -4,7 +4,7 @@
 using namespace std;
 
 #include "../util/basic/fastio.cpp"
-#include "../graph/directed/SCC.cpp"
+#include "../graph/directed/scc.cpp"
 
 void check(SCC &g, int n, const vector<pair<int, int>> &edges) {
     int components = g.build(false);

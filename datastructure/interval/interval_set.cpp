@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_INTERVAL_INTERVAL_SET_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_INTERVAL_INTERVAL_SET_CPP
+
 template<class T, class SumT = long long>
 class IntervalSet {
 public:
@@ -235,6 +238,8 @@ public:
         return it->value;
     }
 };
+
+#endif
 
 /**
  * @brief 区間集合(Interval Set)

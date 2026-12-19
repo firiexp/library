@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_CHT_LI_CHAO_TREE_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_CHT_LI_CHAO_TREE_CPP
+
 template<class T, bool get_max = false>
 struct LiChaoTree {
     struct Line {
@@ -260,6 +263,8 @@ private:
         return ret;
     }
 };
+
+#endif
 
 /**
  * @brief Li Chao Tree

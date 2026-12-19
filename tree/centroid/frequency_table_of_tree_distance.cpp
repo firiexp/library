@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_TREE_CENTROID_FREQUENCY_TABLE_OF_TREE_DISTANCE_CPP
+#define FIRIEXP_LIBRARY_TREE_CENTROID_FREQUENCY_TABLE_OF_TREE_DISTANCE_CPP
+
 #include "../../math/convolution/integer_convolution.cpp"
 
 namespace tree_distance_detail {
@@ -200,6 +203,8 @@ vector<long long> frequency_table_of_tree_distance(int n, const vector<pair<int,
     }
     return tree_distance_detail::solve(n, g);
 }
+
+#endif
 
 /**
  * @brief Frequency Table of Tree Distance

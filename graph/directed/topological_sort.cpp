@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_GRAPH_DIRECTED_TOPOLOGICAL_SORT_CPP
+#define FIRIEXP_LIBRARY_GRAPH_DIRECTED_TOPOLOGICAL_SORT_CPP
+
 vector<int> topological_sort(const vector<vector<int>> &g) {
     int n = g.size();
     vector<int> state(n), ord;
@@ -41,6 +44,8 @@ vector<int> topological_sort_lexmin(const vector<vector<int>> &g) {
     if ((int)ord.size() != n) return {};
     return ord;
 }
+
+#endif
 
 /**
  * @brief トポロジカルソート(Topological Sort)

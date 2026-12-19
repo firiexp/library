@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_GRAPH_DIRECTED_CYCLE_DETECTION_DIRECTED_CPP
+#define FIRIEXP_LIBRARY_GRAPH_DIRECTED_CYCLE_DETECTION_DIRECTED_CPP
+
 struct CycleDetectionDirectedResult {
     vector<int> vertices;
     vector<int> edge_ids;
@@ -59,6 +62,8 @@ vector<int> cycle_detection_directed(const vector<vector<pair<int, int>>> &g) {
     cycle_detection_directed_detail::find_cycle(g, [&](int, pair<int, int> edge) { edge_ids.push_back(edge.second); });
     return edge_ids;
 }
+
+#endif
 
 /**
  * @brief 有向閉路検出(Directed Cycle Detection)

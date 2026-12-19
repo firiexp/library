@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_CHT_MONOTONICCHT_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_CHT_MONOTONICCHT_CPP
+
 template<class T, bool get_max = false>
 class MonotonicCHT {
     struct P {
@@ -84,6 +87,8 @@ public:
     T query_increase(T x) { return query_increase_with_id(x).first; }
     T query_decrease(T x) { return query_decrease_with_id(x).first; }
 };
+
+#endif
 
 /**
  * @brief CHT (傾きが単調な直線集合)

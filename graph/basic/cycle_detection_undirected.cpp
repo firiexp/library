@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_GRAPH_BASIC_CYCLE_DETECTION_UNDIRECTED_CPP
+#define FIRIEXP_LIBRARY_GRAPH_BASIC_CYCLE_DETECTION_UNDIRECTED_CPP
+
 struct CycleDetectionUndirectedResult {
     vector<int> vertices;
     vector<int> edge_ids;
@@ -55,6 +58,8 @@ CycleDetectionUndirectedResult cycle_detection_undirected(const vector<pair<int,
     }
     return {};
 }
+
+#endif
 
 /**
  * @brief 無向閉路検出(Undirected Cycle Detection)

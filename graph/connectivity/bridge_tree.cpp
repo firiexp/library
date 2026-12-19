@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_GRAPH_CONNECTIVITY_BRIDGE_TREE_CPP
+#define FIRIEXP_LIBRARY_GRAPH_CONNECTIVITY_BRIDGE_TREE_CPP
+
 #include "twoedgeconnectedcomponents.cpp"
 
 struct BridgeTree {
@@ -38,6 +41,8 @@ struct BridgeTree {
         return component_count;
     }
 };
+
+#endif
 
 /**
  * @brief 橋木(Bridge Tree)

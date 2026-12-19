@@ -3,7 +3,7 @@
 
 #include "../../math/modular/modint.cpp"
 #include "../../math/linear_algebra/matrix_determinant.cpp"
-#include "../directed/SCC.cpp"
+#include "../directed/scc.cpp"
 
 struct DirectedSpanningTreeEdge {
     int from, to;

@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_GRAPH_SUBGRAPH_ENUMERATE_TRIANGLES_CPP
+#define FIRIEXP_LIBRARY_GRAPH_SUBGRAPH_ENUMERATE_TRIANGLES_CPP
+
 template<class F>
 void enumerate_triangles(int n, const vector<pair<int, int>> &edges, F &&callback) {
     vector<int> degree(n), start(n + 1);
@@ -36,6 +39,8 @@ void enumerate_triangles(int n, const vector<pair<int, int>> &edges, F &&callbac
         }
     }
 }
+
+#endif
 
 /**
  * @brief 無向グラフの三角形列挙

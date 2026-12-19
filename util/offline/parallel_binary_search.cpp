@@ -1,5 +1,5 @@
-#ifndef FIRIEXP_LIBRARY_UTIL_PARALLEL_BINARY_SEARCH_CPP
-#define FIRIEXP_LIBRARY_UTIL_PARALLEL_BINARY_SEARCH_CPP
+#ifndef FIRIEXP_LIBRARY_UTIL_OFFLINE_PARALLEL_BINARY_SEARCH_CPP
+#define FIRIEXP_LIBRARY_UTIL_OFFLINE_PARALLEL_BINARY_SEARCH_CPP
 
 template<class Reset, class Apply, class Check>
 vector<int> parallel_binary_search(int m, int q, Reset reset, Apply apply, Check check) {

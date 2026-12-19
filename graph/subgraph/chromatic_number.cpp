@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_GRAPH_SUBGRAPH_CHROMATIC_NUMBER_CPP
+#define FIRIEXP_LIBRARY_GRAPH_SUBGRAPH_CHROMATIC_NUMBER_CPP
+
 int chromatic_number(int n, const vector<pair<int, int>> &edges) {
     assert(0 <= n && n <= 30);
     if (edges.empty()) return n == 0 ? 0 : 1;
@@ -113,6 +116,8 @@ ChromaticNumberBounds randomized_chromatic_bounds(int n, const vector<pair<int, 
     }
     return best;
 }
+
+#endif
 
 /**
  * @brief 無向グラフの彩色数

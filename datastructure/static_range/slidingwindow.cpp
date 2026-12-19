@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_STATIC_RANGE_SLIDINGWINDOW_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_STATIC_RANGE_SLIDINGWINDOW_CPP
+
 template<class T, class F = less<T>>
 class monotonic_queue {
     deque<int> indices;
@@ -76,6 +79,8 @@ public:
         return v[Q.front()];
     }
 };
+
+#endif
 
 /**
  * @brief スライド最小値(最大値)

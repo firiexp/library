@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_GEOMETRY_POINT_SET_FURTHEST_PAIR_CPP
+#define FIRIEXP_LIBRARY_GEOMETRY_POINT_SET_FURTHEST_PAIR_CPP
+
 #include "../convex/convex_hull.cpp"
 
 pair<int, int> furthest_pair_convex(const vector<IntPoint> &hull) {
@@ -48,6 +51,8 @@ pair<int, int> furthest_pair(const vector<IntPoint> &points) {
     }
     return result;
 }
+
+#endif
 
 /**
  * @brief 最遠点対

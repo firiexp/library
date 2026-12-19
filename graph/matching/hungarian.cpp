@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_GRAPH_MATCHING_HUNGARIAN_CPP
+#define FIRIEXP_LIBRARY_GRAPH_MATCHING_HUNGARIAN_CPP
+
 template<class T, bool Minimize = true>
 tuple<T, vector<int>, vector<T>, vector<T>> hungarian(const vector<vector<T>> &cost) {
     int n = cost.size();
@@ -76,6 +79,8 @@ tuple<T, vector<int>, vector<T>, vector<T>> hungarian(const vector<vector<T>> &c
         return solve(T(0));
     }
 }
+
+#endif
 
 /**
  * @brief ハンガリアン法(Hungarian Algorithm)

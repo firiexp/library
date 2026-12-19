@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_FLOW_MIN_COST_FLOW_PRIMALDUAL_CPP
+#define FIRIEXP_LIBRARY_FLOW_MIN_COST_FLOW_PRIMALDUAL_CPP
+
 template<typename F, typename C>
 struct PrimalDual {
     struct Edge {
@@ -231,6 +234,8 @@ private:
         return {amount, res};
     }
 };
+
+#endif
 
 /**
  * @brief 最小費用流(Primal-Dual)

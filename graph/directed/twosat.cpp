@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_GRAPH_DIRECTED_TWOSAT_CPP
+#define FIRIEXP_LIBRARY_GRAPH_DIRECTED_TWOSAT_CPP
+
 #include "offline_reachability.cpp"
 
 struct TwoSAT {
@@ -114,6 +117,8 @@ private:
         return value ? i : negate(i);
     }
 };
+
+#endif
 
 /**
  * @brief 2-SAT

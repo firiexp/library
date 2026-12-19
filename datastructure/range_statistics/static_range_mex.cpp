@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_RANGE_STATISTICS_STATIC_RANGE_MEX_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_RANGE_STATISTICS_STATIC_RANGE_MEX_CPP
+
 #include "../segmenttree/segtree.cpp"
 
 template<class Value>
@@ -48,6 +51,8 @@ vector<int> static_range_mex(const vector<Value>& a, const vector<pair<int, int>
     }
     return result;
 }
+
+#endif
 
 /**
  * @brief 静的区間mex

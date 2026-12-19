@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_GRAPH_SPANNING_TREE_CHU_LIU_EDMONDS_CPP
+#define FIRIEXP_LIBRARY_GRAPH_SPANNING_TREE_CHU_LIU_EDMONDS_CPP
+
 #include "../../datastructure/unionfind/unionfind.cpp"
 
 template<class T>
@@ -142,6 +145,8 @@ struct ChuLiuEdmonds {
         return {true, total, std::move(parent), std::move(edge_id)};
     }
 };
+
+#endif
 
 /**
  * @brief 最小全域有向木(Chu-Liu/Edmonds)

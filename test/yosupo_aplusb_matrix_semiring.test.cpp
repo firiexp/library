@@ -5,6 +5,7 @@ using namespace std;
 namespace nested_matrix {
 #include "../math/linear_algebra/matrix.cpp"
 }
+#undef FIRIEXP_LIBRARY_MATH_LINEAR_ALGEBRA_MATRIX_CPP
 
 using ll = long long;
 using uint = unsigned;

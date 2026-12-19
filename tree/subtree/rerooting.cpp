@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_TREE_SUBTREE_REROOTING_CPP
+#define FIRIEXP_LIBRARY_TREE_SUBTREE_REROOTING_CPP
+
 template <typename M>
 class ReRooting {
 public:
@@ -72,6 +75,8 @@ public:
         return ans;
     }
 };
+
+#endif
 
 /**
  * @brief ReRooting(全方位木DP)

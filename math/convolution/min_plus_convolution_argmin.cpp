@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_MATH_CONVOLUTION_MIN_PLUS_CONVOLUTION_ARGMIN_CPP
+#define FIRIEXP_LIBRARY_MATH_CONVOLUTION_MIN_PLUS_CONVOLUTION_ARGMIN_CPP
+
 #include "min_plus_convolution.cpp"
 
 template<class T>
@@ -33,6 +36,8 @@ MinPlusArgmin<T> min_plus_argmin_convex_convex(const vector<T> &a, const vector<
     res.value = min_plus_convolution_convex_convex_internal<T, true>(a, b, &res.argmin);
     return res;
 }
+
+#endif
 
 /**
  * @brief 添字取得付きmin-plus畳み込み

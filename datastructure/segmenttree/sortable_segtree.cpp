@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_SEGMENTTREE_SORTABLE_SEGTREE_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_SEGMENTTREE_SORTABLE_SEGTREE_CPP
+
 #include "segtree.cpp"
 #include "../ordered_set/fast_set.cpp"
 
@@ -222,6 +225,8 @@ public:
         return {allocations, allocations - live, live, slots, slots};
     }
 };
+
+#endif
 
 /**
  * @brief 区間ソートと区間積が可能なセグメント木

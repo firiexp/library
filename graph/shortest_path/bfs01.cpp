@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_GRAPH_SHORTEST_PATH_BFS01_CPP
+#define FIRIEXP_LIBRARY_GRAPH_SHORTEST_PATH_BFS01_CPP
+
 #include "../basic/edge.cpp"
 
 template <typename T>
@@ -27,6 +30,8 @@ vector<T> bfs01(int s, const vector<vector<edge<T>>> &G) {
     }
     return d;
 }
+
+#endif
 
 /**
  * @brief 01-BFS

@@ -1,5 +1,5 @@
-#ifndef FIRIEXP_LIBRARY_MATH_NTT_CPP
-#define FIRIEXP_LIBRARY_MATH_NTT_CPP
+#ifndef FIRIEXP_LIBRARY_FPS_CORE_NTT_CPP
+#define FIRIEXP_LIBRARY_FPS_CORE_NTT_CPP
 
 #include "../../math/internal/ntt_radix4.cpp"
 #include "../../math/modular/modint_base.cpp"

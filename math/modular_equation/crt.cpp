@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_MATH_MODULAR_EQUATION_CRT_CPP
+#define FIRIEXP_LIBRARY_MATH_MODULAR_EQUATION_CRT_CPP
+
 #include "../integer/extgcd.cpp"
 
 pair<ll, ll> CRT(const vector<pair<ll, ll>> &a){
@@ -25,6 +28,8 @@ pair<ll, ll> CRT(const vector<pair<ll, ll>> &a){
     }
     return {R, M};
 }
+
+#endif
 
 /**
  * @brief 中国剰余定理(Chinese Remainder Theorem)

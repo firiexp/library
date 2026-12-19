@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_MATH_CONVOLUTION_GCD_TRANSFORM_CPP
+#define FIRIEXP_LIBRARY_MATH_CONVOLUTION_GCD_TRANSFORM_CPP
+
 #include "../prime/get_prime.cpp"
 
 namespace gcd_transform_detail {
@@ -41,6 +44,8 @@ vector<T> gcd_convolution(vector<T> a, vector<T> b) {
     gcd_transform_detail::transform<true>(a, primes);
     return a;
 }
+
+#endif
 
 /**
  * @brief 倍数の総和変換とGCD畳み込み

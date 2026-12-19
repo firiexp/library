@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_GRAPH_MATCHING_BIPARTITE_MATCHING_FOREST_CPP
+#define FIRIEXP_LIBRARY_GRAPH_MATCHING_BIPARTITE_MATCHING_FOREST_CPP
+
 #include "hopcroft_karp.cpp"
 
 vector<int> bipartite_matching_forest(int l, int r, const vector<pair<int, int>>& edges) {
@@ -159,3 +162,5 @@ vector<int> bipartite_matching_forest(int l, int r, const vector<pair<int, int>>
 /**
  * @brief 二部グラフの最大マッチング（多始点BFS）
  */
+
+#endif

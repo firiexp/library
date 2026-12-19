@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_MATH_CONVOLUTION_AND_CONVOLUTION_CPP
+#define FIRIEXP_LIBRARY_MATH_CONVOLUTION_AND_CONVOLUTION_CPP
+
 template<class T>
 void superset_zeta_transform(vector<T> &v){
     int n = 1;
@@ -34,6 +37,8 @@ vector<T> and_convolution(vector<T> a, vector<T> b){
     superset_mobius_transform(a);
     return a;
 }
+
+#endif
 
 /**
  * @brief AND畳み込み(Bitwise AND Convolution)

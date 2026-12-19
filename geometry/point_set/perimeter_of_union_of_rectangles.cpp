@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_GEOMETRY_POINT_SET_PERIMETER_OF_UNION_OF_RECTANGLES_CPP
+#define FIRIEXP_LIBRARY_GEOMETRY_POINT_SET_PERIMETER_OF_UNION_OF_RECTANGLES_CPP
+
 template<class Coord = long long, class Length = long long>
 struct PerimeterOfUnionOfRectangles {
     struct Rectangle {
@@ -108,6 +111,8 @@ struct PerimeterOfUnionOfRectangles {
         return answer;
     }
 };
+
+#endif
 
 /**
  * @brief 長方形和集合の周長

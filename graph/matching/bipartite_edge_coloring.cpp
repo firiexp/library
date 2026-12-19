@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_GRAPH_MATCHING_BIPARTITE_EDGE_COLORING_CPP
+#define FIRIEXP_LIBRARY_GRAPH_MATCHING_BIPARTITE_EDGE_COLORING_CPP
+
 namespace bipartite_edge_coloring_detail {
 
 struct RegularGraph {
@@ -128,6 +131,8 @@ pair<int, vector<int>> bipartite_edge_coloring(int l, int r, const vector<pair<i
     graph.color.resize(edges.size());
     return {delta, move(graph.color)};
 }
+
+#endif
 
 /**
  * @brief 二部グラフの最小辺彩色
