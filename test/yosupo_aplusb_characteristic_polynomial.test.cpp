@@ -7,6 +7,7 @@ using ull = unsigned long long;
 using uint = unsigned;
 #include "../util/basic/fastio.cpp"
 #include "../math/modular/modint_base.cpp"
+#include "../math/modular/modint_arbitrary.cpp"
 #include "../math/linear_algebra/characteristic_polynomial.cpp"
 
 template<class T>
@@ -71,6 +72,9 @@ void check_field() {
                 a[i][j] = j + 1 >= i ? T(rng()) : T(0);
             a[split][split - 1] = 0;
             check(a);
+            for (int i = 0; i < n; ++i) for (int j = 0; j < n; ++j)
+                a[i][j] = i < split && j > i ? T(0) : T(rng());
+            check(a);
         }
     }
     vector<vector<T>> triangle(30, vector<T>(30));
@@ -90,7 +94,29 @@ void check_field() {
     assert(characteristic_polynomial(triangle) == expected);
 }
 
+void check_large_mod() {
+    constexpr unsigned mod = 2147483647;
+    using T = modint<mod>;
+    dynamic_mint::set_mod(mod);
+    mt19937 rng(274);
+    int n = 80;
+    vector<vector<T>> a(n, vector<T>(n));
+    vector<vector<dynamic_mint>> b(n, vector<dynamic_mint>(n));
+    for (int i = 0; i < n; ++i) {
+        for (int j = 0; j < n; ++j) {
+            unsigned x = rng() % mod;
+            a[i][j] = x;
+            b[i][j] = x;
+        }
+    }
+    auto p = characteristic_polynomial(a);
+    auto q = characteristic_polynomial(b);
+    for (int i = 0; i <= n; ++i) assert(p[i].value() == q[i].value());
+    check<dynamic_mint>({{1, 0, 0, 0}, {2, 4, 5, 6}, {3, 0, 8, 9}, {4, 1, 1, 1}});
+}
+
 int main() {
+    check_large_mod();
     check_field<2>();
     check_field<3>();
     check_field<5>();
