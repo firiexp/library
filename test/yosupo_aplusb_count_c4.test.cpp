@@ -23,6 +23,28 @@ long long brute_force(int n, const vector<pair<int, int>> &edges) {
     return total;
 }
 
+void check_per_edge(int n, const vector<pair<int, int>>& edges) {
+    vector<vector<int>> mult(n, vector<int>(n));
+    for (auto [u, v] : edges) {
+        ++mult[u][v];
+        ++mult[v][u];
+    }
+    auto counts = count_c4_per_edge(n, edges);
+    assert(counts.size() == edges.size());
+    for (int i = 0; i < (int)edges.size(); ++i) {
+        auto [u, v] = edges[i];
+        long long expected = 0;
+        for (int a = 0; a < n; ++a) {
+            if (a == u || a == v) continue;
+            for (int b = 0; b < n; ++b) {
+                if (b == u || b == v || b == a) continue;
+                expected += 1LL * mult[u][a] * mult[a][b] * mult[b][v];
+            }
+        }
+        assert(counts[i] == expected);
+    }
+}
+
 int main() {
     for (int n = 0; n <= 6; ++n) {
         vector<pair<int, int>> all;
@@ -33,6 +55,7 @@ int main() {
             for (int i = 0; i < (int)all.size(); ++i)
                 if (mask >> i & 1) edges.push_back(all[i]);
             assert(count_c4(n, edges) == brute_force(n, edges));
+            check_per_edge(n, edges);
         }
     }
     mt19937 rng(558);
@@ -47,6 +70,13 @@ int main() {
         shuffle(edges.begin(), edges.end(), rng);
         for (auto &[u, v] : edges) if (rng() & 1) swap(u, v);
         assert(count_c4(n, edges) == brute_force(n, edges));
+        int m = edges.size();
+        for (int i = 0; i < m; ++i) {
+            int copies = rng() % 4;
+            while (copies--) edges.emplace_back(edges[i].second, edges[i].first);
+        }
+        shuffle(edges.begin(), edges.end(), rng);
+        check_per_edge(n, edges);
     }
     int leaves = 100000;
     vector<pair<int, int>> bipartite;
@@ -55,4 +85,11 @@ int main() {
         bipartite.emplace_back(1, i + 2);
     }
     assert(count_c4(leaves + 2, bipartite) == 1LL * leaves * (leaves - 1) / 2);
+    auto counts = count_c4_per_edge(leaves + 2, bipartite);
+    for (long long count : counts) assert(count == leaves - 1);
+
+    vector<pair<int, int>> cycle;
+    for (int i = 0; i < 300000; ++i) cycle.emplace_back(i % 4, (i + 1) % 4);
+    counts = count_c4_per_edge(4, cycle);
+    for (long long count : counts) assert(count == 75000LL * 75000 * 75000);
 }
