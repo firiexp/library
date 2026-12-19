@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_GRAPH_BASIC_EULERIAN_TRAIL_CPP
+#define FIRIEXP_LIBRARY_GRAPH_BASIC_EULERIAN_TRAIL_CPP
+
 template<bool directed>
 struct EulerianTrail {
     struct Edge {
@@ -122,6 +125,8 @@ private:
         return {true, move(vs), move(es)};
     }
 };
+
+#endif
 
 /**
  * @brief オイラー路(Eulerian Trail)

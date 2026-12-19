@@ -1,5 +1,5 @@
-#ifndef FIRIEXP_LIBRARY_FPS_NTH_TERM_CPP
-#define FIRIEXP_LIBRARY_FPS_NTH_TERM_CPP
+#ifndef FIRIEXP_LIBRARY_FPS_RECURRENCE_NTH_TERM_CPP
+#define FIRIEXP_LIBRARY_FPS_RECURRENCE_NTH_TERM_CPP
 
 #include "../core/ntt.cpp"
 mint nth_term(const poly &p_input, const poly &q_input, ll n){

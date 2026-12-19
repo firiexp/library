@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_CONTAINER_PERSISTENT_QUEUE_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_CONTAINER_PERSISTENT_QUEUE_CPP
+
 template<class T>
 class PersistentQueue {
     struct Node {
@@ -83,6 +86,8 @@ public:
 
     bool empty(int version) const { return size(version) == 0; }
 };
+
+#endif
 
 /**
  * @brief 永続キュー

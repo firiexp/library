@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_UTIL_BASIC_FASTIO_CPP
+#define FIRIEXP_LIBRARY_UTIL_BASIC_FASTIO_CPP
+
 extern "C" int fileno(FILE *);
 extern "C" int isatty(int);
 
@@ -536,6 +539,8 @@ Printer &operator<<(Printer &out, const T &x) {
     out.print(x);
     return out;
 }
+
+#endif
 
 /**
  * @brief 高速入出力(Fast IO)

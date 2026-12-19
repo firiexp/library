@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_GEOMETRY_POINT_SET_CLOSEST_PAIR_CPP
+#define FIRIEXP_LIBRARY_GEOMETRY_POINT_SET_CLOSEST_PAIR_CPP
+
 #include "../basic/int_point.cpp"
 
 namespace closest_pair_detail {
@@ -193,6 +196,8 @@ pair<int, int> closest_pair(const vector<IntPoint> &points) {
     }
     return closest_pair_detail::solve<long long>(points, {0, 0});
 }
+
+#endif
 
 /**
  * @brief Closest Pair

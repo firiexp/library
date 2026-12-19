@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_UNIONFIND_RANGE_PARALLEL_UNIONFIND_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_UNIONFIND_RANGE_PARALLEL_UNIONFIND_CPP
+
 class RangeParallelUnionFind {
     vector<vector<int>> parent;
     vector<int> lg;
@@ -69,6 +72,8 @@ public:
         return unite_range(a, b, k, [](int, int) {});
     }
 };
+
+#endif
 
 /**
  * @brief 区間を併合する Union-Find

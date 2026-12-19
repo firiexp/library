@@ -1,5 +1,5 @@
-#ifndef FIRIEXP_LIBRARY_TREE_DIAMETER_FROM_EDGES_CPP
-#define FIRIEXP_LIBRARY_TREE_DIAMETER_FROM_EDGES_CPP
+#ifndef FIRIEXP_LIBRARY_TREE_STRUCTURE_DIAMETER_FROM_EDGES_CPP
+#define FIRIEXP_LIBRARY_TREE_STRUCTURE_DIAMETER_FROM_EDGES_CPP
 
 template<class T>
 pair<T, vector<int>> tree_diameter_from_edges(int n, const vector<tuple<int, int, T>>& edges) {

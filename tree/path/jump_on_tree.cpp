@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_TREE_PATH_JUMP_ON_TREE_CPP
+#define FIRIEXP_LIBRARY_TREE_PATH_JUMP_ON_TREE_CPP
+
 class JumpOnTree {
     static constexpr int doubling_depth_limit = 64;
     int logn;
@@ -137,6 +140,8 @@ public:
         return ancestor(t, a + b - k);
     }
 };
+
+#endif
 
 /**
  * @brief Jump on Tree

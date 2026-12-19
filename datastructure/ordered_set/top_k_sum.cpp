@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_ORDERED_SET_TOP_K_SUM_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_ORDERED_SET_TOP_K_SUM_CPP
+
 template<class T, class SumT = long long, bool Largest = true>
 class TopKSum {
 private:
@@ -160,6 +163,8 @@ public:
         return selected_sum_;
     }
 };
+
+#endif
 
 /**
  * @brief 上位K個の和を管理する

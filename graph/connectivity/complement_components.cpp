@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_GRAPH_CONNECTIVITY_COMPLEMENT_COMPONENTS_CPP
+#define FIRIEXP_LIBRARY_GRAPH_CONNECTIVITY_COMPLEMENT_COMPONENTS_CPP
+
 vector<vector<int>> complement_components(const vector<vector<int>> &g) {
     int n = g.size();
     vector<int> next(n + 1), marked(n, -1);
@@ -26,6 +29,8 @@ vector<vector<int>> complement_components(const vector<vector<int>> &g) {
     }
     return components;
 }
+
+#endif
 
 /**
  * @brief 補グラフの連結成分

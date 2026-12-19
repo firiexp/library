@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_TREE_CENTROID_NEAREST_ACTIVE_VERTEX_CPP
+#define FIRIEXP_LIBRARY_TREE_CENTROID_NEAREST_ACTIVE_VERTEX_CPP
+
 #include "centroid_decomposition_query_helper.cpp"
 
 class NearestActiveVertex {
@@ -40,6 +43,8 @@ public:
         return result;
     }
 };
+
+#endif
 
 /**
  * @brief 木の最近傍有効頂点

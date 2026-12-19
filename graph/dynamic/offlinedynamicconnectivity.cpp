@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_GRAPH_DYNAMIC_OFFLINEDYNAMICCONNECTIVITY_CPP
+#define FIRIEXP_LIBRARY_GRAPH_DYNAMIC_OFFLINEDYNAMICCONNECTIVITY_CPP
+
 #include "../../datastructure/unionfind/undoableunionfind.cpp"
 
 #include "../internal/edge_timeline.cpp"
@@ -31,6 +34,8 @@ struct OfflineDynamicConnectivity : graph_detail::EdgeTimeline {
         );
     }
 };
+
+#endif
 
 /**
  * @brief Offline Dynamic Connectivity

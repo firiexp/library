@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_MATH_CONVOLUTION_FWHT_CPP
+#define FIRIEXP_LIBRARY_MATH_CONVOLUTION_FWHT_CPP
+
 template<class T>
 void fwht(vector<T> &v){
     int sz = 1;
@@ -54,6 +57,8 @@ vector<T> xor_convolution(vector<T> a, vector<T> b) {
     ifwht(a);
     return a;
 }
+
+#endif
 
 /**
  * @brief 高速Walsh-Hadamard変換(FWHT)

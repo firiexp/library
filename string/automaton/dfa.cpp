@@ -1,5 +1,5 @@
-#ifndef FIRIEXP_LIBRARY_STRING_DFA_CPP
-#define FIRIEXP_LIBRARY_STRING_DFA_CPP
+#ifndef FIRIEXP_LIBRARY_STRING_AUTOMATON_DFA_CPP
+#define FIRIEXP_LIBRARY_STRING_AUTOMATON_DFA_CPP
 
 #include "../../datastructure/container/hash_map.cpp"
 

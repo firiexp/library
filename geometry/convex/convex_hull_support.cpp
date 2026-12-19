@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_GEOMETRY_CONVEX_CONVEX_HULL_SUPPORT_CPP
+#define FIRIEXP_LIBRARY_GEOMETRY_CONVEX_CONVEX_HULL_SUPPORT_CPP
+
 #include "../basic/int_point.cpp"
 
 class ConvexHullSupport {
@@ -53,6 +56,8 @@ public:
         return make_pair(dot(i, direction), i);
     }
 };
+
+#endif
 
 /**
  * @brief 凸多角形の指定方向との内積が最大の頂点

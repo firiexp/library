@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_MATH_PRIME_DIVISOR_CPP
+#define FIRIEXP_LIBRARY_MATH_PRIME_DIVISOR_CPP
+
 template<class T>
 vector<T> divisor(T n){
     vector<T> ret;
@@ -41,6 +44,8 @@ vector<T> divisor_from_factors(const vector<T> &factors) {
     }
     return divisors;
 }
+
+#endif
 
 /**
  * @brief 約数列挙(Divisor)

@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_FLOW_MIN_CUT_MULTI_PROJECT_SELECTION_CPP
+#define FIRIEXP_LIBRARY_FLOW_MIN_CUT_MULTI_PROJECT_SELECTION_CPP
+
 #include "../max_flow/dinic.cpp"
 
 template<class Cost = long long>
@@ -117,6 +120,8 @@ public:
         return Result{static_cast<Cost>(optimum), move(labels)};
     }
 };
+
+#endif
 
 /**
  * @brief 多値変数のProject Selection Problem

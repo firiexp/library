@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_MATH_COMBINATORICS_MANY_FACTORIALS_CPP
+#define FIRIEXP_LIBRARY_MATH_COMBINATORICS_MANY_FACTORIALS_CPP
+
 #include "../../fps/evaluation/sample_point_shift.cpp"
 #include "../modular/batch_inverse.cpp"
 
@@ -118,6 +121,8 @@ vector<mint> many_factorials(const vector<long long> &ns) {
     }
     return ans;
 }
+
+#endif
 
 /**
  * @brief Many Factorials

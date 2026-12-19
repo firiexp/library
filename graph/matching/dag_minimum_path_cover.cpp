@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_GRAPH_MATCHING_DAG_MINIMUM_PATH_COVER_CPP
+#define FIRIEXP_LIBRARY_GRAPH_MATCHING_DAG_MINIMUM_PATH_COVER_CPP
+
 #include "hopcroft_karp.cpp"
 
 vector<vector<int>> dag_minimum_path_cover(const vector<vector<int>> &g) {
@@ -16,6 +19,8 @@ vector<vector<int>> dag_minimum_path_cover(const vector<vector<int>> &g) {
     }
     return paths;
 }
+
+#endif
 
 /**
  * @brief DAGの最小頂点素パス被覆

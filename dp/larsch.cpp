@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DP_LARSCH_CPP
+#define FIRIEXP_LIBRARY_DP_LARSCH_CPP
+
 template<class F>
 class Larsch {
     struct Column {
@@ -72,6 +75,8 @@ public:
         return advance(0);
     }
 };
+
+#endif
 
 /**
  * @brief オンライン Monge DP(LARSCH)

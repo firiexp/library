@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_RANGE_QUERY_2D_STATIC_RECTANGLE_ADD_RECTANGLE_SUM_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_RANGE_QUERY_2D_STATIC_RECTANGLE_ADD_RECTANGLE_SUM_CPP
+
 #include "../segmenttree/binaryindexedtree.cpp"
 
 template<class T, class Coord = int>
@@ -81,6 +84,8 @@ public:
         return ans;
     }
 };
+
+#endif
 
 /**
  * @brief 静的な長方形加算・長方形和

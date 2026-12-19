@@ -24,8 +24,8 @@ using ull = unsigned long long;
 #include "../graph/matching/bipartite_matching_lexmin.cpp"
 #include "../graph/matching/hopcroft_karp.cpp"
 #include "../graph/matching/hopcroft_karp.cpp"
-#include "../graph/directed/SCC.cpp"
-#include "../graph/directed/SCC.cpp"
+#include "../graph/directed/scc.cpp"
+#include "../graph/directed/scc.cpp"
 
 #include "../graph/connectivity/vertex_failure_connectivity.cpp"
 #include "../graph/connectivity/block_cut_tree.cpp"

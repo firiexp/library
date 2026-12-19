@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_SEGMENTTREE_SEGBEATS_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_SEGMENTTREE_SEGBEATS_CPP
+
 template<class T>
 class SegmentTreeBeats {
     using Integer = std::conditional_t<std::is_integral_v<T>, T, int>;
@@ -183,6 +186,8 @@ public:
         }
     }
 };
+
+#endif
 
 /**
  * @brief Segment Tree Beats!

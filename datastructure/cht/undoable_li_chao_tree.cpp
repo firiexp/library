@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_CHT_UNDOABLE_LI_CHAO_TREE_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_CHT_UNDOABLE_LI_CHAO_TREE_CPP
+
 template<class T, bool get_max = false>
 class UndoableLiChaoTree {
     struct Line {
@@ -95,6 +98,8 @@ public:
         return query_with_id(x).first;
     }
 };
+
+#endif
 
 /**
  * @brief 直線の追加を取り消せる Li Chao Tree

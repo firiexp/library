@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_RANGE_QUERY_2D_RECTANGLE_ADD_RECTANGLE_SUM_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_RANGE_QUERY_2D_RECTANGLE_ADD_RECTANGLE_SUM_CPP
+
 #include "point_add_rectangle_sum.cpp"
 
 template<class T, class Coord = int>
@@ -73,6 +76,8 @@ public:
         return ans;
     }
 };
+
+#endif
 
 /**
  * @brief 操作順に処理する長方形加算・長方形和

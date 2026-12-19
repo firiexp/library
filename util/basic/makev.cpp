@@ -1,5 +1,5 @@
-#ifndef FIRIEXP_LIBRARY_UTIL_MAKEV_CPP
-#define FIRIEXP_LIBRARY_UTIL_MAKEV_CPP
+#ifndef FIRIEXP_LIBRARY_UTIL_BASIC_MAKEV_CPP
+#define FIRIEXP_LIBRARY_UTIL_BASIC_MAKEV_CPP
 
 template <class T, class U>
 vector<T> make_v(U size, const T& init){ return vector<T>(static_cast<size_t>(size), init); }

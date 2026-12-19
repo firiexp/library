@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_GEOMETRY_POLYGON_DUALGRAPH_CPP
+#define FIRIEXP_LIBRARY_GEOMETRY_POLYGON_DUALGRAPH_CPP
+
 #include "../basic/geometry.cpp"
 
 class DualGraph {
@@ -75,6 +78,8 @@ public:
         }
     }
 };
+
+#endif
 
 /**
  * @brief 双対グラフ(Dual Graph)

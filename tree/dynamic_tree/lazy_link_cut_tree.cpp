@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_TREE_DYNAMIC_TREE_LAZY_LINK_CUT_TREE_CPP
+#define FIRIEXP_LIBRARY_TREE_DYNAMIC_TREE_LAZY_LINK_CUT_TREE_CPP
+
 template <class M>
 class LazyLinkCutTree {
 public:
@@ -166,6 +169,8 @@ public:
         apply_action(v, f);
     }
 };
+
+#endif
 
 /**
  * @brief 動的森のパス更新・集約(Lazy Link-Cut Tree)

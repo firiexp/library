@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_RANGE_STATISTICS_POINT_SET_RANGE_DISTINCT_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_RANGE_STATISTICS_POINT_SET_RANGE_DISTINCT_CPP
+
 #include "../segmenttree/binaryindexedtree.cpp"
 #include "../ordered_set/order_statistic_tree.cpp"
 
@@ -94,6 +97,8 @@ public:
         return result;
     }
 };
+
+#endif
 
 /**
  * @brief 配列の点更新・区間内の種類数

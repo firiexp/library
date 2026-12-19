@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_GRAPH_MATCHING_GENERAL_WEIGHTED_MATCHING_CPP
+#define FIRIEXP_LIBRARY_GRAPH_MATCHING_GENERAL_WEIGHTED_MATCHING_CPP
+
 template<class Cost = long long>
 class GeneralWeightedMatching {
     static_assert(numeric_limits<Cost>::is_integer && numeric_limits<Cost>::is_signed
@@ -276,6 +279,8 @@ public:
         return GeneralWeightedMatching(n).run(edges);
     }
 };
+
+#endif
 
 /**
  * @brief 一般グラフの最大重みマッチング

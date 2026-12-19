@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_MATH_MODULAR_EQUATION_DISCRETE_LOGARITHM_CPP
+#define FIRIEXP_LIBRARY_MATH_MODULAR_EQUATION_DISCRETE_LOGARITHM_CPP
+
 #include "../../datastructure/container/hash_map.cpp"
 
 long long discrete_logarithm_mul(long long a, long long b, long long mod) {
@@ -74,6 +77,8 @@ long long discrete_logarithm(long long x, long long y, long long mod) {
     }
     return discrete_logarithm_detail::search<long long, __int128_t>(x, y, mod, k, add);
 }
+
+#endif
 
 /**
  * @brief 離散対数(Discrete Logarithm)

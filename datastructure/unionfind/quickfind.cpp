@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_UNIONFIND_QUICKFIND_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_UNIONFIND_QUICKFIND_CPP
+
 struct QuickFind {
     struct MergeResult {
         int keep, absorbed;
@@ -38,6 +41,8 @@ struct QuickFind {
     bool same(int a, int b) const { return roots[a] == roots[b]; }
     const vector<int>& components(int x) const { return v[roots[x]];}
 };
+
+#endif
 
 /**
  * @brief Quick Find（頂点一覧を持つ素集合）

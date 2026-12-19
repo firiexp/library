@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_GEOMETRY_POINT_SET_MINIMUM_ENCLOSING_CIRCLE_CPP
+#define FIRIEXP_LIBRARY_GEOMETRY_POINT_SET_MINIMUM_ENCLOSING_CIRCLE_CPP
+
 #include "../basic/int_point.cpp"
 
 struct MinimumEnclosingCircleResult {
@@ -97,6 +100,8 @@ optional<MinimumEnclosingCircleResult> minimum_enclosing_circle(
     }
     return result;
 }
+
+#endif
 
 /**
  * @brief 最小包含円

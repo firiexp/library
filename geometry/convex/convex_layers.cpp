@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_GEOMETRY_CONVEX_CONVEX_LAYERS_CPP
+#define FIRIEXP_LIBRARY_GEOMETRY_CONVEX_CONVEX_LAYERS_CPP
+
 #include "../basic/int_point.cpp"
 
 namespace convex_layers_detail {
@@ -117,6 +120,8 @@ vector<int> convex_layers(const vector<IntPoint> &points) {
     for (int &p : result) p = layer[p];
     return result;
 }
+
+#endif
 
 /**
  * @brief 整数点集合の凸包層分解

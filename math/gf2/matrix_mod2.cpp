@@ -1,5 +1,5 @@
-#ifndef FIRIEXP_LIBRARY_MATH_MATRIX_MOD2_CPP
-#define FIRIEXP_LIBRARY_MATH_MATRIX_MOD2_CPP
+#ifndef FIRIEXP_LIBRARY_MATH_GF2_MATRIX_MOD2_CPP
+#define FIRIEXP_LIBRARY_MATH_GF2_MATRIX_MOD2_CPP
 
 #include "../../datastructure/bitset/dynamic_bitset.cpp"
 

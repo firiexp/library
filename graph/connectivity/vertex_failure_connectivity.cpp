@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_GRAPH_CONNECTIVITY_VERTEX_FAILURE_CONNECTIVITY_CPP
+#define FIRIEXP_LIBRARY_GRAPH_CONNECTIVITY_VERTEX_FAILURE_CONNECTIVITY_CPP
+
 #include "block_cut_tree.cpp"
 #include "../../tree/path/hld.cpp"
 
@@ -79,6 +82,8 @@ public:
         return weight_prefix[cr] - weight_prefix[cl];
     }
 };
+
+#endif
 
 /**
  * @brief 頂点除去後の連結判定

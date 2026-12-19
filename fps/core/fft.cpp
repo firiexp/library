@@ -1,5 +1,5 @@
-#ifndef FIRIEXP_LIBRARY_MATH_FFT_CPP
-#define FIRIEXP_LIBRARY_MATH_FFT_CPP
+#ifndef FIRIEXP_LIBRARY_FPS_CORE_FFT_CPP
+#define FIRIEXP_LIBRARY_FPS_CORE_FFT_CPP
 
 #include "../../math/convolution/integer_convolution.cpp"
 #include "../../math/modular/modint_base.cpp"

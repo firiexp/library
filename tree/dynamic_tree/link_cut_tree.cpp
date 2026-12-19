@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_TREE_DYNAMIC_TREE_LINK_CUT_TREE_CPP
+#define FIRIEXP_LIBRARY_TREE_DYNAMIC_TREE_LINK_CUT_TREE_CPP
+
 template <class M>
 struct LinkCutTree {
     using T = typename M::T;
@@ -263,6 +266,8 @@ public:
         }
     }
 };
+
+#endif
 
 /**
  * @brief Link-Cut Tree

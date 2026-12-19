@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_FLOW_MAX_FLOW_MAXFLOW_LOWER_BOUND_CPP
+#define FIRIEXP_LIBRARY_FLOW_MAX_FLOW_MAXFLOW_LOWER_BOUND_CPP
+
 #include "dinic.cpp"
 
 template<class T>
@@ -88,6 +91,8 @@ private:
         return result;
     }
 };
+
+#endif
 
 /**
  * @brief 下限制約付きフロー

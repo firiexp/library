@@ -1,5 +1,5 @@
-#ifndef FIRIEXP_LIBRARY_MATH_DIGIT_DFA_CPP
-#define FIRIEXP_LIBRARY_MATH_DIGIT_DFA_CPP
+#ifndef FIRIEXP_LIBRARY_DP_DIGIT_DFA_CPP
+#define FIRIEXP_LIBRARY_DP_DIGIT_DFA_CPP
 
 #include "../string/automaton/dfa.cpp"
 

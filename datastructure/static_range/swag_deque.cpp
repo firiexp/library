@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_STATIC_RANGE_SWAG_DEQUE_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_STATIC_RANGE_SWAG_DEQUE_CPP
+
 template<class G>
 class TwoStackDeque {
     using T = typename G::T;
@@ -85,6 +88,8 @@ struct Monoid {
     static T e() { return 0; }
 };
 */
+
+#endif
 
 /**
  * @brief SWAG Deque

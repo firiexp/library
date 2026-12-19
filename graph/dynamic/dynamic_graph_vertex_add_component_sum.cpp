@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_GRAPH_DYNAMIC_DYNAMIC_GRAPH_VERTEX_ADD_COMPONENT_SUM_CPP
+#define FIRIEXP_LIBRARY_GRAPH_DYNAMIC_DYNAMIC_GRAPH_VERTEX_ADD_COMPONENT_SUM_CPP
+
 
 #include "../internal/edge_timeline.cpp"
 
@@ -117,6 +120,8 @@ struct DynamicGraphVertexAddComponentSum {
         return ans;
     }
 };
+
+#endif
 
 /**
  * @brief 動的グラフの頂点加算・連結成分総和 (オフライン)

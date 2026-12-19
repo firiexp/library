@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_CHT_SLOPE_TRICK_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_CHT_SLOPE_TRICK_CPP
+
 template<class T>
 struct SlopeTrick {
     static constexpr T INF = numeric_limits<T>::max() / 4;
@@ -154,6 +157,8 @@ public:
         min_f += st.min_f;
     }
 };
+
+#endif
 
 /**
  * @brief Slope Trick

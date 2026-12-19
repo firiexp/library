@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_STRING_PATTERN_MATCHING_KMP_CPP
+#define FIRIEXP_LIBRARY_STRING_PATTERN_MATCHING_KMP_CPP
+
 template<class Sequence>
 vector<int> kmp_table(const Sequence &s) {
     int n = s.size();
@@ -93,6 +96,8 @@ public:
 };
 
 KMPMatcher(string_view) -> KMPMatcher<char>;
+
+#endif
 
 /**
  * @brief KMP法

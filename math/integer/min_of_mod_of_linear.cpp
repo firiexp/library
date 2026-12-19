@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_MATH_INTEGER_MIN_OF_MOD_OF_LINEAR_CPP
+#define FIRIEXP_LIBRARY_MATH_INTEGER_MIN_OF_MOD_OF_LINEAR_CPP
+
 #include "../modular/modinv.cpp"
 
 ll min_of_mod_of_linear(ll n, ll m, ll a, ll b) {
@@ -29,6 +32,8 @@ pair<ll, ll> min_of_mod_of_linear_with_index(ll n, ll m, ll a, ll b) {
     if (x < 0) x += period;
     return {value, x};
 }
+
+#endif
 
 /**
  * @brief 一次式の剰余の最小値

@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_CHT_DYNAMIC_CHT_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_CHT_DYNAMIC_CHT_CPP
+
 template<class T, bool get_max = false>
 class DynamicCHT {
     static_assert((is_integral_v<T> && is_signed_v<T> && sizeof(T) <= 8) || is_floating_point_v<T>);
@@ -99,6 +102,8 @@ public:
         return query_with_id(x).first;
     }
 };
+
+#endif
 
 /**
  * @brief CHT (傾きを任意の順に追加する、動的)

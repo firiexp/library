@@ -1,5 +1,5 @@
-#ifndef FIRIEXP_LIBRARY_MATH_ISQRT_CPP
-#define FIRIEXP_LIBRARY_MATH_ISQRT_CPP
+#ifndef FIRIEXP_LIBRARY_MATH_INTEGER_ISQRT_CPP
+#define FIRIEXP_LIBRARY_MATH_INTEGER_ISQRT_CPP
 
 ull Isqrt(ull const &x){
     ull ret = (ull)sqrtl(x);

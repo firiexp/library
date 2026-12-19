@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DP_LIS_CPP
+#define FIRIEXP_LIBRARY_DP_LIS_CPP
+
 #include "../datastructure/segmenttree/binaryindexedtree.cpp"
 
 template<class T>
@@ -134,6 +137,8 @@ pair<int, U> lis_count(const vector<T> &a, bool strict = true) {
     auto best = bit.sum(kinds);
     return {best.length, best.count};
 }
+
+#endif
 
 /**
  * @brief 最長増加部分列

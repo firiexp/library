@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_GRAPH_MATCHING_GENERAL_MATCHING_CPP
+#define FIRIEXP_LIBRARY_GRAPH_MATCHING_GENERAL_MATCHING_CPP
+
 class GeneralMatching {
     int n;
     vector<pair<int, int>> edges;
@@ -133,6 +136,8 @@ public:
         return res;
     }
 };
+
+#endif
 
 /**
  * @brief 一般グラフ最大マッチング(General Matching)

@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_FLOW_MIN_CUT_PROJECT_SELECTION_PROBLEM_CPP
+#define FIRIEXP_LIBRARY_FLOW_MIN_CUT_PROJECT_SELECTION_PROBLEM_CPP
+
 #include "../max_flow/dinic.cpp"
 
 template<class T>
@@ -122,6 +125,8 @@ public:
         return selected;
     }
 };
+
+#endif
 
 /**
  * @brief Project Selection Problem

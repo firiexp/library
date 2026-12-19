@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_MATH_LINEAR_ALGEBRA_MATRIX_CPP
+#define FIRIEXP_LIBRARY_MATH_LINEAR_ALGEBRA_MATRIX_CPP
+
 template<class Value>
 struct SemiRing {
     using T = Value;
@@ -234,6 +237,8 @@ struct Matrix {
 
 template<class H>
 using matrix = Matrix<H>;
+
+#endif
 
 /**
  * @brief 動的サイズの行列(Matrix)

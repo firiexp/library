@@ -1,5 +1,5 @@
-#ifndef FIRIEXP_LIBRARY_BINARY_HEAP_CPP
-#define FIRIEXP_LIBRARY_BINARY_HEAP_CPP
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_HEAP_BINARYHEAP_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_HEAP_BINARYHEAP_CPP
 
 template<class T, class Compare = std::less<T>, class SumT = std::common_type_t<T, long long>>
 class BinaryHeap {

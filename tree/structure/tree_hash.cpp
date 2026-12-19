@@ -1,5 +1,5 @@
-#ifndef FIRIEXP_LIBRARY_TREE_TREE_HASH_CPP
-#define FIRIEXP_LIBRARY_TREE_TREE_HASH_CPP
+#ifndef FIRIEXP_LIBRARY_TREE_STRUCTURE_TREE_HASH_CPP
+#define FIRIEXP_LIBRARY_TREE_STRUCTURE_TREE_HASH_CPP
 
 namespace tree_hash_detail {
 template <class Index, class VisitChild>

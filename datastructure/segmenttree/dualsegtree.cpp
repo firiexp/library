@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_SEGMENTTREE_DUALSEGTREE_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_SEGMENTTREE_DUALSEGTREE_CPP
+
 template <class M>
 struct DualSegmentTree{
     using T = typename M::T;
@@ -47,6 +50,8 @@ struct Monoid{
     static T e() { return 0; }
 };
 */
+
+#endif
 
 /**
  * @brief 双対セグメント木（区間作用と点取得）

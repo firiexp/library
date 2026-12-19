@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_RANGE_QUERY_2D_RECTANGLE_ADD_POINT_GET_CPP
+#define FIRIEXP_LIBRARY_DATASTRUCTURE_RANGE_QUERY_2D_RECTANGLE_ADD_POINT_GET_CPP
+
 #include "detail/offline_rectangle_sweep.cpp"
 
 template<class T, class Coord = int>
@@ -77,6 +80,8 @@ private:
     }
 
 };
+
+#endif
 
 /**
  * @brief 長方形加算点取得(Rectangle Add Point Get)

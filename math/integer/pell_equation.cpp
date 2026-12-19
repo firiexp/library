@@ -1,3 +1,6 @@
+#ifndef FIRIEXP_LIBRARY_MATH_INTEGER_PELL_EQUATION_CPP
+#define FIRIEXP_LIBRARY_MATH_INTEGER_PELL_EQUATION_CPP
+
 #include "isqrt.cpp"
 
 vector<ll> sqrt_fraction(ll n) {
@@ -32,6 +35,8 @@ pair<ll, ll> pell_equation(ll d) {
     assert(p <= LLONG_MAX && q <= LLONG_MAX);
     return {(ll)p, (ll)q};
 }
+
+#endif
 
 /**
  * @brief ペル方程式(Pell Equation)
