@@ -169,6 +169,34 @@ void self_check() {
     check({{-limit, -limit}, {-limit + 1, -limit}, {limit, limit - 1}, {limit, limit}});
     check({{-limit, -limit}, {0, 0}, {limit, limit}, {limit, limit}});
     mt19937 rng(18);
+    for (int n : {31, 32, 33, 64, 257, 1024, 4096}) {
+        vector<IntPoint> repeated;
+        for (int i = 0; i < n; ++i)
+            repeated.emplace_back((i & 1) ? limit : -limit, (i & 2) ? limit : -limit);
+        check(repeated);
+        for (int i = 0; i < n; ++i) {
+            ll x = int(rng() % 13) - 6;
+            repeated[i] = {x, -31 * x};
+        }
+        check(repeated);
+        for (int mode = 0; mode < 5; ++mode) {
+            vector<IntPoint> ps(n);
+            for (auto& [x, y] : ps) {
+                x = mode == 0 ? 17 : mode == 1 ? rng() % 2 : rng();
+                y = rng();
+            }
+            if (mode == 2) ps.back() = {-limit, limit};
+            if (mode == 3) sort(ps.begin(), ps.end());
+            if (mode == 4) sort(ps.rbegin(), ps.rend());
+            ps.push_back(ps[0]);
+            auto expected = brute_hull(ps);
+            assert(convex_hull(ps) == expected);
+            auto ids = convex_hull_indices(ps);
+            assert(ids.size() == expected.size());
+            for (size_t i = 0; i < ids.size(); ++i)
+                assert(ids[i] == find(ps.begin(), ps.end(), expected[i]) - ps.begin());
+        }
+    }
     const vector<ll> coords{-limit, -limit + 1, INT_MIN, -2000000000, -1, 0, 1,
                             2000000000, INT_MAX, limit - 1, limit};
     for (int tc = 0; tc < 1000; ++tc) {

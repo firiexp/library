@@ -4,23 +4,22 @@ documentation_of: //geometry/convex/convex_hull.cpp
 ---
 
 ## 説明
-整数座標点集合の凸包を Andrew's monotone chain で求める。
+整数座標の点集合の凸包と、凸包に対する点の包含判定を扱う。
 
 ## できること
-入力点数を $N$、凸包の頂点数を $H$ とする。
+入力点数を $N$、凸包の頂点数を $H$ とする。座標は 64 ビット整数とする。
 
 - `vector<IntPoint> convex_hull<keep_collinear = false>(vector<IntPoint> ps)`
-  凸包を辞書順最小点から反時計回りに返す。`keep_collinear = true` なら辺上の入力点も残す。重複座標は一度だけ返す。$O(N\log N)$ 時間・$O(N)$ 追加領域
+  凸包を辞書順最小点から反時計回りに返す。`keep_collinear = true` なら辺上の入力点も残す。重複座標は一度だけ返す。$O(N)$
 - `vector<int> convex_hull_indices<keep_collinear = false>(const vector<IntPoint>& points)`
-  同じ凸包を元の入力添字で返す。重複座標は最小の添字を選ぶ。$O(N\log N)$ 時間・$O(N)$ 追加領域
+  同じ凸包を元の入力添字（0 始まり）で返す。重複座標は最小の添字を選ぶ。$O(N)$
 - `int contains_convex(const vector<IntPoint>& hull, IntPoint p)`
-  凸包の外側なら `0`（OUT）、境界上なら `1`（ON）、内部なら `2`（IN）を返す。$H\ge 3$ で $O(\log H)$ 時間・$O(1)$ 追加領域
+  `p` が凸包の外側なら `0`（OUT）、境界上なら `1`（ON）、内部なら `2`（IN）を返す。$O(\log H)$
 
 ## 使い方
-点列を `vector<IntPoint>` で渡して使う。
-各座標は $|x|, |y| \le 10^{18}$ とする。
-`contains_convex` には `convex_hull(points)` が返す、反時計回りで重複・辺上の中間点を含まない凸包を渡す。`keep_collinear = true` の結果はそのまま渡さない。他の幾何 API へ渡す場合も、辺上の中間点を許すか確認する。判定する点も同じ座標範囲とする。
-空の凸包は常に OUT、1点なら同一点だけ ON、2点なら閉線分上だけ ON を返す。この場合は定数時間で判定する。
+点列を `vector<IntPoint>` で渡し、各座標は $|x|, |y| \le 10^{18}$ とする。
+`contains_convex` には `convex_hull(points)` が返す、反時計回りで重複・辺上の中間点を含まない凸包を渡す（`keep_collinear = true` の結果は渡さない）。
+凸包が 0 点なら常に `0`、1 点なら同一点だけ `1`、2 点なら閉線分上だけ `1` を返す。
 
 ```cpp
 auto hull = convex_hull(points);
@@ -29,7 +28,7 @@ auto boundary = convex_hull<true>(points);
 ```
 
 ## 例
-頂点に重みなどの付随情報がある場合は、元添字を共通に使える。
+頂点に重みなどの付随情報がある場合は、`convex_hull_indices` で元の添字を受け取れる。
 
 ```cpp
 vector<IntPoint> points{ {1, 1}, {0, 0}, {1, 0}, {0, 0} };
@@ -41,12 +40,9 @@ for (int id : ids) {
 }
 ```
 
-この例では `ids` は `{1, 2, 0}`。同じ座標を持つ添字3は選ばない。
+この例では `ids` は `{1, 2, 0}` となり、同じ座標を持つ添字 3 は選ばれない。
 
 ## 実装上の補足
-返り値は辞書順最小の点から始まる反時計回り順になる。
-点数が `0`, `1`, `2` のときは重複を除いた結果をそのまま返す。
-全点共線なら、既定では両端だけ、`keep_collinear = true` なら相異なる全点を辞書順に一度ずつ返す。
-`convex_hull_indices` も同じ規則で代表添字を返し、全点同座標なら `{0}` になる。
-外積は差分を取る前に `__int128` へ変換して計算する。
+座標の辞書順ソートには上位ビット基準のバケットソートを用い、Andrew's monotone chain で凸包を構築する。外積は `__int128` で計算する。
+重複を除いて 2 点以下なら辞書順のまま返し、全点共線なら既定で両端の 2 点、`keep_collinear = true` で相異なる全点を辞書順に返す。
 包含判定は先頭点からの扇形を二分探索し、整数演算だけで分類する。
