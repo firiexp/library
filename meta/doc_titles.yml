@@ -56,6 +56,7 @@ datastructure/cht/dynamic_cht.cpp: "CHT (傾きを任意の順に追加する、
 datastructure/cht/undoable_li_chao_tree.cpp: "直線の追加を取り消せる Li Chao Tree"
 datastructure/heap/leftist_heap.cpp: "併合・一括加算付きヒープ(Leftist Heap)"
 datastructure/ordered_set/order_statistic_tree.cpp: "順序木(Order Statistic Tree)"
+datastructure/range_statistics/static_range_frequency.cpp: "静的区間の頻度クエリ"
 datastructure/range_statistics/point_set_range_frequency.cpp: "点更新・区間頻度"
 datastructure/range_statistics/point_set_range_distinct.cpp: "配列の点更新・区間内の種類数"
 datastructure/range_statistics/static_range_mode.cpp: "静的配列の区間最頻値"
