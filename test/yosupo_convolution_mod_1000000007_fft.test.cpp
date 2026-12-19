@@ -23,7 +23,7 @@ int main() {
 
     int n, m;
     sc.read(n, m);
-    poly a(n), b(m);
+    ArbitraryModPoly a(n), b(m);
     for (int i = 0; i < n; ++i) {
         int x;
         sc.read(x);
