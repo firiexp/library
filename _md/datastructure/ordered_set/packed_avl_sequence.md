@@ -1,0 +1,66 @@
+---
+title: 動的列（ブロック AVL 木）
+documentation_of: //datastructure/ordered_set/packed_avl_sequence.cpp
+---
+
+## 説明
+要素の挿入・削除と、区間の反転・作用・集約を扱う動的列。集約演算が可換なモノイドに使う。
+
+## できること
+列の要素数を $N$ とし、`M` の各演算は $O(1)$ とする。位置は 0-indexed、区間は半開区間 $[l, r)$ とする。
+
+- `PackedAVLSequence<M> tr`
+  空の列を作る。$O(1)$
+- `PackedAVLSequence<M> tr(a)`
+  配列 `vector<T> a` から列を作る。$O(N)$
+- `int size() const`
+  要素数を返す。$O(1)$
+- `void reserve(int n)`
+  `n` 要素を目安に領域を確保する。$O(n)$
+- `void insert(int k, const T& value)`
+  位置 `k`（`0 <= k <= size()`）に `value` を挿入する。償却 $O(\log N)$
+- `void erase(int k)`
+  位置 `k` の要素を削除する。償却 $O(\log N)$
+- `void reverse(int l, int r)`
+  $[l, r)$ を反転する。償却 $O(\log N)$
+- `void apply(int l, int r, const L& f)`
+  $[l, r)$ の各要素に作用 `f` を適用する。$O(\log N)$
+- `T fold(int l, int r)`
+  $[l, r)$ の集約値を返す。空区間なら `M::e()`。$O(\log N)$
+- `vector<T> to_vector()`
+  現在の列を配列にして返す。$O(N)$
+
+## 使い方
+テンプレート引数 `M` に次の型と静的メンバ関数を定義する（恒等作用は不要）。
+
+- `M::T`: 要素と集約値の型
+- `M::L`: 作用の型
+- `M::e()`: 集約の単位元
+- `M::f(a, b)`: 結合則と交換則を満たす集約演算
+- `M::g(a, x)`: 集約値 `a` に作用 `x` を適用した値（$g(f(a, b), x) = f(g(a, x), g(b, x))$ を満たす）
+- `M::h(x, y)`: `x`、`y` の順に適用する合成作用
+
+区間加算・区間和を扱う例は次の通り。
+
+```cpp
+struct AddSum {
+    using T = pair<long long, int>;
+    using L = long long;
+    static T e() { return {0, 0}; }
+    static T f(T a, T b) { return {a.first + b.first, a.second + b.second}; }
+    static T g(T a, L x) { return {a.first + x * a.second, a.second}; }
+    static L h(L x, L y) { return x + y; }
+};
+
+PackedAVLSequence<AddSum> tr;
+tr.insert(0, {2, 1});
+tr.insert(1, {7, 1});
+tr.apply(0, 2, 3);
+tr.reverse(0, 2);
+tr.erase(1);
+auto sum = tr.fold(0, 1).first;  // 10
+```
+
+## 実装上の補足
+固定サイズのブロックを葉に持つ AVL 木で実装し、反転と作用を遅延伝播する。
+削除や反転で葉が断片化したときは自動で列を再構築する。`fold` と `to_vector` は遅延伝播を行うため非 `const`。
