@@ -25,9 +25,10 @@ int main() {
         return 0;
     }
     pr.puts((int)solution->basis.size());
+    s.resize(m);
     auto output = [&](const DynamicBitset& x) {
-        for (int j = 0; j < m; ++j) pr.print(x.test(j) ? '1' : '0');
-        pr.puts();
+        for (int j = 0; j < m; ++j) s[j] = '0' + x.test(j);
+        pr.puts(s);
     };
     output(solution->particular);
     for (const auto& v : solution->basis) output(v);

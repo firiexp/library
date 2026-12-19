@@ -65,13 +65,14 @@ inline int rank_scalar(vector<DynamicBitset> &a, int m, int start, int rank) {
     return rank;
 }
 
+template<bool reduced = false>
 inline int rank_tables(vector<DynamicBitset> &a, int m) {
     int n = (int)a.size();
     int rank = 0;
     vector<DynamicBitset> table(1 << block_size, DynamicBitset(m));
     for (int start = 0; start < m && rank < n; start += block_size) {
         int word = start / 64;
-        int pivots = 0;
+        int first = rank, pivots = 0;
         for (int bit = 0; bit < min(block_size, m - start) && rank < n; ++bit) {
             int mask = 1 << bit;
             int pivot = rank;
@@ -93,10 +94,25 @@ inline int rank_tables(vector<DynamicBitset> &a, int m) {
             pivots |= mask;
             ++rank;
         }
-        if (pivots == 0) return rank_scalar(a, m, start + block_size, rank);
-        for (int i = rank; i < n; ++i) {
+        if (!pivots) {
+            if constexpr (!reduced) return rank_scalar(a, m, start + block_size, rank);
+            int next = m;
+            for (int i = rank; i < n; ++i) {
+                int col = a[i].find_first();
+                if (col != -1) next = min(next, col);
+                if (next <= start + block_size) break;
+            }
+            if (next == m) break;
+            start = next / block_size * block_size - block_size;
+            continue;
+        }
+        for (int i = reduced ? 0 : rank; i < n; ++i) {
+            if (reduced && first <= i && i < rank) continue;
             int key = block_bits(a[i], start) & pivots;
             if (key) a[i].xor_from_word(table[key], word);
+        }
+        if constexpr (reduced) {
+            for (int mask = pivots; mask; mask &= mask - 1) swap(a[first++], table[mask & -mask]);
         }
     }
     return rank;
