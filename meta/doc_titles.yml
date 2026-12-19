@@ -33,6 +33,7 @@ datastructure/heap/double_ended_priority_queue.cpp: "両端優先度付きキュ
 datastructure/segmenttree/binaryindexedtree.cpp: "Binary Indexed Tree(BIT)"
 datastructure/segmenttree/range_add_range_sum_bit.cpp: "一次関数加算・区間和BIT"
 datastructure/ordered_set/binarytrie.cpp: "Binary Trie"
+datastructure/ordered_set/xor_min_set.cpp: "XOR 最小値を求める整数集合"
 datastructure/static_range/disjoint_sparse_table.cpp: "Disjoint Sparse Table"
 datastructure/container/hash_map.cpp: "オープンアドレス法のハッシュマップ"
 datastructure/segmenttree/dualsegtree.cpp: "双対セグメント木（区間作用と点取得）"
