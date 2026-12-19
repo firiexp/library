@@ -19,6 +19,44 @@ void unpack_rows(const vector<mint> &packed, int offset, int width, vector<mint>
     }
 }
 
+poly normalized_inverse_power(const poly &f, int degree, int limit) {
+    assert(degree <= (1 << 21));
+    int size = 1;
+    while (size < degree) size *= 2;
+    vector<mint> p(4 * size), q(4 * size);
+    for (int i = 1; i < limit; ++i) {
+        p[size - degree + i] = mint(i) * f[i];
+        if (i < degree) q[i] = -f[i];
+    }
+    for (int width = size; width > 1; width /= 2) {
+        q[2 * size] = 1;
+        ntt.transform(p, 0);
+        ntt.transform(q, 0);
+        for (int i = 0; i < 2 * size; ++i) {
+            mint u = q[2 * i], v = q[2 * i + 1];
+            p[i] = p[2 * i] * v + p[2 * i + 1] * u;
+            q[i] = u * v;
+        }
+        p.resize(2 * size);
+        ntt.transform(p, 1);
+        if (width == 2) break;
+        q.resize(2 * size);
+        ntt_ifft(q);
+        q[0] -= 1;
+        for (int row = 0; row < 2 * size; row += width) {
+            p[row] = 0;
+            fill(p.begin() + row + width / 2 + 1, p.begin() + row + width, mint(0));
+            fill(q.begin() + row + width / 2, q.begin() + row + width, mint(0));
+        }
+        p.resize(4 * size);
+        q.resize(4 * size);
+    }
+    poly h(degree);
+    for (int i = 0; i < degree; ++i) h[i] = p[2 * (size - degree + i) + 1];
+    h *= h[0].inv();
+    return h;
+}
+
 }
 
 poly composition(const poly &f, const poly &g, int n) {
@@ -74,16 +112,20 @@ poly compositional_inverse(const poly &f, int n) {
     assert(f.size() == 0 || f[0] == mint(0));
     if (n == 1) return poly(1);
     assert(f.size() >= 2 && f[1] != mint(0));
-    poly g(vector<mint>{0, f[1].inv()});
-    while (g.size() < n) {
-        int known = g.size();
-        int next = min(n, 2 * known - 1);
-        poly composed = composition(f, g, next);
-        poly error(vector<mint>(composed.v.begin() + known, composed.v.end()));
-        poly correction = error * g.diff().pre(next - known);
-        g.v.resize(next);
-        for (int i = known; i < next; ++i) g[i] = -correction[i - known];
+    int limit = min(n, f.size());
+    while (limit > 2 && f[limit - 1] == mint(0)) --limit;
+    if (limit == 2) {
+        poly g(n);
+        g[1] = f[1].inv();
+        return g;
     }
+
+    int degree = n - 1;
+    poly h = fps_composition_detail::normalized_inverse_power(f, degree, limit);
+    h = (h.log(degree) * -mint(degree).inv()).exp(degree);
+    poly g(n);
+    mint scale = f[1].inv();
+    for (int i = 0; i < degree; ++i) g[i + 1] = h[i] * scale;
     return g;
 }
 
