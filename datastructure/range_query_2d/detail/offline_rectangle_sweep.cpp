@@ -1,6 +1,8 @@
 #ifndef FIRIEXP_LIBRARY_OFFLINE_RECTANGLE_SWEEP_CPP
 #define FIRIEXP_LIBRARY_OFFLINE_RECTANGLE_SWEEP_CPP
 
+#include "../../wavelet_matrix/wavelet_matrix_common.cpp"
+
 namespace offline_rectangle_detail {
 
 template<bool RectangleAdd, class T, class Coord, class Operation>
@@ -12,59 +14,115 @@ vector<T> solve(const vector<Operation> &ops) {
     while (ops[n - 1].type == 0) --n;
 
     vector<int> queries(n + 1);
-    vector<Coord> ys;
-    ys.reserve(n);
-    for (int t = 0; t < n; ++t) {
-        bool query = ops[t].type == 1;
-        queries[t + 1] = queries[t] + query;
-        if (query == RectangleAdd) ys.push_back(ops[t].y);
-    }
+    for (int t = 0; t < n; ++t) queries[t + 1] = queries[t] + ops[t].type;
     vector<T> answers(queries[n], T(0));
-    if (ys.empty()) return answers;
-    sort(ys.begin(), ys.end());
-    ys.erase(unique(ys.begin(), ys.end()), ys.end());
+    int points = RectangleAdd ? queries[n] : n - queries[n];
+    if (!points || queries[n] == n) return answers;
+    auto direct = [&](int l, int r) {
+        for (int j = l; j < r; ++j) if (ops[j].type) {
+            for (int i = l; i < j; ++i) if (!ops[i].type) {
+                const auto &point = ops[RectangleAdd ? j : i];
+                const auto &rect = ops[RectangleAdd ? i : j];
+                if (!(point.x < rect.x) && point.x < rect.z && !(point.y < rect.y) && point.y < rect.u) {
+                    answers[queries[j]] += ops[i].w;
+                }
+            }
+        }
+    };
+    if (queries[n] <= 4) {
+        direct(0, n);
+        return answers;
+    }
 
     struct Event {
         int time, low, high;
         bool query, subtract;
     };
     vector<Event> events;
+    int height;
     {
-        struct OrderedEvent {
-            Coord x;
-            Event event;
-        };
-        vector<OrderedEvent> ordered;
-        ordered.reserve(RectangleAdd ? 2 * n - queries[n] : n + queries[n]);
-        auto rank = [&](const Coord &y) {
-            return int(lower_bound(ys.begin(), ys.end(), y) - ys.begin());
-        };
-        for (int t = 0; t < n; ++t) {
-            const auto &op = ops[t];
-            bool query = op.type == 1;
-            if (query == RectangleAdd) {
-                ordered.push_back({op.x, {t, rank(op.y), 0, query, false}});
+        auto is_point = [&](int t) { return bool(ops[t].type) == RectangleAdd; };
+        auto ranks = [&](auto lo, auto hi, vector<int> &rank) {
+            vector<Coord> values;
+            vector<int> pos(points);
+            using U = unsigned long long;
+            int shift = 0;
+            vector<int> begin;
+            if constexpr (is_integral_v<Coord> && sizeof(Coord) <= 8) {
+                vector<Coord> coords;
+                coords.reserve(points);
+                for (int t = 0; t < n; ++t) if (is_point(t)) coords.push_back(ops[t].*lo);
+                wavelet_matrix_detail::compress_values(coords, pos, values);
+                U width = U(values.back()) - U(values.front());
+                while ((width >> shift) > 2 * values.size()) ++shift;
+                begin.resize((width >> shift) + 2);
+                for (Coord x : values) ++begin[((U(x) - U(values.front())) >> shift) + 1];
+                for (int i = 1; i < (int)begin.size(); ++i) begin[i] += begin[i - 1];
             } else {
-                int low = rank(op.y), high = rank(op.u);
-                if constexpr (!RectangleAdd) {
-                    assert(op.x <= op.z && op.y <= op.u);
+                vector<pair<Coord, int>> order;
+                order.reserve(points);
+                for (int t = 0; t < n; ++t) if (is_point(t)) order.emplace_back(ops[t].*lo, order.size());
+                sort(order.begin(), order.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
+                values.reserve(points);
+                for (const auto &[x, i] : order) {
+                    if (values.empty() || values.back() < x) values.push_back(x);
+                    pos[i] = values.size() - 1;
                 }
-                if (low == high || op.x == op.z) continue;
-                ordered.push_back({op.x, {t, low, high, query, !RectangleAdd}});
-                ordered.push_back({op.z, {t, low, high, query, RectangleAdd}});
+            }
+            auto bound = [&](const Coord &x) {
+                int l = 0, r = values.size();
+                if constexpr (is_integral_v<Coord> && sizeof(Coord) <= 8) {
+                    if (x <= values.front()) return 0;
+                    if (values.back() < x) return r;
+                    int b = (U(x) - U(values.front())) >> shift;
+                    l = begin[b];
+                    r = begin[b + 1];
+                    if (!shift || l == r) return l;
+                }
+                for (int len = r - l; len > 1; len -= len / 2) {
+                    int half = len / 2;
+                    if (values[l + half - 1] < x) l += half;
+                }
+                return l + (values[l] < x);
+            };
+            int k = 0;
+            for (int t = 0; t < n; ++t) {
+                bool point = is_point(t);
+                rank[t] = point ? pos[k++] : bound(ops[t].*lo);
+                if (!point) rank[t + n] = bound(ops[t].*hi);
+            }
+            return int(values.size());
+        };
+        vector<int> x(2 * n), y(2 * n);
+        int width = ranks(&Operation::x, &Operation::z, x);
+        height = ranks(&Operation::y, &Operation::u, y);
+        vector<int> head(width + 1, -1);
+        auto insert = [&](int i) {
+            int rank = x[i];
+            x[i] = head[rank];
+            head[rank] = i;
+        };
+        for (int t = 0; t < n; ++t) if (is_point(t)) insert(t);
+        int rectangles = 0;
+        for (int t = 0; t < n; ++t) if (!is_point(t)) {
+            if constexpr (!RectangleAdd) assert(ops[t].x <= ops[t].z && ops[t].y <= ops[t].u);
+            if (x[t] == x[t + n] || y[t] == y[t + n]) continue;
+            ++rectangles;
+            insert(t);
+            insert(t + n);
+        }
+        if (!rectangles) return answers;
+        events.reserve(points + 2 * rectangles);
+        for (int first : head) {
+            for (int i = first; i >= 0; i = x[i]) {
+                int t = i < n ? i : i - n;
+                bool subtract = !is_point(t) && (i >= n) == RectangleAdd;
+                events.push_back({t, y[t], y[t + n], bool(ops[t].type), subtract});
             }
         }
-        sort(ordered.begin(), ordered.end(), [&](const OrderedEvent &a, const OrderedEvent &b) {
-            if (a.x < b.x) return true;
-            if (b.x < a.x) return false;
-            if constexpr (RectangleAdd) return a.event.query < b.event.query;
-            return a.event.query > b.event.query;
-        });
-        events.reserve(ordered.size());
-        for (const auto &event : ordered) events.push_back(event.event);
     }
 
-    vector<T> bit(ys.size() + 1, T(0));
+    vector<T> bit(height + 1, T(0));
     auto add = [&](int y, const T &weight) {
         for (int i = y + 1; i < (int)bit.size(); i += i & -i) bit[i] += weight;
     };
@@ -104,6 +162,10 @@ vector<T> solve(const vector<Operation> &ops) {
                 }
             }
         }
+        if (end - begin >= height / 4) {
+            fill(bit.begin(), bit.end(), T(0));
+            return;
+        }
         for (int i = begin; i < end; ++i) {
             const auto &event = source[i];
             if (event.time >= mid || event.query) continue;
@@ -114,6 +176,7 @@ vector<T> solve(const vector<Operation> &ops) {
 
     if (first_query > 0) {
         scan(events, 0, (int)events.size(), first_query);
+        if (first_query + queries[n] == n) return answers;
         events.erase(remove_if(events.begin(), events.end(), [&](const Event &e) {
             return e.time < first_query;
         }), events.end());
@@ -122,6 +185,7 @@ vector<T> solve(const vector<Operation> &ops) {
     auto divide = [&](auto &&self, vector<Event> &source, vector<Event> &dest, int begin, int end, int l, int r) -> void {
         int count = queries[r] - queries[l];
         if (count == 0 || count == r - l || begin == end) return;
+        if (r - l <= 40) return direct(l, r);
         int mid = l + (r - l) / 2;
         if (mid - l > queries[mid] - queries[l] && queries[r] > queries[mid]) scan(source, begin, end, mid);
         int split = begin;

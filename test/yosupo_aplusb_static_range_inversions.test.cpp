@@ -4,6 +4,25 @@
 using namespace std;
 #include "../datastructure/range_statistics/static_range_inversions.cpp"
 
+template<class T>
+void check(const vector<T>& a, const vector<pair<int, int>>& ranges) {
+    vector<long long> expected;
+    for (auto [l, r] : ranges) {
+        long long count = 0;
+        for (int i = l; i < r; ++i) {
+            for (int j = i + 1; j < r; ++j) count += a[j] < a[i];
+        }
+        expected.push_back(count);
+    }
+    assert(static_range_inversions(a, ranges) == expected);
+}
+
+struct Item {
+    int key;
+    explicit Item(int key) : key(key) {}
+    bool operator<(const Item& other) const { return key < other.key; }
+};
+
 int main() {
     mt19937 rng(795);
     for (int t = 0; t < 500; ++t) {
@@ -16,19 +35,40 @@ int main() {
             for (int r = l; r <= n; ++r) ranges.emplace_back(l, r);
         }
         shuffle(ranges.begin(), ranges.end(), rng);
-        vector<long long> expected;
-        for (auto [l, r] : ranges) {
-            long long count = 0;
-            for (int i = l; i < r; ++i) {
-                for (int j = i + 1; j < r; ++j) count += a[i] > a[j];
-            }
-            expected.push_back(count);
+        check(a, ranges);
+    }
+    for (int kinds : {2, 16, 17, 64, 65, 256, 257}) {
+        vector<Item> items;
+        vector<unsigned long long> values;
+        for (int i = 0; i < 257; ++i) {
+            int x = i < kinds ? i : rng() % kinds;
+            items.emplace_back(x);
+            values.push_back(ULLONG_MAX - x);
         }
-        assert(static_range_inversions(a, ranges) == expected);
+        shuffle(items.begin(), items.end(), rng);
+        shuffle(values.begin(), values.end(), rng);
+        vector<pair<int, int>> ranges;
+        for (int i = 0; i < 1000; ++i) {
+            int l = rng() % 258, r = rng() % 258;
+            ranges.emplace_back(min(l, r), max(l, r));
+        }
+        check(items, ranges);
+        check(values, ranges);
+        check(items, {{1, 200}, {0, 257}, {120, 150}});
     }
     vector<int> a(100000, 1);
     assert(static_range_inversions(a, {}).empty());
     assert(static_range_inversions(a, {{0, 100000}})[0] == 0);
     iota(a.rbegin(), a.rend(), 0);
     assert(static_range_inversions(a, {{0, 100000}})[0] == 4999950000LL);
+    vector<pair<int, int>> ranges{{0, 100000}, {1, 99999}};
+    for (int i = 0; i < 10000; ++i) {
+        int l = rng() % 100001, r = rng() % 100001;
+        ranges.emplace_back(min(l, r), max(l, r));
+    }
+    auto ans = static_range_inversions(a, ranges);
+    for (int i = 0; i < (int)ranges.size(); ++i) {
+        auto [l, r] = ranges[i];
+        assert(ans[i] == 1LL * (r - l) * (r - l - 1) / 2);
+    }
 }

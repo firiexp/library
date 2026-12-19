@@ -10,6 +10,8 @@ constexpr int MOD = 1000000007;
 #include "../util/basic/fastio.cpp"
 #include "../fps/core/fft.cpp"
 
+using mint = ArbitraryModPoly::mint;
+
 vector<uint> naive(const vector<uint> &a, const vector<uint> &b) {
     if (a.empty() || b.empty()) return {};
     vector<uint> result(a.size() + b.size() - 1);
@@ -27,9 +29,9 @@ void check(const vector<uint> &a, const vector<uint> &b) {
     auto expected = naive(a, b);
     assert(ArbitraryConvolution::convolution_mod(a, b) == expected);
     assert(ArbitraryConvolution::convolution_mod(b, a) == expected);
-    poly p{vector<mint>(a.begin(), a.end())}, q{vector<mint>(b.begin(), b.end())};
+    ArbitraryModPoly p{vector<mint>(a.begin(), a.end())}, q{vector<mint>(b.begin(), b.end())};
     const auto original_p = p.v, original_q = q.v;
-    auto compare = [&](const poly &value) {
+    auto compare = [&](const ArbitraryModPoly &value) {
         assert(value.size() == int(expected.size()));
         for (int i = 0; i < value.size(); ++i) assert(value[i].val == expected[i]);
     };
@@ -53,7 +55,7 @@ void self_check() {
     for (int n : {1, 2, 127, 128, 129, 255, 256, 257, 511, 512, 513}) {
         auto a = random_vector(n);
         auto expected = naive(a, a);
-        poly p{vector<mint>(a.begin(), a.end())};
+        ArbitraryModPoly p{vector<mint>(a.begin(), a.end())};
         p *= p;
         assert(p.size() == int(expected.size()));
         for (int i = 0; i < p.size(); ++i) assert(p[i].val == expected[i]);
@@ -69,12 +71,12 @@ void self_check() {
     check(vector<uint>(129, UINT_MAX), vector<uint>(129, UINT_MAX));
     check(vector<uint>(513, 0), vector<uint>{0});
     check(vector<uint>{1}, random_vector(513));
-    poly empty;
+    ArbitraryModPoly empty;
     empty *= empty;
     assert(empty.size() == 0);
 }
 
-void check_series(poly f, int deg) {
+void check_series(ArbitraryModPoly f, int deg) {
     int n = f.size();
     auto prefix = f.v;
     prefix.resize(deg);
@@ -138,7 +140,7 @@ void check_series(poly f, int deg) {
     if (deg == n) assert(f.exp().v == exponential);
 }
 
-void check_division(const poly &f, const poly &g) {
+void check_division(const ArbitraryModPoly &f, const ArbitraryModPoly &g) {
     auto a = f.v, b = g.v;
     while (!a.empty() && a.back() == mint(0)) a.pop_back();
     while (!b.empty() && b.back() == mint(0)) b.pop_back();
@@ -156,13 +158,13 @@ void check_division(const poly &f, const poly &g) {
 void check_fps() {
     mt19937 rng(537);
     for (int n : {0, 1, 2, 5, 17, 32, 71, 259, 513}) {
-        poly f(n);
+        ArbitraryModPoly f(n);
         for (auto &x : f.v) x = rng() % MOD;
         for (int deg : {0, 1, n / 2, n, n + 1}) check_series(f, deg);
         for (int i = 0; i < min(n, 3); ++i) f[i] = 0;
         check_series(f, n + 3);
         for (int m : {1, 4, 33, 189}) {
-            poly g(m);
+            ArbitraryModPoly g(m);
             for (auto &x : g.v) x = rng() % MOD;
             g[m - 1] = MOD - 1;
             g.v.resize(m + 2);
@@ -170,11 +172,11 @@ void check_fps() {
             check_division(g, g);
         }
     }
-    poly shifted(vector<mint>{0, 0, 3});
+    ArbitraryModPoly shifted(vector<mint>{0, 0, 3});
     assert(shifted.pow(LLONG_MAX, 17).v == vector<mint>(17));
-    poly constant(vector<mint>{3});
+    ArbitraryModPoly constant(vector<mint>{3});
     assert(constant.pow(LLONG_MAX, 2).v == vector<mint>({mint(3).pow(LLONG_MAX), 0}));
-    poly binomial(vector<mint>{1, 1});
+    ArbitraryModPoly binomial(vector<mint>{1, 1});
     constexpr int precision = 19;
     vector<mint> frobenius(precision);
     frobenius[0] = 1;

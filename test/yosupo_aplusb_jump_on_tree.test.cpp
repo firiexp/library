@@ -6,13 +6,13 @@ using namespace std;
 #include "../util/basic/fastio.cpp"
 #include "../tree/path/jump_on_tree.cpp"
 
-void check(JumpOnTree &jt, int root) {
+void check(JumpOnTree &jt, const vector<vector<int>> &g, int root) {
     jt.build(root);
     int n = jt.n;
     vector<int> parent(n, -1), depth(n), order{root};
     for (int i = 0; i < n; ++i) {
         int v = order[i];
-        for (int u : jt.G[v]) {
+        for (int u : g[v]) {
             if (u == parent[v]) continue;
             parent[u] = v;
             depth[u] = depth[v] + 1;
@@ -55,6 +55,17 @@ void check(JumpOnTree &jt, int root) {
     }
 }
 
+void check_tree(int n, const vector<pair<int, int>> &edges, const vector<int> &roots) {
+    JumpOnTree jt(n);
+    vector<vector<int>> g(n);
+    for (auto [u, v] : edges) {
+        jt.add_edge(u, v);
+        g[u].push_back(v);
+        g[v].push_back(u);
+    }
+    for (int root : roots) check(jt, g, root);
+}
+
 void self_check() {
     JumpOnTree empty(0);
     empty.build();
@@ -62,26 +73,32 @@ void self_check() {
 
     for (int n : {1, 2, 3, 4, 7, 8, 9, 16, 17, 32, 33}) {
         for (int shape = 0; shape < 3; ++shape) {
-            JumpOnTree jt(n);
+            vector<pair<int, int>> edges;
             for (int v = 1; v < n; ++v) {
                 int p = shape == 0 ? 0 : shape == 1 ? v - 1 : (v - 1) / 2;
-                jt.add_edge(p, v);
+                edges.emplace_back(p, v);
             }
-            for (int root : {0, n - 1, n / 2, 0}) check(jt, root);
+            check_tree(n, edges, {0, n - 1, n / 2, 0});
         }
     }
-    JumpOnTree deep(130);
-    for (int v = 1; v < 120; ++v) deep.add_edge(v - 1, v);
-    for (int v = 120; v < 130; ++v) deep.add_edge(v - 20, v);
-    for (int root : {0, 60, 119, 0}) check(deep, root);
+    vector<pair<int, int>> deep;
+    for (int v = 1; v < 120; ++v) deep.emplace_back(v - 1, v);
+    for (int v = 120; v < 130; ++v) deep.emplace_back(v - 20, v);
+    check_tree(130, deep, {0, 60, 119, 0});
+    vector<pair<int, int>> line;
+    for (int v = 1; v <= 65; ++v) line.emplace_back(v - 1, v);
+    check_tree(66, line, {0, 1, 65, 64});
 
     mt19937 rng(188);
     for (int tc = 0; tc < 200; ++tc) {
         int n = 1 + rng() % 25;
-        JumpOnTree jt(n);
-        for (int v = 1; v < n; ++v) jt.add_edge(rng() % v, v);
-        check(jt, rng() % n);
-        check(jt, rng() % n);
+        vector<int> order(n);
+        iota(order.begin(), order.end(), 0);
+        shuffle(order.begin(), order.end(), rng);
+        vector<pair<int, int>> edges;
+        for (int v = 1; v < n; ++v) edges.emplace_back(order[rng() % v], order[v]);
+        shuffle(edges.begin(), edges.end(), rng);
+        check_tree(n, edges, {int(rng() % n), int(rng() % n)});
     }
 }
 

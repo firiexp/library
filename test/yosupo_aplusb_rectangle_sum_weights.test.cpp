@@ -92,7 +92,29 @@ void check_generic() {
     assert((solver.solve() == vector<Weight>{7, 4, 0}));
 }
 
+void check_ranks() {
+    PointAddRectangleSum<ll, ll> solver;
+    vector<tuple<ll, ll, ll>> points;
+    vector<ll> expected;
+    for (int i = 0; i < 1300; ++i) {
+        ll x = i == 0 ? LLONG_MIN : i == 1 ? LLONG_MAX : i * 73 % 1201;
+        ll y = i * 937 % 1093;
+        solver.add_point(x, y, i - 700);
+        points.emplace_back(x, y, i - 700);
+        ll l = i % 2 ? LLONG_MIN : i % 300;
+        ll r = i % 3 ? i % 300 + 97 : LLONG_MAX;
+        solver.add_query(l, y, r, y + 101);
+        ll sum = 0;
+        for (auto [a, b, w] : points) {
+            if (l <= a && a < r && y <= b && b < y + 101) sum += w;
+        }
+        expected.push_back(sum);
+    }
+    assert(solver.solve() == expected);
+}
+
 int main() {
+    check_ranks();
     check_generic();
     PointAddRectangleSum<ll> repeated;
     repeated.add_query(-2, 3, -1, 4);

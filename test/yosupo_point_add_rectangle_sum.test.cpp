@@ -21,6 +21,7 @@ int main() {
     sc.read(n, q);
 
     PointAddRectangleSum<long long> solver;
+    solver.ops.reserve(n + q);
     for (int i = 0; i < n; ++i) {
         int x, y;
         long long w;

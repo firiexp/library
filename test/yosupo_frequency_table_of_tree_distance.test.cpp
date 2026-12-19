@@ -19,15 +19,10 @@ int main() {
 
     int n;
     sc.read(n);
-    vector<vector<int>> g(n);
-    for (int i = 0; i < n - 1; ++i) {
-        int u, v;
-        sc.read(u, v);
-        g[u].push_back(v);
-        g[v].push_back(u);
-    }
+    vector<pair<int, int>> edges(n - 1);
+    for (auto &[u, v] : edges) sc.read(u, v);
 
-    auto ans = frequency_table_of_tree_distance(g);
+    auto ans = frequency_table_of_tree_distance(n, edges);
     for (int d = 1; d < n; ++d) {
         if (d != 1) pr.print(' ');
         pr.print(ans[d]);

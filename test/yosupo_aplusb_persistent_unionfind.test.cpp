@@ -26,6 +26,17 @@ void check() {
     assert(!large.same(second, 0, 999999999) && large.size(second, 500000000) == 2);
     assert(large.size(third, 0) == 3 && large.count(third) == 999999998);
     assert(large.root(third, 123456789) == 123456789);
+    for (int n : {1'500'000'000, INT_MAX}) {
+        PersistentUnionFind uf(n);
+        int last = n - 1;
+        int pair_version = uf.unite(last - 1, last);
+        int triple = uf.unite(pair_version, last, 0);
+        int branch = uf.unite(0, 0, last);
+        assert(uf.count(0) == n && uf.size(0, last) == 1);
+        assert(uf.same(pair_version, last - 1, last) && !uf.same(pair_version, 0, last));
+        assert(uf.size(triple, last - 1) == 3 && uf.count(triple) == n - 2);
+        assert(uf.same(branch, 0, last) && !uf.same(branch, last - 1, last));
+    }
     PersistentUnionFind split(17);
     int a = split.unite(0, 0, 16);
     int b = split.unite(0, 0, 1);

@@ -74,14 +74,14 @@ private:
 
     int get(int id, int k, int l, int r) const {
         if (l + 1 == r) return node[id].val;
-        int m = (l + r) >> 1;
+        int m = l + ((r - l) >> 1);
         if (k < m) return get(node[id].l, k, l, m);
         return get(node[id].r, k, m, r);
     }
 
     int set(int id, int k, int val, int l, int r) {
         if (l + 1 == r) return make_node(val, -1, -1);
-        int m = (l + r) >> 1;
+        int m = l + ((r - l) >> 1);
         int nl = node[id].l;
         int nr = node[id].r;
         if (k < m) nl = set(nl, k, val, l, m);
@@ -94,7 +94,7 @@ private:
             swap(a, b);
             swap(va, vb);
         }
-        int m = (l + r) >> 1;
+        int m = l + ((r - l) >> 1);
         int nl = node[id].l;
         int nr = node[id].r;
         if (b < m) nl = set_pair(nl, a, va, b, vb, l, m);

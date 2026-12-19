@@ -51,11 +51,11 @@ using ull = unsigned long long;
 #include "../graph/matching/dag_minimum_path_cover.cpp"
 #include "../graph/matching/bipartite_matching_lexmin.cpp"
 
-#include "../math/prime/get_min_factor.cpp"
+#include "../math/prime/linear_sieve.cpp"
 #include "../math/modular/powk_all.cpp"
 #include "../math/prime/get_prime.cpp"
 #include "../math/prime/get_prime_wheel.cpp"
-#include "../math/prime/get_prime2.cpp"
+#include "../math/prime/get_prime_exact_div.cpp"
 #include "../math/convolution/gcd_transform.cpp"
 #include "../math/prime/primefactor.cpp"
 #include "../math/prime/miller_rabin.cpp"

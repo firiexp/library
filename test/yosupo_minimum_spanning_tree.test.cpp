@@ -29,7 +29,7 @@ int main() {
         in.read(u, v, w);
         edges.emplace_back(u, v, w, i);
     }
-    auto res = kruskal(n, edges);
+    auto res = kruskal(n, std::move(edges));
     if (!res.exists) return 0;
     out.puts(res.cost);
     for (int i = 0; i < (int)res.edge_id.size(); ++i) {

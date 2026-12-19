@@ -117,6 +117,8 @@ int main() {
                        {1, 3, 2, 0}, {2, 3, 1, -600000000}});
     }
     check(2, {});
+    check(5, {{0, 1, 1, 9}, {0, 2, 1, 0}, {0, 3, 1, 0}, {2, 1, 1, 0},
+              {1, 4, 2, 0}, {3, 4, 1, 1}});
     check(2, {{0, 0, 2, 0}, {0, 1, 2, 0}, {0, 1, 2, 0}, {0, 1, 1, 3}});
     check(5, {{0, 4, 1, 1}, {0, 1, 1, 1}, {1, 2, 1, 0}, {2, 4, 1, 0},
               {0, 2, 1, 100}, {3, 2, 1, 0}});
@@ -128,7 +130,46 @@ int main() {
               {2, 3, 1, 12}, {1, 0, 2, -15}, {4, 1, 1, -8}});
     check(6, {{0, 1, 1, 0}, {0, 2, 1, 0}, {1, 3, 1, -9}, {1, 4, 1, -8},
               {2, 3, 1, -8}, {2, 4, 1, 2}, {3, 5, 1, 0}, {4, 5, 1, 0}});
-    mt19937 rng(94);
+    mt19937 rng(731);
+    {
+        PrimalDual<int, long long> graph(4);
+        for (int i = 128; i > 0; --i) graph.add_edge(0, 1, 1, i);
+        graph.add_edge(1, 2, 4, 0);
+        graph.add_edge(2, 3, 4, 2);
+        graph.add_edge(2, 2, 1, 0);
+        auto curve = graph.slope(0, 3, 5);
+        vector<pair<int, long long>> expected{{0, 0}, {1, 3}, {2, 7}, {3, 12}, {4, 18}};
+        assert(curve == expected);
+    }
+    for (int tc = 0; tc < 100; ++tc) {
+        int n = 3 + rng() % 9;
+        vector<array<int, 4>> input;
+        PrimalDual<int, long long> graph(n);
+        MinimumCostBFlow<int, long long> reference(n);
+        vector<int> label(n);
+        for (auto& v : label) v = int(rng() % 41) - 20;
+        for (int i = 0; i < n * 10; ++i) {
+            int u = rng() % n, v = rng() % n, cap = rng() % 4;
+            int cost = int(rng() % 13) + label[v] - label[u];
+            input.push_back({u, v, cap, cost});
+            graph.add_edge(u, v, cap, cost);
+            reference.add_edge(u, v, 0, cap, cost);
+        }
+        for (int limit : {1, 2, 5, 50}) {
+            auto mf = graph;
+            auto [amount, cost] = mf.flow(0, n - 1, limit);
+            check_edges(mf, n, input, amount, cost);
+            for (int demand = amount; demand <= min(limit, amount + 1); ++demand) {
+                auto fixed = reference;
+                fixed.add_supply(0, demand);
+                fixed.add_demand(n - 1, demand);
+                auto [ok, value] = fixed.solve();
+                assert(ok == (demand == amount));
+                if (ok) assert(value == cost);
+            }
+        }
+    }
+    rng.seed(94);
     for (int tc = 0; tc < 1000; ++tc) {
         int n = 2 + rng() % 4;
         vector<array<int, 4>> edges;

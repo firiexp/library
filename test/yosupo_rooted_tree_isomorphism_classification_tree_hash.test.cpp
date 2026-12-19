@@ -26,14 +26,10 @@ int main() {
 
     int n;
     sc.read(n);
-    TreeHash th(n);
-    for (int v = 1; v < n; ++v) {
-        int p;
-        sc.read(p);
-        th.add_edge(p, v);
-    }
-    auto id = th.build(0);
-    pr.puts(th.kinds());
+    vector<int> parent(n);
+    for (int v = 1; v < n; ++v) sc.read(parent[v]);
+    auto [kinds, id] = TreeHash::classify(parent);
+    pr.puts(kinds);
     for (int i = 0; i < n; ++i) {
         pr.print(id[i]);
         pr.print(i + 1 == n ? '\n' : ' ');

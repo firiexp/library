@@ -57,4 +57,30 @@ int main() {
             check_inverse(f, n);
         }
     }
+
+    for (int n : {127, 128, 129, 130, 255, 256, 257, 258, 1025, 4097}) {
+        poly f(n + 3), identity(n);
+        for (auto &x : f.v) x = rng();
+        f[0] = 0;
+        f[1] = 1 + rng() % (ntt_mod - 1);
+        identity[1] = 1;
+        auto g = compositional_inverse(f, n);
+        assert(composition(f, g, n).v == identity.v);
+        assert(composition(g, f, n).v == identity.v);
+    }
+
+    int n = 8193;
+    poly f(n);
+    f[1] = 7;
+    auto linear = compositional_inverse(f, n);
+    assert(linear[1] == mint(7).inv());
+    for (int i = 2; i < n; ++i) assert(linear[i] == mint(0));
+    for (int i = 2; i < n; ++i) f[i] = 3 * f[i - 1];
+    auto geometric = compositional_inverse(f, n);
+    assert(geometric[0] == mint(0) && geometric[1] == mint(7).inv());
+    for (int i = 2; i < n; ++i) assert(7 * geometric[i] == -3 * geometric[i - 1]);
+
+    auto catalan = compositional_inverse(poly(vector<mint>{0, 1, -1}), n);
+    assert(catalan[0] == mint(0) && catalan[1] == mint(1));
+    for (int i = 1; i + 1 < n; ++i) assert((i + 1) * catalan[i + 1] == (4 * i - 2) * catalan[i]);
 }

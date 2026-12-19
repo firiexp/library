@@ -4,7 +4,7 @@
 #include "get_prime_wheel.cpp"
 
 vector<int> get_prime(int n) {
-    return Prime(n).primes;
+    return PrimeWheelSieve(n).primes;
 }
 
 #endif

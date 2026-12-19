@@ -4,7 +4,7 @@ documentation_of: //datastructure/interval/interval_map.cpp
 ---
 
 ## 説明
-半開区間 `[0,n)` の値を、同じ値が続く極大区間に分けて管理する。
+半開区間 $[0, n)$ の値を、同じ値が続く極大区間に分けて管理する。
 
 ## できること
 長さを $N$、保持区間数を $K$、指定範囲と交わる区間数を $C$ とする。
@@ -22,12 +22,12 @@ documentation_of: //datastructure/interval/interval_map.cpp
 - `T get(long long position) const`
   `position` の値を返す（`0 <= position < n`）。$O(\log K)$
 - `void for_each_interval(long long l, long long r, f) const`
-  各区間と `[l, r)` の共通部分を左から順に `f(long long begin, long long end, const T& value)` に渡す。`f` の実行を除き $O(\log K+C)$
+  各区間と `[l, r)` の共通部分を左から順に `f(long long begin, long long end, const T& value)` に渡す。`f` の実行を除き $O(\log K + C)$
 - `void assign(long long l, long long r, T value, f)`
-  `[l, r)` を `value` にする。代入前に、各区間と `[l, r)` の共通部分を左から順に `f(long long begin, long long end, const T& old_value)` に渡す（旧値が `value` と等しい区間も渡す）。`f` の実行を除き $O(\log K+C)$。
+  `[l, r)` を `value` にする。代入前に、各区間と `[l, r)` の共通部分を左から順に `f(long long begin, long long end, const T& old_value)` に渡す（旧値が `value` と等しい区間も渡す）。`f` の実行を除き $O(\log K + C)$。
   一定値で初期化した後の $Q$ 回の代入では、`f` の呼び出し回数は合計 $O(Q)$、`f` の実行を除く総時間は $O(Q\log Q)$。
 - `void assign(long long l, long long r, T value)`
-  `[l, r)` を `value` にする。$O(\log K+C)$
+  `[l, r)` を `value` にする。$O(\log K + C)$
 
 ## 使い方
 `f` の中では同じマップを更新せず、渡された値への参照は呼び出し中だけ使う。
@@ -47,5 +47,5 @@ count[color] += r - l;
 全区間の列挙には `for_each_interval(0, n, f)` を使う。
 
 ## 実装上の補足
-配列構築では隣接要素を1回ずつ比較し、各区間の左端を `map` の末尾へ hint 付きで挿入する。
-代入では `l` を含む区間から右にたどり、更新後に必要な境界だけを残す。
+`T` が算術型のときは複数の区間をブロックにまとめて `map` に格納し、それ以外の型では区間ごとに格納する。
+`assign` のコールバックはすべて更新前の状態で呼ばれる。

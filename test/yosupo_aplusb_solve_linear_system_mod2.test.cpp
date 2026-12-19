@@ -156,4 +156,27 @@ int main() {
     check(rows, rhs, 577);
     rhs.flip(count);
     check(rows, rhs, 577);
+
+    for (auto [height, width] : vector<pair<int, int>>{
+             {255, 65}, {256, 7}, {256, 8}, {257, 9},
+             {256, 31}, {256, 32}, {257, 33}, {256, 63}, {256, 64},
+             {257, 65}, {300, 127}, {512, 128}, {513, 129}, {256, 337}}) {
+        vector<DynamicBitset> a(height, DynamicBitset(width));
+        DynamicBitset b(height);
+        for (int i = 0; i + 1 < height; ++i) {
+            for (int j = 0; j < width; ++j) {
+                if ((j >= 8 && j < 24) || j % 8 == 5) continue;
+                if (rng() & 1) a[i].set(j);
+            }
+            b.assign(i, a[i].test(0) ^ a[i].test(width - 1));
+        }
+        a.back() = a.front();
+        b.assign(height - 1, b.test(0));
+        check(a, b, width);
+        b.flip(height - 1);
+        check(a, b, width);
+    }
+    vector<DynamicBitset> zero(256, DynamicBitset(65));
+    check(zero, DynamicBitset(256), 65);
+    check(zero, DynamicBitset(256, true), 65);
 }

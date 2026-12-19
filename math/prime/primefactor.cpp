@@ -1,23 +1,12 @@
+#ifndef FIRIEXP_LIBRARY_MATH_PRIME_PRIMEFACTOR_CPP
+#define FIRIEXP_LIBRARY_MATH_PRIME_PRIMEFACTOR_CPP
+
 namespace primefactor_trial_detail {
 
 template<typename T>
-struct ExactDiv {
-    T t, i, val;
-    ExactDiv() {}
-    ExactDiv(T n) : t(T(-1) / n), i(mul_inv(n)) , val(n) {};
-    T mul_inv(T n) {
-        T x = n;
-        for (int i = 0; i < 5; ++i) x *= 2 - n * x;
-        return x;
-    }
-    bool divide(T n) const {
-        return n * this->i <= this->t;
-    }
-};
-
-vector<ExactDiv<uint>> get_odd_primes(uint n){
+vector<T> get_odd_primes(uint n){
     vector<bool> is_prime(n+1, true);
-    vector<ExactDiv<uint>> prime;
+    vector<T> prime;
     for (uint i = 3; i <= n; i += 2) {
         if(is_prime[i]) prime.emplace_back(i);
         for (auto &&j : prime){
@@ -28,9 +17,16 @@ vector<ExactDiv<uint>> get_odd_primes(uint n){
     }
     return prime;
 }
-const auto odd_primes = get_odd_primes(46340);
+
+template<typename T>
+const auto &odd_primes() {
+    static const auto table = get_odd_primes<T>(46340);
+    return table;
+}
 
 }
+
+#include "exact_div.cpp"
 
 template<class T>
 vector<T> prime_factor_trial(T n) {
@@ -43,7 +39,7 @@ vector<T> prime_factor_trial(T n) {
         remaining /= 2;
     }
     if (remaining == 1) return res;
-    const auto &primes = primefactor_trial_detail::odd_primes;
+    const auto &primes = primefactor_trial_detail::odd_primes<ExactDiv<uint>>();
     const auto end = std::upper_bound(primes.begin(), primes.end(), remaining,
         [](uint value, const auto &p) { return value < p.val * p.val; });
     for (auto p = primes.begin(); p != end; ++p) {
@@ -56,6 +52,8 @@ vector<T> prime_factor_trial(T n) {
     res.emplace_back(remaining);
     return res;
 }
+
+#endif
 
 /**
  * @brief 素因数分解(試し割り)

@@ -44,36 +44,10 @@ struct PrimalDual {
         return result;
     }
 
-    struct P{
-        C first; int second;
-        P(C first,int second):first(first),second(second){}
-        bool operator<(const P&a) const{return a.first<first;}
-    };
-    void dijkstra(int s, int t = -1){
+    void dijkstra(int s, int t = -1) {
         if (need_potential) initialize_potential();
-        priority_queue<P> Q;
-        fill(min_cost.begin(),min_cost.end(), INF<C>);
-        fill(prevv.begin(), prevv.end(), -1);
-        prevv[s] = s;
-        min_cost[s] = 0;
-        Q.emplace(0, s);
-        while(!Q.empty()){
-            P p = Q.top(); Q.pop();
-            int v = p.second;
-            if(min_cost[v] < p.first) continue;
-            if(v == t) break;
-            for(int i = 0; i < (int)G[v].size(); ++i){
-                edge &e=G[v][i];
-                if(e.cap==0) continue;
-                C next = min_cost[v] + e.cost + potential[v] - potential[e.to];
-                if (prevv[e.to] == -1 || next < min_cost[e.to]) {
-                    min_cost[e.to] = next;
-                    prevv[e.to] = v;
-                    preve[e.to] = i;
-                    Q.emplace(min_cost[e.to], e.to);
-                }
-            }
-        }
+        DistanceQueue queue;
+        shortest_path<false>(s, t, queue, nullptr);
     }
 
     pair<F, C> flow(int s, int t, F limit = INF<F>) {
@@ -92,6 +66,83 @@ struct PrimalDual {
     }
 
 private:
+    struct ActiveEdges {
+        int count = 0, index = 0;
+
+        void change(int i, int delta) {
+            count += delta;
+            index ^= i;
+        }
+    };
+
+    struct Candidate {
+        C distance;
+        int vertex;
+        Candidate(C distance, int vertex) : distance(distance), vertex(vertex) {}
+        bool operator<(const Candidate& rhs) const { return rhs.distance < distance; }
+    };
+
+    struct DistanceQueue : priority_queue<Candidate> {
+        void clear() { this->c.clear(); }
+
+        void compact(const vector<C>& distance) {
+            auto& heap = this->c;
+            heap.erase(remove_if(heap.begin(), heap.end(), [&](const Candidate& p) {
+                return distance[p.vertex] < p.distance;
+            }), heap.end());
+            make_heap(heap.begin(), heap.end());
+        }
+    };
+
+    template<bool dense>
+    void shortest_path(int s, int t, DistanceQueue& queue, const ActiveEdges* active) {
+        queue.clear();
+        fill(min_cost.begin(), min_cost.end(), INF<C>);
+        fill(prevv.begin(), prevv.end(), -1);
+        prevv[s] = s;
+        min_cost[s] = 0;
+        int ready = s;
+        while (ready != -1 || !queue.empty()) {
+            int v = ready;
+            if (v != -1) {
+                ready = -1;
+            } else {
+                auto p = queue.top();
+                if (t >= 0 && prevv[t] != -1 && p.distance >= min_cost[t]) break;
+                queue.pop();
+                v = p.vertex;
+                if (min_cost[v] < p.distance) continue;
+            }
+            C distance = min_cost[v];
+            int l = 0, r = G[v].size();
+            if constexpr (dense) {
+                if (!active[v].count) continue;
+                if (active[v].count == 1) {
+                    l = active[v].index;
+                    r = l + 1;
+                }
+            }
+            for (int i = l; i < r; ++i) {
+                const auto& e = G[v][i];
+                if (e.cap == 0) continue;
+                C next = distance + e.cost + potential[v] - potential[e.to];
+                if (prevv[e.to] == -1 || next < min_cost[e.to]) {
+                    min_cost[e.to] = next;
+                    prevv[e.to] = v;
+                    preve[e.to] = i;
+                    if (e.to == t) {
+                        if (next == distance) return;
+                    } else if (!dense && ready == -1 && next == distance) {
+                        ready = e.to;
+                    } else {
+                        queue.emplace(next, e.to);
+                    }
+                }
+            }
+            if (dense && queue.size() >= 8 * G.size()) queue.compact(min_cost);
+        }
+    }
+
     bool has_negative_cost = false, need_potential = false;
     struct input_edge {
         int from, index;
@@ -140,24 +191,40 @@ private:
         F amount = 0;
         C res = 0;
         if (need_potential) initialize_potential();
-        while(amount < limit){
-            dijkstra(s, t);
+        DistanceQueue queue;
+        vector<ActiveEdges> active;
+        if (positions.size() >= 4 * G.size() && limit > 1) {
+            active.resize(G.size());
+            for (int v = 0; v < int(G.size()); ++v)
+                for (int i = 0; i < int(G[v].size()); ++i)
+                    if (G[v][i].cap > 0) active[v].change(i, 1);
+        }
+        while (amount < limit) {
+            if (active.empty()) shortest_path<false>(s, t, queue, nullptr);
+            else shortest_path<true>(s, t, queue, active.data());
             if (prevv[t] == -1) break;
             for (int i = 0; i < (int)potential.size(); ++i) {
                 potential[i] += prevv[i] == -1 ? min_cost[t] : min(min_cost[i], min_cost[t]);
             }
 
             F d = limit - amount;
-            for(int v = t; v != s; v = prevv[v]){
+            for (int v = t; v != s; v = prevv[v]) {
                 d = min(d, G[prevv[v]][preve[v]].cap);
             }
             amount += d;
             C marginal = potential[t] - potential[s];
             using ProductFlow = conditional_t<is_unsigned_v<F>, __int128_t, F>;
             res += marginal * static_cast<ProductFlow>(d);
-            for(int v = t; v != s; v = prevv[v]){
-                G[prevv[v]][preve[v]].cap -= d;
-                G[v][G[prevv[v]][preve[v]].rev].cap += d;
+            for (int v = t; v != s; v = prevv[v]) {
+                int u = prevv[v], i = preve[v];
+                auto& e = G[u][i];
+                auto& rev = G[v][e.rev];
+                e.cap -= d;
+                if (!active.empty()) {
+                    if (e.cap == 0) active[u].change(i, -1);
+                    if (rev.cap == 0) active[v].change(e.rev, 1);
+                }
+                rev.cap += d;
             }
             output(amount, res, marginal);
         }

@@ -1,7 +1,8 @@
 #include "../../math/convolution/integer_convolution.cpp"
 
-vector<long long> frequency_table_of_tree_distance(const vector<vector<int>> &g) {
-    int n = (int)g.size();
+namespace tree_distance_detail {
+template<class Graph>
+vector<long long> solve(int n, const Graph &g) {
     if (n == 0) return {};
 
     vector<long long> ans(n);
@@ -90,6 +91,22 @@ vector<long long> frequency_table_of_tree_distance(const vector<vector<int>> &g)
                 direct(a);
                 continue;
             }
+            int runs = 1;
+            for (size_t j = 1; j < a.size() && runs <= 4; ++j) runs += a[j - 1] != a[j];
+            if (runs <= 4) {
+                for (size_t l = 0, r; l < a.size(); l = r) {
+                    r = l + 1;
+                    while (r < a.size() && a[r] == a[l]) ++r;
+                    long long sum = 0;
+                    for (size_t j = l; j < r + total.size() - 1; ++j) {
+                        if (j - l < total.size()) sum += total[j - l];
+                        if (j >= r) sum -= total[j - r];
+                        ans[j + 2] += sum * a[l];
+                    }
+                }
+                merge_counts(a);
+                continue;
+            }
             auto add = [&](const auto &c) {
                 for (size_t j = 0; j < c.size(); ++j) ans[j + 2] += c[j];
             };
@@ -126,16 +143,62 @@ vector<long long> frequency_table_of_tree_distance(const vector<vector<int>> &g)
         }
         sz[v] = 0;
         total.clear();
+        int leaves = 0;
         for (int to : g[v]) if (sz[to]) {
+            if (sz[to] == 1) {
+                ++leaves;
+                sz[to] = 0;
+                continue;
+            }
             collect(to);
+            if (int(cnt.size()) == sz[to]) {
+                for (int d = 1; d < sz[to]; ++d) ans[d] += sz[to] - d;
+                sz[to] = 0;
+            }
             if (cnt.size() <= 96) direct(cnt);
             else large.emplace_back(move(cnt));
         }
         if (!large.empty()) combine(size);
+        if (leaves) {
+            ans[1] += leaves;
+            ans[2] += 1LL * leaves * (leaves - 1) / 2;
+            for (size_t i = 0; i < total.size(); ++i) ans[i + 2] += 1LL * leaves * total[i];
+        }
         for (int to : g[v]) if (sz[to]) self(self, to);
     };
     solve(solve, 0);
     return ans;
+}
+}
+
+vector<long long> frequency_table_of_tree_distance(const vector<vector<int>> &g) {
+    return tree_distance_detail::solve(g.size(), g);
+}
+
+vector<long long> frequency_table_of_tree_distance(int n, const vector<pair<int, int>> &edges) {
+    if (n <= 1) return vector<long long>(n);
+    struct Graph {
+        vector<int> start, to;
+        struct Range {
+            const int *first, *last;
+            const int *begin() const { return first; }
+            const int *end() const { return last; }
+        };
+        Range operator[](int v) const {
+            return {to.data() + start[v], to.data() + start[v + 1]};
+        }
+    };
+    Graph g{vector<int>(n + 1), vector<int>(2 * edges.size())};
+    for (auto [u, v] : edges) {
+        ++g.start[u];
+        ++g.start[v];
+    }
+    for (int i = 1; i <= n; ++i) g.start[i] += g.start[i - 1];
+    for (auto [u, v] : edges) {
+        g.to[--g.start[u]] = v;
+        g.to[--g.start[v]] = u;
+    }
+    return tree_distance_detail::solve(n, g);
 }
 
 /**

@@ -125,7 +125,25 @@ void self_check() {
     assert(strings.front(b) == "a");
 }
 
+void check_shared_rows() {
+    PersistentQueue<int> q;
+    int version = 0;
+    for (int i = 0; i < 255; ++i) version = q.push(version, i);
+    vector<int> tails{version};
+    for (int i = 1; i < 255; ++i) tails.push_back(q.pop(tails.back()));
+    vector<int> branches;
+    for (int i = 254; i >= 0; --i) branches.push_back(q.push(tails[i], -i));
+    for (int i = 0; i < 255; ++i) {
+        int branch = branches[254 - i];
+        assert(q.size(branch) == 256 - i);
+        assert(q.front(tails[i]) == i && q.back(tails[i]) == 254);
+        for (int j = i; j < 255; ++j) assert(q.get(branch, j - i) == j);
+        assert(q.back(branch) == -i);
+    }
+}
+
 int main() {
+    check_shared_rows();
     self_check();
     check_sliding_branches();
 }

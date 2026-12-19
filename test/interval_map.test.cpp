@@ -95,7 +95,56 @@ struct Value {
     bool operator==(const Value &other) const { return value == other.value; }
 };
 
+void check_blocks() {
+    IntervalMap uniform(129, 0);
+    static_assert(is_same_v<decltype(uniform), IntervalMap<int>>);
+    vector<int> a(129);
+    for (int round = 0; round < 3; ++round) {
+        for (int i = 128; i >= 0; --i) {
+            uniform.assign(i, i + 1, i % 2);
+            a[i] = i % 2;
+        }
+        check_intervals(uniform, a, 0, 129);
+        IntervalMap copy(uniform);
+        IntervalMap moved(move(copy));
+        for (int i = 0; i < 64; ++i) {
+            uniform.assign(i, 129 - i, i + 2, [&](long long l, long long r, const int &old) {
+                assert(old == a[l] && old == a[r - 1]);
+                assert(uniform.get(l) == old && uniform.get(r - 1) == old);
+                uniform.for_each_interval(l, r, [&](long long, long long, const int &value) {
+                    assert(&old == &value);
+                });
+            });
+            fill(a.begin() + i, a.end() - i, i + 2);
+            check_intervals(uniform, a, 0, 129);
+        }
+        assert(moved.size() == 129 && moved.get(1) == 1);
+        uniform.assign(0, 129, 0);
+        assert(uniform.size() == 1);
+        fill(a.begin(), a.end(), 0);
+    }
+    IntervalMap<const int> fixed(3, 1);
+    fixed.assign(1, 2, 2);
+    assert(fixed.get(1) == 2);
+    IntervalMap bits(vector<bool>{true, false, true});
+    static_assert(is_same_v<decltype(bits), IntervalMap<bool>>);
+    bits.assign(1, 2, true);
+    assert(bits.size() == 1 && bits.get(1));
+    IntervalMap real(5, 1.5);
+    real.assign(1, 4, -0.5);
+    assert(real.size() == 3 && real.find_interval(2).value == -0.5);
+    IntervalMap generic(vector<Value>{Value(2), Value(1)});
+    IntervalMap other(2, Value(1));
+    static_assert(is_same_v<decltype(generic), IntervalMap<Value>>);
+    static_assert(is_same_v<decltype(other), IntervalMap<Value>>);
+    IntervalMap copied(generic);
+    IntervalMap moved(move(copied));
+    moved.assign(0, 1, other.get(0));
+    assert(moved.size() == 1 && generic.size() == 2);
+}
+
 int main() {
+    check_blocks();
     check({}, {{0, 0, 1}, {0, 0, 0}});
     check({0}, {{0, 1, 1}, {0, 1, 1}, {1, 1, 2}, {0, 1, 0}});
     check(vector<int>(10), {{2, 8, 1}, {4, 6, 2}, {4, 6, 1}, {2, 8, 0}, {0, 10, 0},

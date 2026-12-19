@@ -77,7 +77,24 @@ void check_dense() {
     }
 }
 
+void check_ranks() {
+    RectangleAddPointGet<ll, ll> solver;
+    vector<ll> expected;
+    for (int i = 0; i < 1300; ++i) {
+        solver.add_rectangle(LLONG_MIN, i, LLONG_MAX, i + 7, 1);
+        solver.add_rectangle(i, LLONG_MIN, i + 1, LLONG_MAX, 5);
+        solver.add_query(i, i);
+        solver.add_query(LLONG_MIN, i);
+        solver.add_query(LLONG_MAX, i);
+        expected.push_back(min(7, i + 1) + 5);
+        expected.push_back(min(7, i + 1));
+        expected.push_back(0);
+    }
+    assert(solver.solve() == expected);
+}
+
 int main() {
+    check_ranks();
     check_dense();
     check<long long>(INT_MIN, INT_MAX);
     check<long long>(-1000000000000000000LL, 1000000000000000000LL);

@@ -55,6 +55,34 @@ struct TreeHash {
     explicit TreeHash(int n)
         : n(n), g(n), parent(n, -1), hash_id(n, -1), kind_count(0) {}
 
+    static pair<int, vector<int>> classify(const vector<int> &parent) {
+        int n = parent.size();
+        if (!n) return {0, {}};
+        vector<int> remaining(n), label;
+        for (int v = 0; v < n; ++v) {
+            if (parent[v] != v) ++remaining[parent[v]];
+        }
+        int kinds = tree_hash_detail::classify(parent, remaining, label, [](int, int, int) {});
+        return {kinds, std::move(label)};
+    }
+
+    static pair<int, vector<int>> classify(int n, const vector<pair<int, int>> &edges, int root = 0) {
+        if (!n) return {0, {}};
+        vector<int> neighbor_xor(n), remaining(n, -1), label;
+        neighbor_xor[root] = root;
+        remaining[root] = 0;
+        for (auto [u, v] : edges) {
+            neighbor_xor[u] ^= v;
+            neighbor_xor[v] ^= u;
+            ++remaining[u];
+            ++remaining[v];
+        }
+        int kinds = tree_hash_detail::classify(neighbor_xor, remaining, label, [&](int p, int v, int) {
+            neighbor_xor[p] ^= v;
+        });
+        return {kinds, std::move(label)};
+    }
+
     void add_edge(int u, int v) {
         g[u].push_back(v);
         g[v].push_back(u);

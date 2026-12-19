@@ -72,7 +72,27 @@ void check_dp(const vector<T>& a) {
             if (dp[i] == best) total += counts[i];
         }
         assert(lis_length(a, strict) == best);
-        assert((int)lis_indices(a, strict).size() == best);
+        auto indices = lis_indices(a, strict);
+        assert((int)indices.size() == best);
+        for (int i = 0; i < best; ++i) {
+            int v = indices[i];
+            assert(0 <= v && v < (int)a.size() && dp[v] == i + 1);
+            if (i == 0) continue;
+            int u = indices[i - 1];
+            assert(u < v && (strict ? a[u] < a[v] : !(a[v] < a[u])));
+        }
+        vector<int> right(a.size(), 1), frequency(best + 1);
+        for (int i = int(a.size()) - 1; i >= 0; --i) {
+            for (int j = i + 1; j < (int)a.size(); ++j)
+                if (strict ? a[i] < a[j] : !(a[j] < a[i]))
+                    right[i] = max(right[i], right[j] + 1);
+            if (dp[i] + right[i] == best + 1) ++frequency[dp[i]];
+        }
+        auto membership = lis_membership(a, strict);
+        for (int i = 0; i < (int)a.size(); ++i) {
+            int want = dp[i] + right[i] == best + 1 ? 1 + (frequency[dp[i]] == 1) : 0;
+            assert(membership[i] == want);
+        }
         assert(lis_count<modint<7>>(a, strict) == make_pair(best, total));
     }
 }
@@ -89,6 +109,7 @@ int main() {
     check(vector<int>{1, 3, 2, 4});
     check(vector<long long>{LLONG_MIN, LLONG_MAX, LLONG_MIN, 0, LLONG_MAX, LLONG_MAX});
     check(vector<string>{"b", "a", "a", "c", "b", "d"});
+    check(vector<bool>{true, false, true, false, false, true});
     check(vector<Value>{Value(2), Value(1), Value(1), Value(3)});
     assert(lis_length(vector<int>{3, 1, 1, 2}) == 2);
     assert(lis_count<int>(vector<int>{3, 1, 1, 2}) == make_pair(2, 2));
@@ -102,6 +123,11 @@ int main() {
     vector<int> ordered(200);
     iota(ordered.begin(), ordered.end(), -100);
     check_dp(ordered);
+    for (int step : {-13, -1, 0, 1, 7, 17}) {
+        auto periodic = ordered;
+        for (int i = 0; i < 400; ++i) periodic.push_back((200 + i * step % 200) % 200 - 100);
+        check_dp(periodic);
+    }
     reverse(ordered.begin(), ordered.end());
     check_dp(ordered);
     check_dp(vector<int>(200, -1));

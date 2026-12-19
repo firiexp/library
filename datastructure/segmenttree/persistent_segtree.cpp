@@ -63,7 +63,7 @@ struct PersistentSegmentTree{
 
     Children split(const Cursor &cur) const {
         assert(cur.owner_ == this && !cur.empty() && !cur.is_leaf());
-        int m = cur.l_ + (cur.r_ - cur.l_) / 2;
+        int m = cur.l_ + ((cur.r_ - cur.l_) >> 1);
         return {
             Cursor(this, node[cur.id_].l, cur.l_, m),
             Cursor(this, node[cur.id_].r, m, cur.r_)
@@ -104,7 +104,7 @@ struct PersistentSegmentTree{
         if(n == 0) return M::e();
         int id = root[t], l = 0, r = n;
         while(r-l > 1){
-            int m = l + ((r-l)>>1);
+            int m = l + ((r - l) >> 1);
             if(k < m){
                 id = node[id].l;
                 r = m;
@@ -149,7 +149,7 @@ private:
             }
             if(r-l == 1) return l;
         }
-        int m = l + ((r-l)>>1);
+        int m = l + ((r - l) >> 1);
         int result = search_right_(node[id].l, a, l, m, acc, cond);
         if(result != n) return result;
         return search_right_(node[id].r, a, m, r, acc, cond);
@@ -166,7 +166,7 @@ private:
             }
             if(r-l == 1) return r;
         }
-        int m = l + ((r-l)>>1);
+        int m = l + ((r - l) >> 1);
         int result = search_left_(node[id].r, a, m, r, acc, cond);
         if(result != 0) return result;
         return search_left_(node[id].l, a, l, m, acc, cond);
@@ -179,14 +179,14 @@ private:
 
     int build(int l, int r, const vector<T> &v){
         if(l+1 == r) return make_node(v[l], -1, -1);
-        int m = (l+r)>>1;
+        int m = l + ((r - l) >> 1);
         int ll = build(l, m, v), rr = build(m, r, v);
         return make_node(M::f(node[ll].val, node[rr].val), ll, rr);
     }
 
     int update_(int id, int k, const T &x, int l, int r){
         if(l+1 == r) return make_node(x, -1, -1);
-        int m = (l+r)>>1;
+        int m = l + ((r - l) >> 1);
         int ll = node[id].l, rr = node[id].r;
         if(k < m) ll = update_(ll, k, x, l, m);
         else rr = update_(rr, k, x, m, r);
@@ -195,7 +195,7 @@ private:
 
     int add_(int id, int k, const T &x, int l, int r){
         if(l+1 == r) return make_node(M::f(node[id].val, x), -1, -1);
-        int m = (l+r)>>1;
+        int m = l + ((r - l) >> 1);
         int ll = node[id].l, rr = node[id].r;
         if(k < m) ll = add_(ll, k, x, l, m);
         else rr = add_(rr, k, x, m, r);
@@ -205,7 +205,7 @@ private:
     T query_(int id, int a, int b, int l, int r) const {
         if(r <= a || b <= l) return M::e();
         if(a <= l && r <= b) return node[id].val;
-        int m = (l+r)>>1;
+        int m = l + ((r - l) >> 1);
         return M::f(query_(node[id].l, a, b, l, m), query_(node[id].r, a, b, m, r));
     }
 };

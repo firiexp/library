@@ -24,7 +24,7 @@ int main() {
     int n, a, b;
     sc.read(n, a, b);
 
-    Prime prime(n, a, b);
+    PrimeWheelSieve prime(n, a, b);
 
     pr.puts(prime.count, prime.picked.size());
 

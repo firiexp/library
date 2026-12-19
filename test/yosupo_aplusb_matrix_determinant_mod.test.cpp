@@ -159,6 +159,11 @@ void self_check() {
         check_modint_cases<dynamic_mint>();
     }
     assert(matrix_determinant_mod({{2, 1}, {3, 2}}, 6) == 1);
+    check({{0, 1, 2}, {1836311903, 0, 5}, {1134903170, 7, 0}}, INT_MAX);
+    for (int mod : {1 << 30, INT_MAX}) {
+        check({{1, mod - 1}, {mod - 1, 1}}, mod);
+        check({{1, mod - 1}, {1, mod - 2}}, mod);
+    }
     for (int mod : {1, 2, 6, 12, 1000000000, INT_MAX}) {
         check({}, mod);
         check({{0}}, mod);

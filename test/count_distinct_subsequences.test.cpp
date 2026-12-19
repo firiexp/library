@@ -67,6 +67,11 @@ int main() {
     check(string(12, '\xff'));
     check_vector(vector<long long>{});
     check_vector(vector<long long>{LLONG_MIN, 0, LLONG_MAX, 1LL << 40, LLONG_MIN, LLONG_MAX});
+    check_vector(vector<long long>{LLONG_MIN, LLONG_MIN + 2, LLONG_MIN, LLONG_MIN + 1});
+    check_vector(vector<unsigned long long>{ULLONG_MAX, ULLONG_MAX - 2, ULLONG_MAX});
+    check_vector(vector<unsigned long long>{ULLONG_MAX, 0, 1ULL << 63, 0, ULLONG_MAX});
+    check_vector(vector<int>{-4, 3, -4, 3});
+    check_vector(vector<int>{-4, 4, -4, 4});
     check_vector(vector<int>{INT_MIN, 0, INT_MAX, INT_MIN});
     check_vector(vector<string>{"red", "blue", "red", "green"});
     check_vector(vector<pair<int, int>>{{1, 2}, {3, 4}, {1, 2}, {2, 1}});
@@ -76,6 +81,14 @@ int main() {
         string s(rng() % 13, '\0');
         for (char& c : s) c = char(rng() % (trial % 2 ? 256 : 4));
         check(s);
+    }
+    for (int trial = 0; trial < 200; ++trial) {
+        vector<long long> a(rng() % 11);
+        for (auto& x : a) {
+            x = int(rng() % 8) - 4;
+            if (trial % 2) x *= 1LL << 50;
+        }
+        check_vector(a);
     }
     assert(count_distinct_subsequences<long long>(string(100000, 'a')) == 100000);
     assert(count_distinct_subsequences<modint<3>>(string(100000, 'a')) == modint<3>(100000));

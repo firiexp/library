@@ -8,7 +8,7 @@ using mint = modint<MOD>;
 #define FIRIEXP_LIBRARY_MINT_ALIAS_DEFINED
 #endif
 
-#include "../prime/get_min_factor.cpp"
+#include "../prime/linear_sieve.cpp"
 vector<mint> powk_all(int n, ll k) {
     auto min_factor = get_min_factor(n);
     vector<mint> res(n+1);
