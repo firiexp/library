@@ -67,6 +67,7 @@ datastructure/segmenttree/persistent_lazy_segtree.cpp: "区間作用と区間コ
 datastructure/unionfind/partially_persistent_unionfind.cpp: "部分永続UnionFind"
 datastructure/unionfind/persistent_unionfind.cpp: "完全永続UnionFind(Fully Persistent Union Find)"
 datastructure/container/persistent_queue.cpp: "永続キュー"
+datastructure/container/skew_persistent_queue.cpp: "線形領域の永続キュー (push, front 高速)"
 datastructure/range_query_2d/point_add_rectangle_sum.cpp: "点加算長方形和(Point Add Rectangle Sum)"
 datastructure/unionfind/quickfind.cpp: "Quick Find（頂点一覧を持つ素集合）"
 datastructure/unionfind/range_parallel_unionfind.cpp: "区間を併合する Union-Find"
