@@ -12,11 +12,11 @@ documentation_of: //geometry/basic/argsort.cpp
 点数を $N$ とする。
 
 - `void argsort(vector<array<int, 2>>& v)`
-  `v` を偏角順にその場で並べ替える。同方向の順序は未指定。$O(N\log N)$
+  `v` を偏角順にその場で並べ替える。同方向の順序は未指定。$O(N \log N)$
 - `void argsort(vector<IntPoint>& v)`
-  整数座標点をその場で並べ替える。同方向の順序は未指定。$O(N\log N)$
+  整数座標点をその場で並べ替える。同方向の順序は未指定。$O(N \log N)$
 - `vector<int> arg_sort_indices(const vector<IntPoint>& v)`
-  偏角順に元の添字を返す。同方向は元の添字の昇順。時間 $O(N\log N)$、追加領域 $O(N)$
+  偏角順に元の添字を返す。同方向は元の添字の昇順。$O(N \log N)$
 
 ## 使い方
 `IntPoint` はこのファイルから読み込まれる。
@@ -31,6 +31,5 @@ for (int i : order) use(points[i], weight[i]);
 この例の `order` は `{1, 0, 2}` となる。
 
 ## 実装上の補足
-半平面と整数の積で比較し、浮動小数点数は使わない。
-`array<int, 2>` 版の積は `long long`、`IntPoint` 版は乗算前に `__int128` へ変換する。
-積同士を比較し、外積の差を作らないので、それぞれ `int` / `long long` の座標全域を扱える。
+浮動小数点数を使わず半平面と整数積（`long long` / `__int128`）で比較するため、`array<int, 2>` 版は `int`、`IntPoint` 版は `long long` の座標全域を誤差なく扱える。
+`arg_sort_indices` は点が多いとき、偏角に対して単調な整数キーでバケット分割し、同キーや小区間のみ厳密比較を行う。

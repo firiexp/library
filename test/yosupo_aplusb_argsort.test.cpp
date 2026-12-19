@@ -70,6 +70,29 @@ void self_check() {
     check({{INT_MIN, INT_MIN}, {INT_MAX, INT_MIN}, {INT_MIN, INT_MAX},
            {INT_MAX, INT_MAX}, {0, 0}}, true);
     mt19937_64 rng(231);
+    for (int n : {511, 512, 513, 2048, 32768}) {
+        vector<IntPoint> input;
+        for (int i = 0; i < n; ++i) input.push_back({(long long)rng(), (long long)rng()});
+        check(input, false);
+        for (auto& p : input) p = points[rng() % points.size()];
+        check(input, false);
+        for (auto& p : input) {
+            long long x = LLONG_MAX - (rng() & 1);
+            p = {x, x - 1};
+        }
+        check(input, false);
+        for (auto& p : input) {
+            long long x = LLONG_MIN + int(rng() % 100000);
+            p = {x, x + int(rng() % 3)};
+        }
+        check(input, false);
+        for (int i = 0; i < n; ++i) input[i] = {1, n - i};
+        check(input, false);
+        reverse(input.begin(), input.end());
+        check(input, false);
+        for (auto& p : input) p = axes[rng() % axes.size()];
+        check(input, true);
+    }
     for (int tc = 0; tc < 1000; ++tc) {
         vector<IntPoint> input(rng() % 80);
         for (auto &p : input) p = {int(rng() % 21) - 10, int(rng() % 21) - 10};
