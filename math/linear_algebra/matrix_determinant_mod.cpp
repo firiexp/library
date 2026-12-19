@@ -4,25 +4,36 @@ ll matrix_determinant_mod(vector<vector<ll>> A, int mod) {
     for (auto& row : A) {
         assert((int)row.size() == n);
         for (auto& x : row) {
+            if (0 <= x && x < mod) continue;
             x %= mod;
             if (x < 0) x += mod;
         }
     }
+    const auto reciprocal = ~0ULL / mod;
+    auto reduce = [&](ll x) {
+        ll q = (__uint128_t)x * reciprocal >> 64;
+        ll r = x - q * mod;
+        return r >= mod ? r - mod : r;
+    };
     ll det = 1 % mod;
     for (int col = 0; col < n; ++col) {
+        auto& pivot = A[col];
         for (int row = col + 1; row < n; ++row) {
-            while (A[row][col]) {
-                ll quotient = A[col][col] / A[row][col];
-                for (int j = col; j < n; ++j) {
-                    A[col][j] = (A[col][j] - quotient * A[row][j]) % mod;
-                    if (A[col][j] < 0) A[col][j] += mod;
+            auto& target = A[row];
+            while (target[col]) {
+                if (!pivot[col] || pivot[col] > target[col]) {
+                    swap(pivot, target);
+                    det = -det;
+                    if (!target[col]) break;
                 }
-                swap(A[col], A[row]);
-                det = -det;
+                ll quotient = target[col] / pivot[col];
+                target[col] -= quotient * pivot[col];
+                for (int j = col + 1; j < n; ++j)
+                    target[j] = reduce(target[j] + (mod - quotient) * pivot[j]);
             }
         }
-        if (A[col][col] == 0) return 0;
-        det = det * A[col][col] % mod;
+        if (!pivot[col]) return 0;
+        det = det * pivot[col] % mod;
     }
     if (det < 0) det += mod;
     return det;
