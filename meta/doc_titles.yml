@@ -63,6 +63,7 @@ datastructure/range_statistics/point_set_range_frequency.cpp: "点更新・区�
 datastructure/range_statistics/point_set_range_distinct.cpp: "配列の点更新・区間内の種類数"
 datastructure/range_statistics/static_range_mode.cpp: "静的配列の区間最頻値"
 datastructure/range_statistics/static_range_inversions.cpp: "静的区間の転倒数"
+datastructure/range_statistics/static_range_sum_leq.cpp: "上限付き区間和と個数"
 datastructure/segmenttree/persistent_segtree.cpp: "永続セグメント木"
 datastructure/segmenttree/persistent_lazy_segtree.cpp: "区間作用と区間コピー（永続遅延セグメント木）"
 datastructure/unionfind/partially_persistent_unionfind.cpp: "部分永続UnionFind"
