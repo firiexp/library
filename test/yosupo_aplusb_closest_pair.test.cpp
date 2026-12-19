@@ -56,7 +56,7 @@ void self_check() {
         rotate(points.begin(), points.begin() + 11, points.end());
         check(points);
     }
-    for (int n : {2, 3, 7, 8, 9, 31, 32, 33, 64}) {
+    for (int n : {2, 3, 7, 8, 9, 23, 24, 25, 31, 32, 33, 64, 127, 128, 129}) {
         check(vector<IntPoint>(n, {-1, -1}));
         for (int shape = 0; shape < 3; ++shape) {
             vector<IntPoint> points;
@@ -81,6 +81,27 @@ void self_check() {
             check(points);
         }
     }
+    for (int n : {127, 128, 129, 257, 512, 1024}) {
+        for (int shape = 0; shape < 5; ++shape) {
+            vector<IntPoint> points;
+            for (int i = 0; i < n; ++i) {
+                long long x = i % 32, y = i / 32;
+                if (shape == 1) x = i, y = i % 7;
+                if (shape == 2) x = random() % 31, y = random() % 1000000;
+                if (shape == 3) x = i % 2 ? INT_MAX : 0, y = i;
+                if (shape == 4) x = random() % INT_MAX, y = random() % INT_MAX;
+                points.emplace_back(LLONG_MIN + x, LLONG_MIN + y);
+            }
+            points.back() = {LLONG_MIN + INT_MAX, LLONG_MIN + INT_MAX};
+            shuffle(points.begin(), points.end(), random);
+            check(points);
+            points.back() = points.front();
+            check(points);
+        }
+    }
+    vector<IntPoint> crowded = { {0, 2}, {1, 256 * 2048}, {INT_MAX, 0} };
+    for (int i = 0; i < 512; ++i) crowded.emplace_back(0, i * 2048);
+    check(crowded);
     for (int tc = 0; tc < 4000; ++tc) {
         int n = 2 + random() % 63;
         vector<IntPoint> points(n);
