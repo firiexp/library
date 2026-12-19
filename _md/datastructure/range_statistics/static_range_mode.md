@@ -12,7 +12,7 @@ documentation_of: //datastructure/range_statistics/static_range_mode.cpp
 - `StaticRangeMode<T> mode(a)`
   配列 `a` から構築する。`T` は `<` で比較できる型とする。時間 $O(N\sqrt{N})$、領域 $O(N)$
 - `pair<T, int> query(int l, int r) const`
-  半開区間 `[l, r)`（$0 \le l < r \le N$）の最頻値とその出現回数を返す。$O(\sqrt{N})$
+  半開区間 `[l, r)`（$0 \le l < r \le N$）の最頻値とその出現回数を返す。最頻値が複数あるときはそのうちの 1 つを返す。$O(\sqrt{N})$
 
 ## 使い方
 ```cpp
