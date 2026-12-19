@@ -5,28 +5,28 @@ using namespace std;
 #include "../util/basic/fastio.cpp"
 #include "../datastructure/range_query_2d/static_rectangle_sum.cpp"
 
-void check(const StaticRectangleSum<long long>& solver) {
+template<class Coord>
+void check(const StaticRectangleSum<long long, Coord>& solver) {
     auto points = solver.points;
-    auto events = solver.events;
-    vector<long long> expected(events.size() / 2);
-    for (auto e : events) {
+    auto queries = solver.queries;
+    vector<long long> expected(queries.size());
+    for (int i = 0; i < (int)queries.size(); ++i) {
+        auto [l, d, r, u] = queries[i];
         for (auto p : points) {
-            if (p.x < e.x && e.d <= p.y && p.y < e.u) {
-                expected[e.id] += p.w * e.sign;
-            }
+            if (l <= p.x && p.x < r && d <= p.y && p.y < u) expected[i] += p.w;
         }
     }
     for (int repeat = 0; repeat < 3; ++repeat) {
         assert(solver.solve() == expected);
         assert(solver.points.size() == points.size());
-        assert(solver.events.size() == events.size());
+        assert(solver.queries.size() == queries.size());
         for (int i = 0; i < (int)points.size(); ++i) {
             auto a = solver.points[i], b = points[i];
             assert(tie(a.x, a.y, a.w) == tie(b.x, b.y, b.w));
         }
-        for (int i = 0; i < (int)events.size(); ++i) {
-            auto a = solver.events[i], b = events[i];
-            assert(tie(a.x, a.d, a.u, a.id, a.sign) == tie(b.x, b.d, b.u, b.id, b.sign));
+        for (int i = 0; i < (int)queries.size(); ++i) {
+            auto a = solver.queries[i], b = queries[i];
+            assert(tie(a.l, a.d, a.r, a.u) == tie(b.l, b.d, b.r, b.u));
         }
     }
 }
@@ -62,7 +62,37 @@ void wide_coordinate_check() {
     for (size_t i = 0; i < sums.size(); ++i) assert(sums[i].value == expected[i]);
 }
 
+template<class Coord>
+void rank_check(int n, int q) {
+    StaticRectangleSum<long long, Coord> solver;
+    mt19937_64 rng(43);
+    auto coord = [&]() -> Coord {
+        switch (rng() % 6) {
+            case 0: return numeric_limits<Coord>::lowest();
+            case 1: return numeric_limits<Coord>::max();
+            case 2: return 0;
+            case 3: return Coord(3) / 2;
+            default: return Coord(rng());
+        }
+    };
+    for (int i = 0; i < n; ++i) {
+        Coord x = coord(), y = coord();
+        solver.add_point(x, y, (int)(rng() % 100) - 50);
+    }
+    for (int i = 0; i < q; ++i) {
+        Coord l = coord(), r = coord(), d = coord(), u = coord();
+        if (l > r) swap(l, r);
+        if (d > u) swap(d, u);
+        solver.add_query(l, d, r, u);
+    }
+    check(solver);
+}
+
 int main() {
+    rank_check<long long>(18000, 43);
+    rank_check<unsigned long long>(4096, 231);
+    rank_check<int>(31, 9000);
+    rank_check<double>(1031, 54);
     wide_coordinate_check();
     StaticRectangleSum<long long> boundaries;
     const vector<int> bounds = {INT_MIN, 9, 10, 11, 29, 30, 31, INT_MAX};
