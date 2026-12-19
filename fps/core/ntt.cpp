@@ -307,6 +307,16 @@ struct poly {
             return *this;
         }
         int length = n + m - 1;
+        const int degree = length - 1;
+        if ((degree & (degree - 1)) == 0) {
+            mint high = v.back() * a.v.back();
+            v.reserve(length);
+            multiply_ntt_unscaled(a, degree);
+            *this *= ntt_inv_size(degree);
+            v[0] -= high;
+            v.push_back(high);
+            return *this;
+        }
         multiply_ntt_unscaled(a, length);
         mint iz = ntt_inv_size(size());
         v.resize(length);

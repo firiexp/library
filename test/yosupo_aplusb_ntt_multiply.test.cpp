@@ -67,6 +67,17 @@ void self_check() {
     for (int n : {33, 65, 129}) {
         for (int m : {255, 256, 257}) check_product(make_poly(n), make_poly(m));
     }
+    for (int n : {17, 257, 513}) {
+        auto f = make_poly(n), g = make_poly(1026 - n);
+        f[0] = -1;
+        g[0] = f.v.back() = g.v.back() = 1;
+        check_product(f, g);
+        f.v.back() = 0;
+        check_product(f, g);
+        auto square = f;
+        square *= square;
+        assert(square.v == naive_product(f.v, f.v));
+    }
 }
 
 int main() {
