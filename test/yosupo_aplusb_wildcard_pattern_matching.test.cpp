@@ -82,8 +82,9 @@ int main() {
         for (char& c : pattern) c = rng() % 4 ? (char)rng() : wildcard;
         check(text, pattern, wildcard);
     }
-    string s = string(179, 'z') + string(60488, 'g');
-    string t = string(179, 'a') + string(60488, 'f');
+    check(string(179, 'z') + string(60488, 'g'), string(179, 'a') + string(60488, 'f'));
+    string s = string(15351, '\xff') + "\xd5\x0e\x03\x02";
+    string t(s.size(), '\0');
     assert((wildcard_pattern_matching(s, t) == vector<int>{0}));
     s = string(8, 'q') + s + string(8, 'q');
     vector<int> collision(17, 1);
@@ -92,6 +93,13 @@ int main() {
     assert(!wildcard_pattern_matching_detail::filter_matches(s, t, '*', BoundedConvolution::internal::ntt2(), collision));
     assert(collision == vector<int>(17, 0));
     assert(wildcard_pattern_matching(s, t) == collision);
+    int limit = 1 << 21;
+    string large(limit, 'a');
+    large.back() = 'b';
+    auto matches = wildcard_pattern_matching(large, string(limit - 16, 'a'));
+    vector<int> prefix(17, 1);
+    prefix.back() = 0;
+    assert(matches == prefix);
     for (int position : {0, 64, 128}) {
         string text(256, 'b');
         text.replace(position, 128, string(128, 'a'));
