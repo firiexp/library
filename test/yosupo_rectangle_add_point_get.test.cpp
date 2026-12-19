@@ -20,6 +20,7 @@ int main() {
     sc.read(n, q);
 
     RectangleAddPointGet<long long> solver;
+    solver.ops.reserve(n + q);
     for (int i = 0; i < n; ++i) {
         int l, d, r, u;
         long long w;
