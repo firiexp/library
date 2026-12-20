@@ -9,19 +9,21 @@ documentation_of: //tree/centroid/range_contour_add.cpp
 ## できること
 頂点数を $N$ とする。
 
+- `RangeContourAdd contour(edges, values)`
+  無向木の辺リスト `edges`（`vector<pair<int, int>>`）と各頂点の初期値 `values`（`vector<long long>`）から構築する。時間・領域は $O(N \log N)$
 - `RangeContourAdd contour(g, values)`
-  無向木の隣接リスト `g` と各頂点の初期値 `values`（`vector<long long>`）から構築する。時間・領域は $O(N \log N)$
+  辺リストの代わりに隣接リスト `g`（`vector<vector<int>>`）から構築する。時間・領域は $O(N \log N)$
 - `void add(int v, int l, int r, long long x)`
   頂点 `v` からの距離が `l` 以上 `r` 未満の全頂点に `x` を加える。$O(\log^2 N)$
-- `long long get(int v)`
+- `long long get(int v) const`
   頂点 `v` の現在の値を返す。頂点値は `long long` に収まるものとする。$O(\log^2 N)$
 
 ## 使い方
 頂点番号は 0-indexed とする。距離 $0$ は `v` 自身を含み、`l >= r` のときは何もしない。
 
 ```cpp
-vector<vector<int>> g = { {1}, {0, 2, 3}, {1}, {1} };
-RangeContourAdd contour(g, {10, 20, 30, 40});
+vector<pair<int, int>> edges = { {0, 1}, {1, 2}, {1, 3} };
+RangeContourAdd contour(edges, {10, 20, 30, 40});
 contour.add(0, 1, 3, 5);
 contour.add(2, 0, 2, -3);
 long long a = contour.get(1);  // 22
