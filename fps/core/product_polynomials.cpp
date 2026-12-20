@@ -9,8 +9,8 @@ poly product_polynomials(vector<poly> factors, int degree_limit = -1) {
     mint constant_product = 1;
     long long degree = 0;
     int shift = 0;
-    vector<int> heap;
-    heap.reserve(factors.size());
+    vector<int> order;
+    order.reserve(factors.size());
     for (int i = 0; i < (int)factors.size(); ++i) {
         auto& factor = factors[i];
         if (degree_limit != -1 && factor.size() > degree_limit) factor.v.resize(degree_limit);
@@ -22,46 +22,45 @@ poly product_polynomials(vector<poly> factors, int degree_limit = -1) {
         while (factor[first] == mint(0)) ++first;
         if (degree_limit != -1 && first >= degree_limit - shift) return poly();
         shift += first;
-        if (first) factor.v.erase(factor.v.begin(), factor.v.begin() + first);
-        if (factor.size() == 1) {
-            constant_product *= factor[0];
+        if (first + 1 == factor.size()) {
+            constant_product *= factor[first];
             vector<mint>().swap(factor.v);
         } else {
-            heap.push_back(i);
+            if (first) factor.v.erase(factor.v.begin(), factor.v.begin() + first);
+            order.push_back(i);
         }
     }
     int remaining = degree_limit == -1 ? -1 : degree_limit - shift;
     if (remaining != -1) {
-        for (int i : heap) {
+        for (int i : order) {
             if (factors[i].size() > remaining) factors[i].v.resize(remaining);
             factors[i].shrink();
         }
     }
-    if (heap.empty()) {
+    if (order.empty()) {
         poly result(shift + 1);
         result[shift] = constant_product;
         return result;
     }
-    auto compare = [&](int i, int j) { return factors[i].size() > factors[j].size(); };
-    make_heap(heap.begin(), heap.end(), compare);
+    auto less_size = [&](int i, int j) { return factors[i].size() < factors[j].size(); };
+    if (!is_sorted(order.begin(), order.end(), less_size)) sort(order.begin(), order.end(), less_size);
+    size_t first = 0, head = 0, tail = 0;
     auto pop = [&]() {
-        pop_heap(heap.begin(), heap.end(), compare);
-        int i = heap.back();
-        heap.pop_back();
-        return i;
+        if (head == tail || (first < order.size() && less_size(order[first], order[head])))
+            return order[first++];
+        return order[head++];
     };
-    while (heap.size() > 1) {
+    while (tail + 1 < order.size()) {
         int i = pop(), j = pop();
         assert(1LL * factors[i].size() + factors[j].size() - 1 <= (1 << 23));
         factors[i] *= factors[j];
         if (remaining != -1 && factors[i].size() > remaining) factors[i].v.resize(remaining);
         vector<mint>().swap(factors[j].v);
-        heap.push_back(i);
-        push_heap(heap.begin(), heap.end(), compare);
+        order[tail++] = i;
     }
-    auto& result = factors[heap[0]];
+    auto& result = factors[pop()];
     if (remaining != -1) result.shrink();
-    result *= constant_product;
+    if (constant_product != mint(1)) result *= constant_product;
     if (shift) result.v.insert(result.v.begin(), shift, mint(0));
     return move(result);
 }
