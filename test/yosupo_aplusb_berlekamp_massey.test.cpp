@@ -53,7 +53,24 @@ void check(const vector<mint> &s) {
     for (int d = 0; d < degree; ++d) assert(!feasible(s, d));
 }
 
+template<class T>
+void check_recurrence(int degree) {
+    vector<T> s(2 * degree);
+    s[degree - 1] = -1;
+    for (int i = degree; i < 2 * degree; ++i) {
+        for (int j = 1; j <= degree; ++j) s[i] += s[i - j];
+    }
+    auto c = berlekamp_massey(s);
+    assert(c == vector<T>(degree, 1));
+}
+
 void self_check() {
+    for (int degree : {3, 4, 5, 15, 16, 17, 127}) {
+        check_recurrence<mint>(degree);
+        check_recurrence<modint<2147483647>>(degree);
+        check_recurrence<modint<2>>(degree);
+    }
+    check_recurrence<double>(2);
     mt19937 rng(182);
     for (int n = 0; n <= 24; ++n) {
         check(vector<mint>(n));
