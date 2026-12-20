@@ -4,32 +4,36 @@
 template<class F>
 struct DisjointSparseTable {
     using T = typename F::T;
-    int n, lg;
+
+private:
     vector<vector<T>> table;
 
-    DisjointSparseTable(): n(0), lg(0), table() {}
+public:
+    DisjointSparseTable() = default;
     explicit DisjointSparseTable(const vector<T> &v) { build(v); }
 
     void build(const vector<T> &v) {
-        n = v.size();
-        lg = 0;
-        while ((1 << lg) < max(1, n)) ++lg;
-        table.assign(lg + 1, vector<T>(n));
+        int n = v.size();
+        int lg = n > 1 ? 32 - __builtin_clz(n - 1) : n;
+        table.resize(lg);
         if (n == 0) return;
         table[0] = v;
-        for (int k = 0; k < lg; ++k) {
-            int len = 1 << k;
-            for (int mid = len; mid < n; mid += len << 1) {
-                int l = mid - len;
-                int r = min(n, mid + len);
-                table[k + 1][mid - 1] = v[mid - 1];
-                for (int i = mid - 2; i >= l; --i) {
-                    table[k + 1][i] = F::f(v[i], table[k + 1][i + 1]);
+        for (int k = 1; k < lg; ++k) {
+            size_t len = size_t(1) << k;
+            auto &row = table[k];
+            size_t tail = v.size() & (2 * len - 1);
+            row.resize(tail <= len ? v.size() - tail : v.size());
+            for (size_t mid = len; mid < v.size(); mid += 2 * len) {
+                row[mid - 1] = v[mid - 1];
+                row[mid] = v[mid];
+                size_t width = min(len, v.size() - mid);
+                size_t j = 1;
+                for (; j < width; ++j) {
+                    row[mid - 1 - j] = F::f(v[mid - 1 - j], row[mid - j]);
+                    row[mid + j] = F::f(row[mid + j - 1], v[mid + j]);
                 }
-                table[k + 1][mid] = v[mid];
-                for (int i = mid + 1; i < r; ++i) {
-                    table[k + 1][i] = F::f(table[k + 1][i - 1], v[i]);
-                }
+                for (; j < len; ++j)
+                    row[mid - 1 - j] = F::f(v[mid - 1 - j], row[mid - j]);
             }
         }
     }
@@ -39,7 +43,7 @@ struct DisjointSparseTable {
         --r;
         if (l == r) return table[0][l];
         int k = 31 - __builtin_clz(l ^ r);
-        return F::f(table[k + 1][l], table[k + 1][r]);
+        return F::f(table[k][l], table[k][r]);
     }
 };
 
