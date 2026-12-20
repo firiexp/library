@@ -74,6 +74,16 @@ void self_check() {
     check(64, path);
     path.emplace_back(32, 32, -1);
     check(64, path);
+    vector<edge<ll>> sparse{{4999, 4999, -1}};
+    vector<ll> distances(5000, INF<ll>);
+    for (int v = 350; v > 0; --v) sparse.emplace_back(v - 1, v, -1);
+    for (int v = 0; v <= 350; ++v) distances[v] = -v;
+    assert(bellman_ford(0, 5000, sparse) == distances);
+    assert(bellman_ford_negative_loop(0, 5000, sparse) == distances);
+    sparse.emplace_back(340, 280, 59);
+    fill(distances.begin() + 280, distances.begin() + 351, -INF<ll>);
+    assert(bellman_ford(0, 5000, sparse).empty());
+    assert(bellman_ford_negative_loop(0, 5000, sparse) == distances);
     mt19937 rng(62);
     for (int tc = 0; tc < 1200; ++tc) {
         int n = 1 + rng() % 8;

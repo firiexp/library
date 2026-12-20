@@ -11,46 +11,67 @@ using Distance = conditional_t<is_integral_v<T> && sizeof(T) <= 8, __int128, T>;
 template <typename T>
 vector<T> distances(int s, int n, const vector<edge<T>> &edges, bool mark_negative) {
     vector<Distance<T>> dist(n, INF<T>);
-    vector<char> reached(n);
+    vector<unsigned char> changed(n);
     dist[s] = 0;
-    reached[s] = true;
-    for (int i = 0; i < n - 1; ++i) {
+    changed[s] = 1;
+    int round = 1;
+    for (int i = 0; i < n; ++i) {
+        if (i >= 12 && round < 254) ++round;
         bool updated = false;
         for (const auto &e : edges) {
-            if (!reached[e.from]) continue;
+            if (changed[e.from] < round) continue;
             auto next = dist[e.from] + e.cost;
-            if (!reached[e.to] || dist[e.to] > next) {
-                reached[e.to] = true;
+            if (!changed[e.to] || dist[e.to] > next) {
+                changed[e.to] = round + 1;
                 dist[e.to] = next;
                 updated = true;
             }
         }
         if (!updated) return {dist.begin(), dist.end()};
+        if (i + 1 == n && !mark_negative) return {};
+        if (i >= 47 && (i + 1LL) * edges.size() >= 24ULL * n) break;
     }
 
-    vector<char> negative(mark_negative ? n : 0);
-    vector<int> q;
-    for (const auto &e : edges) {
-        if (!reached[e.from]) continue;
-        if (dist[e.to] > dist[e.from] + e.cost) {
-            if (!mark_negative) return {};
-            if (negative[e.to]) continue;
-            negative[e.to] = true;
-            q.push_back(e.to);
-        }
+    vector<int> head(n, -1), link(edges.size());
+    for (int i = (int)edges.size() - 1; i >= 0; --i) {
+        int u = edges[i].from;
+        link[i] = head[u];
+        head[u] = i;
     }
-    if (q.empty()) return {dist.begin(), dist.end()};
-    vector<vector<int>> next(n);
-    for (const auto &e : edges) next[e.from].push_back(e.to);
-    for (size_t i = 0; i < q.size(); ++i) {
-        for (int to : next[q[i]]) {
-            if (negative[to]) continue;
-            negative[to] = true;
-            q.push_back(to);
+
+    vector<int> active, next, length(n), ancestor(n);
+    vector<char> queued(n);
+    for (int u = 0; u < n; ++u) if (changed[u] > round) active.push_back(u);
+    while (!active.empty()) {
+        next.clear();
+        for (int u : active) {
+            for (int i = head[u]; i >= 0; i = link[i]) {
+                const auto &e = edges[i];
+                int v = e.to;
+                if (length[v] == n) continue;
+                if (length[u] == n) {
+                    length[v] = n;
+                } else {
+                    auto value = dist[u] + e.cost;
+                    if (changed[v] && !(dist[v] > value)) continue;
+                    dist[v] = value;
+                    changed[v] = 1;
+                    int len = length[u] + 1;
+                    ancestor[v] = (len & (len - 1)) ? ancestor[u] : u;
+                    length[v] = ancestor[v] == v ? n : len;
+                }
+                if (length[v] == n) {
+                    if (!mark_negative) return {};
+                    dist[v] = -INF<T>;
+                }
+                if (!queued[v]) {
+                    next.push_back(v);
+                    queued[v] = true;
+                }
+            }
         }
-    }
-    for (int i = 0; i < n; ++i) {
-        if (negative[i]) dist[i] = -INF<T>;
+        active.swap(next);
+        for (int v : active) queued[v] = false;
     }
     return {dist.begin(), dist.end()};
 }
