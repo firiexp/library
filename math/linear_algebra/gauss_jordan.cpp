@@ -3,6 +3,21 @@
 
 namespace elimination_detail {
 template<class T>
+constexpr unsigned firiexp_canonical_modulus(const T *) { return 0; }
+
+template<class T>
+void subtract(vector<T>& dst, const vector<T>& src, T factor, int first, int last) {
+    constexpr unsigned mod = firiexp_canonical_modulus(static_cast<const T *>(nullptr));
+    if constexpr (mod) {
+        unsigned long long neg = mod - factor.value();
+        for (int j = first; j < last; ++j)
+            dst[j].value() = (dst[j].value() + neg * src[j].value()) % mod;
+    } else {
+        for (int j = first; j < last; ++j) dst[j] -= src[j] * factor;
+    }
+}
+
+template<class T>
 int select_pivot(vector<vector<T>>& a, int row, int col) {
     int pivot = row;
     while (pivot < (int)a.size() && a[pivot][col] == T(0)) ++pivot;
@@ -24,11 +39,19 @@ int forward_eliminate(vector<vector<T>>& a, T* det) {
             if (pivot != rank) *det = -*det;
             *det *= a[rank][col];
         }
+        int first = rank + 1;
+        while (first < h && a[first][col] == T(0)) ++first;
+        if (first == h) {
+            ++rank;
+            continue;
+        }
         T inv = T(1) / a[rank][col];
-        for (int i = rank + 1; i < h; ++i) {
+        int last = w;
+        while (last > col + 1 && a[rank][last - 1] == T(0)) --last;
+        for (int i = first; i < h; ++i) {
             if (a[i][col] == T(0)) continue;
             T factor = a[i][col] * inv;
-            for (int j = col + 1; j < w; ++j) a[i][j] -= a[rank][j] * factor;
+            subtract(a[i], a[rank], factor, col + 1, last);
         }
         ++rank;
     }
@@ -49,13 +72,16 @@ int reduce(vector<vector<T>>& a, int columns, Record record) {
         T* factors = record(pivot, col, inv);
         if constexpr (Inverse) a[rank][col] = T(1);
         int first = Inverse ? 0 : col;
-        for (int j = first; j < w; ++j) a[rank][j] *= inv;
+        while (first < col && a[rank][first] == T(0)) ++first;
+        int last = w;
+        while (last > col + 1 && a[rank][last - 1] == T(0)) --last;
+        for (int j = first; j < last; ++j) a[rank][j] *= inv;
         for (int i = 0; i < h; ++i) {
             if (i == rank || a[i][col] == T(0)) continue;
             T factor = a[i][col];
             if (factors) factors[i] = factor;
             if constexpr (Inverse) a[i][col] = T(0);
-            for (int j = first; j < w; ++j) a[i][j] -= a[rank][j] * factor;
+            subtract(a[i], a[rank], factor, first, last);
         }
         ++rank;
     }

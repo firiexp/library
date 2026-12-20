@@ -56,7 +56,17 @@ void check(vector<vector<mint>> a, bool extended) {
     assert(gauss_jordan(a, extended) == rank && a == reduced);
 }
 
+template<class T>
+void check_extended() {
+    vector<vector<T>> a{{1, -1, 0, -1}, {1, -2, 0, 0}, {0, 0, 0, 0}};
+    int rank = gauss_jordan(a, true);
+    vector<vector<T>> expected{{1, 0, 0, -2}, {0, 1, 0, -1}, {0, 0, 0, 0}};
+    assert(rank == 2 && a == expected);
+}
+
 void self_check() {
+    check_extended<modint<2147483647>>();
+    check_extended<double>();
     for (int rows : {0, 2}) {
         vector<vector<mint>> a(rows);
         assert(gauss_jordan(a) == 0);
