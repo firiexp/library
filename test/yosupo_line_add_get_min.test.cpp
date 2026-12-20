@@ -1,6 +1,7 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/line_add_get_min"
 
 #include <cassert>
+#include <cstdint>
 #include <algorithm>
 #include <deque>
 #include <limits>

@@ -1,10 +1,20 @@
 #ifndef FIRIEXP_LIBRARY_UTIL_BASIC_COORDINATE_COMPRESSION_CPP
 #define FIRIEXP_LIBRARY_UTIL_BASIC_COORDINATE_COMPRESSION_CPP
 
-template<class T>
+template<class T, bool indexed = false>
 class CoordinateCompression {
-    static_assert(is_integral<T>::value && !is_same<T, bool>::value && sizeof(T) <= 8);
+    static_assert(!is_same_v<T, bool>);
+    static constexpr bool integer = is_integral_v<T> && sizeof(T) <= 8;
     vector<T> values_;
+
+    struct Index {
+        vector<int> offsets;
+        int shift = 0;
+    };
+    struct NoIndex {};
+    conditional_t<indexed && integer, Index, NoIndex> buckets;
+
+    int tail_size() const { return size() / 256; }
 
     static uint64_t key(T x) {
         uint64_t result = static_cast<uint64_t>(x);
@@ -40,14 +50,50 @@ class CoordinateCompression {
         }
     }
 
+    template<bool Upper>
+    int locate(const T& x) const {
+        int l = 0, r = size();
+        if constexpr (indexed && integer) {
+            if (!buckets.offsets.empty()) {
+                int k = tail_size();
+                if (x < values_[k]) r = k;
+                else if (values_[r - 1 - k] < x) l = r - k;
+                else {
+                    const auto& offsets = buckets.offsets;
+                    int b = (key(x) - key(values_[k])) >> buckets.shift;
+                    l = offsets[b];
+                    r = offsets[b + 1];
+                }
+            }
+            if (r - l <= 8) {
+                while (l < r && (Upper ? !(x < values_[l]) : values_[l] < x)) ++l;
+                return l;
+            }
+        }
+        if constexpr (Upper) return std::upper_bound(values_.begin() + l, values_.begin() + r, x) - values_.begin();
+        else return std::lower_bound(values_.begin() + l, values_.begin() + r, x) - values_.begin();
+    }
+
     static pair<int, int> make_range(int l, int r) {
         return {l, max(l, r)};
     }
 
 public:
     explicit CoordinateCompression(vector<T> values) : values_(std::move(values)) {
-        sort_values();
+        if constexpr (integer) sort_values();
+        else sort(values_.begin(), values_.end());
         values_.erase(unique(values_.begin(), values_.end()), values_.end());
+        if constexpr (indexed && integer) {
+            if (size() < 128) return;
+            auto& [offsets, shift] = buckets;
+            int k = tail_size();
+            uint64_t lo = key(values_[k]), range = key(values_[size() - 1 - k]) - lo;
+            while ((range >> shift) >= uint64_t(size())) ++shift;
+            offsets.resize((range >> shift) + 2);
+            offsets[0] = k;
+            for (int i = k; i < size() - k; ++i) ++offsets[((key(values_[i]) - lo) >> shift) + 1];
+            for (int i = 1; i < int(offsets.size()); ++i) offsets[i] += offsets[i - 1];
+        }
     }
 
     int size() const { return (int)values_.size(); }
@@ -63,11 +109,11 @@ public:
     }
 
     int lower_bound(const T& x) const {
-        return (int)(std::lower_bound(values_.begin(), values_.end(), x) - values_.begin());
+        return locate<false>(x);
     }
 
     int upper_bound(const T& x) const {
-        return (int)(std::upper_bound(values_.begin(), values_.end(), x) - values_.begin());
+        return locate<true>(x);
     }
 
     pair<int, int> range(const T& l, const T& r) const {

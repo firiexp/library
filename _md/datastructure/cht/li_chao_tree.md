@@ -12,7 +12,7 @@ documentation_of: //datastructure/cht/li_chao_tree.cpp
 `OnlineLiChaoTree`（オンライン版）は整数区間 `[low, high)` 上で座標の事前登録なしに使える。区間長を $C$ とする。
 
 - `LiChaoTree<T, get_max> tree(xs)`
-  配列 `xs` の座標を登録する。$O(N\log N)$
+  配列 `xs` の座標を登録する。64ビット以下の整数型なら $O(N)$、その他は $O(N\log N)$
 - `OnlineLiChaoTree<T, get_max> tree(low, high)`
   整数区間 `[low, high)` を扱う。$O(1)$
 - `int add_line(T a, T b, int id = -1)`

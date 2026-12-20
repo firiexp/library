@@ -1,6 +1,8 @@
 #ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_CHT_LI_CHAO_TREE_CPP
 #define FIRIEXP_LIBRARY_DATASTRUCTURE_CHT_LI_CHAO_TREE_CPP
 
+#include "../../util/basic/coordinate_compression.cpp"
+
 template<class T, bool get_max = false>
 struct LiChaoTree {
     struct Line {
@@ -13,27 +15,26 @@ struct LiChaoTree {
         }
     };
 
-    vector<T> xs;
+    CoordinateCompression<T, true> xs;
     vector<Line> seg;
     int n;
     int sz = 1;
     int next_id = 0;
+    int empty_levels = 0;
 
     explicit LiChaoTree(vector<T> xs) : xs(move(xs)) {
-        sort(this->xs.begin(), this->xs.end());
-        this->xs.erase(unique(this->xs.begin(), this->xs.end()), this->xs.end());
-        n = (int)this->xs.size();
-        while (sz < n) sz *= 2;
+        n = this->xs.size();
+        if (n == 0) return;
+        while (sz < n) sz *= 2, ++empty_levels;
         seg.assign(2 * sz, Line());
     }
 
-    int add_line(T a, T b, int id = -1) {
+    int add_line(const T &a, const T &b, int id = -1) {
         if (id == -1) id = next_id;
         assert(id >= 0);
         ++next_id;
         if (n == 0) return id;
-        if (get_max) a = -a, b = -b;
-        add_line_node(1, 0, sz, Line(a, b, id));
+        add_line_node(1, 0, sz, Line(get_max ? -a : a, get_max ? -b : b, id));
         return id;
     }
 
@@ -43,8 +44,12 @@ struct LiChaoTree {
         ++next_id;
         if (n == 0 || l >= r) return id;
         if (get_max) a = -a, b = -b;
-        int L = lower_bound(xs.begin(), xs.end(), l) - xs.begin();
-        int R = lower_bound(xs.begin(), xs.end(), r) - xs.begin();
+        if (l <= xs.value(0) && xs.value(n - 1) < r) {
+            add_line_node(1, 0, sz, Line(a, b, id));
+            return id;
+        }
+        int L = xs.lower_bound(l);
+        int R = xs.lower_bound(r);
         if (L >= R) return id;
         Line line(a, b, id);
         L += sz;
@@ -68,11 +73,10 @@ struct LiChaoTree {
     }
 
     pair<T, int> query_with_id(T x) const {
-        if (n == 0) return {get_max ? -INF<T> : INF<T>, -1};
-        int i = lower_bound(xs.begin(), xs.end(), x) - xs.begin();
-        if (i == n || xs[i] != x) return {get_max ? -INF<T> : INF<T>, -1};
+        int i = xs.index(x);
+        if (i == -1) return {get_max ? -INF<T> : INF<T>, -1};
         pair<T, int> best{T(0), -1};
-        for (int k = sz + i; k != 0; k /= 2) {
+        for (int k = (sz + i) >> empty_levels; k != 0; k >>= 1) {
             if (seg[k].id == -1) continue;
             auto value = make_pair(seg[k].get(x), seg[k].id);
             if (best.second == -1 || value < best) best = value;
@@ -87,18 +91,22 @@ private:
         while (true) {
             if (seg[k].id == -1) {
                 seg[k] = x;
+                while (k >= (2 * sz >> empty_levels)) --empty_levels;
+                return;
+            }
+            bool lef = x.better(seg[k], xs.value(l));
+            if (r - l == 1) {
+                if (lef) seg[k] = x;
                 return;
             }
             int m = l + (r - l) / 2;
-            bool lef = x.better(seg[k], xs[l]);
-            bool mid = x.better(seg[k], xs[min(m, n - 1)]);
+            bool mid = x.better(seg[k], xs.value(min(m, n - 1)));
             if (mid) swap(seg[k], x);
-            if (r - l == 1) return;
             if (lef != mid) {
                 k *= 2;
                 r = m;
             } else {
-                if (!x.better(seg[k], xs[min(r - 1, n - 1)])) return;
+                if (!x.better(seg[k], xs.value(min(r - 1, n - 1)))) return;
                 k = k * 2 + 1;
                 l = m;
             }

@@ -4,17 +4,15 @@ documentation_of: //util/basic/coordinate_compression.cpp
 ---
 
 ## 説明
-
-整数の集合を小さい順に添字へ変換し、添字から元の値を取得する。
+値を小さい順に添字へ変換し、添字から元の値を取得する。
 元の値で指定した区間を、セグメント木などに渡せる圧縮後の半開区間 `[l, r)` に変換する。
 クエリの端点には構築時に含めなかった値も使える。
 
 ## できること
-
 入力の要素数を $N$、異なる値の数を $M$ とする。
 
-- `CoordinateCompression<T> cc(vector<T> values)`
-  整数の集合から構築する。同じ値には同じ添字を割り当てる。 $O(N)$ 時間。$O(N)$ 領域
+- `CoordinateCompression<T, indexed = false> cc(vector<T> values)`
+  配列 `values` から構築し、同じ値に同じ添字を割り当てる。64ビット以下の整数型なら時間 $O(N)$、その他は $O(N \log N)$。領域 $O(N)$
 - `int size() const`
   異なる値の数 $M$ を返す。$O(1)$
 - `int index(const T& x) const`
@@ -38,9 +36,9 @@ documentation_of: //util/basic/coordinate_compression.cpp
 該当する値がない場合や `L > R` の場合は `l == r` となる。
 
 ## 使い方
-
 `CoordinateCompression<long long> cc(values);` のように構築する。
-`T` には `int` や `long long` など64bit以下の整数型を使う。
+`T` には `bool` 以外の、`<` と `==` で比較できる型を使う。
+64ビット以下の整数でクエリが多いときは、`CoordinateCompression<long long, true> cc(values);` とすると追加の $O(M)$ 領域で索引を作り、検索を速くできる。
 
 構築後は登録値を追加できない。点更新先になり得る値は構築用の配列にすべて含める必要がある。
 重複する値の個数や重みは、同じ圧縮添字へ利用側で集約する。
@@ -75,10 +73,5 @@ long long answer2 = seg.query(l2, r2); // 2
 `lower_bound` と `upper_bound` が返す `M` は区間の端として使えるが、`value(M)` は呼べない。
 
 ## 実装上の補足
-
-8192要素未満は比較ソート、それ以外は16bitずつの radix sort で値を並べ、重複を除く。
-添字は二分探索で求める。
-区間の左端は含むなら `lower_bound(L)`、含まないなら `upper_bound(L)` で求める。
-右端は含むなら `upper_bound(R)`、含まないなら `lower_bound(R)` で求め、左端より小さければ左端にそろえる。
+64ビット以下の整数を大量に並べ替えるときは基数ソートを使う。
 端点に加減算しないため、整数の最小値・最大値も指定できる。
-空の配列から構築した場合、`size()` と両方の境界探索は `0`、`index(x)` は `-1`、区間変換は `{0, 0}` を返す。
