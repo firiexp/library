@@ -169,6 +169,7 @@ graph/directed/cycle_detection_directed.cpp: "有向閉路検出(Directed Cycle 
 graph/basic/cycle_detection_undirected.cpp: "無向閉路検出(Undirected Cycle Detection)"
 graph/shortest_path/dijkstra.cpp: "Dijkstra法"
 graph/shortest_path/dijkstra_radix_heap.cpp: "Dijkstra法(Radix Heap)"
+graph/shortest_path/dijkstra_to.cpp: "2頂点間の最短路復元(Dijkstra法)"
 graph/directed/dominatortree.cpp: "Dominator Tree"
 graph/dynamic/dynamic_graph_vertex_add_component_sum.cpp: "動的グラフの頂点加算・連結成分総和 (オフライン)"
 graph/basic/eulerian_trail.cpp: "オイラー路(Eulerian Trail)"
