@@ -233,6 +233,43 @@ void check_value_lifetime() {
     assert(Value::live == 0);
 }
 
+void check_zero_key() {
+    HashMap<uint64_t, uint64_t> table;
+    bool removed = table.erase(0);
+    assert(!removed && !table.find(0));
+    table[0] = UINT64_MAX;
+    assert(table.size() == 1 && !table.empty());
+    for (uint64_t i = 1; i <= 4; ++i) table[i] = i;
+    table[table[0]] = 100;
+    table.reserve(1000);
+    auto copy = table;
+    table.clear();
+    assert(table.empty() && !table.contains(0));
+    auto moved = std::move(copy);
+    assert(copy.empty() && moved.size() == 6);
+    moved.for_each([](const auto &k, auto &v) { v += k + 1; });
+    map<uint64_t, uint64_t> expected{{0, 0}, {1, 3}, {2, 5}, {3, 7}, {4, 9}, {UINT64_MAX, 100}};
+    as_const(moved).for_each([&](const auto &k, const auto &v) {
+        assert(expected.at(k) == v);
+        expected.erase(k);
+    });
+    assert(expected.empty());
+    table = std::move(moved);
+    removed = table.erase(0);
+    assert(removed && !table.find(0) && table.size() == 5);
+    uint64_t value = table[0];
+    assert(value == 0 && table.size() == 6);
+
+    int x = 1;
+    HashMap<int, int *> ptr;
+    ptr[0] = &x;
+    ptr[-1] = &x;
+    removed = ptr.erase(-1);
+    assert(removed && *ptr.find(0) == &x);
+    int *p = ptr[-1];
+    assert(p == nullptr && ptr.contains(-1));
+}
+
 int main() {
     check_key_ownership();
     check_traversal();
@@ -240,4 +277,5 @@ int main() {
     check_reserve();
     check_against_map();
     check_value_lifetime();
+    check_zero_key();
 }
