@@ -66,8 +66,29 @@ int main() {
     assert(churn.freq(1, 63, 4096) == 62);
 
     mt19937 rng(406);
+    for (int n : {63, 64, 65, 127, 128, 129, 4096, 4097}) {
+        vector<int> values(n, -1);
+        PointSetRangeFrequency<int> tree(values);
+        auto verify = [&](int l, int r, int x) {
+            assert(tree.freq(l, r, x) == count(values.begin() + l, values.begin() + r, x));
+        };
+        verify(0, n, -1);
+        verify(n, n, -1);
+        for (int round = 0; round < 3; ++round) {
+            for (int i = 0; i < n; ++i) {
+                int x = round == 0 ? i : round == 1 ? i % 5 : -1;
+                tree.set(i, x);
+                values[i] = x;
+                int l = rng() % (n + 1), r = rng() % (n + 1);
+                if (l > r) swap(l, r);
+                verify(l, r, -1);
+                verify(l, r, x);
+            }
+            verify(0, n, -1);
+        }
+    }
     for (int tc = 0; tc < 200; ++tc) {
-        int n = 1 + rng() % 80;
+        int n = 1 + rng() % (tc < 100 ? 80 : 1200);
         vector<long long> values(n);
         for (auto& x : values) x = int(rng() % 11) - 5;
         PointSetRangeFrequency<long long> tree(values);
@@ -75,10 +96,16 @@ int main() {
         for (int step = 0; step < 500; ++step) {
             if (rng() % 2 == 0) {
                 int p = rng() % n;
-                long long x = step % 5 == 0 ? values[p] : (long long)rng() + last;
-                tree.set(p, x);
-                values[p] = x;
-                assert(tree.get(p) == x);
+                if (step % 5 == 0) {
+                    int q = step % 10 == 0 ? p : rng() % n;
+                    tree.set(p, tree.get(q));
+                    values[p] = values[q];
+                } else {
+                    long long x = (long long)rng() + last;
+                    tree.set(p, x);
+                    values[p] = x;
+                }
+                assert(tree.get(p) == values[p]);
             } else {
                 int l = rng() % (n + 1), r = rng() % (n + 1);
                 if (l > r) swap(l, r);
