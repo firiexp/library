@@ -63,13 +63,14 @@ public:
 
     pair<int, int> component_range(int v, const T &limit) const {
         assert(0 <= v && v < n);
+        int pos = forest.id[v];
         while (true) {
-            int p = forest.par[forest.head[v]];
-            if (p == -1 || limit < merge_weight[p - n]) break;
-            v = p;
+            int p = forest.chain[pos].up;
+            if (p == -1 || limit < merge_weight[forest.id_inv[p] - n]) break;
+            pos = p;
         }
-        auto first = forest.id_inv.begin() + forest.id[forest.head[v]];
-        auto current = forest.id_inv.begin() + forest.id[v];
+        auto first = forest.id_inv.begin() + forest.chain[pos].first;
+        auto current = forest.id_inv.begin() + pos;
         auto top = partition_point(first, current, [&](int ancestor) {
             return limit < merge_weight[ancestor - n];
         });

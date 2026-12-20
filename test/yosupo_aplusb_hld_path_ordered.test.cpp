@@ -25,14 +25,38 @@ void check_tree(const vector<vector<int>> &g, vector<int> roots) {
     vector<int> parent(n);
     for (int root : roots) {
         auto p = parents(g, root);
-        for (int i = 0; i < n; ++i) if (p[i] != -1) parent[i] = p[i];
+        for (int i = 0; i < n; ++i) if (p[i] != -1) {
+            parent[i] = p[i];
+            assert(ordered.component_root(i) == root);
+        }
+    }
+    vector<vector<bool>> contains(n, vector<bool>(n));
+    vector<int> size(n), heavy(n, -1);
+    for (int v = 0; v < n; ++v) {
+        for (int u = v; ; u = parent[u]) {
+            contains[u][v] = true;
+            ++size[u];
+            if (u == parent[u]) break;
+        }
+    }
+    for (int u = 0; u < n; ++u) {
+        for (int v : g[u]) if (parent[v] == u) {
+            if (heavy[u] == -1 || size[heavy[u]] < size[v]) heavy[u] = v;
+        }
     }
     vector<long long> values[2] = {vector<long long>(n), vector<long long>(n)};
     vector<long long> expected_values[2] = {vector<long long>(n), vector<long long>(n)};
     for (int u = 0; u < n; ++u) {
+        int h = u;
+        while (heavy[parent[h]] == h) h = parent[h];
+        assert(ordered.head(u) == h);
+        auto chain = ordered.chain[ordered.id[u]];
+        assert(chain.first == ordered.id[h]);
+        assert(chain.up == (parent[h] == h ? -1 : ordered.id[parent[h]]));
         assert(ordered.edge_index(u) == (u == parent[u] ? -1 : hld.id[u]));
         auto p = parents(g, u);
         for (int v = 0; v < n; ++v) {
+            assert(ordered.is_ancestor(u, v) == contains[u][v]);
             int child = u == v ? -1 : parent[u] == v ? u : parent[v] == u ? v : -1;
             assert(ordered.edge_index(u, v) == (child == -1 ? -1 : hld.id[child]));
             auto check_jump = [&](int k, int expected) {
@@ -130,6 +154,7 @@ void check_tree(const vector<vector<int>> &g, vector<int> roots) {
 }
 
 void self_check() {
+    check_tree({}, {});
     check_tree({{}}, {0});
     check_tree({{1}, {0}, {3, 4}, {2}, {2}, {}}, {1, 3, 5});
     mt19937 random(194);
@@ -155,6 +180,14 @@ void self_check() {
         size += r - l;
     });
     assert(size == n);
+    HeavyLightDecomposition star(n);
+    for (int i = 1; i < n; ++i) star.add_edge(i, 0);
+    star.build();
+    assert(star.head(1) == 0 && star.head(n - 1) == n - 1);
+    assert(star.jump(n - 1, n - 2, 1) == 0);
+    star.build({n - 1});
+    assert(star.component_root(1) == n - 1 && star.is_ancestor(n - 1, 0));
+    assert(star.head(1) == n - 1 && star.jump(1, n - 1, 2) == n - 1);
 }
 
 int main() {

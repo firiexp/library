@@ -16,30 +16,39 @@ class HeavyLightDecomposition {
         }
     };
 
+    vector<int> component_roots;
     vector<pair<int, int>> pending;
 
     void build_adjacency() {
         if (!G.start.empty() && pending.empty()) return;
-        if (!G.elist.empty()) {
+        if (G.elist.empty()) {
+            graph_detail::CSR<graph_detail::CSRKind::undirected> graph(n, pending);
+            G.start.swap(graph.start);
+            G.elist.swap(graph.elist);
+        } else {
             vector<pair<int, int>> all;
-            all.reserve(G.elist.size() + pending.size());
+            all.reserve(G.elist.size() + 2 * pending.size());
             for (int v = 0; v < n; ++v) {
                 for (int u : G[v]) all.emplace_back(v, u);
             }
-            all.insert(all.end(), pending.begin(), pending.end());
-            pending.swap(all);
+            for (auto [u, v] : pending) {
+                all.emplace_back(u, v);
+                all.emplace_back(v, u);
+            }
+            G = Adjacency(n, all);
         }
-        G = Adjacency(n, pending);
         vector<pair<int, int>>().swap(pending);
     }
 
-    void dfs_sz(int root, vector<int> &order) {
+    void decompose(int root, int c, int &pos, vector<int> &order) {
+        auto &child_begin = id, &child_end = tree_id;
         order.clear();
         order.push_back(root);
         par[root] = -1;
         dep[root] = 0;
         for (int i = 0; i < (int)order.size(); ++i) {
             int v = order[i];
+            child_begin[v] = order.size();
             for (int u : G[v]) {
                 if (u == par[v]) continue;
                 par[u] = v;
@@ -47,50 +56,63 @@ class HeavyLightDecomposition {
                 order.push_back(u);
             }
         }
-        for (int i = (int)order.size() - 1; i >= 0; --i) {
+        int end = order.size();
+        for (int i = end - 1; i >= 0; --i) {
             int v = order[i], sum = 1, best = 0, heavy = -1;
-            for (int j = G.start[v]; j < G.start[v + 1]; ++j) {
-                int u = G.elist[j];
-                if (u == par[v]) continue;
-                sum += sub_size[u];
-                if (sub_size[u] > best) {
-                    best = sub_size[u];
+            for (int j = child_begin[v]; j < end; ++j) {
+                int size = sub_size[order[j]];
+                sum += size;
+                if (size > best) {
+                    best = size;
                     heavy = j;
                 }
             }
             sub_size[v] = sum;
-            if (heavy != -1) swap(G.elist[heavy], G.elist[G.start[v]]);
+            if (heavy != -1) swap(order[heavy], order[child_begin[v]]);
+            child_end[v] = end;
+            end = child_begin[v];
         }
-    }
-
-    void dfs_hld(int root, int c, int &pos, vector<int> &stack) {
-        stack.clear();
-        stack.push_back(root);
-        while (!stack.empty()) {
-            int v = stack.back();
-            stack.pop_back();
-            id[v] = pos;
-            id_inv[pos++] = v;
-            tree_id[v] = c;
-            for (int i = G.start[v + 1] - 1; i >= G.start[v]; --i) {
-                int u = G.elist[i];
-                if (u == par[v]) continue;
-                head[u] = i == G.start[v] ? head[v] : u;
-                stack.push_back(u);
+        int stack = n;
+        id_inv[--stack] = root;
+        while (stack < n) {
+            int v = id_inv[stack++];
+            Chain path{pos, par[v] < 0 ? -1 : id[par[v]]};
+            while (true) {
+                int l = child_begin[v], r = child_end[v];
+                id[v] = pos;
+                chain[pos] = path;
+                id_inv[pos++] = v;
+                tree_id[v] = c;
+                if (l == r) break;
+                while (--r > l) id_inv[--stack] = order[r];
+                v = order[l];
             }
         }
     }
 
+    int ascend(int a, int k) const {
+        while (a - k < chain[a].first) {
+            k -= a - chain[a].first + 1;
+            a = chain[a].up;
+        }
+        return id_inv[a - k];
+    }
+
 public:
+    struct Chain {
+        int first, up;
+    };
+
     int n;
     Adjacency G;
-    vector<int> par, dep, sub_size, id, id_inv, tree_id, head;
+    vector<Chain> chain;
+    vector<int> par, dep, sub_size, id, id_inv, tree_id;
 
     explicit HeavyLightDecomposition(int n)
-        : n(n), par(n), dep(n), sub_size(n), id(n), id_inv(n), tree_id(n), head(n) {}
+        : n(n), chain(n), par(n), dep(n), sub_size(n), id(n), id_inv(n), tree_id(n) {}
 
     HeavyLightDecomposition(int n, const vector<pair<int, int>> &edges) : HeavyLightDecomposition(n) {
-        for (auto [u, v] : edges) add_edge(u, v);
+        pending = edges;
     }
 
     explicit HeavyLightDecomposition(const vector<vector<int>> &g) : HeavyLightDecomposition(g.size()) {
@@ -103,9 +125,8 @@ public:
     }
 
     void add_edge(int u, int v) {
-        if (pending.empty()) pending.reserve(2ULL * (n - 1));
+        if (pending.empty()) pending.reserve(n - 1);
         pending.emplace_back(u, v);
-        pending.emplace_back(v, u);
     }
 
     void build(vector<int> roots = {0}) {
@@ -114,18 +135,30 @@ public:
         int c = 0, pos = 0;
         vector<int> order;
         order.reserve(n);
-        for (int root : roots) {
-            dfs_sz(root, order);
-            head[root] = root;
-            dfs_hld(root, c++, pos, order);
+        component_roots = move(roots);
+        for (int root : component_roots) {
+            decompose(root, c++, pos, order);
         }
     }
 
+    int head(int v) const {
+        return id_inv[chain[id[v]].first];
+    }
+
+    int component_root(int v) const {
+        return component_roots[tree_id[v]];
+    }
+
+    bool is_ancestor(int u, int v) const {
+        return id[u] <= id[v] && id[v] < id[u] + sub_size[u];
+    }
+
     int lca(int u, int v) const {
-        while(true){
-            if(id[u] > id[v]) swap(u, v);
-            if(head[u] == head[v]) return u;
-            v = par[head[v]];
+        int a = id[u], b = id[v];
+        while (true) {
+            if (a > b) swap(a, b);
+            if (chain[b].first <= a) return id_inv[a];
+            b = chain[b].up;
         }
     }
 
@@ -143,23 +176,32 @@ public:
 
     int ancestor(int v, int k) const {
         if (k < 0 || k > dep[v]) return -1;
-        while(true) {
-            int u = head[v];
-            if(id[v] - k >= id[u]) return id_inv[id[v] - k];
-            k -= id[v]-id[u]+1;
-            v = par[u];
-        }
+        return ascend(id[v], k);
     }
 
-    int distance(int u, int v) const { return dep[u] + dep[v] - 2*dep[lca(u, v)]; }
+    int distance(int u, int v) const {
+        int w = lca(u, v);
+        return (dep[u] - dep[w]) + (dep[v] - dep[w]);
+    }
 
     int jump(int u, int v, int k) const {
         if (k < 0 || tree_id[u] != tree_id[v]) return -1;
-        int w = lca(u, v);
-        int up = dep[u] - dep[w];
-        int length = up + (dep[v] - dep[w]);
-        if (k > length) return -1;
-        return k <= up ? ancestor(u, k) : ancestor(v, length - k);
+        int a = id[u], b = id[v], down = 0;
+        while (chain[a].first != chain[b].first) {
+            if (a > b) {
+                int len = a - chain[a].first + 1;
+                if (k < len) return id_inv[a - k];
+                k -= len;
+                a = chain[a].up;
+            } else {
+                down += b - chain[b].first + 1;
+                b = chain[b].up;
+            }
+        }
+        int len = a < b ? b - a : a - b;
+        if (k <= len) return id_inv[a < b ? a + k : a - k];
+        k -= len;
+        return k > down ? -1 : ascend(id[v], down - k);
     }
 
     pair<int, int> path_intersection(int a, int b, int c, int d) const {
@@ -173,8 +215,12 @@ public:
             return answer;
         };
         int x = project(c), y = project(d);
-        if (x == y && distance(c, x) + distance(x, d) != distance(c, d)) return {-1, -1};
-        if (distance(a, x) > distance(a, y)) swap(x, y);
+        if (x == y) {
+            if (!is_ancestor(x, c) && !is_ancestor(x, d)) return {-1, -1};
+            if (!is_ancestor(lca(c, d), x)) return {-1, -1};
+        }
+        auto rank = [&](int v) { return is_ancestor(v, a) ? -dep[v] : dep[v]; };
+        if (rank(x) > rank(y)) swap(x, y);
         return {x, y};
     }
 
@@ -192,12 +238,12 @@ public:
 
     template<typename F>
     void rerooted_subtree(int v, int root, const F& f, bool edge = false) const {
-        auto [l, r] = subtree(v);
-        if (id[root] < l || r <= id[root]) {
-            if (l + edge < r) f(l + edge, r);
+        if (!is_ancestor(v, root)) {
+            auto [l, r] = subtree(v, edge);
+            if (l < r) f(l, r);
             return;
         }
-        auto [begin, end] = subtree(ancestor(v, dep[v]), edge);
+        auto [begin, end] = subtree(component_root(v), edge);
         if (v == root) {
             if (begin < end) f(begin, end);
             return;
@@ -210,13 +256,14 @@ public:
 
     template<typename F>
     void path(int u, int v, const F &f, bool edge = false) const {
-        while (head[u] != head[v]){
-            if(id[u] > id[v]) swap(u, v);
-            f(id[head[v]], id[v]+1);
-            v = par[head[v]];
+        int a = id[u], b = id[v];
+        while (true) {
+            if (a > b) swap(a, b);
+            if (chain[b].first <= a) break;
+            f(chain[b].first, b + 1);
+            b = chain[b].up;
         }
-        if(id[u] > id[v]) swap(u, v);
-        if (id[u] + edge <= id[v]) f(id[u] + edge, id[v] + 1);
+        if (a + edge <= b) f(a + edge, b + 1);
     }
 
     template<typename F>
@@ -224,19 +271,20 @@ public:
         struct Interval { int l, r; };
         Interval pending[numeric_limits<unsigned>::digits];
         int size = 0;
-        while (head[u] != head[v]) {
-            if (id[u] > id[v]) {
-                f(id[head[u]], id[u] + 1, true);
-                u = par[head[u]];
+        int a = id[u], b = id[v];
+        while (chain[a].first != chain[b].first) {
+            if (a > b) {
+                f(chain[a].first, a + 1, true);
+                a = chain[a].up;
             } else {
-                pending[size++] = {id[head[v]], id[v] + 1};
-                v = par[head[v]];
+                pending[size++] = {chain[b].first, b + 1};
+                b = chain[b].up;
             }
         }
-        if (id[u] <= id[v]) {
-            if (id[u] + edge <= id[v]) f(id[u] + edge, id[v] + 1, false);
+        if (a <= b) {
+            if (a + edge <= b) f(a + edge, b + 1, false);
         } else {
-            f(id[v] + edge, id[u] + 1, true);
+            f(b + edge, a + 1, true);
         }
         while (size) {
             auto [l, r] = pending[--size];

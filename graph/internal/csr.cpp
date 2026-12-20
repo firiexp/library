@@ -2,7 +2,7 @@
 #define FIRIEXP_LIBRARY_GRAPH_INTERNAL_CSR_CPP
 
 namespace graph_detail {
-enum class CSRKind { directed, undirected_edge_ids };
+enum class CSRKind { directed, undirected, undirected_edge_ids };
 
 template<CSRKind Kind>
 struct CSR {
@@ -30,8 +30,8 @@ struct CSR {
         } else {
             for (int id = static_cast<int>(edges.size()); id > 0;) {
                 auto [u, v] = edges[--id];
-                elist[--start[v]] = id;
-                elist[--start[u]] = id;
+                elist[--start[v]] = Kind == CSRKind::undirected ? u : id;
+                elist[--start[u]] = Kind == CSRKind::undirected ? v : id;
             }
         }
     }

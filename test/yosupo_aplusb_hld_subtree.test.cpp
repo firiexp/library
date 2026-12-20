@@ -15,7 +15,7 @@ int main() {
     assert(forest.jump(0, 3, 1) == 2 && forest.jump(4, 6, 0) == -1);
     forest.build({5, 0, 6});
     assert((forest.par == vector<int>{-1, 4, 0, 2, 2, -1, -1}));
-    assert(forest.sub_size[4] == 2 && forest.head[1] == 0);
+    assert(forest.sub_size[4] == 2 && forest.head(1) == 0);
     forest.add_edge(3, 5);
     forest.add_edge(6, 1);
     forest.build({6});

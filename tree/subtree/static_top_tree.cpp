@@ -80,13 +80,13 @@ public:
         vector<int> subtree(hld.n);
         vector<WeightedNode> chain, branches;
         for (int end = hld.n; end > 0; ) {
-            int head = hld.head[hld.id_inv[end - 1]];
+            int first = hld.chain[end - 1].first;
             chain.clear();
-            for (int i = hld.id[head]; i < end; ++i) {
+            for (int i = first; i < end; ++i) {
                 int v = hld.id_inv[i], weight = 1;
                 branches.clear();
                 for (int u : hld.G[v]) {
-                    if (hld.par[u] != v || hld.head[u] != u) continue;
+                    if (hld.par[u] != v || hld.id[u] == i + 1) continue;
                     branches.push_back({make_node(AddEdge, subtree[u]), hld.sub_size[u]});
                     weight += hld.sub_size[u];
                 }
@@ -94,8 +94,8 @@ public:
                                           : make_node(AddVertex, v, merge_weighted(Rake, branches));
                 chain.push_back({id, weight});
             }
-            subtree[head] = merge_weighted(Compress, chain);
-            end = hld.id[head];
+            subtree[hld.id_inv[first]] = merge_weighted(Compress, chain);
+            end = first;
         }
     }
 

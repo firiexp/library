@@ -20,6 +20,12 @@ documentation_of: //tree/path/hld.cpp
   木辺を張る。償却 $O(1)$
 - `void build(vector<int> roots = {0})`
   前処理をする。根を `r` にするには `build({r})` とする。森では各成分の根を `roots` に1つずつ指定する。時間・領域 $O(N)$
+- `int head(int v) const`
+  `v` を含む重いパスの先頭の頂点を返す。$O(1)$
+- `int component_root(int v) const`
+  `v` の連結成分の根を返す。$O(1)$
+- `bool is_ancestor(int u, int v) const`
+  `u` の部分木に `v` が含まれるかを返す。同じ頂点なら `true`、異なる連結成分なら `false`。$O(1)$
 - `int lca(int u, int v) const`
   最近共通祖先を返す。$O(\log N)$
 - `int parent(int v) const`
@@ -114,4 +120,10 @@ if (x != -1) {
 辺クエリや非可換パス集約などの連携例は[HL分解とセグメント木の連携レシピ](../../guides/hld_recipes.html)を参照。
 
 ## 実装上の補足
-前処理は非再帰で行い、`path_ordered` は後半の区間を固定長配列に積むため動的確保を行わない。
+幅優先探索で各頂点の子を連続して並べ、部分木の頂点数が最大の子を先頭に移す。
+先頭の子へ進む辺を重い辺とし、重い辺をたどってできるパスごとに連続した `id` を割り当てる。
+このとき、`id_inv` の先頭から頂点を書き込み、末尾からは訪問を待つ頂点をスタックに積む。
+
+位置 `i = id[v]` に対し、`chain[i].first` は `head(v)` の位置、`chain[i].up` はその親の位置を表す。親がなければ `up` は `-1`。
+パスを分解するときは、`up` をたどって1つ上の重いパスに移る。
+`path_ordered` は後半の区間を固定長配列に積むため動的確保を行わない。
