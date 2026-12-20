@@ -43,7 +43,37 @@ void check(int n, const vector<pair<int, int>>& edges) {
     }
 }
 
+void check_nested(int n, bool extend) {
+    vector<pair<int, int>> edges;
+    for (int i = 0; i < n - 2; i += 2) edges.emplace_back(i, i + 1);
+    edges.emplace_back(n - 2, 0);
+    edges.emplace_back(n - 2, 1);
+    for (int i = 2; i < n - 2; i += 2) {
+        edges.emplace_back(i - 2, i);
+        edges.emplace_back(i - 2, i + 1);
+    }
+    if (extend) edges.emplace_back(n - 4, n - 1);
+    if (n <= 14) check(n, edges);
+    GeneralMatching gm(n);
+    for (auto [u, v] : edges) gm.add_edge(u, v);
+    int count = gm.max_matching();
+    assert(count == n / 2 - 1 + extend);
+    const auto& match = gm.get_match();
+    int used = 0;
+    for (auto [u, v] : edges) {
+        assert((match[u] == v) == (match[v] == u));
+        used += match[u] == v;
+    }
+    assert(used == count);
+}
+
 int main() {
+    for (bool extend : {false, true}) {
+        check_nested(14, extend);
+        check_nested(100000, extend);
+    }
+    check(12, {{0, 1}, {2, 3}, {4, 5}, {6, 7}, {8, 0}, {8, 1}, {2, 4}, {3, 4},
+               {3, 5}, {9, 2}, {6, 10}, {6, 11}, {7, 1}, {7, 5}});
     check(4, {{0, 1}, {0, 2}, {1, 3}});
     check(6, {{0, 1}, {1, 2}, {2, 0}, {1, 3}, {3, 4}, {2, 5}});
     check(10, {{0, 1}, {1, 2}, {2, 0}, {3, 4}, {4, 5}, {5, 3},

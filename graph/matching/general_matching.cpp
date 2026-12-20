@@ -4,9 +4,15 @@
 class GeneralMatching {
     int n;
     vector<pair<int, int>> edges;
-    vector<int> start, elist;
-    vector<int> match, parent, base, q;
-    vector<bool> used, blossom;
+    vector<int> start, elist, match, q;
+    static constexpr int unseen = -1, exhausted = -2;
+
+    struct Label {
+        int prev = unseen, bridge = -1, seen = -1;
+        int dsu = -1, base = -1;
+    };
+    vector<Label> label;
+    vector<pair<int, int>> path;
 
     void build_graph() {
         start.assign(n + 1, 0);
@@ -23,71 +29,97 @@ class GeneralMatching {
         }
     }
 
-    int lca(int a, int b) {
-        vector<bool> seen(n, false);
-        while (true) {
-            a = base[a];
-            seen[a] = true;
-            if (match[a] == -1) break;
-            a = parent[match[a]];
-        }
-        while (true) {
-            b = base[b];
-            if (seen[b]) return b;
-            if (match[b] == -1) break;
-            b = parent[match[b]];
-        }
-        return -1;
+    int find(int x) {
+        int &p = label[x].dsu;
+        if (p < 0) return x;
+        return p = find(p);
     }
 
-    void mark_path(int v, int b, int child) {
-        while (base[v] != b) {
-            blossom[base[v]] = blossom[base[match[v]]] = true;
-            parent[v] = child;
-            child = match[v];
-            v = parent[match[v]];
+    int base(int x) {
+        return label[find(x)].base;
+    }
+
+    void join(int b, int v) {
+        int x = find(b), y = find(v);
+        if (label[x].dsu > label[y].dsu) swap(x, y);
+        label[x].dsu += label[y].dsu;
+        label[y].dsu = x;
+        label[x].base = b;
+    }
+
+    void enqueue(int v, int prev, int bridge = -1) {
+        label[v] = {prev, bridge, -1, -1, v};
+        q.push_back(v);
+    }
+
+    int lca(int x, int y, int id) {
+        while (true) {
+            if (x >= 0) {
+                if (label[x].seen == id) return x;
+                label[x].seen = id;
+                x = match[x] < 0 ? -1 : base(label[x].prev);
+            }
+            swap(x, y);
         }
     }
 
-    int find_path(int root) {
-        fill(used.begin(), used.end(), false);
-        fill(parent.begin(), parent.end(), -1);
-        for (int i = 0; i < n; ++i) base[i] = i;
-        int head = 0, tail = 0;
-        q[tail++] = root;
-        used[root] = true;
-        while (head < tail) {
-            int v = q[head++];
+    void contract(int v, int to, int b) {
+        for (int x = base(v); x != b; x = base(label[x].prev)) {
+            int u = match[x];
+            enqueue(u, v, to);
+            join(b, x);
+            join(b, u);
+        }
+    }
+
+    void augment(int v, int to) {
+        match[to] = v;
+        path.emplace_back(v, to);
+        while (!path.empty()) {
+            auto [x, y] = path.back();
+            path.pop_back();
+            int u = match[x];
+            match[x] = y;
+            if (u < 0 || match[u] != x) continue;
+            int a = label[x].prev, b = label[x].bridge;
+            if (b < 0) {
+                match[u] = a;
+                path.emplace_back(a, u);
+            } else {
+                path.emplace_back(b, a);
+                path.emplace_back(a, b);
+            }
+        }
+    }
+
+    bool find_path(int root) {
+        q.clear();
+        enqueue(root, root);
+        for (int i = 0; i < (int)q.size(); ++i) {
+            int v = q[i];
             for (int ei = start[v]; ei < start[v + 1]; ++ei) {
                 int to = elist[ei];
-                if (base[v] == base[to] || match[v] == to) continue;
-                if (to == root || (match[to] != -1 && parent[match[to]] != -1)) {
-                    int cur = lca(v, to);
-                    fill(blossom.begin(), blossom.end(), false);
-                    mark_path(v, cur, to);
-                    mark_path(to, cur, v);
-                    for (int i = 0; i < n; ++i) {
-                        if (!blossom[base[i]]) continue;
-                        base[i] = cur;
-                        if (used[i]) continue;
-                        used[i] = true;
-                        q[tail++] = i;
-                    }
-                } else if (parent[to] == -1) {
-                    parent[to] = v;
-                    if (match[to] == -1) return to;
+                if (label[to].prev >= 0) {
+                    int x = base(v), y = base(to);
+                    if (x == y) continue;
+                    int b = lca(x, y, ei);
+                    contract(v, to, b);
+                    contract(to, v, b);
+                } else if (label[to].prev == unseen) {
                     int u = match[to];
-                    used[u] = true;
-                    q[tail++] = u;
+                    if (u == -1) {
+                        augment(v, to);
+                        return true;
+                    }
+                    if (label[u].prev == unseen) enqueue(u, v);
                 }
             }
         }
-        return -1;
+        return false;
     }
 
 public:
-    explicit GeneralMatching(int n)
-        : n(n), match(n, -1), parent(n), base(n), q(n), used(n), blossom(n) {}
+    explicit GeneralMatching(int n) : n(n), match(n, -1) {}
 
     void add_edge(int u, int v) {
         edges.emplace_back(u, v);
@@ -107,18 +139,14 @@ public:
                 break;
             }
         }
-        for (int i = 0; i < n; ++i) {
+        if (res == n / 2) return res;
+        label.resize(n);
+        q.reserve(n);
+        for (int i = 0; i < n && res < n / 2; ++i) {
             if (match[i] != -1) continue;
-            int v = find_path(i);
-            if (v == -1) continue;
-            ++res;
-            while (v != -1) {
-                int pv = parent[v];
-                int nv = pv == -1 ? -1 : match[pv];
-                match[v] = pv;
-                if (pv != -1) match[pv] = v;
-                v = nv;
-            }
+            bool found = find_path(i);
+            res += found;
+            for (int v : q) label[v].prev = found ? unseen : exhausted;
         }
         return res;
     }
