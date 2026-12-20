@@ -29,5 +29,14 @@ documentation_of: //graph/matching/hopcroft_karp.cpp
 辺追加後に再度呼ぶと、既存のマッチングから最大マッチングへ更新する。
 辞書順最小のマッチングが必要なときは `BipartiteMatchingLexMin` を使う。
 
+```cpp
+HopcroftKarp hk(3, 2);
+hk.add_edge(0, 1);
+hk.add_edge(2, 0);
+int size = hk.max_matching();  // 2
+auto pairs = hk.get_pairs();   // (0, 1), (2, 0)
+```
+
 ## 実装上の補足
-初回は貪欲法と次数 1 の頂点の剥ぎ取りで初期マッチングを作り、その後は BFS で層を作って最短増加路を DFS で探す。
+初回は貪欲法と次数 1 の頂点の剥ぎ取りで初期マッチングを作る。
+BFS で層を作り、DFS で互いに頂点を共有しない増加路を探す。最短の増加路に加えて、より長い増加路を同じ探索で選ぶこともある。

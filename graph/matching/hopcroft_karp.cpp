@@ -13,13 +13,12 @@ class HopcroftKarp {
 
     void build_graph() {
         start.assign(l + 1, 0);
-        elist.assign(edges.size(), 0);
-        for (auto &&[a, b] : edges) ++start[a + 1];
-        for (int i = 0; i < l; ++i) start[i + 1] += start[i];
-        auto counter = start;
-        for (auto &&[a, b] : edges) {
-            elist[counter[a]++] = b;
-        }
+        elist.resize(edges.size());
+        for (auto edge : edges) ++start[edge.first];
+        for (int i = 1; i < l; ++i) start[i] += start[i - 1];
+        start[l] = edges.size();
+        for (auto it = edges.rbegin(); it != edges.rend(); ++it)
+            elist[--start[it->first]] = it->second;
     }
 
     int greedy_match() {
@@ -103,7 +102,7 @@ class HopcroftKarp {
 
     bool build_layers(int root_count) {
         int head = 0, tail = root_count;
-        fill(dist.begin(), dist.end(), -1);
+        fill(dist.begin(), dist.end(), l);
         for (int i = 0; i < root_count; ++i) dist[bfs_order[i]] = 0;
         terminal_depth = l + 1;
         while (head < tail) {
@@ -115,7 +114,7 @@ class HopcroftKarp {
                     terminal_depth = dist[v] + 1;
                     return true;
                 }
-                if (dist[u] != -1) continue;
+                if (dist[u] != l) continue;
                 dist[u] = dist[v] + 1;
                 bfs_order[tail++] = u;
             }
@@ -123,10 +122,9 @@ class HopcroftKarp {
         return false;
     }
 
-    bool dfs(int v) {
-        int depth = dist[v] + 1;
+    bool dfs(int v, int depth = 1) {
         dist[v] = -1;
-        if (depth == terminal_depth) {
+        if (depth >= terminal_depth) {
             for (int ei = start[v]; ei < start[v + 1]; ++ei) {
                 int to = elist[ei];
                 if (match_right[to] != -1) continue;
@@ -134,15 +132,16 @@ class HopcroftKarp {
                 match_right[to] = v;
                 return true;
             }
-        } else {
-            for (int ei = start[v]; ei < start[v + 1]; ++ei) {
-                int to = elist[ei];
-                int u = match_right[to];
-                if (u == -1 || dist[u] != depth || !dfs(u)) continue;
-                match_left[v] = to;
-                match_right[to] = v;
-                return true;
-            }
+            if (depth >= 2LL * terminal_depth) return false;
+        }
+        for (int ei = start[v]; ei < start[v + 1]; ++ei) {
+            int to = elist[ei];
+            int u = match_right[to];
+            if (u == -1 || min(dist[u], terminal_depth) != min(depth, terminal_depth)) continue;
+            if (!dfs(u, depth + 1)) continue;
+            match_left[v] = to;
+            match_right[to] = v;
+            return true;
         }
         return false;
     }
@@ -150,7 +149,10 @@ class HopcroftKarp {
 public:
     vector<int> match_left, match_right;
 
-    explicit HopcroftKarp(int l, int r) : l(l), r(r), start(l + 1), dist(l), bfs_order(l), match_left(l, -1), match_right(r, -1) {}
+    explicit HopcroftKarp(int l, int r) : l(l), r(r), start(l + 1), dist(l), bfs_order(l), match_left(l, -1), match_right(r, -1) {
+        int n = min(l, r);
+        if (n > 1) edges.reserve(1U << (32 - __builtin_clz(n - 1)));
+    }
 
     void add_edge(int a, int b) {
         edges.emplace_back(a, b);
@@ -169,7 +171,7 @@ public:
             ret = peel_leaves();
             root_count = collect_free_roots();
         }
-        while (root_count && build_layers(root_count)) {
+        while (root_count && ret < r && build_layers(root_count)) {
             int remaining = 0;
             for (int i = 0; i < root_count; ++i) {
                 int v = bfs_order[i];
