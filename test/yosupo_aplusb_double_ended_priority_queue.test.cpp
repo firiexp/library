@@ -30,7 +30,43 @@ struct Key {
     }
 };
 
+struct MoveOnly {
+    unique_ptr<int> key;
+    explicit MoveOnly(int x) : key(make_unique<int>(x)) {}
+    bool operator<(const MoveOnly &other) const { return *key < *other.key; }
+};
+
+void check_move_only() {
+    mt19937 rng(914);
+    for (int n : {1, 2, 5, 6, 2047, 2048, 2049, 2050, 8193}) {
+        vector<MoveOnly> values;
+        multiset<int> expected;
+        for (int i = 0; i < n; ++i) {
+            int x = rng() % 1000;
+            values.emplace_back(x);
+            expected.insert(x);
+        }
+        DoubleEndedPriorityQueue<MoveOnly> heap(std::move(values));
+        for (int i = 0; i < 3 * n; ++i) {
+            if (i % 3 != 2) {
+                int x = rng() % 1000;
+                heap.push(MoveOnly(x));
+                expected.insert(x);
+            }
+            assert(*heap.min().key == *expected.begin());
+            assert(*heap.max().key == *expected.rbegin());
+            bool upper = rng() & 1;
+            auto it = upper ? prev(expected.end()) : expected.begin();
+            MoveOnly x = upper ? heap.pop_max() : heap.pop_min();
+            assert(*x.key == *it);
+            expected.erase(it);
+        }
+        assert(heap.empty());
+    }
+}
+
 int main() {
+    check_move_only();
     mt19937 rng(563);
     for (int n = 0; n <= 130; ++n) {
         vector<int> values(n);

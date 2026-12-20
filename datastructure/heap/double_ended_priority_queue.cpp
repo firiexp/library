@@ -17,34 +17,61 @@ class DoubleEndedPriorityQueue {
         return true;
     }
 
-    bool precedes(std::size_t a, std::size_t b, bool upper) const {
-        return upper ? heap[b] < heap[a] : heap[a] < heap[b];
+    template<bool Upper>
+    static bool precedes(const T &a, const T &b) {
+        return Upper ? b < a : a < b;
     }
 
-    void sift_down(std::size_t node, bool upper) {
-        const std::size_t nodes = (size() + 1) / 2;
-        while (node < nodes / 2) {
-            std::size_t child = 2 * node + 1;
-            std::size_t next = endpoint(child, upper);
-            if (child + 1 < nodes) {
-                std::size_t sibling = endpoint(child + 1, upper);
-                if (precedes(sibling, next, upper)) next = sibling;
+    template<bool Upper, bool Large = false>
+    void sift_down(std::size_t i, T value) {
+        const std::size_t n = size();
+        const std::size_t nodes = (n + 1) / 2;
+        while (i / 2 < nodes / 2) {
+            std::size_t child = 2 * (i / 2) + 1;
+            std::size_t j = 2 * child + Upper;
+            if (Large && j + 2 < n) {
+                j += 2 * precedes<Upper>(heap[j + 2], heap[j]);
+            } else {
+                j = endpoint(child, Upper);
+                if (child + 1 < nodes) {
+                    std::size_t k = endpoint(child + 1, Upper);
+                    if (precedes<Upper>(heap[k], heap[j])) j = k;
+                }
             }
-            std::size_t current = endpoint(node, upper);
-            if (!precedes(next, current, upper)) break;
-            std::iter_swap(heap.begin() + current, heap.begin() + next);
-            node = next / 2;
-            order_pair(node);
+            if (!precedes<Upper>(heap[j], value)) break;
+            heap[i] = std::move(heap[j]);
+            i = j;
         }
+        if ((i ^ 1) < n) {
+            if (!precedes<Upper>(heap[i ^ 1], value)) {
+                heap[i] = std::move(value);
+                return;
+            }
+            heap[i] = std::move(heap[i ^ 1]);
+            i ^= 1;
+        }
+        while (i >= 2) {
+            std::size_t parent = 2 * ((i - 2) / 4) + !Upper;
+            if (!precedes<Upper>(heap[parent], value)) break;
+            heap[i] = std::move(heap[parent]);
+            i = parent;
+        }
+        heap[i] = std::move(value);
     }
 
-    T pop_end(bool upper) {
+    template<bool Upper>
+    T pop_end() {
         assert(!empty());
-        std::size_t i = endpoint(0, upper);
+        std::size_t i = Upper && size() > 1;
         T result = std::move(heap[i]);
-        if (i + 1 < size()) heap[i] = std::move(heap.back());
-        heap.pop_back();
-        sift_down(0, upper);
+        if (i + 1 == size()) {
+            heap.pop_back();
+        } else {
+            T last = std::move(heap.back());
+            heap.pop_back();
+            if (size() >= 2048) sift_down<Upper, true>(i, std::move(last));
+            else sift_down<Upper>(i, std::move(last));
+        }
         return result;
     }
 
@@ -57,8 +84,10 @@ public:
         for (std::size_t node = (size() + 1) / 2; node > 0; ) {
             --node;
             order_pair(node);
-            sift_down(node, false);
-            sift_down(node, true);
+            if (node < (size() + 1) / 4) {
+                sift_down<false>(2 * node, std::move(heap[2 * node]));
+                sift_down<true>(2 * node + 1, std::move(heap[2 * node + 1]));
+            }
         }
     }
 
@@ -89,8 +118,8 @@ public:
         }
     }
 
-    T pop_min() { return pop_end(false); }
-    T pop_max() { return pop_end(true); }
+    T pop_min() { return pop_end<false>(); }
+    T pop_max() { return pop_end<true>(); }
 };
 
 #endif
