@@ -314,6 +314,7 @@ tree/structure/diameter_from_edges.cpp: "木の直径 (辺集合から求める)
 tree/subtree/dsu_on_tree.cpp: "DSU on Tree"
 tree/centroid/frequency_table_of_tree_distance.cpp: "Frequency Table of Tree Distance"
 tree/path/hld.cpp: "HL分解(HL Decomposition)"
+tree/path/vertex_add_path_sum.cpp: "木の頂点加算・パス和"
 tree/path/jump_on_tree.cpp: "Jump on Tree"
 tree/dynamic_tree/link_cut_tree.cpp: "Link-Cut Tree"
 tree/dynamic_tree/lazy_link_cut_tree.cpp: "動的森のパス更新・集約(Lazy Link-Cut Tree)"
