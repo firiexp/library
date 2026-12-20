@@ -1,7 +1,8 @@
+#include "../../util/internal/simd.cpp"
+
 #if !defined(FIRIEXP_LIBRARY_MATH_INTERNAL_FIXED_MOD_DOT_PRODUCT_CPP) || defined(FIRIEXP_LIBRARY_MATH_INTERNAL_FIXED_MOD_DOT_PRODUCT_SCOPED)
 #ifndef FIRIEXP_LIBRARY_MATH_INTERNAL_FIXED_MOD_DOT_PRODUCT_SCOPED
 #define FIRIEXP_LIBRARY_MATH_INTERNAL_FIXED_MOD_DOT_PRODUCT_CPP
-#include "../../util/internal/simd.cpp"
 #endif
 
 template<unsigned Mod>
