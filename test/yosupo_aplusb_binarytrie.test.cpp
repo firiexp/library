@@ -127,7 +127,10 @@ void order_check() {
     iota(bounds.begin(), bounds.end(), 0);
     for (int step = 0; step < 2000; ++step) {
         if (step % 100 == 0) {
-            for (unsigned x : bounds) assert(trie.erase(x, freq[x]));
+            for (unsigned x : bounds) {
+                bool erased = trie.erase(x, freq[x]);
+                assert(erased);
+            }
             fill(freq.begin(), freq.end(), 0);
         } else {
             unsigned x = rng() & MASK;
@@ -225,7 +228,8 @@ void self_check() {
     mt19937 rng(0);
     Binarytrie<unsigned, 30> churn;
     churn.add(123, 0);
-    assert(churn.erase(456, 0));
+    bool ok = churn.erase(456, 0);
+    assert(ok);
     assert(churn.nodes.size() == 1 && churn.empty());
     for (int i = 0; i < 500000; ++i) {
         unsigned x = rng() & ((1u << 30) - 1);
@@ -235,13 +239,16 @@ void self_check() {
         churn.xor_all(mask);
         x ^= mask;
         assert(churn.xor_min(x ^ 123) == 123);
-        assert(!churn.erase(x, 4));
+        ok = churn.erase(x, 4);
+        assert(!ok);
         assert(churn.count(x) == 3);
-        assert(churn.erase(x, 2));
+        ok = churn.erase(x, 2);
+        assert(ok);
         assert(churn.count(x) == 1);
-        assert(churn.erase(x));
+        ok = churn.erase(x);
+        assert(ok);
         assert(churn.empty() && churn.count(x) == 0);
-        assert(churn.nodes.size() == 16);
+        assert(churn.nodes.size() == 1 && churn.keys.size() == 1);
     }
     Binarytrie<unsigned, 30> window;
     multiset<unsigned> values;
@@ -255,18 +262,20 @@ void self_check() {
         if (order.size() > 32) {
             unsigned y = order.front();
             order.pop_front();
-            assert(window.erase(y));
+            ok = window.erase(y);
+            assert(ok);
             values.erase(values.find(y));
         }
         unsigned q = rng() & ((1u << 30) - 1), expected = ~0u;
         for (unsigned y : values) expected = min(expected, y ^ q);
         assert(window.xor_min(q) == expected);
-        assert(window.nodes.size() <= 1 + 15 * 33);
+        assert(window.nodes.size() <= 33 && window.forks.size() <= 33 && window.keys.size() <= 33);
         assert(window.size() == int(values.size()));
     }
     auto copied = window;
     while (!order.empty()) {
-        assert(copied.erase(order.front()));
+        ok = copied.erase(order.front());
+        assert(ok);
         order.pop_front();
     }
     assert(copied.empty() && !window.empty());
@@ -326,21 +335,24 @@ void reserve_check() {
     trie.reserve(INT_MAX);
     size_t capacity = trie.nodes.capacity();
     for (unsigned x = 0; x < 8; ++x) trie.add(x);
-    assert(trie.nodes.size() == 11 && trie.nodes.capacity() == capacity);
+    assert(trie.nodes.size() == 2 && trie.keys.size() == 8 && trie.nodes.capacity() == capacity);
 
     Binarytrie<unsigned, 5> odd;
     odd.reserve(9);
     capacity = odd.nodes.capacity();
+    auto fork_capacity = odd.forks.capacity(), key_capacity = odd.keys.capacity();
     for (unsigned x = 0; x < 32; x += 4) odd.add(x);
     odd.add(31);
-    assert(odd.nodes.size() == 1 + 2 + 8 + 9 && odd.nodes.capacity() == capacity);
+    assert(odd.nodes.size() == 3 && odd.keys.size() == 9 && odd.nodes.capacity() == capacity);
     odd.xor_all(31);
     assert(odd.min_element() == 0 && odd.max_element() == 31);
     assert(odd.kth_element(1) == 3 && odd.count_less(4) == 2);
     bool erased = odd.erase(0);
     assert(erased && odd.xor_min(0) == 3);
     odd.add(2);
-    assert(odd.nodes.size() == 1 + 2 + 8 + 9 && odd.nodes.capacity() == capacity);
+    assert(odd.nodes.size() == 3 && odd.keys.size() == 9 && odd.nodes.capacity() == capacity);
+
+    assert(odd.forks.capacity() == fork_capacity && odd.keys.capacity() == key_capacity);
 
     Binarytrie<uint64_t, 64> wide;
     uint64_t high = uint64_t(1) << 63;
@@ -358,7 +370,59 @@ void reserve_check() {
     assert(zero.nodes.capacity() == capacity && zero.count(0) == 1);
 }
 
+void compressed_check() {
+    using U = uint64_t;
+    mt19937_64 rng(6911);
+    Binarytrie<U, 64> trie;
+    vector<U> values;
+    for (int step = 0; step < 3000; ++step) {
+        U x = rng();
+        if (!values.empty() && step % 3) x = values[rng() % values.size()] ^ (U(1) << (rng() % 64));
+        if (values.empty() || (values.size() < 64 && rng() % 2)) {
+            trie.add(x, 2);
+            values.insert(values.end(), 2, x);
+        } else {
+            U y = values[rng() % values.size()];
+            bool erased = trie.erase(y, 2);
+            assert(erased);
+            for (int i = 0; i < 2; ++i) values.erase(find(values.begin(), values.end(), y));
+        }
+        U mask = rng();
+        trie.xor_all(mask);
+        for (auto &v : values) v ^= mask;
+        assert(trie.count(x) == count(values.begin(), values.end(), x));
+        verify_order(trie, values, U(rng()), {0, x, mask, ~U(0)});
+        assert(trie.nodes.size() <= 32 && trie.forks.size() <= 32 && trie.keys.size() <= 32);
+    }
+    Binarytrie<U, 64> path;
+    vector<U> powers{0};
+    path.add(0);
+    for (int i = 0; i < 64; i += 4) {
+        powers.push_back(U(1) << i);
+        path.add(powers.back());
+    }
+    assert(path.forks.size() == powers.size());
+    for (int i = 0; i < 64; i += 4) {
+        U x = U(2) << i;
+        path.add(x);
+        powers.push_back(x);
+        verify_order(path, powers, ~U(0), powers);
+        bool erased = path.erase(x);
+        assert(erased);
+        powers.pop_back();
+    }
+    while (!powers.empty()) {
+        bool erased = path.erase(powers.back());
+        assert(erased);
+        powers.pop_back();
+        verify_order(path, powers, U(1), powers);
+    }
+    Binarytrie<long long, 63> high({0, 1, LLONG_MAX - 1, LLONG_MAX});
+    verify_order(high, {0, 1, LLONG_MAX - 1, LLONG_MAX}, LLONG_MAX, {0, 1, 2, LLONG_MAX});
+}
+
 int main() {
+    compressed_check();
     reserve_check();
     count_limit_check();
     xor_all_check();
