@@ -56,6 +56,28 @@ void self_check() {
                 if (int(rng() % 100) < threshold) edges.emplace_back(u, v);
         check(n, edges, rng);
     }
+    for (int h : {31, 32, 33, 63, 64, 65, 127, 128, 129, 193}) {
+        int n = h + 30;
+        vector<int> id(n);
+        iota(id.begin(), id.end(), 0);
+        shuffle(id.begin(), id.end(), rng);
+        vector<pair<int, int>> edges;
+        for (int u = 0; u < h; ++u)
+            for (int v = 0; v < u; ++v)
+                edges.emplace_back(id[u], id[v]);
+        check(n, edges, rng);
+        for (int i = h; i < n; ++i) {
+            edges.emplace_back(id[i], id[0]);
+            edges.emplace_back(id[i], id[h - 1]);
+            if (i > h) edges.emplace_back(id[i], id[i - 1]);
+        }
+        check(n, edges, rng);
+    }
+    vector<pair<int, int>> bipartite;
+    for (int i = 0; i < 80; ++i)
+        for (int j = 80; j < 160; ++j)
+            bipartite.emplace_back(i, j);
+    check(160, bipartite, rng);
     vector<pair<int, int>> star, complete;
     for (int v = 1; v < 100000; ++v) star.emplace_back(0, v);
     long long count = 0;
