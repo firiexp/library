@@ -38,4 +38,16 @@ int main() {
         auto b = sieve.sum(g, [](int, int e) { return e == 1 ? -1 : 0; });
         assert(a == phi[n] && b == mu[n]);
     }
+    for (int r : {67, 100, 257, 999, 4096, 10000}) {
+        for (int offset : {-1, 0, 1, r - 1, r, r + 1}) {
+            long long n = 1LL * r * r + offset;
+            Min25Sieve<long long> sieve(n);
+            auto g = sieve.prime_sum([](long long x) { return x; });
+            for (auto &x : g) x *= 2;
+            auto ans = sieve.sum(move(g), [](int, int e) { return e + 1; });
+            long long expected = 0;
+            for (long long i = 1; i * i <= n; ++i) expected += 2 * (n / i - i) + 1;
+            assert(ans == expected);
+        }
+    }
 }
