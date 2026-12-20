@@ -1,11 +1,11 @@
 #ifndef FIRIEXP_LIBRARY_GRAPH_MATCHING_GENERAL_WEIGHTED_MATCHING_CPP
 #define FIRIEXP_LIBRARY_GRAPH_MATCHING_GENERAL_WEIGHTED_MATCHING_CPP
 
-template<class Cost = long long>
-class GeneralWeightedMatching {
+namespace general_weighted_matching_detail {
+template<class Cost, class Wide>
+class Solver {
     static_assert(numeric_limits<Cost>::is_integer && numeric_limits<Cost>::is_signed
                   && numeric_limits<Cost>::digits <= 127);
-    using Wide = __uint128_t;
     enum Label { unseen, outer, inner };
 
     struct Edge {
@@ -14,25 +14,42 @@ class GeneralWeightedMatching {
     };
 
     int n, nodes;
-    vector<vector<Edge>> edge;
+    vector<Cost> weight;
+    vector<vector<Edge>> blossom;
     vector<vector<int>> cycle;
     vector<int> top, enclosing, mate, parent, best;
-    vector<Wide> dual;
+    vector<Wide> dual, gap;
     vector<Label> label;
     vector<int> queue;
+
+    size_t index(int u, int v) const {
+        return size_t(u) * (n + 1) + v;
+    }
+
+    Edge edge(int u, int v) const {
+        if (u > n) return blossom[u][v];
+        if (v <= n) return {u, v, weight[index(u, v)]};
+        const Edge &e = blossom[v][u];
+        return {e.to, e.from, e.weight};
+    }
 
     Wide slack(const Edge &e) const {
         return dual[e.from] + dual[e.to] - 2 * Wide(e.weight);
     }
 
-    void consider(int u, int b) {
-        if (!best[b] || slack(edge[u][b]) < slack(edge[best[b]][b])) best[b] = u;
+    void consider(int u, int b, Wide value) {
+        if (!best[b] || value < gap[b]) {
+            best[b] = u;
+            gap[b] = value;
+        }
     }
 
     void rebuild_best(int b) {
         best[b] = 0;
         for (int u = 1; u <= n; ++u) {
-            if (top[u] != b && label[top[u]] == outer && edge[u][b].weight) consider(u, b);
+            if (top[u] == b || label[top[u]] != outer) continue;
+            Edge e = edge(u, b);
+            if (e.weight) consider(u, b, slack(e));
         }
     }
 
@@ -60,7 +77,7 @@ class GeneralWeightedMatching {
     }
 
     void set_mate(int b, int other) {
-        Edge e = edge[b][other];
+        Edge e = edge(b, other);
         mate[b] = e.to;
         if (b <= n) return;
         int entry = child_at(b, e.from);
@@ -101,6 +118,7 @@ class GeneralWeightedMatching {
         while (flower <= nodes && top[flower]) ++flower;
         nodes = max(nodes, flower);
         auto &c = cycle[flower];
+        if (blossom[flower].empty()) blossom[flower].resize(top.size());
         c = {base};
         auto append_path = [&](int x) {
             while (x != base) {
@@ -124,20 +142,20 @@ class GeneralWeightedMatching {
             Edge chosen;
             if (top[x] && top[x] != flower) {
                 for (int child : c) {
-                    Edge candidate = edge[child][x];
+                    Edge candidate = edge(child, x);
                     if (candidate.weight && (!chosen.weight || slack(candidate) < slack(chosen))) {
                         chosen = candidate;
                     }
                 }
             }
-            edge[flower][x] = chosen;
-            edge[x][flower] = {chosen.to, chosen.from, chosen.weight};
+            blossom[flower][x] = chosen;
+            if (x > n) blossom[x][flower] = {chosen.to, chosen.from, chosen.weight};
         }
         rebuild_best(flower);
     }
 
     void expand(int b) {
-        int entry = child_at(b, edge[b][parent[b]].from);
+        int entry = child_at(b, edge(b, parent[b]).from);
         int i = orient_cycle(b, entry);
         auto &c = cycle[b];
         for (int child : c) {
@@ -146,7 +164,7 @@ class GeneralWeightedMatching {
         }
         for (int j = 0; j < i; j += 2) {
             int x = c[j], y = c[j + 1];
-            parent[x] = edge[y][x].from;
+            parent[x] = edge(y, x).from;
             label[x] = inner;
             label[y] = outer;
             rebuild_best(y);
@@ -201,12 +219,14 @@ class GeneralWeightedMatching {
             while (head < queue.size()) {
                 int u = queue[head++];
                 for (int v = 1; v <= n; ++v) {
-                    const Edge &e = edge[u][v];
-                    if (!e.weight || top[u] == top[v] || label[top[v]] == inner) continue;
-                    if (slack(e) == 0) {
-                        if (visit(e)) return true;
+                    Cost w = weight[index(u, v)];
+                    int b = top[v];
+                    if (!w || top[u] == b || label[b] == inner) continue;
+                    Wide value = dual[u] + dual[v] - 2 * Wide(w);
+                    if (!value) {
+                        if (visit({u, v, w})) return true;
                     } else {
-                        consider(u, top[v]);
+                        consider(u, b, v == b ? value : slack(edge(u, b)));
                     }
                 }
             }
@@ -216,8 +236,7 @@ class GeneralWeightedMatching {
                 if (label[b] == inner) {
                     if (b > n) step = min(step, dual[b] / 2);
                 } else if (best[b]) {
-                    Wide gap = slack(edge[best[b]][b]);
-                    step = min(step, label[b] == outer ? gap / 2 : gap);
+                    step = min(step, label[b] == outer ? gap[b] / 2 : gap[b]);
                 }
             }
             if (step == dual[free_vertex]) return false;
@@ -225,15 +244,17 @@ class GeneralWeightedMatching {
                 if (label[top[u]] == outer) dual[u] -= step;
                 if (label[top[u]] == inner) dual[u] += step;
             }
-            for (int b = n + 1; b <= nodes; ++b) {
+            for (int b = 1; b <= nodes; ++b) {
                 if (top[b] != b) continue;
+                if (best[b] && label[b] != inner) gap[b] -= label[b] == outer ? 2 * step : step;
+                if (b <= n) continue;
                 if (label[b] == outer) dual[b] += 2 * step;
                 if (label[b] == inner) dual[b] -= 2 * step;
             }
             for (int b = 1; b <= nodes; ++b) {
                 int u = best[b];
                 if (top[b] != b || !u || top[u] == b || label[b] == inner) continue;
-                if (slack(edge[u][b]) == 0 && visit(edge[u][b])) return true;
+                if (!gap[b] && visit(edge(u, b))) return true;
             }
             for (int b = n + 1; b <= nodes; ++b) {
                 if (top[b] == b && label[b] == inner && dual[b] == 0) expand(b);
@@ -241,10 +262,11 @@ class GeneralWeightedMatching {
         }
     }
 
-    explicit GeneralWeightedMatching(int n)
-        : n(n), nodes(n), edge(2 * n + 1, vector<Edge>(2 * n + 1)), cycle(edge.size()),
-          top(edge.size()), enclosing(edge.size()), mate(edge.size()), parent(edge.size()),
-          best(edge.size()), dual(edge.size()), label(edge.size()) {
+public:
+    explicit Solver(int n)
+        : n(n), nodes(n), weight(size_t(n + 1) * (n + 1)), blossom(n + n / 2 + 1), cycle(blossom.size()),
+          top(blossom.size()), enclosing(blossom.size()), mate(blossom.size()), parent(blossom.size()),
+          best(blossom.size()), dual(blossom.size()), gap(blossom.size()), label(blossom.size()) {
         for (int u = 1; u <= n; ++u) top[u] = u;
     }
 
@@ -255,8 +277,7 @@ class GeneralWeightedMatching {
             if (w <= 0) continue;
             ++u;
             ++v;
-            edge[u][v] = {u, v, w};
-            edge[v][u] = {v, u, w};
+            weight[index(u, v)] = weight[index(v, u)] = w;
             largest = max(largest, w);
         }
         fill(dual.begin() + 1, dual.begin() + n + 1, largest);
@@ -266,17 +287,29 @@ class GeneralWeightedMatching {
         for (int u = 1; u <= n; ++u) {
             int v = mate[u];
             if (u < v) {
-                total += edge[u][v].weight;
+                total += weight[index(u, v)];
                 pairs.emplace_back(u - 1, v - 1);
             }
         }
         return {total, move(pairs)};
     }
+};
+}
 
-public:
+template<class Cost = long long>
+struct GeneralWeightedMatching {
     static pair<Cost, vector<pair<int, int>>> solve(int n, const vector<tuple<int, int, Cost>> &edges) {
         assert(0 <= n && n <= (numeric_limits<int>::max() - 1) / 2);
-        return GeneralWeightedMatching(n).run(edges);
+        using general_weighted_matching_detail::Solver;
+        if constexpr (sizeof(Cost) <= 8) {
+            for (const auto &e : edges) {
+                if (get<2>(e) > numeric_limits<long long>::max() / 2)
+                    return Solver<Cost, __uint128_t>(n).run(edges);
+            }
+            return Solver<Cost, unsigned long long>(n).run(edges);
+        } else {
+            return Solver<Cost, __uint128_t>(n).run(edges);
+        }
     }
 };
 
