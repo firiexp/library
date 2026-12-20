@@ -16,18 +16,60 @@ void check(const string &s, const SuffixAutomaton<W> &sam) {
     assert(!sam.kth_substring(LLONG_MIN));
     assert(!sam.kth_substring(substrings.size()));
     assert(!sam.kth_substring(LLONG_MAX));
-    long long k = 0;
-    for (const auto &expected : substrings) {
-        auto range = sam.kth_substring(k++);
+    auto verify = [&](long long k, const string &expected) {
+        auto range = sam.kth_substring(k);
         assert(range);
         auto [l, r] = *range;
         assert(0 <= l && l < r && r <= (int)s.size());
         assert(s.substr(l, r - l) == expected);
-        assert(sam.kth_substring(k - 1) == range);
+        assert(sam.kth_substring(k) == range);
+    };
+    auto lo = substrings.begin();
+    auto hi = substrings.rbegin();
+    for (int i = 0; i < (int)substrings.size() / 2; ++i) {
+        verify(substrings.size() - 1 - i, *hi++);
+        verify(i, *lo++);
     }
+    long long k = 0;
+    for (const auto &expected : substrings) verify(k++, expected);
 }
 
 int main() {
+    SuffixAutomaton<1> single(string(200000, 'a'));
+    auto middle = single.kth_substring(99999);
+    assert(middle && middle->second - middle->first == 100000);
+    for (char c : {'a', 'b'}) {
+        int n = 100000;
+        string text(n - 1, c);
+        text += c == 'a' ? 'b' : 'a';
+        SuffixAutomaton<2> index(text);
+        assert(index.count_distinct_substrings() == 2 * n - 1);
+        for (int i = 0; i < 2 * n - 1; ++i) {
+            int k = i % 2 ? i / 2 : 2 * n - 2 - i / 2;
+            auto range = index.kth_substring(k);
+            assert(range);
+            auto [l, r] = *range;
+            bool suffix = c == 'a' ? k >= n - 1 : k % 2 == 0;
+            int length = c == 'a' ? min(k + 1, 2 * n - 1 - k) : k / 2 + 1;
+            assert(0 <= l && r <= n && r - l == length && (r == n) == suffix);
+        }
+    }
+    SuffixAutomaton<3> partial(string("abacaba"));
+    auto first = partial.kth_substring(0);
+    auto copy = partial;
+    partial.add('b');
+    check("abacabab", partial);
+    check("abacaba", copy);
+    assert(first == copy.kth_substring(0));
+    for (string block : {"ab", "aab", "abcab", "ababac", "abbabab"}) {
+        SuffixAutomaton<3> periodic;
+        string text;
+        for (char c : block + block + block + "c") {
+            periodic.add(c);
+            text += c;
+            check(text, periodic);
+        }
+    }
     for (int n = 0; n <= 9; ++n) for (int mask = 0; mask < (1 << n); ++mask) {
         string s(n, 'a');
         for (int i = 0; i < n; ++i) s[i] += (mask >> i) & 1;

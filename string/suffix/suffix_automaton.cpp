@@ -30,7 +30,7 @@ struct SuffixAutomaton {
     }
 
     void reserve(int n) {
-        nodes.reserve(2 * n + 1);
+        nodes.reserve(2ULL * n + 1);
     }
 
     static int ord(char c) {
@@ -38,7 +38,7 @@ struct SuffixAutomaton {
     }
 
     int add(char c) {
-        ways.clear();
+        skip.clear();
         occurrence_begin.clear();
         int k = ord(c);
         int cur = nodes.size();
@@ -110,34 +110,30 @@ struct SuffixAutomaton {
     }
 
     optional<pair<int, int>> kth_substring(long long k) const {
-        if (k < 0) return nullopt;
-        if (ways.empty()) {
-            auto order = order_by_length();
-            ways.assign(nodes.size(), 1);
-            for (int i = (int)order.size() - 1; i >= 0; --i) {
-                int v = order[i];
-                for (int to : nodes[v].next) if (to != -1) ways[v] += ways[to];
+        if (k < 0 || k >= distinct) return nullopt;
+        int leaves = nodes[last].len - nodes[nodes[last].link].len;
+        if (skip.empty()) {
+            for (auto &side : sides) {
+                side.ranges.clear();
+                side.stack.clear();
+                side.count = 0;
+            }
+            skip.assign(nodes.size(), last);
+            for (int v = 1; v < (int)nodes.size(); ++v) {
+                int u = nodes[v].link;
+                if (nodes[u].len < leaves) skip[u] = -1;
             }
         }
-        if (k >= ways[0] - 1) return nullopt;
-        int v = 0, length = 0;
-        while (true) {
-            for (int to : nodes[v].next) {
-                if (to == -1) continue;
-                if (k >= ways[to]) {
-                    k -= ways[to];
-                    continue;
-                }
-                v = to;
-                ++length;
-                if (k == 0) {
-                    int end = nodes[v].first_pos + 1;
-                    return pair<int, int>{end - length, end};
-                }
-                --k;
-                break;
-            }
-        }
+        long long from_end = distinct - 1 - k;
+        bool reverse = from_end - sides[1].count < k - sides[0].count;
+        Side &side = sides[reverse];
+        if (reverse) k = from_end;
+        while (side.count <= k) extend_index(side, reverse, leaves);
+        auto it = upper_bound(side.ranges.begin(), side.ranges.end(), k,
+                              [](long long x, const Range &r) { return x < r.limit; });
+        int offset = int(it->limit - k);
+        int r = reverse ? it->begin + it->common + offset : nodes[last].len - offset + 1;
+        return pair<int, int>{it->begin, r};
     }
 
     vector<int> order_by_length() const {
@@ -184,8 +180,63 @@ struct SuffixAutomaton {
 
 private:
     long long distinct = 0;
-    mutable vector<long long> ways;
+    struct Range {
+        long long limit;
+        int begin, common;
+    };
+    struct Side {
+        vector<pair<int, int>> stack;
+        vector<Range> ranges;
+        long long count = 0;
+    };
+    mutable vector<int> skip;
     mutable vector<int> occurrence_begin, occurrence_end, occurrence_positions;
+    mutable Side sides[2];
+
+    void extend_index(Side &side, bool reverse, int leaves) const {
+        int n = nodes[last].len;
+        if (side.ranges.empty()) {
+            side.stack.reserve(leaves);
+            side.ranges.reserve(leaves);
+            side.stack.emplace_back(0, 0);
+        }
+        auto [v, len] = side.stack.back();
+        side.stack.pop_back();
+        int common = max(0, len - 1);
+        int prev = -1;
+        while (true) {
+            if (skip[v] >= 0) {
+                len += nodes[skip[v]].first_pos - nodes[v].first_pos;
+                v = skip[v];
+            }
+            int child = -1;
+            size_t pending = side.stack.size();
+            if (v != last) {
+                for (int i = 0; i < W; ++i) {
+                    int to = nodes[v].next[reverse ? i : W - i - 1];
+                    if (to < 0) continue;
+                    if (child != -1) side.stack.emplace_back(child, len + 1);
+                    child = to;
+                }
+            }
+            if (v == last || side.stack.size() > pending) {
+                while (prev >= 0) {
+                    int u = skip[prev];
+                    skip[prev] = v;
+                    prev = u;
+                }
+                if (v == last) break;
+            } else {
+                skip[v] = prev;
+                prev = v;
+            }
+            v = child;
+            ++len;
+        }
+        if (reverse) common = side.stack.empty() ? 0 : side.stack.back().second - 1;
+        side.count += len - common;
+        side.ranges.push_back({side.count, n - len, common});
+    }
 
     void prepare_occurrences() const {
         int n = nodes.size();
