@@ -10,6 +10,7 @@ struct XorBasis {
 
     std::array<U, B> basis{};
     int rank = 0;
+    U pivots = 0;
 
     int size() const {
         return rank;
@@ -23,15 +24,12 @@ struct XorBasis {
         U y = reduce_unsigned(static_cast<U>(x));
         if (y == 0) return false;
 
-        int p = B - 1;
-        while (((y >> p) & 1) == 0) --p;
-        for (int i = 0; i < p; ++i) {
-            if ((y >> i) & 1) y ^= basis[i];
-        }
+        int p = highest(y);
         basis[p] = y;
+        pivots |= U(1) << p;
         ++rank;
         for (int i = p + 1; i < B; ++i) {
-            if ((basis[i] >> p) & 1) basis[i] ^= y;
+            basis[i] ^= (U(0) - ((basis[i] >> p) & 1)) & y;
         }
         return true;
     }
@@ -45,19 +43,16 @@ struct XorBasis {
     }
 
     T get_max(T x = 0) const {
-        U y = static_cast<U>(x);
-        for (int i = B - 1; i >= 0; --i) {
-            if (basis[i] == 0) continue;
-            U z = y ^ basis[i];
-            if (z > y) y = z;
-        }
-        return static_cast<T>(y);
+        U y = ~static_cast<U>(x);
+        return static_cast<T>(U(~reduce_unsigned(y)));
     }
 
     optional<T> kth(U k) const {
         if (rank < B && k >= (U(1) << rank)) return nullopt;
+        if (rank == B) return static_cast<T>(k);
+        if (rank == 0) return T(0);
         U value = 0;
-        for (int i = 0; i < B; ++i) {
+        for (int i = lowest(pivots), last = highest(pivots); i <= last; ++i) {
             if (basis[i] == 0) continue;
             if (k & 1) value ^= basis[i];
             k >>= 1;
@@ -66,37 +61,38 @@ struct XorBasis {
     }
 
     U order_of_key(T x) const {
+        if (rank == B) return static_cast<U>(x);
         U target = static_cast<U>(x), value = 0, result = 0;
         int remaining = rank;
         for (int i = B - 1; i >= 0; --i) {
-            if (basis[i] != 0) {
-                --remaining;
-                if ((target >> i) & 1) {
-                    result += U(1) << remaining;
-                    value ^= basis[i];
-                }
-            } else if (((value ^ target) >> i) & 1) {
-                if ((target >> i) & 1) result += U(1) << remaining;
-                break;
+            if (basis[i] == 0) {
+                if (((value ^ target) >> i) & 1) break;
+                continue;
             }
+            U bit = (target >> i) & 1;
+            result |= bit << --remaining;
+            value ^= (U(0) - bit) & basis[i];
         }
+        if (value < target) result += U(1) << remaining;
         return result;
     }
 
     void merge(const XorBasis &other) {
-        for (int i = 0; i < B; ++i) {
-            if (other.basis[i] != 0) add(static_cast<T>(other.basis[i]));
+        for (U mask = other.pivots; mask; mask &= mask - 1) {
+            add(static_cast<T>(other.basis[lowest(mask)]));
         }
     }
 
     XorBasis intersection(const XorBasis &other) const {
+        if (empty() || other.empty()) return {};
+        if (rank == B) return other;
+        if (other.rank == B) return *this;
         auto row = basis, from_a = basis;
         XorBasis result;
-        for (int i = 0; i < B; ++i) {
-            U x = other.basis[i], y = 0;
-            if (x == 0) continue;
-            for (int j = B - 1; j >= 0; --j) {
-                if (((x >> j) & 1) == 0) continue;
+        for (U mask = other.pivots; mask; mask &= mask - 1) {
+            U x = other.basis[lowest(mask)], y = 0;
+            while (x) {
+                int j = highest(x);
                 if (row[j] == 0) {
                     row[j] = x;
                     from_a[j] = y;
@@ -111,11 +107,23 @@ struct XorBasis {
     }
 
 private:
-    U reduce_unsigned(U x) const {
-        for (int i = B - 1; i >= 0; --i) {
-            if (((x >> i) & 1) == 0 || basis[i] == 0) continue;
-            x ^= basis[i];
+    static int highest(U x) {
+        if constexpr (B > 64) {
+            if (x >> 64) return 127 - __builtin_clzll(x >> 64);
         }
+        return 63 - __builtin_clzll(x);
+    }
+
+    static int lowest(U x) {
+        if constexpr (B > 64) {
+            if (!static_cast<unsigned long long>(x)) return 64 + __builtin_ctzll(x >> 64);
+        }
+        return __builtin_ctzll(x);
+    }
+
+    U reduce_unsigned(U x) const {
+        if (rank == B) return 0;
+        for (U mask = x & pivots; mask; mask &= mask - 1) x ^= basis[lowest(mask)];
         return x;
     }
 };

@@ -12,12 +12,14 @@ documentation_of: //tree/path/hld.cpp
 
 - `HeavyLightDecomposition hld(n)`
   頂点数 `n` の木を作る。$O(N)$
+- `HeavyLightDecomposition hld(n, edges)`
+  頂点数 `n` と無向辺の列 `const vector<pair<int, int>>& edges` から木を作る。$O(N)$
 - `HeavyLightDecomposition hld(g)`
   隣接リスト `const vector<vector<int>>& g` から木を作る。$O(N)$
 - `void add_edge(int u, int v)`
   木辺を張る。償却 $O(1)$
 - `void build(vector<int> roots = {0})`
-  前処理をする。森では各成分の根を `roots` に1つずつ指定する。時間・領域 $O(N)$
+  前処理をする。根を `r` にするには `build({r})` とする。森では各成分の根を `roots` に1つずつ指定する。時間・領域 $O(N)$
 - `int lca(int u, int v) const`
   最近共通祖先を返す。$O(\log N)$
 - `int parent(int v) const`

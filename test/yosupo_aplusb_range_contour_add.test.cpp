@@ -24,13 +24,25 @@ void check(const vector<vector<int>> &g, mt19937 &rng) {
     }
     vector<long long> values(n);
     for (auto &x : values) x = int(rng() % 101) - 50;
+    vector<pair<int, int>> edges;
+    for (int u = 0; u < n; ++u) for (int v : g[u]) {
+        if (u < v) edges.emplace_back(u, v);
+    }
+    for (auto &[u, v] : edges) if (rng() & 1) swap(u, v);
+    shuffle(edges.begin(), edges.end(), rng);
     RangeContourAdd contour(vector<vector<int>>(g), values);
-    for (int u = 0; u < n; ++u) assert(contour.get(u) == values[u]);
+    RangeContourAdd from_edges(edges, values, rng() % n);
+    for (int u = 0; u < n; ++u) {
+        assert(contour.get(u) == values[u]);
+        assert(from_edges.get(u) == values[u]);
+    }
     auto update = [&](int v, int l, int r, long long x) {
         contour.add(v, l, r, x);
+        from_edges.add(v, l, r, x);
         for (int u = 0; u < n; ++u) {
             if (l <= distance[v][u] && distance[v][u] < r) values[u] += x;
             assert(contour.get(u) == values[u]);
+            assert(from_edges.get(u) == values[u]);
         }
     };
     for (int v = 0; v < n; ++v) {
@@ -50,7 +62,8 @@ void check(const vector<vector<int>> &g, mt19937 &rng) {
 }
 
 int main() {
-    RangeContourAdd empty({}, {});
+    RangeContourAdd empty(vector<vector<int>>{}, {});
+    RangeContourAdd empty_edges(vector<pair<int, int>>{}, {});
     mt19937 rng(547);
     for (int n : {1, 2, 7, 16, 31, 64}) {
         vector<vector<int>> path(n), star(n), binary(n);
@@ -79,10 +92,12 @@ int main() {
         }
         check(g, rng);
     }
-    RangeContourAdd extremes({{1}, {0, 2}, {1}}, {0, 0, 0});
+    RangeContourAdd extremes(vector<vector<int>>{{1}, {0, 2}, {1}}, {0, 0, 0}, 2);
     extremes.add(0, 0, 2, LLONG_MIN);
     extremes.add(2, 0, 2, LLONG_MAX);
     assert(extremes.get(0) == LLONG_MIN);
     assert(extremes.get(1) == -1);
     assert(extremes.get(2) == LLONG_MAX);
+    extremes.add(1, 0, 1, LLONG_MAX);
+    assert(extremes.get(1) == LLONG_MAX - 1);
 }

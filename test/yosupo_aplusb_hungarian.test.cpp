@@ -73,6 +73,12 @@ int main() {
         both<double>({{0, sign, 2 * sign}, {0, 3 * sign, 3 * sign}, {x, x, x}});
     }
     both<double>({{0.1, -0.2, 0.3}, {-0.4, 0.5, -0.6}});
+    both<int>({{0, 1, 2, 3}, {0, 5, 5, 5}, {3, 3, 0, 3}, {3, 3, 0, 0}});
+    for (int mask = 0; mask < (1 << 12); ++mask) {
+        vector<vector<int>> cost(3, vector<int>(4));
+        for (int i = 0; i < 12; ++i) cost[i / 4][i % 4] = mask >> i & 1;
+        both(cost);
+    }
     const long long bound = 2000000000000000000LL;
     for (int sign : {-1, 1}) {
         vector<vector<long long>> cost(10, vector<long long>(10));

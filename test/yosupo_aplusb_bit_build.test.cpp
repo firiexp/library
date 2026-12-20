@@ -50,6 +50,18 @@ int main() {
         }
     }
     mt19937 rng(98);
+    for (int n = 0; n <= 32; ++n) {
+        BIT<long long> diff(n);
+        vector<long long> a(n);
+        for (int l = 0; l <= n; ++l) {
+            for (int r = l; r <= n; ++r) {
+                int x = int(rng() % 201) - 100;
+                diff.add_difference(l, r, x);
+                for (int i = l; i < r; ++i) a[i] += x;
+                for (int i = 0; i < n; ++i) assert(diff.sum(i + 1) == a[i]);
+            }
+        }
+    }
     for (int tc = 0; tc < 200; ++tc) {
         int n = 1 + rng() % 100;
         vector<long long> a(n);

@@ -78,7 +78,7 @@ void check(const vector<T>& input, const vector<T>& probes) {
 template<class T>
 void check_radix() {
     mt19937_64 rng(481);
-    for (int n : {8191, 8192, 8193, 65535, 65536, 65537, 100000}) {
+    for (int n : {127, 128, 129, 255, 256, 257, 8191, 8192, 8193, 65535, 65536, 65537, 100000}) {
         for (int mode = 0; mode < 7; ++mode) {
             vector<T> input(n);
             for (T& x : input) {
@@ -97,7 +97,7 @@ void check_radix() {
             vector<T> expected = input;
             sort(expected.begin(), expected.end());
             expected.erase(unique(expected.begin(), expected.end()), expected.end());
-            const CoordinateCompression<T> cc(std::move(input));
+            const CoordinateCompression<T, true> cc(std::move(input));
             assert(cc.size() == (int)expected.size());
             for (int i = 0; i < cc.size(); ++i) assert(cc.value(i) == expected[i]);
             vector<T> probes{numeric_limits<T>::lowest(), numeric_limits<T>::max(), T(0), T(1)};
@@ -144,6 +144,20 @@ int main() {
     check<long long>({LLONG_MIN, LLONG_MAX, 0, LLONG_MIN},
                      {LLONG_MIN, LLONG_MIN + 1, -1, 0, 1, LLONG_MAX - 1, LLONG_MAX});
     check<unsigned long long>({0, ULLONG_MAX, 1, ULLONG_MAX}, {0, 1, 2, ULLONG_MAX - 1, ULLONG_MAX});
+    check<double>({-0.5, 0, 0.5, -0.5}, {-1, -0.5, 0, 0.25, 0.5, 1});
+    for (int n : {127, 128, 129, 255, 256, 257, 4096}) {
+        vector<long long> xs(n);
+        for (int i = 0; i < n; ++i) xs[i] = 3 * i - n;
+        xs.front() = LLONG_MIN;
+        xs.back() = LLONG_MAX;
+        CoordinateCompression<long long> cc(xs);
+        CoordinateCompression<long long, true> indexed(xs);
+        for (int x = -n - 1; x <= 2 * n; ++x) {
+            assert(indexed.lower_bound(x) == cc.lower_bound(x));
+            assert(indexed.upper_bound(x) == cc.upper_bound(x));
+            assert(indexed.index(x) == cc.index(x));
+        }
+    }
     check_radix<signed char>();
     check_radix<unsigned char>();
     check_radix<short>();

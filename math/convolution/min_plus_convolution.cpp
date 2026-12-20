@@ -4,14 +4,43 @@
 template<class T, bool WithArgmin = false, class F>
 vector<T> min_plus_convolution_monotone(int n, int m, F f, vector<int> *argmin = nullptr) {
     vector<T> res(n + m - 1);
+    if (m <= 6) {
+        for (int k = 0; k < n + m - 1; ++k) {
+            int best = max(0, k - (m - 1));
+            T value = f(k, best);
+            for (int i = best + 1; i <= min(k, n - 1); ++i) {
+                T x = f(k, i);
+                if (x < value) best = i, value = x;
+            }
+            res[k] = value;
+            if constexpr (WithArgmin) (*argmin)[k] = best;
+        }
+        return res;
+    }
     auto dfs = [&](auto &&self, int left, int right, int opt_left, int opt_right) -> void {
-        if (left > right) return;
-        int mid = (left + right) >> 1;
-        int from = max(opt_left, max(0, mid - (m - 1)));
-        int to = min(opt_right, min(n - 1, mid));
+        if (opt_left == opt_right) {
+            for (int k = left; k <= right; ++k) res[k] = f(k, opt_left);
+            if constexpr (WithArgmin) fill(argmin->begin() + left, argmin->begin() + right + 1, opt_left);
+            return;
+        }
+        int mid = (unsigned(left) + right) >> 1;
+        int from = max(opt_left, mid - (m - 1));
+        int to = min(opt_right, mid);
         int best = from;
         T best_value = f(mid, from);
-        for (int i = from + 1; i <= to; ++i) {
+        int i = from + 1;
+        if (to - from >= 32) {
+            for (; i < to; i += 2) {
+                T a = f(mid, i), b = f(mid, i + 1);
+                bool second = b < a;
+                T value = second ? b : a;
+                if (value < best_value) {
+                    best = i + int(second);
+                    best_value = value;
+                }
+            }
+        }
+        for (; i <= to; ++i) {
             T value = f(mid, i);
             if (value < best_value) {
                 best = i;
@@ -20,8 +49,8 @@ vector<T> min_plus_convolution_monotone(int n, int m, F f, vector<int> *argmin =
         }
         res[mid] = best_value;
         if constexpr (WithArgmin) (*argmin)[mid] = best;
-        self(self, left, mid - 1, opt_left, best);
-        self(self, mid + 1, right, best, opt_right);
+        if (left < mid) self(self, left, mid - 1, opt_left, best);
+        if (mid < right) self(self, mid + 1, right, best, opt_right);
     };
     dfs(dfs, 0, n + m - 2, 0, n - 1);
     return res;

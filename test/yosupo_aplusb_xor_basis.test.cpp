@@ -121,6 +121,35 @@ void order_check() {
     wide_order_check<int64_t>();
 }
 
+void check_signed_bytes() {
+    mt19937 rng(198);
+    for (int trial = 0; trial < 100; ++trial) {
+        XorBasis<int8_t> basis;
+        vector<uint16_t> values;
+        for (int i = 0; i < 12; ++i) {
+            auto span = enumerate(values);
+            for (int x = 0; x < 256; ++x) {
+                int low = 255, high = 0;
+                for (int y : span) {
+                    low = min(low, x ^ y);
+                    high = max(high, x ^ y);
+                }
+                auto target = static_cast<int8_t>(x);
+                assert(uint8_t(basis.get_min(target)) == low);
+                assert(uint8_t(basis.get_max(target)) == high);
+                assert(basis.contains(target) == (low == 0));
+                assert(basis.order_of_key(target) == lower_bound(span.begin(), span.end(), x) - span.begin());
+                if (x < int(span.size())) assert(uint8_t(*basis.kth(x)) == span[x]);
+                else assert(!basis.kth(x));
+            }
+            int x = rng() % 256;
+            bool added = basis.add(static_cast<int8_t>(x));
+            assert(added == !binary_search(span.begin(), span.end(), x));
+            values.push_back(x);
+        }
+    }
+}
+
 bool brute(const vector<int> &a) {
     int n = a.size();
     for (int mask = 1; mask < (1 << n) - 1; ++mask) {
@@ -172,5 +201,6 @@ void self_check() {
 
 int main() {
     order_check();
+    check_signed_bytes();
     self_check();
 }

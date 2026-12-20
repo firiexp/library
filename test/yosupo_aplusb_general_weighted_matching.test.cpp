@@ -47,6 +47,9 @@ int main() {
               {1, 4, 87}, {1, 6, 59}, {2, 4, 92}, {3, 5, 62}});
     check(3, {{0, 1, LLONG_MAX}, {1, 2, LLONG_MAX - 1}, {0, 2, LLONG_MIN}});
     check(4, {{0, 1, LLONG_MAX - 1}, {2, 3, 1}, {0, 2, LLONG_MAX - 2}});
+    for (long long w : {LLONG_MAX / 2, LLONG_MAX / 2 + 1}) {
+        check(6, {{0, 1, w}, {0, 2, w}, {1, 2, w}, {1, 3, 5}, {2, 4, 8}, {4, 5, 6}});
+    }
     const __int128 large = numeric_limits<__int128>::max();
     check<__int128>(4, {{0, 1, large - 1}, {2, 3, 1}, {0, 2, large - 2},
                         {1, 2, large}, {0, 3, numeric_limits<__int128>::min()}});

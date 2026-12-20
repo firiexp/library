@@ -24,4 +24,4 @@ auto [weight, pairs] = GeneralWeightedMatching<>::solve(4, edges);  // weight = 
 ```
 
 ## 実装上の補足
-Edmonds の重み付き花アルゴリズムを使う。双対変数とスラックの計算には符号なし128ビット整数を使う。
+Edmonds の重み付き花アルゴリズムを使う。

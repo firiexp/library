@@ -12,21 +12,36 @@ vector<long long> bounded_knapsack(const vector<BoundedKnapsackItem>& items, int
     unique_ptr<long long[]> values;
     unique_ptr<int[]> indices;
     dp[0] = 0;
+    int reach = 0, stride = 0;
     for (auto [weight, value, count] : items) {
+        if (count == 0 || weight > capacity) continue;
+        if (stride != 1 && stride != weight) stride = std::gcd(stride, weight);
         int limit = capacity / weight;
-        int copies = (int)min(count, (long long)limit);
-        if (copies == 0) continue;
-        if (copies == limit) {
-            for (int w = weight; w <= capacity; ++w) {
-                if (dp[w - weight] != unreachable)
-                    dp[w] = max(dp[w], dp[w - weight] + value);
+        if (count >= limit || reach == 0) {
+            reach = reach == 0 ? weight * (int)min<long long>(count, limit) : capacity;
+            if (stride == weight) {
+                long long best = 0;
+                for (long long w = weight; w <= reach; w += weight) {
+                    best = max(dp[w], best + value);
+                    dp[w] = best;
+                }
+            } else {
+                for (long long w = weight; w <= capacity; w += stride) {
+                    if (dp[w - weight] != unreachable)
+                        dp[w] = max(dp[w], dp[w - weight] + value);
+                }
             }
-        } else if (copies <= 32) {
+            continue;
+        }
+        int copies = (int)count;
+        if (copies <= 32) {
             for (int step = 1; copies > 0; step <<= 1) {
                 int take = min(step, copies);
                 int total_weight = take * weight;
                 long long total_value = take * value;
-                for (int w = capacity; w >= total_weight; --w) {
+                if (reach < capacity) reach = min(reach, capacity - total_weight) + total_weight;
+                if (stride > 1) reach -= reach % stride;
+                for (int w = reach; w >= total_weight; w -= stride) {
                     if (dp[w - total_weight] != unreachable)
                         dp[w] = max(dp[w], dp[w - total_weight] + total_value);
                 }
@@ -37,9 +52,11 @@ vector<long long> bounded_knapsack(const vector<BoundedKnapsackItem>& items, int
                 indices.reset(new int[capacity + 1]);
                 values.reset(new long long[capacity + 1]);
             }
-            for (int r = 0; r < weight; ++r) {
+            int residues = min(weight, reach + 1);
+            reach = min(reach, capacity - copies * weight) + copies * weight;
+            for (int r = 0; r < residues; r += stride) {
                 int head = 0, tail = 0;
-                for (int j = 0; j <= (capacity - r) / weight; ++j) {
+                for (int j = 0; j <= (reach - r) / weight; ++j) {
                     int w = r + j * weight;
                     long long offset = j * value;
                     while (head < tail && indices[head] < j - copies) ++head;

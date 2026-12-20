@@ -84,6 +84,12 @@ void self_check() {
           {{0, 2, 3}, {3}});
     check(3, {{0, 1, INF<ll> - 10}, {1, 2, 3}, {0, 2, LLONG_MAX}, {1, 1, LLONG_MAX}},
           {{0, 1, 2}, {0}, {2}});
+    check(8, {{0, 6, 2}, {6, 1, 0}, {1, 5, 3}, {5, 2, 0}, {2, 4, 1}, {4, 3, 2},
+              {2, 4, 9}, {1, 1, 0}, {0, 5, LLONG_MAX}},
+          {{0, 1, 3, 4, 6}, {7, 2, 5, 1, 3}, {4, 5}, {1, 0, 2, 4, 5, 6, 3}});
+    check(6, {{3, 1, 8}, {1, 3, 2}, {1, 2, 0}, {0, 5, 1}, {5, 3, 3}, {4, 2, 5},
+              {2, 0, LLONG_MAX}, {5, 4, 6}, {1, 0, 50}},
+          {{2, 0, 4, 5, 1}, {0, 1}, {4, 3, 2, 1, 0, 5}});
     mt19937 rng(83);
     for (int tc = 0; tc < 2000; ++tc) {
         int n = 1 + rng() % 7, m = rng() % 11;
@@ -92,7 +98,7 @@ void self_check() {
         vector<int> terminals(n);
         iota(terminals.begin(), terminals.end(), 0);
         shuffle(terminals.begin(), terminals.end(), rng);
-        terminals.resize(1 + rng() % min(n, 4));
+        terminals.resize(1 + rng() % n);
         check(n, edges, {terminals, {int(rng() % n)}});
     }
     MinimumSteinerTree<int> path(20000);

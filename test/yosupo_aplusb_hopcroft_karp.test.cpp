@@ -44,7 +44,8 @@ void repeated_matching_check() {
                 for (int mask = 0; mask < (1 << r); ++mask)
                     if (possible[mask]) expected = max(expected, __builtin_popcount((unsigned)mask));
                 for (int repeat = 0; repeat < 2; ++repeat) {
-                    assert(hk.max_matching() == expected);
+                    int size = hk.max_matching();
+                    assert(size == expected);
                     auto pairs = hk.get_pairs();
                     assert(int(pairs.size()) == expected);
                     vector<bool> used_l(l), used_r(r);
@@ -59,8 +60,27 @@ void repeated_matching_check() {
     }
 }
 
+void mixed_path_lengths_check() {
+    vector<int> lengths = {4, 5, 6, 7, 8, 9, 15, 16, 17, 32, 257};
+    int n = 0;
+    for (int len : lengths) n += len;
+    HopcroftKarp hk(n, n);
+    int start = 0;
+    for (int len : lengths) {
+        for (int i = 1; i < len; ++i) hk.add_edge(start + i, start + i - 1);
+        start += len;
+    }
+    int count = hk.max_matching();
+    assert(count == n - int(lengths.size()));
+    for (int i = 0; i < n; ++i) hk.add_edge(i, i);
+    count = hk.max_matching();
+    assert(count == n);
+    for (int i = 0; i < n; ++i) assert(hk.match_left[i] == i && hk.match_right[i] == i);
+}
+
 int main() {
     repeated_matching_check();
+    mixed_path_lengths_check();
     int n = 2000;
     HopcroftKarp hk(n, n);
     for (int i = 0; i + 1 < n; ++i) {
@@ -69,9 +89,11 @@ int main() {
         hk.add_edge(i, i);
     }
     hk.add_edge(n - 1, 0);
-    assert(hk.max_matching() == n);
+    int size = hk.max_matching();
+    assert(size == n);
     for (int i = 0; i < n; ++i) assert(hk.match_left[i] == (i + 1) % n);
-    assert(hk.max_matching() == n);
+    size = hk.max_matching();
+    assert(size == n);
     auto [left, right] = hk.minimum_vertex_cover();
     assert(int(left.size() + right.size()) == n);
 }

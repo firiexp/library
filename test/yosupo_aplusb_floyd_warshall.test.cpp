@@ -50,6 +50,24 @@ int main() {
     check<int>(2, {{0, 1, -INF<int> + 1}, {1, 0, -INF<int> + 1}});
     check<short>(2, {{0, 1, INF<short> - 1}, {1, 0, INF<short> - 1}});
     check<short>(2, {{0, 1, -INF<short> + 1}, {1, 0, -INF<short> + 1}});
+    for (int n : {31, 32, 33, 63, 65}) {
+        vector<edge<int>> dense;
+        for (int i = 0; i < n - 1; ++i) {
+            for (int j = 0; j < n - 1; ++j) dense.emplace_back(i, j, j - i);
+        }
+        check(n, dense);
+        dense.emplace_back(0, n - 1, n - 1);
+        dense.emplace_back(n - 1, 0, 1 - n);
+        check(n, dense);
+        dense.emplace_back(n - 1, 0, -n);
+        check(n, dense);
+    }
+    vector<edge<ll>> star;
+    for (int v = 1; v < 68; ++v) {
+        star.emplace_back(0, v, INF<ll> - 1);
+        star.emplace_back(v, 0, -INF<ll> + 1);
+    }
+    check(69, star);
     mt19937 rng(425);
     for (int trial = 0; trial < 3000; ++trial) {
         int n = 1 + rng() % 8;

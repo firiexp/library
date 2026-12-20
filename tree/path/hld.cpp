@@ -1,10 +1,43 @@
 #ifndef FIRIEXP_LIBRARY_TREE_PATH_HLD_CPP
 #define FIRIEXP_LIBRARY_TREE_PATH_HLD_CPP
 
+#include "../../graph/internal/csr.cpp"
+
 class HeavyLightDecomposition {
-    void dfs_sz(int root, vector<int> &order){
+    struct Adjacency : graph_detail::CSR<graph_detail::CSRKind::directed> {
+        using CSR::CSR;
+        struct Row {
+            vector<int>::const_iterator first, last;
+            auto begin() const { return first; }
+            auto end() const { return last; }
+        };
+        Row operator[](int v) const {
+            return {elist.begin() + start[v], elist.begin() + start[v + 1]};
+        }
+    };
+
+    vector<pair<int, int>> pending;
+
+    void build_adjacency() {
+        if (!G.start.empty() && pending.empty()) return;
+        if (!G.elist.empty()) {
+            vector<pair<int, int>> all;
+            all.reserve(G.elist.size() + pending.size());
+            for (int v = 0; v < n; ++v) {
+                for (int u : G[v]) all.emplace_back(v, u);
+            }
+            all.insert(all.end(), pending.begin(), pending.end());
+            pending.swap(all);
+        }
+        G = Adjacency(n, pending);
+        vector<pair<int, int>>().swap(pending);
+    }
+
+    void dfs_sz(int root, vector<int> &order) {
         order.clear();
         order.push_back(root);
+        par[root] = -1;
+        dep[root] = 0;
         for (int i = 0; i < (int)order.size(); ++i) {
             int v = order[i];
             for (int u : G[v]) {
@@ -15,62 +48,76 @@ class HeavyLightDecomposition {
             }
         }
         for (int i = (int)order.size() - 1; i >= 0; --i) {
-            int v = order[i], heavy = -1;
-            for (int u : G[v]) {
+            int v = order[i], sum = 1, best = 0, heavy = -1;
+            for (int j = G.start[v]; j < G.start[v + 1]; ++j) {
+                int u = G.elist[j];
                 if (u == par[v]) continue;
-                sub_size[v] += sub_size[u];
-                if (heavy == -1 || sub_size[u] > sub_size[heavy]) heavy = u;
-            }
-            if (heavy != -1 && G[v][0] != heavy) {
-                for (auto &u : G[v]) {
-                    if (u == heavy) {
-                        swap(u, G[v][0]);
-                        break;
-                    }
+                sum += sub_size[u];
+                if (sub_size[u] > best) {
+                    best = sub_size[u];
+                    heavy = j;
                 }
             }
+            sub_size[v] = sum;
+            if (heavy != -1) swap(G.elist[heavy], G.elist[G.start[v]]);
         }
     }
-    void dfs_hld(int root, int c, int &pos, vector<int> &stack){
+
+    void dfs_hld(int root, int c, int &pos, vector<int> &stack) {
         stack.clear();
         stack.push_back(root);
         while (!stack.empty()) {
             int v = stack.back();
             stack.pop_back();
-            id[v] = pos++;
-            id_inv[id[v]] = v;
+            id[v] = pos;
+            id_inv[pos++] = v;
             tree_id[v] = c;
-            for (int i = (int)G[v].size() - 1; i >= 0; --i) {
-                int u = G[v][i];
+            for (int i = G.start[v + 1] - 1; i >= G.start[v]; --i) {
+                int u = G.elist[i];
                 if (u == par[v]) continue;
-                head[u] = (u == G[v][0] ? head[v] : u);
+                head[u] = i == G.start[v] ? head[v] : u;
                 stack.push_back(u);
             }
         }
     }
+
 public:
     int n;
-    vector<vector<int>> G;
+    Adjacency G;
     vector<int> par, dep, sub_size, id, id_inv, tree_id, head;
-    explicit HeavyLightDecomposition(int n) : n(n), G(n), par(n), dep(n), sub_size(n, 1), id(n), id_inv(n), tree_id(n), head(n){}
-    explicit HeavyLightDecomposition(const vector<vector<int>> &G) : n(G.size()), G(G), par(n), dep(n), sub_size(n, 1), id(n), id_inv(n), tree_id(n), head(n) {}
 
-    void add_edge(int u, int v){
-        G[u].emplace_back(v);
-        G[v].emplace_back(u);
+    explicit HeavyLightDecomposition(int n)
+        : n(n), par(n), dep(n), sub_size(n), id(n), id_inv(n), tree_id(n), head(n) {}
+
+    HeavyLightDecomposition(int n, const vector<pair<int, int>> &edges) : HeavyLightDecomposition(n) {
+        for (auto [u, v] : edges) add_edge(u, v);
     }
 
-    void build(vector<int> roots = {0}){
+    explicit HeavyLightDecomposition(const vector<vector<int>> &g) : HeavyLightDecomposition(g.size()) {
+        G.start.resize(n + 1);
+        G.elist.reserve(2ULL * n);
+        for (int v = 0; v < n; ++v) {
+            G.elist.insert(G.elist.end(), g[v].begin(), g[v].end());
+            G.start[v + 1] = G.elist.size();
+        }
+    }
+
+    void add_edge(int u, int v) {
+        if (pending.empty()) pending.reserve(2ULL * (n - 1));
+        pending.emplace_back(u, v);
+        pending.emplace_back(v, u);
+    }
+
+    void build(vector<int> roots = {0}) {
         if (n == 0) return;
-        fill(par.begin(), par.end(), -1);
-        fill(dep.begin(), dep.end(), 0);
-        fill(sub_size.begin(), sub_size.end(), 1);
+        build_adjacency();
         int c = 0, pos = 0;
         vector<int> order;
-        for (auto &&i : roots) {
-            dfs_sz(i, order);
-            head[i] = i;
-            dfs_hld(i, c++, pos, order);
+        order.reserve(n);
+        for (int root : roots) {
+            dfs_sz(root, order);
+            head[root] = root;
+            dfs_hld(root, c++, pos, order);
         }
     }
 

@@ -39,6 +39,12 @@ public:
         for (k++; k <= n; k += (k & -k)) bit[k - 1] += x;
     }
 
+    void add_difference(int l, int r, T x) {
+        for (; l < r; l |= l + 1) bit[l] += x;
+        l = min(l, n);
+        for (; r < l; r |= r + 1) bit[r] -= x;
+    }
+
     int lower_bound(T x) const {
         if (x <= 0) return 0;
         int i = 0;

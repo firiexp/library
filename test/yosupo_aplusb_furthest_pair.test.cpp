@@ -68,6 +68,12 @@ void check_furthest_pair() {
     check({{-7, 4}, {-2, 4}, {0, 4}, {9, 4}});
     check({{0, -4}, {3, -2}, {3, 2}, {0, 4}, {-3, 2}, {-3, -2}});
     check({{0, 0}, {6, 0}, {6, 2}, {0, 2}});
+    vector<IntPoint> line;
+    for (int i = 0; i < 40; ++i) line.emplace_back(i, -3 * i);
+    shuffle(line.begin(), line.end(), rng);
+    check(line);
+    line.emplace_back(1, 500);
+    check(line);
     for (int tc = 0; tc < 3000; ++tc) {
         vector<IntPoint> points(2 + rng() % 40);
         for (auto &[x, y] : points) {
@@ -92,6 +98,20 @@ void check_furthest_pair() {
         }
         check(points);
     }
+    vector<IntPoint> points(100000);
+    for (auto &p : points) {
+        ll x = ll(rng() % 1000001) - 500000;
+        ll y = ll(rng() % 1000001) - 500000;
+        p = {x, y};
+    }
+    points[0] = {-limit, -limit};
+    points[1] = {limit, limit};
+    shuffle(points.begin(), points.end(), rng);
+    auto [i, j] = furthest_pair(points);
+    assert(distance_squared(points[i], points[j]) == __int128(8) * limit * limit);
+    for (auto &p : points) p = {rng() % 2 ? limit : -limit, rng() % 2 ? limit : -limit};
+    tie(i, j) = furthest_pair(points);
+    assert(distance_squared(points[i], points[j]) == __int128(8) * limit * limit);
 }
 
 int main() {

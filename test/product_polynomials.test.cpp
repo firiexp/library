@@ -87,6 +87,15 @@ int main() {
     linear.insert(linear.begin(), poly(vector<mint>(1025, mint(3))));
     linear.emplace_back(vector<mint>(257, mint(5)));
     check(linear);
+    vector<poly> mixed;
+    for (int degree : {8, 1, 31, 1, 2, 3, 64, 4, 5, 16, 1, 2, 1, 3, 511}) {
+        poly factor(degree + 1);
+        factor[0] = 1;
+        factor[degree] = degree;
+        mixed.push_back(move(factor));
+    }
+    check(mixed);
+    for (int limit : {2, 3, 5, 9, 17, 32, 33, 64, 65}) check_truncated(mixed, limit);
     mt19937 rng(355);
     for (int trial = 0; trial < 600; ++trial) {
         vector<poly> factors(rng() % 16);

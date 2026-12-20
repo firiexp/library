@@ -48,7 +48,39 @@ void check(const SparseMatrix<mint>& a, uint64_t seed, vector<mint> expected_pol
     assert(sparse_matrix_determinant(a, seed) == matrix_determinant(dense));
 }
 
+template<class T>
+void check_reduction() {
+    mt19937 rng(21);
+    int n = 64;
+    vector<int> rows(n), cols(n);
+    iota(rows.begin(), rows.end(), 0);
+    iota(cols.begin(), cols.end(), 0);
+    for (int k : {0, 2, 15, 16, 17, 31, 32, 33, 63, 64}) {
+        shuffle(rows.begin(), rows.end(), rng);
+        shuffle(cols.begin(), cols.end(), rng);
+        SparseMatrix<T> a(n);
+        vector<vector<T>> dense(n, vector<T>(n));
+        auto add = [&](int i, int j, T x) {
+            a[rows[i]].emplace_back(cols[j], x);
+            dense[rows[i]][cols[j]] += x;
+        };
+        for (int i = 0; i < k; ++i) {
+            for (int j = 0; j < k; ++j) add(i, j, -1);
+            add(i, i, -1);
+        }
+        for (int i = k; i < n; ++i) {
+            add(i, i, i + 1);
+            if (i) add(i, i - 1, 1);
+            add(i, n - 1, 0);
+        }
+        auto det = sparse_matrix_determinant(a, rng());
+        assert(det == matrix_determinant(dense));
+    }
+}
+
 int main() {
+    check_reduction<mint>();
+    check_reduction<modint<2147483647>>();
     check({}, 1, {1});
     check(SparseMatrix<mint>(1), 2, {0, 1});
     check({{{0, 7}}}, 3, {-7, 1});
@@ -58,6 +90,8 @@ int main() {
     check({{{0, 5}, {0, -5}, {1, 2}}, {{1, 0}}}, 7, {0, 0, 1});
     check({{{0, 3}, {1, 1}}, {{1, 3}}, {{2, 3}, {3, 1}}, {{3, 3}}}, 8, {9, -6, 1});
     check({{{0, 4}}, {{1, 4}}, {{2, 4}}}, 9, {-4, 1});
+    check({{{0, 1}, {2, 1}}, {{1, 1}}, {{1, 2}}}, 10);
+    check({{{0, 1}, {1, 1}, {1, -1}}, {{2, 1}}, {{2, 2}}}, 11);
 
     mt19937 rng(568);
     for (int mask = 0; mask < (1 << 9); ++mask) {

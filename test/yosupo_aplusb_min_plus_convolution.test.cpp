@@ -84,4 +84,16 @@ int main() {
     }
     check(vector<ll>(1, -3), vector<ll>(1000, 5));
     check(vector<ll>(1000, 5), vector<ll>(1, -3));
+    for (int n : {31, 32, 33, 34, 63, 64, 65, 129}) {
+        for (int m : {6, 7, 33, 64, 128}) {
+            vector<ll> a(n), b(m);
+            check(a, b);
+            for (auto &x : a) x = int(rng() % 13) - 6;
+            for (int i = 0; i < m; ++i) b[i] = (i - m / 2) * (i - m / 2);
+            check(a, b);
+            check(b, a);
+            a[n / 2] = -1000000;
+            check(a, b);
+        }
+    }
 }

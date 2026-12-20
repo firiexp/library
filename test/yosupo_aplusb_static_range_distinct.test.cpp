@@ -37,8 +37,11 @@ struct Key {
 void self_check() {
     check(vector<ll>{});
     check(vector<ll>{LLONG_MIN, LLONG_MAX, LLONG_MIN, 0, -1, 1LL << 50});
+    check(vector<bool>{true, false, true, true, false});
+    check(vector<unsigned long long>{0, ULLONG_MAX, 1ULL << 63, 0, ULLONG_MAX});
     check(vector<string>{"", "abc", "ab", "abc", "", "a"});
     check(vector<Key>{{1, 0}, {2, 1}, {1, 2}, {3, 3}, {2, 4}});
+    check(vector<Key>{{1, 0}, {1, 1}, {1, 2}});
     for (int n : {2, 3, 65, 129}) {
         for (int p : {0, n / 2, n - 2}) {
             vector<int> a(n);
@@ -53,6 +56,8 @@ void self_check() {
         check(vector<int>(n, 7));
         vector<int> a(n);
         iota(a.begin(), a.end(), 0);
+        check(a);
+        reverse(a.begin(), a.end());
         check(a);
         for (int i = 0; i < n; ++i) a[i] = i % 7;
         check(a);
