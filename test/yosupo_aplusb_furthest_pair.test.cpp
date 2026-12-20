@@ -112,6 +112,19 @@ void check_furthest_pair() {
     for (auto &p : points) p = {rng() % 2 ? limit : -limit, rng() % 2 ? limit : -limit};
     tie(i, j) = furthest_pair(points);
     assert(distance_squared(points[i], points[j]) == __int128(8) * limit * limit);
+    const ll huge_x = 5000000000000000000LL;
+    const ll huge_y = 4500000000000000000LL;
+    check({{0, 0}, {huge_x, 0}, {huge_x, huge_y}, {0, huge_y}, {1, 1}});
+    for (auto &p : points) {
+        ll x = ll(rng() % 1000001);
+        ll y = ll(rng() % 1000001);
+        p = {x, y};
+    }
+    points[0] = {0, 0};
+    points[1] = {huge_x, huge_y};
+    shuffle(points.begin(), points.end(), rng);
+    tie(i, j) = furthest_pair(points);
+    assert(distance_squared(points[i], points[j]) == __int128(huge_x) * huge_x + __int128(huge_y) * huge_y);
 }
 
 int main() {

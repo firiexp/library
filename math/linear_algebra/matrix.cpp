@@ -1,6 +1,8 @@
 #ifndef FIRIEXP_LIBRARY_MATH_LINEAR_ALGEBRA_MATRIX_CPP
 #define FIRIEXP_LIBRARY_MATH_LINEAR_ALGEBRA_MATRIX_CPP
 
+#include "../../util/internal/simd.cpp"
+
 template<class Value>
 struct SemiRing {
     using T = Value;
@@ -24,7 +26,7 @@ constexpr unsigned modulus = 0;
 template<class T>
 constexpr unsigned modulus<SemiRing<T>> = firiexp_canonical_modulus(static_cast<const T *>(nullptr));
 
-#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+#if FIRIEXP_HAS_X86_SIMD
 template<unsigned Mod, class Rows>
 __attribute__((target("avx2"))) void multiply(
         const Rows &a, const Rows &b, Rows &c, size_t n, size_t p, size_t m) {
@@ -71,10 +73,10 @@ __attribute__((target("avx2"))) void multiply(
 template<class T, class Rows>
 bool firiexp_matrix_product(const SemiRing<T> *, const Rows &a, const Rows &b, Rows &c,
                             size_t n, size_t p, size_t m) {
-#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+#if FIRIEXP_HAS_X86_SIMD
     constexpr unsigned mod = matrix_product_detail::modulus<SemiRing<T>>;
     if constexpr (mod > 0 && mod < (1U << 30)) {
-        if (__builtin_cpu_supports("avx2")) {
+        if (FIRIEXP_SIMD_HAS_AVX2()) {
             if (n >= 8 && p >= 8 && m >= 3) {
                 matrix_product_detail::multiply<mod>(a, b, c, n, p, m);
                 return true;

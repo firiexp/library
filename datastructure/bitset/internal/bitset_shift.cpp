@@ -1,7 +1,9 @@
 #ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_BITSET_INTERNAL_BITSET_SHIFT_CPP
 #define FIRIEXP_LIBRARY_DATASTRUCTURE_BITSET_INTERNAL_BITSET_SHIFT_CPP
 
-#if defined(__x86_64__) || defined(_M_X64)
+#include "../../../util/internal/simd.cpp"
+
+#if FIRIEXP_HAS_X86_SIMD
 #include <immintrin.h>
 
 namespace bitset_shift_detail {

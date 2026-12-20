@@ -1,6 +1,7 @@
 #if !defined(FIRIEXP_LIBRARY_MATH_INTERNAL_FIXED_MOD_DOT_PRODUCT_CPP) || defined(FIRIEXP_LIBRARY_MATH_INTERNAL_FIXED_MOD_DOT_PRODUCT_SCOPED)
 #ifndef FIRIEXP_LIBRARY_MATH_INTERNAL_FIXED_MOD_DOT_PRODUCT_SCOPED
 #define FIRIEXP_LIBRARY_MATH_INTERNAL_FIXED_MOD_DOT_PRODUCT_CPP
+#include "../../util/internal/simd.cpp"
 #endif
 
 template<unsigned Mod>
@@ -40,7 +41,7 @@ struct FixedModDotProduct {
         return {first % Mod, second % Mod};
     }
 
-#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+#if FIRIEXP_HAS_X86_SIMD
     using Lanes = Wide __attribute__((vector_size(32)));
     using Words = int __attribute__((vector_size(32)));
 
@@ -95,8 +96,8 @@ struct FixedModDotProduct {
             }
             if (j < cols) out[j].value() = single(a, b + j * stride, stride, n).first;
         };
-#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
-        if (batch >= 8 && __builtin_cpu_supports("avx2")) {
+#if FIRIEXP_HAS_X86_SIMD
+        if (batch >= 8 && FIRIEXP_SIMD_HAS_AVX2()) {
             write(avx2<false>, avx2<true>);
             return;
         }

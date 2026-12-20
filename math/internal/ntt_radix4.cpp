@@ -1,7 +1,9 @@
 #ifndef FIRIEXP_LIBRARY_MATH_INTERNAL_NTT_RADIX4_CPP
 #define FIRIEXP_LIBRARY_MATH_INTERNAL_NTT_RADIX4_CPP
 
-#if defined(__GNUC__) && defined(__x86_64__)
+#include "../../util/internal/simd.cpp"
+
+#if FIRIEXP_HAS_X86_SIMD
 #include <immintrin.h>
 
 template<unsigned Mod>

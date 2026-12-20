@@ -1,7 +1,8 @@
 #ifndef FIRIEXP_LIBRARY_MATH_CONVOLUTION_SUBSET_CONVOLUTION_CPP
 #define FIRIEXP_LIBRARY_MATH_CONVOLUTION_SUBSET_CONVOLUTION_CPP
 
-#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+#include "../../util/internal/simd.cpp"
+#if FIRIEXP_HAS_X86_SIMD
 #include <immintrin.h>
 #endif
 
@@ -15,7 +16,7 @@ constexpr int batch_size(unsigned mod) {
     return mod == 1 ? max_terms : min(max_terms, (~0ULL - x) / (x * x));
 }
 
-#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+#if FIRIEXP_HAS_X86_SIMD
 template<bool Inverse>
 __attribute__((target("avx2"))) inline __m256i combine(__m256i x, __m256i y, __m256i m) {
     auto z = Inverse ? _mm256_sub_epi32(x, y) : _mm256_add_epi32(x, y);
@@ -132,8 +133,8 @@ vector<T> subset_convolution(vector<T> a, vector<T> b){
             }
             return c;
         }
-#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
-        if (__builtin_cpu_supports("avx2")) {
+#if FIRIEXP_HAS_X86_SIMD
+        if (FIRIEXP_SIMD_HAS_AVX2()) {
             return subset_convolution_detail::convolution<mod>(a, b, lg);
         }
 #endif

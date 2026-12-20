@@ -58,7 +58,7 @@ void self_check() {
             auto actual = dp;
             lcs_bit_detail::update_scalar(actual.data(), p.data(), size);
             assert(actual == expected);
-#if defined(__GNUC__) && defined(__x86_64__)
+#if FIRIEXP_HAS_X86_SIMD
             if (lcs_bit_detail::backend() >= 1) {
                 actual = dp;
                 lcs_bit_detail::update_avx2(actual.data(), p.data(), size);

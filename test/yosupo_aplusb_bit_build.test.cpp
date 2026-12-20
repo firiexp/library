@@ -54,7 +54,7 @@ int main() {
         BIT<long long> diff(n);
         vector<long long> a(n);
         for (int l = 0; l <= n; ++l) {
-            for (int r = l; r <= n; ++r) {
+            for (int r = 0; r <= n; ++r) {
                 int x = int(rng() % 201) - 100;
                 diff.add_difference(l, r, x);
                 for (int i = l; i < r; ++i) a[i] += x;

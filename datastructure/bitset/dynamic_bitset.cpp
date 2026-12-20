@@ -4,10 +4,6 @@
 #include "bitset_count.cpp"
 #include "internal/bitset_shift.cpp"
 
-#if defined(__x86_64__) || defined(_M_X64)
-#include <immintrin.h>
-#endif
-
 namespace dynamic_bitset_detail {
 using Word = unsigned long long;
 constexpr int avx2_threshold_words = 8;
@@ -16,7 +12,7 @@ constexpr int word_count(int n) {
     return (n + 63LL) / 64;
 }
 
-#if defined(__x86_64__) || defined(_M_X64)
+#if FIRIEXP_HAS_X86_SIMD
 __attribute__((target("avx2"))) inline void and_assign_avx2(Word *dst, const Word *src, int m) {
     int i = 0;
     for (; i + 4 <= m; i += 4) {
@@ -62,8 +58,7 @@ __attribute__((target("avx2"))) inline bool all_full_words_avx2(const Word *src,
 }
 
 inline bool has_avx2() {
-    static const bool cached = __builtin_cpu_supports("avx2");
-    return cached;
+    return FIRIEXP_SIMD_HAS_AVX2();
 }
 #endif
 }  // namespace dynamic_bitset_detail
@@ -167,7 +162,7 @@ public:
     bool any() const {
         int m = (int)a.size();
         const Word *p = a.data();
-#if defined(__x86_64__) || defined(_M_X64)
+#if FIRIEXP_HAS_X86_SIMD
         if (m >= dynamic_bitset_detail::avx2_threshold_words && dynamic_bitset_detail::has_avx2()) {
             return bitset_count_detail::any_avx2(p, m);
         }
@@ -182,7 +177,7 @@ public:
         int m = (int)a.size();
         if (m == 0) return true;
         const Word *p = a.data();
-#if defined(__x86_64__) || defined(_M_X64)
+#if FIRIEXP_HAS_X86_SIMD
         if (m > 1 + dynamic_bitset_detail::avx2_threshold_words && dynamic_bitset_detail::has_avx2()) {
             if (!dynamic_bitset_detail::all_full_words_avx2(p, m - 1)) return false;
         } else
@@ -198,7 +193,7 @@ public:
         const Word *p = a.data();
         int m = (int)a.size();
         if (m <= 1) return m ? popcount(p[0]) : 0;
-#if defined(__x86_64__) || defined(_M_X64)
+#if FIRIEXP_HAS_X86_SIMD
         if (m >= bitset_count_detail::popcnt_threshold_words) {
             return bitset_count_detail::count_dispatched(p, m);
         }
@@ -216,7 +211,7 @@ public:
         const Word *p = a.data(), *q = other.a.data();
         int m = (int)a.size();
         if (m <= 1) return m ? popcount(p[0] & q[0]) : 0;
-#if defined(__x86_64__) || defined(_M_X64)
+#if FIRIEXP_HAS_X86_SIMD
         if (m >= bitset_count_detail::popcnt_threshold_words) {
             return bitset_count_detail::count_dispatched<bitset_count_detail::Operation::And>(p, m, q);
         }
@@ -236,7 +231,7 @@ public:
         const Word *p = a.data(), *q = other.a.data();
         int m = (int)a.size();
         if (m <= 1) return m ? popcount(p[0] ^ q[0]) : 0;
-#if defined(__x86_64__) || defined(_M_X64)
+#if FIRIEXP_HAS_X86_SIMD
         if (m >= bitset_count_detail::popcnt_threshold_words) {
             return bitset_count_detail::count_dispatched<bitset_count_detail::Operation::Xor>(p, m, q);
         }
@@ -254,7 +249,7 @@ public:
     bool intersects(const DynamicBitset &other) const {
         const Word *p = a.data(), *q = other.a.data();
         int m = (int)a.size();
-#if defined(__x86_64__) || defined(_M_X64)
+#if FIRIEXP_HAS_X86_SIMD
         if (m >= dynamic_bitset_detail::avx2_threshold_words && dynamic_bitset_detail::has_avx2()) {
             return bitset_count_detail::intersects_avx2(p, q, m);
         }
@@ -312,7 +307,7 @@ public:
         Word *p = a.data();
         const Word *q = r.a.data();
         int m = (int)a.size();
-#if defined(__x86_64__) || defined(_M_X64)
+#if FIRIEXP_HAS_X86_SIMD
         if (m >= dynamic_bitset_detail::avx2_threshold_words && dynamic_bitset_detail::has_avx2()) {
             dynamic_bitset_detail::and_assign_avx2(p, q, m);
             return *this;
@@ -325,7 +320,7 @@ public:
         Word *p = a.data();
         const Word *q = r.a.data();
         int m = (int)a.size();
-#if defined(__x86_64__) || defined(_M_X64)
+#if FIRIEXP_HAS_X86_SIMD
         if (m >= dynamic_bitset_detail::avx2_threshold_words && dynamic_bitset_detail::has_avx2()) {
             dynamic_bitset_detail::or_assign_avx2(p, q, m);
             return *this;
@@ -339,7 +334,7 @@ public:
         const Word *q = r.a.data();
         int m = (int)a.size();
         assert(n == r.n && 0 <= first_word && first_word <= m);
-#if defined(__x86_64__) || defined(_M_X64)
+#if FIRIEXP_HAS_X86_SIMD
         if (m - first_word >= dynamic_bitset_detail::avx2_threshold_words && dynamic_bitset_detail::has_avx2()) {
             dynamic_bitset_detail::xor_assign_avx2(p + first_word, q + first_word, m - first_word);
             return *this;
@@ -362,7 +357,7 @@ public:
             reset();
             return *this;
         }
-#if defined(__x86_64__) || defined(_M_X64)
+#if FIRIEXP_HAS_X86_SIMD
         if ((s & 63) && (int)a.size() - (s >> 6) >= bitset_shift_detail::threshold_words &&
             dynamic_bitset_detail::has_avx2()) {
             bitset_shift_detail::shift<true, bitset_shift_detail::Operation::Assign>(
@@ -402,7 +397,7 @@ public:
             reset();
             return *this;
         }
-#if defined(__x86_64__) || defined(_M_X64)
+#if FIRIEXP_HAS_X86_SIMD
         if ((s & 63) && (int)a.size() - (s >> 6) >= bitset_shift_detail::threshold_words &&
             dynamic_bitset_detail::has_avx2()) {
             bitset_shift_detail::shift<false, bitset_shift_detail::Operation::Assign>(
@@ -442,7 +437,7 @@ public:
         int m = (int)a.size();
         int block = s >> 6;
         int rem = s & 63;
-#if defined(__x86_64__) || defined(_M_X64)
+#if FIRIEXP_HAS_X86_SIMD
         if ((rem) && m - (block) >= bitset_shift_detail::threshold_words &&
             dynamic_bitset_detail::has_avx2()) {
             bitset_shift_detail::shift<true, bitset_shift_detail::Operation::Or>(
@@ -468,7 +463,7 @@ public:
         int m = (int)a.size();
         int block = s >> 6;
         int rem = s & 63;
-#if defined(__x86_64__) || defined(_M_X64)
+#if FIRIEXP_HAS_X86_SIMD
         if ((rem) && m - (block) >= bitset_shift_detail::threshold_words &&
             dynamic_bitset_detail::has_avx2()) {
             bitset_shift_detail::shift<false, bitset_shift_detail::Operation::Or>(
@@ -498,7 +493,7 @@ public:
         int m = (int)a.size();
         int block = s >> 6;
         int rem = s & 63;
-#if defined(__x86_64__) || defined(_M_X64)
+#if FIRIEXP_HAS_X86_SIMD
         if ((rem) && m - (block) >= bitset_shift_detail::threshold_words &&
             dynamic_bitset_detail::has_avx2()) {
             bitset_shift_detail::shift<true, bitset_shift_detail::Operation::Xor>(
@@ -528,7 +523,7 @@ public:
         int m = (int)a.size();
         int block = s >> 6;
         int rem = s & 63;
-#if defined(__x86_64__) || defined(_M_X64)
+#if FIRIEXP_HAS_X86_SIMD
         if ((rem) && m - (block) >= bitset_shift_detail::threshold_words &&
             dynamic_bitset_detail::has_avx2()) {
             bitset_shift_detail::shift<false, bitset_shift_detail::Operation::Xor>(

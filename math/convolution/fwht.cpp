@@ -1,12 +1,13 @@
 #ifndef FIRIEXP_LIBRARY_MATH_CONVOLUTION_FWHT_CPP
 #define FIRIEXP_LIBRARY_MATH_CONVOLUTION_FWHT_CPP
 
-#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+#include "../../util/internal/simd.cpp"
+#if FIRIEXP_HAS_X86_SIMD
 #include <immintrin.h>
 #endif
 
 namespace fwht_detail {
-#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+#if FIRIEXP_HAS_X86_SIMD
 template<class T>
 constexpr unsigned firiexp_canonical_modulus(const T *) { return 0; }
 
@@ -57,10 +58,10 @@ template<bool Half, class T>
 void transform(T *v, size_t n) {
     size_t k = 1;
     for (; k <= n / 4; k *= 4) {
-#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+#if FIRIEXP_HAS_X86_SIMD
         constexpr unsigned mod = firiexp_canonical_modulus(static_cast<const T *>(nullptr));
         if constexpr (!Half && mod && mod <= (1U << 31) && sizeof(T) == 4) {
-            if (k == 16 && __builtin_cpu_supports("avx2")) {
+            if (k == 16 && FIRIEXP_SIMD_HAS_AVX2()) {
                 k = transform_mod(v, n, k, mod);
                 break;
             }

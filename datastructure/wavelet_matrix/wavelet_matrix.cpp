@@ -1,11 +1,10 @@
 #ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_WAVELET_MATRIX_WAVELET_MATRIX_CPP
 #define FIRIEXP_LIBRARY_DATASTRUCTURE_WAVELET_MATRIX_WAVELET_MATRIX_CPP
 
-#if defined(__GNUC__) && defined(__x86_64__)
+#include "wavelet_matrix_common.cpp"
+#if FIRIEXP_HAS_X86_SIMD
 #include <immintrin.h>
 #endif
-
-#include "wavelet_matrix_common.cpp"
 
 template <class T>
 struct WaveletMatrix {
@@ -60,7 +59,7 @@ struct WaveletMatrix {
         return one_cnt;
     }
 
-#if defined(__GNUC__) && defined(__x86_64__)
+#if FIRIEXP_HAS_X86_SIMD
     __attribute__((target("avx2,popcnt")))
     static int build_bit_row_avx2(const int *cur, int n, int blocks, int shift,
                                   unsigned long long *row, int *row_pref) {
@@ -193,16 +192,16 @@ struct WaveletMatrix {
         pref.assign(lg * (blocks + 1), 0);
         vector<int> nxt(n);
 
-#if defined(__GNUC__) && defined(__x86_64__)
-        bool use_avx2 = __builtin_cpu_supports("avx2") && __builtin_cpu_supports("popcnt");
-        bool use_avx512 = __builtin_cpu_supports("avx512f") && __builtin_cpu_supports("popcnt");
+#if FIRIEXP_HAS_X86_SIMD
+        bool use_avx2 = FIRIEXP_SIMD_HAS_AVX2() && FIRIEXP_SIMD_HAS_POPCNT();
+        bool use_avx512 = FIRIEXP_SIMD_HAS_AVX512F() && FIRIEXP_SIMD_HAS_POPCNT();
 #endif
 
         for (int d = 0, shift = lg - 1; d < lg; ++d, --shift) {
             auto *row = bit.data() + d * blocks;
             auto *row_pref = pref.data() + d * (blocks + 1);
             int one_cnt;
-#if defined(__GNUC__) && defined(__x86_64__)
+#if FIRIEXP_HAS_X86_SIMD
             if (use_avx2) one_cnt = build_bit_row_avx2(cur.data(), n, blocks, shift, row, row_pref);
             else one_cnt = build_bit_row(cur.data(), n, blocks, shift, row, row_pref);
 #else
@@ -211,7 +210,7 @@ struct WaveletMatrix {
             int zero_cnt = n - one_cnt;
             mid[d] = zero_cnt;
 
-#if defined(__GNUC__) && defined(__x86_64__)
+#if FIRIEXP_HAS_X86_SIMD
             if (use_avx512) stable_partition_avx512(cur.data(), n, shift, zero_cnt, row, nxt.data());
             else if (use_avx2) stable_partition_avx2(cur.data(), n, shift, zero_cnt, row, nxt.data());
             else
@@ -279,7 +278,7 @@ private:
         return res;
     }
 
-#if defined(__GNUC__) && defined(__x86_64__)
+#if FIRIEXP_HAS_X86_SIMD
     __attribute__((target("popcnt,bmi2")))
     int count_less_index_bmi2(int l, int r, int xi) const {
         const int *mid_data = mid.data();
@@ -330,7 +329,7 @@ private:
         return r - l;
     }
 
-#if defined(__GNUC__) && defined(__x86_64__)
+#if FIRIEXP_HAS_X86_SIMD
     __attribute__((target("popcnt,bmi2")))
     int count_equal_index_bmi2(int l, int r, int xi) const {
         const int *mid_data = mid.data();
@@ -386,7 +385,7 @@ private:
         else return idx;
     }
 
-#if defined(__GNUC__) && defined(__x86_64__)
+#if FIRIEXP_HAS_X86_SIMD
     template <bool WithCount>
     __attribute__((target("popcnt,bmi2")))
     auto kth_smallest_index_bmi2(int l, int r, int k) const {
@@ -396,8 +395,8 @@ private:
 
     template <bool WithCount>
     auto kth_smallest_index(int l, int r, int k) const {
-#if defined(__GNUC__) && defined(__x86_64__)
-        if (__builtin_cpu_supports("popcnt") && __builtin_cpu_supports("bmi2")) {
+#if FIRIEXP_HAS_X86_SIMD
+        if (FIRIEXP_SIMD_HAS_POPCNT() && FIRIEXP_SIMD_HAS_BMI2()) {
             return kth_smallest_index_bmi2<WithCount>(l, r, k);
         }
 #endif
@@ -414,7 +413,7 @@ private:
             const auto *row = bit.data() + d * blocks;
             const int *row_pref = pref.data() + d * (blocks + 1);
             int l1, r1;
-#if defined(__GNUC__) && defined(__x86_64__)
+#if FIRIEXP_HAS_X86_SIMD
             if constexpr (UseBmi2) wavelet_matrix_detail::rank1_pair_bmi2(row, row_pref, l, r, l1, r1);
             else wavelet_matrix_detail::rank1_pair<>(row, row_pref, l, r, l1, r1);
 #else
@@ -475,7 +474,7 @@ private:
             const auto *row = bit.data() + d * blocks;
             const int *row_pref = pref.data() + d * (blocks + 1);
             int l1, r1;
-#if defined(__GNUC__) && defined(__x86_64__)
+#if FIRIEXP_HAS_X86_SIMD
             if constexpr (UseBmi2) wavelet_matrix_detail::rank1_pair_bmi2(row, row_pref, l, r, l1, r1);
             else wavelet_matrix_detail::rank1_pair<>(row, row_pref, l, r, l1, r1);
 #else
@@ -515,7 +514,7 @@ private:
         return neighbor_index_impl<Prev, false>(l, r, xi, res);
     }
 
-#if defined(__GNUC__) && defined(__x86_64__)
+#if FIRIEXP_HAS_X86_SIMD
     template <bool Prev>
     __attribute__((target("popcnt,bmi2")))
     bool neighbor_index_bmi2(int l, int r, int xi, int &res) const {
@@ -545,8 +544,8 @@ public:
     int count_less_index(int l, int r, int xi) const {
         if (xi <= 0 || l >= r || n == 0) return 0;
         if (xi >= (int)vals.size()) return r - l;
-#if defined(__GNUC__) && defined(__x86_64__)
-        if (__builtin_cpu_supports("popcnt") && __builtin_cpu_supports("bmi2")) {
+#if FIRIEXP_HAS_X86_SIMD
+        if (FIRIEXP_SIMD_HAS_POPCNT() && FIRIEXP_SIMD_HAS_BMI2()) {
             return count_less_index_bmi2(l, r, xi);
         }
 #endif
@@ -565,8 +564,8 @@ public:
 
     int count_equal_index(int l, int r, int xi) const {
         if (l >= r || n == 0 || xi < 0 || xi >= (int)vals.size()) return 0;
-#if defined(__GNUC__) && defined(__x86_64__)
-        if (__builtin_cpu_supports("popcnt") && __builtin_cpu_supports("bmi2")) {
+#if FIRIEXP_HAS_X86_SIMD
+        if (FIRIEXP_SIMD_HAS_POPCNT() && FIRIEXP_SIMD_HAS_BMI2()) {
             return count_equal_index_bmi2(l, r, xi);
         }
 #endif
@@ -576,8 +575,8 @@ public:
     vector<pair<int, int>> top_k_freq_index(int l, int r, int k) const {
         if (k <= 0 || l >= r || n == 0) return {};
 
-#if defined(__GNUC__) && defined(__x86_64__)
-        bool use_bmi2 = __builtin_cpu_supports("popcnt") && __builtin_cpu_supports("bmi2");
+#if FIRIEXP_HAS_X86_SIMD
+        bool use_bmi2 = FIRIEXP_SIMD_HAS_POPCNT() && FIRIEXP_SIMD_HAS_BMI2();
 #endif
 
         struct Node {
@@ -635,7 +634,7 @@ public:
             const auto *row = bit.data() + cur.d * blocks;
             const int *row_pref = pref.data() + cur.d * (blocks + 1);
             int l1, r1;
-#if defined(__GNUC__) && defined(__x86_64__)
+#if FIRIEXP_HAS_X86_SIMD
             if (use_bmi2) wavelet_matrix_detail::rank1_pair_bmi2(row, row_pref, cur.l, cur.r, l1, r1);
             else wavelet_matrix_detail::rank1_pair<>(row, row_pref, cur.l, cur.r, l1, r1);
 #else
@@ -712,8 +711,8 @@ public:
             res = kth_largest(l, r, 0);
             return true;
         }
-#if defined(__GNUC__) && defined(__x86_64__)
-        if (__builtin_cpu_supports("popcnt") && __builtin_cpu_supports("bmi2")) {
+#if FIRIEXP_HAS_X86_SIMD
+        if (FIRIEXP_SIMD_HAS_POPCNT() && FIRIEXP_SIMD_HAS_BMI2()) {
             int idx;
             if (!neighbor_index_bmi2<true>(l, r, xi, idx)) return false;
             res = vals[idx];
@@ -730,8 +729,8 @@ public:
         if (l >= r || n == 0) return false;
         int xi = (int)(lower_bound(vals.begin(), vals.end(), lower) - vals.begin());
         if (xi >= (int)vals.size()) return false;
-#if defined(__GNUC__) && defined(__x86_64__)
-        if (__builtin_cpu_supports("popcnt") && __builtin_cpu_supports("bmi2")) {
+#if FIRIEXP_HAS_X86_SIMD
+        if (FIRIEXP_SIMD_HAS_POPCNT() && FIRIEXP_SIMD_HAS_BMI2()) {
             int idx;
             if (!neighbor_index_bmi2<false>(l, r, xi, idx)) return false;
             res = vals[idx];

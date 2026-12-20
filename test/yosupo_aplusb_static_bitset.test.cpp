@@ -220,9 +220,9 @@ void random_check() {
 }
 
 void count_kernels_check() {
-#if defined(__x86_64__) || defined(_M_X64)
-    bool avx2 = __builtin_cpu_supports("avx2") && __builtin_cpu_supports("popcnt");
-    bool avx512 = avx2 && __builtin_cpu_supports("avx512f") && __builtin_cpu_supports("avx512vpopcntdq");
+#if FIRIEXP_HAS_X86_SIMD
+    bool avx2 = FIRIEXP_SIMD_HAS_AVX2() && FIRIEXP_SIMD_HAS_POPCNT();
+    bool avx512 = avx2 && FIRIEXP_SIMD_HAS_AVX512F() && FIRIEXP_SIMD_HAS_AVX512VPOPCNTDQ();
     mt19937_64 rng(164);
     for (int n = 0; n <= 257; ++n) {
         for (int offset = 0; offset < 4; ++offset) {

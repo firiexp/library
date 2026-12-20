@@ -2,8 +2,9 @@
 #define FIRIEXP_LIBRARY_GRAPH_SHORTEST_PATH_FLOYD_WARSHALL_CPP
 
 #include "../basic/edge.cpp"
+#include "../../util/internal/simd.cpp"
 
-#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+#if FIRIEXP_HAS_X86_SIMD
 namespace floyd_warshall_detail {
 template<class T>
 __attribute__((target("avx2"))) void relax(T *target, const T *row, int n, T base) {
@@ -38,6 +39,9 @@ vector<vector<T>> floyd_warshall(int n, const vector<edge<T>> &edges) {
     }
     if (edges.empty()) return dist;
     vector<int> columns(n);
+#if FIRIEXP_HAS_X86_SIMD
+    const bool use_avx2 = is_integral_v<T> && (sizeof(T) == 4 || sizeof(T) == 8) && n >= 32 && FIRIEXP_SIMD_HAS_AVX2();
+#endif
     for (int k = 0; k < n; ++k) {
         const auto &row = dist[k];
         if (row[k] < 0) return {};
@@ -52,9 +56,9 @@ vector<vector<T>> floyd_warshall(int n, const vector<edge<T>> &edges) {
             T base = target[k];
             if (u == k || base == INF<T>) continue;
             if (count == n || (base >= 0 && count >= n / 2)) {
-#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__))
+#if FIRIEXP_HAS_X86_SIMD
                 if constexpr (is_integral_v<T> && (sizeof(T) == 4 || sizeof(T) == 8)) {
-                    if (n >= 32 && __builtin_cpu_supports("avx2")) {
+                    if (use_avx2) {
                         floyd_warshall_detail::relax(target.data(), row.data(), n, base);
                         continue;
                     }

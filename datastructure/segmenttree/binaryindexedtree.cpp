@@ -40,6 +40,7 @@ public:
     }
 
     void add_difference(int l, int r, T x) {
+        if (l >= r) return;
         for (; l < r; l |= l + 1) bit[l] += x;
         l = min(l, n);
         for (; r < l; r |= r + 1) bit[r] -= x;

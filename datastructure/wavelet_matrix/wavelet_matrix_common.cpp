@@ -1,11 +1,13 @@
 #ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_WAVELET_MATRIX_WAVELET_MATRIX_COMMON_CPP
 #define FIRIEXP_LIBRARY_DATASTRUCTURE_WAVELET_MATRIX_WAVELET_MATRIX_COMMON_CPP
 
+#include "../../util/internal/simd.cpp"
+
 namespace wavelet_matrix_detail {
 
 inline int popcount(unsigned long long x) {
-#if defined(__x86_64__)
-    if (__builtin_cpu_supports("popcnt")) {
+#if FIRIEXP_HAS_X86_SIMD
+    if (FIRIEXP_SIMD_HAS_POPCNT()) {
         unsigned long long result;
         __asm__("popcnt{q %1, %0| %0, %1}"
                 : "=r"(result) : "r"(x) : "cc");
@@ -18,8 +20,8 @@ inline int popcount(unsigned long long x) {
 inline void popcount_pair(unsigned long long x,
                           unsigned long long y,
                           int &x_count, int &y_count) {
-#if defined(__x86_64__)
-    if (__builtin_cpu_supports("popcnt")) {
+#if FIRIEXP_HAS_X86_SIMD
+    if (FIRIEXP_SIMD_HAS_POPCNT()) {
         unsigned long long x_result, y_result;
         __asm__("popcnt{q %1, %0| %0, %1}"
                 : "=r"(x_result) : "r"(x) : "cc");
@@ -64,7 +66,7 @@ inline void rank1_pair(const unsigned long long *row,
     }
 }
 
-#if defined(__GNUC__) && defined(__x86_64__)
+#if FIRIEXP_HAS_X86_SIMD
 __attribute__((target("popcnt,bmi2")))
 inline void rank1_pair_bmi2(const unsigned long long *row, const int *row_pref, int l, int r,
                                    int &l1, int &r1) {

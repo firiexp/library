@@ -2,6 +2,7 @@
 #define FIRIEXP_LIBRARY_MATH_LINEAR_ALGEBRA_SQUAREMATRIX_MINT_CPP
 
 #include "../modular/modint.cpp"
+#include "../../util/internal/simd.cpp"
 
 namespace squarematrix_mint_detail {
 #define FIRIEXP_LIBRARY_MATH_INTERNAL_FIXED_MOD_DOT_PRODUCT_SCOPED

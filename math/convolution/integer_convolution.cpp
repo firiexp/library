@@ -125,9 +125,9 @@ namespace ArbitraryConvolution {
                         ++len;
                     } else {
                         int p = 1 << (h - len - 2);
-#if defined(__GNUC__) && defined(__x86_64__)
+#if FIRIEXP_HAS_X86_SIMD
                         if constexpr (MODV < (1U << 30)) {
-                            if (n >= 256 && p >= 8 && __builtin_cpu_supports("avx2")) {
+                            if (n >= 256 && p >= 8 && FIRIEXP_SIMD_HAS_AVX2()) {
                                 NttRadix4<MODV>::template stage<false>(a.data(), n, p, rate3, root[2]);
                                 len += 2;
                                 continue;
@@ -180,9 +180,9 @@ namespace ArbitraryConvolution {
                         --len;
                     } else {
                         int p = 1 << (h - len);
-#if defined(__GNUC__) && defined(__x86_64__)
+#if FIRIEXP_HAS_X86_SIMD
                         if constexpr (MODV < (1U << 30)) {
-                            if (n >= 256 && p >= 8 && __builtin_cpu_supports("avx2")) {
+                            if (n >= 256 && p >= 8 && FIRIEXP_SIMD_HAS_AVX2()) {
                                 NttRadix4<MODV>::template stage<true>(a.data(), n, p, irate3, iroot[2]);
                                 len -= 2;
                                 continue;

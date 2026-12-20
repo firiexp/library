@@ -1,7 +1,8 @@
 #ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_BITSET_BITSET_COUNT_CPP
 #define FIRIEXP_LIBRARY_DATASTRUCTURE_BITSET_BITSET_COUNT_CPP
 
-#if defined(__x86_64__) || defined(_M_X64)
+#include "../../util/internal/simd.cpp"
+#if FIRIEXP_HAS_X86_SIMD
 #include <immintrin.h>
 #endif
 
@@ -32,7 +33,7 @@ __attribute__((always_inline)) inline int count_scalar(const Word *src, int m, c
     return result;
 }
 
-#if defined(__x86_64__) || defined(_M_X64)
+#if FIRIEXP_HAS_X86_SIMD
 template<Operation Op = Operation::Identity>
 __attribute__((target("popcnt"))) inline int count_popcnt(const Word *src, int m, const Word *other = nullptr) {
     return count_scalar<Op>(src, m, other);
@@ -111,9 +112,9 @@ enum class Backend { Scalar, Popcnt, Avx2, Avx512 };
 
 inline Backend count_backend() {
     static const Backend backend = [] {
-        if (!__builtin_cpu_supports("popcnt")) return Backend::Scalar;
-        if (!__builtin_cpu_supports("avx2")) return Backend::Popcnt;
-        if (__builtin_cpu_supports("avx512f") && __builtin_cpu_supports("avx512vpopcntdq")) return Backend::Avx512;
+        if (!FIRIEXP_SIMD_HAS_POPCNT()) return Backend::Scalar;
+        if (!FIRIEXP_SIMD_HAS_AVX2()) return Backend::Popcnt;
+        if (FIRIEXP_SIMD_HAS_AVX512F() && FIRIEXP_SIMD_HAS_AVX512VPOPCNTDQ()) return Backend::Avx512;
         return Backend::Avx2;
     }();
     return backend;

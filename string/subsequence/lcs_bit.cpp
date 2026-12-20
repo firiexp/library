@@ -1,7 +1,8 @@
 #ifndef FIRIEXP_LIBRARY_STRING_SUBSEQUENCE_LCS_BIT_CPP
 #define FIRIEXP_LIBRARY_STRING_SUBSEQUENCE_LCS_BIT_CPP
 
-#if defined(__GNUC__) && defined(__x86_64__)
+#include "../../util/internal/simd.cpp"
+#if FIRIEXP_HAS_X86_SIMD
 #include <immintrin.h>
 #endif
 
@@ -23,7 +24,7 @@ inline void update_scalar(Word *dp, const Word *p, int size) {
     update_scalar_tail(dp, p, size, 1, 0);
 }
 
-#if defined(__GNUC__) && defined(__x86_64__)
+#if FIRIEXP_HAS_X86_SIMD
 __attribute__((target("avx2,popcnt"))) inline void update_avx2(Word *dp, const Word *p, int size) {
     const __m256i sign = _mm256_set1_epi64x(numeric_limits<long long>::min());
     const __m256i bits = _mm256_setr_epi64x(1, 2, 4, 8);
@@ -74,8 +75,8 @@ __attribute__((target("avx2,popcnt,avx512f"))) inline void update_avx512(Word *d
 
 inline int backend() {
     static const int result = [] {
-        if (!__builtin_cpu_supports("avx2") || !__builtin_cpu_supports("popcnt")) return 0;
-        return __builtin_cpu_supports("avx512f") ? 2 : 1;
+        if (!FIRIEXP_SIMD_HAS_AVX2() || !FIRIEXP_SIMD_HAS_POPCNT()) return 0;
+        return FIRIEXP_SIMD_HAS_AVX512F() ? 2 : 1;
     }();
     return result;
 }
@@ -109,7 +110,7 @@ struct Rows {
                 update(dp.data(), mask.data() + start, words);
             }
         };
-#if defined(__GNUC__) && defined(__x86_64__)
+#if FIRIEXP_HAS_X86_SIMD
         if (words >= 8 && backend() == 2) {
             apply(update_avx512);
             return;

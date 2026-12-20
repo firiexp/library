@@ -1,11 +1,10 @@
 #ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_WAVELET_MATRIX_WEIGHTED_WAVELET_MATRIX_CPP
 #define FIRIEXP_LIBRARY_DATASTRUCTURE_WAVELET_MATRIX_WEIGHTED_WAVELET_MATRIX_CPP
 
-#if defined(__GNUC__) && defined(__x86_64__)
+#include "wavelet_matrix_common.cpp"
+#if FIRIEXP_HAS_X86_SIMD
 #include <immintrin.h>
 #endif
-
-#include "wavelet_matrix_common.cpp"
 
 template <class T, class U>
 struct WeightedWaveletMatrix {
@@ -63,7 +62,7 @@ struct WeightedWaveletMatrix {
     WeightedWaveletMatrix(const vector<T> &v, const vector<U> &w) { build(v, w); }
 
 private:
-#if defined(__GNUC__) && defined(__x86_64__)
+#if FIRIEXP_HAS_X86_SIMD
     __attribute__((target("avx512f,avx512vl,popcnt")))
     void build_level_avx512(const int *cur, const long long *w, int shift,
                             unsigned long long *row, int *row_pref,
@@ -141,11 +140,11 @@ public:
         for (int d = 0, shift = lg - 1; d < lg; ++d, --shift) {
             auto *row = bit.data() + d * blocks;
             auto *row_pref = pref.data() + d * (blocks + 1);
-#if defined(__GNUC__) && defined(__x86_64__)
+#if FIRIEXP_HAS_X86_SIMD
             bool built = false;
             if constexpr (is_same<U, long long>::value) {
-                if (__builtin_cpu_supports("avx512f") && __builtin_cpu_supports("avx512vl") &&
-                    __builtin_cpu_supports("popcnt")) {
+                if (FIRIEXP_SIMD_HAS_AVX512F() && FIRIEXP_SIMD_HAS_AVX512VL() &&
+                    FIRIEXP_SIMD_HAS_POPCNT()) {
                     build_level_avx512(cur.data(), cur_w.data(), shift, row, row_pref, nxt.data(), nxt_w.data());
                     built = true;
                 }
@@ -235,7 +234,7 @@ private:
         return res;
     }
 
-#if defined(__GNUC__) && defined(__x86_64__)
+#if FIRIEXP_HAS_X86_SIMD
     template <bool NeedSum>
     __attribute__((target("popcnt,bmi2")))
     CountSum query_less_index_bmi2(int l, int r, int xi) const {
@@ -344,8 +343,8 @@ public:
     CountSum count_sum_less_index(int l, int r, int xi) const {
         if (xi <= 0 || l >= r || n == 0) return {0, U()};
         if (xi >= (int)vals.size()) return {r - l, base_sum[r] - base_sum[l]};
-#if defined(__GNUC__) && defined(__x86_64__)
-        if (__builtin_cpu_supports("popcnt") && __builtin_cpu_supports("bmi2")) {
+#if FIRIEXP_HAS_X86_SIMD
+        if (FIRIEXP_SIMD_HAS_POPCNT() && FIRIEXP_SIMD_HAS_BMI2()) {
             return query_less_index_bmi2<true>(l, r, xi);
         }
 #endif
@@ -355,8 +354,8 @@ public:
     int count_less_index(int l, int r, int xi) const {
         if (xi <= 0 || l >= r || n == 0) return 0;
         if (xi >= (int)vals.size()) return r - l;
-#if defined(__GNUC__) && defined(__x86_64__)
-        if (__builtin_cpu_supports("popcnt") && __builtin_cpu_supports("bmi2")) {
+#if FIRIEXP_HAS_X86_SIMD
+        if (FIRIEXP_SIMD_HAS_POPCNT() && FIRIEXP_SIMD_HAS_BMI2()) {
             return query_less_index_bmi2<false>(l, r, xi).count;
         }
 #endif
