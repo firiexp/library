@@ -87,8 +87,10 @@ void noncommutative_check() {
                 int left = end, right = end;
                 string acc;
                 while (left && cond(a[left - 1] + acc)) acc = a[--left] + acc;
+                assert(view.query(left, end) == acc);
                 acc.clear();
                 while (right < n && cond(acc + a[right])) acc += a[right++];
+                assert(view.query(end, right) == acc);
                 assert(seg.search_left(end, cond) == left);
                 assert(seg.search_right(end, cond) == right);
             }
@@ -123,8 +125,33 @@ void sparse_check() {
     }
 }
 
+void wide_check() {
+    DynamicSegmentTree<Sum> seg(LLONG_MAX);
+    vector<ll> keys = {0, 1, LLONG_MAX - 2, LLONG_MAX - 1};
+    for (int i = 1; i <= 62; ++i) {
+        keys.push_back(1LL << i);
+        if (i > 1) keys.push_back((1LL << i) - 1);
+    }
+    for (ll k : keys) seg.add(k, 1);
+    assert(seg.node.size() < 2 * keys.size());
+    size_t count = seg.node.size();
+    sort(keys.begin(), keys.end());
+    for (ll k : keys) seg.add(k, 2);
+    auto zero = [](ll x) { return x == 0; };
+    for (int i = 0; i < int(keys.size()); ++i) {
+        ll k = keys[i];
+        assert(seg.get(k) == 3);
+        assert(seg.query(0, k) == 3 * i);
+        assert(seg.search_right(i ? keys[i - 1] + 1 : 0, zero) == k);
+        ll end = i + 1 == int(keys.size()) ? LLONG_MAX : keys[i + 1];
+        assert(seg.search_left(end, zero) == k + 1);
+    }
+    assert(seg.node.size() == count);
+}
+
 int main() {
     sum_check();
     noncommutative_check();
     sparse_check();
+    wide_check();
 }

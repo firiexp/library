@@ -1,170 +1,188 @@
 #ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_SEGMENTTREE_DYNAMIC_SEGTREE_CPP
 #define FIRIEXP_LIBRARY_DATASTRUCTURE_SEGMENTTREE_DYNAMIC_SEGTREE_CPP
 
-template <class M>
-struct DynamicSegmentTree{
+template<class M>
+struct DynamicSegmentTree {
     using T = typename M::T;
-    struct Node{
+    static constexpr int Block = 16;
+
+    struct Node {
         T val;
-        int l, r;
+        long long key;
+        int child[2] = {-1, -1};
+
+        bool single() const { return child[0] == -1; }
+        bool branch() const { return child[1] != -1; }
+        bool contains(long long k) const {
+            long long diff = key ^ k;
+            return branch() ? (diff >> 1) < (key & -key) : diff < Block;
+        }
+        size_t offset() const { return size_t(child[0]) * Block; }
     };
 
-    long long n{};
+    long long n;
     vector<Node> node;
-    int root;
+    vector<T> data;
+    int root = -1;
 
-    explicit DynamicSegmentTree(long long n): n(n), root(-1) {}
+    explicit DynamicSegmentTree(long long n): n(n) {}
 
     long long size() const { return n; }
+    void reserve(size_t sz) { node.reserve(sz); }
 
-    void reserve(size_t sz){
-        node.reserve(sz);
-    }
+    void set(long long k, const T &x) { update<false>(k, x); }
 
-    void set(long long k, const T &x){
-        if(n == 0) return;
-        update_(root, k, x, 0, n);
-    }
-
-    void add(long long k, const T &x){
-        if(n == 0) return;
-        add_(root, k, x, 0, n);
-    }
+    void add(long long k, const T &x) { update<true>(k, x); }
 
     T query(long long a, long long b) const {
-        if(n == 0 || b <= a) return M::e();
-        return query_(root, a, b, 0, n);
+        if (root == -1 || b <= a) return M::e();
+        if (a == 0 && b == n) return node[root].val;
+        return query_(root, a, b);
     }
 
-    T all_query() const { return value(root); }
+    T all_query() const { return root == -1 ? M::e() : node[root].val; }
 
     T get(long long k) const {
-        if(n == 0) return M::e();
+        if (root == -1) return M::e();
         int id = root;
-        long long l = 0, r = n;
-        while(id != -1 && r-l > 1){
-            long long m = l + ((r-l)>>1);
-            if(k < m){
-                id = node[id].l;
-                r = m;
-            }else{
-                id = node[id].r;
-                l = m;
-            }
+        while (node[id].branch()) {
+            const Node &v = node[id];
+            id = v.child[k >= v.key];
         }
-        return value(id);
+        const Node &v = node[id];
+        if (v.single()) return k == v.key ? v.val : M::e();
+        return v.contains(k) ? data[v.offset() + (k - v.key)] : M::e();
     }
-    T operator[](const long long &k) const { return get(k); }
+
+    T operator[](long long k) const { return get(k); }
 
     template<class F>
     long long search_right(long long l, F cond) const {
         T acc = M::e();
-        return search_right_(root, l, 0, n, acc, cond);
+        return root == -1 ? n : search_<true>(root, l, acc, cond);
     }
 
     template<class F>
     long long search_left(long long r, F cond) const {
         T acc = M::e();
-        return search_left_(root, r, 0, n, acc, cond);
+        return root == -1 ? 0 : search_<false>(root, r, acc, cond);
     }
 
 private:
-    template<class F>
-    long long search_right_(int id, long long a, long long l, long long r, T &acc, F &cond) const {
-        if(id == -1 || r <= a) return n;
-        if(a <= l){
-            T next = M::f(acc, node[id].val);
-            if(cond(next)){
-                acc = move(next);
-                return n;
+    static int bound(long long x) {
+        return x <= 0 ? 0 : x < Block ? int(x) : Block;
+    }
+
+    template<bool Add>
+    void update(long long k, const T &x) {
+        if (!n) return;
+        if (root == -1) {
+            node.push_back({x, k});
+            root = 0;
+        } else if (node[root].single() && node[root].key == k) {
+            if constexpr (Add) node[root].val = M::f(node[root].val, x);
+            else node[root].val = x;
+        } else {
+            descend<Add>(k, x);
+        }
+    }
+
+    template<bool Add>
+    void update_leaf(Node &v, long long k, const T &x) {
+        if (v.single()) {
+            if (k == v.key) {
+                if constexpr (Add) v.val = M::f(v.val, x);
+                else v.val = x;
+                return;
             }
-            if(r-l == 1) return l;
+            size_t offset = data.size();
+            data.resize(offset + Block, M::e());
+            data[offset + (v.key & (Block - 1))] = v.val;
+            v.key &= -Block;
+            v.child[0] = offset / Block;
         }
-        long long m = l + ((r-l)>>1);
-        long long result = search_right_(node[id].l, a, l, m, acc, cond);
-        if(result != n) return result;
-        return search_right_(node[id].r, a, m, r, acc, cond);
+        size_t offset = v.offset(), pos = offset + (k - v.key);
+        if constexpr (Add) data[pos] = M::f(data[pos], x);
+        else data[pos] = x;
+        T val = data[offset];
+        int len = bound(n - v.key);
+        for (int i = 1; i < len; ++i) val = M::f(val, data[offset + i]);
+        v.val = move(val);
     }
 
-    template<class F>
-    long long search_left_(int id, long long a, long long l, long long r, T &acc, F &cond) const {
-        if(id == -1 || a <= l) return 0;
-        if(r <= a){
-            T next = M::f(node[id].val, acc);
-            if(cond(next)){
+    template<bool Add>
+    void descend(long long k, const T &x) {
+        int path[63], depth = 0;
+        int *link = &root;
+        while (node[*link].branch() && node[*link].contains(k)) {
+            path[depth++] = *link;
+            auto &v = node[*link];
+            link = &v.child[k >= v.key];
+        }
+        Node &v = node[*link];
+        if (v.contains(k)) {
+            update_leaf<Add>(v, k, x);
+        } else {
+            long long bit = 1LL << (63 - __builtin_clzll(k ^ v.key));
+            long long mid = (k | v.key) & -bit;
+            int l = *link, r = node.size();
+            if (k < mid) swap(l, r);
+            *link = node.size() + 1;
+            node.push_back({x, k});
+            node.push_back({M::f(node[l].val, node[r].val), mid, {l, r}});
+        }
+        while (depth) {
+            Node &v = node[path[--depth]];
+            v.val = M::f(node[v.child[0]].val, node[v.child[1]].val);
+        }
+    }
+
+    T query_(int id, long long a, long long b) const {
+        const Node &v = node[id];
+        if (v.branch()) {
+            if (b <= v.key) return query_(v.child[0], a, b);
+            if (v.key <= a) return query_(v.child[1], a, b);
+            T left = a == 0 ? node[v.child[0]].val : query_(v.child[0], a, n);
+            T right = b == n ? node[v.child[1]].val : query_(v.child[1], 0, b);
+            return M::f(left, right);
+        }
+        if (v.single()) return a <= v.key && v.key < b ? v.val : M::e();
+        size_t offset = v.offset();
+        T res = M::e();
+        int hi = bound(b - v.key);
+        for (int i = bound(a - v.key); i < hi; ++i) res = M::f(res, data[offset + i]);
+        return res;
+    }
+
+    template<bool Right, class F>
+    long long search_(int id, long long a, T &acc, F &cond) const {
+        long long end = Right ? n : 0;
+        const Node &v = node[id];
+        if (v.single() || a == (Right ? 0 : n)) {
+            if (v.single() && (Right ? v.key < a : a <= v.key)) return end;
+            T next = Right ? M::f(acc, v.val) : M::f(v.val, acc);
+            if (cond(next)) {
                 acc = move(next);
-                return 0;
+                return end;
             }
-            if(r-l == 1) return r;
+            if (v.single()) return v.key + (Right ? 0 : 1);
         }
-        long long m = l + ((r-l)>>1);
-        long long result = search_left_(node[id].r, a, m, r, acc, cond);
-        if(result != 0) return result;
-        return search_left_(node[id].l, a, l, m, acc, cond);
-    }
-
-    int make_node(const T &v, int l, int r){
-        node.push_back({v, l, r});
-        return (int)node.size()-1;
-    }
-
-    void update_(int &id, long long k, const T &x, long long l, long long r){
-        if(id == -1) id = make_node(M::e(), -1, -1);
-        if(l+1 == r){
-            node[id].val = x;
-            return;
+        if (!v.branch()) {
+            size_t offset = v.offset();
+            int start = bound(a - v.key);
+            for (int j = Right ? start : start - 1; Right ? j < Block : j >= 0; j += Right ? 1 : -1) {
+                acc = Right ? M::f(acc, data[offset + j]) : M::f(data[offset + j], acc);
+                if (!cond(acc)) return v.key + j + (Right ? 0 : 1);
+            }
+            return end;
         }
-        long long m = l + ((r-l)>>1);
-        if(k < m){
-            int child = node[id].l;
-            update_(child, k, x, l, m);
-            node[id].l = child;
-        }else{
-            int child = node[id].r;
-            update_(child, k, x, m, r);
-            node[id].r = child;
-        }
-        node[id].val = M::f(value(node[id].l), value(node[id].r));
-    }
-
-    void add_(int &id, long long k, const T &x, long long l, long long r){
-        if(id == -1) id = make_node(M::e(), -1, -1);
-        if(l+1 == r){
-            node[id].val = M::f(node[id].val, x);
-            return;
-        }
-        long long m = l + ((r-l)>>1);
-        if(k < m){
-            int child = node[id].l;
-            add_(child, k, x, l, m);
-            node[id].l = child;
-        }else{
-            int child = node[id].r;
-            add_(child, k, x, m, r);
-            node[id].r = child;
-        }
-        node[id].val = M::f(value(node[id].l), value(node[id].r));
-    }
-
-    T query_(int id, long long a, long long b, long long l, long long r) const {
-        if(id == -1 || r <= a || b <= l) return M::e();
-        if(a <= l && r <= b) return node[id].val;
-        long long m = l + ((r-l)>>1);
-        return M::f(query_(node[id].l, a, b, l, m), query_(node[id].r, a, b, m, r));
-    }
-
-    T value(int id) const {
-        return id == -1 ? M::e() : node[id].val;
+        int first = v.child[!Right], second = v.child[Right];
+        if (Right ? a >= v.key : a <= v.key) return search_<Right>(second, a, acc, cond);
+        long long pos = search_<Right>(first, a, acc, cond);
+        if (pos != end) return pos;
+        return search_<Right>(second, Right ? 0 : n, acc, cond);
     }
 };
-
-/*
-struct Monoid{
-    using T = long long;
-    static T f(T a, T b) { return a + b; }
-    static T e() { return 0; }
-};
-*/
 
 #endif
 
