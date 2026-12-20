@@ -65,7 +65,6 @@ auto [sub_l, sub_r] = sa.kth_substring(2);  // "ana" の出現区間 [3, 6)
 - 整数列の値域が分かっていて配列だけ必要なら、`suffix_array(v, upper)` を使うと座標圧縮を省ける。
 
 ## 実装上の補足
-- `SuffixArray` は元の列と suffix array を保持する。LCP 配列は `lcp()` の呼び出しごとに構築し、`kth_substring` 用の累積和は初回呼び出し時に構築して保持する
-- suffix array は SA-IS、LCP 配列は Kasai 法で構築する。LCP の構築に必要な要素の比較は等値比較のみ。
-- SA-IS の縮約列で文字がすべて異なるときは、先頭文字だけで suffix の順序が決まるため、逆順列を作って再帰構築を省く。
-- 開始位置 $p$ の suffix と辞書順で直前の suffix との LCP 長を $h$ とする（先頭の suffix では $h = 0$）。この suffix で初めて現れる部分列は長さ $h + 1$ から $N - p$ までの接頭辞であり、個数は $N - p - h$ 個となる。`kth_substring` はこの個数を suffix ごとに `long long` で累積し、累積和が `k` を超える最初の suffix を二分探索する。
+- suffix array は SA-IS、LCP 配列は要素の等値比較だけを使う Kasai 法で構築する。
+- SA-IS の縮約列の文字がすべて異なる場合は、最初の整列結果を使って再帰を省く。
+- `lcp()` は呼び出すたびに LCP 配列を作り直し、`kth_substring` は初回に作った累積和を二分探索する。

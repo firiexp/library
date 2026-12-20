@@ -131,6 +131,10 @@ void self_check() {
         }
         for (int i = 0; i < n; ++i) s[i] = i % 2 ? 0 : i;
         check_integers(s, n - 1);
+        for (int i = 0; i < n; ++i) s[i] = i % 2 ? 0 : 1 + (i % 10 == 0);
+        check_integers(s, 2);
+        s.back() = s[n - 2];
+        check_integers(s, 2);
     }
     for (int tc = 0; tc < 1000; ++tc) {
         string s(rng() % 80, '\0');

@@ -3,84 +3,89 @@
 
 namespace suffix_array_detail {
 
-vector<int> convert(string const& s){
-    int n = s.size();
-    std::vector<int> s2(n);
-    for (int i = 0; i < n; i++) s2[i] = static_cast<unsigned char>(s[i]);
-    return s2;
-}
-
-}
-
-vector<int> suffix_array(const vector<int> &s, int upper){
-    int n = s.size();
+template<class T>
+vector<int> sa_is(const T* s, int n, int upper) {
     if (n <= 1) return vector<int>(n, 0);
     if (n == 2) return s[0] < s[1] ? vector<int>{0, 1} : vector<int>{1, 0};
-    vector<int> sa(n);
-    vector<bool> ls(n);
-    for (int i = n-2; i >= 0; --i) ls[i] = (s[i] == s[i+1]) ? ls[i+1] : (s[i] < s[i+1]);
-    vector<int> sum_l(upper+1), sum_s(upper+1);
-    for (int i = 0; i < n; ++i) (ls[i] ? sum_l[s[i]+1] : sum_s[s[i]])++;
-    for (int i = 0; i <= upper; ++i) {
-        sum_s[i] += sum_l[i];
-        if(i < upper) sum_l[i+1] += sum_s[i];
-    }
-
-    auto induce = [&](vector<int> const& lms){
-        fill(sa.begin(),sa.end(), -1);
-        vector<int> buf(upper+1);
-        copy(sum_s.begin(),sum_s.end(), buf.begin());
-        for (auto &&i : lms) if(i != n) sa[buf[s[i]]++] = i;
-        copy(sum_l.begin(),sum_l.end(), buf.begin());
-        sa[buf[s.back()]++] = n-1;
-        for (int i = 0; i < n; ++i) {
-            int v = sa[i];
-            if(v >= 1 && !ls[v-1]) sa[buf[s[v-1]]++] = v-1;
+    vector<int> sa(n, -1);
+    enum { L, S, LMS };
+    vector<unsigned char> type(n);
+    for (int i = n - 2; i >= 0; --i)
+        type[i] = (s[i] < s[i + 1]) | ((s[i] == s[i + 1]) & type[i + 1]);
+    vector<int> lms;
+    lms.reserve(n / 2);
+    for (int i = 1; i < n; ++i) {
+        if (type[i] == S && type[i - 1] == L) {
+            type[i] = LMS;
+            lms.push_back(i);
         }
-        copy(sum_l.begin(),sum_l.end(), buf.begin());
+    }
+    if (lms.empty()) {
+        if (type[0] == L) {
+            iota(sa.rbegin(), sa.rend(), 0);
+            return sa;
+        }
+        if (type[n - 2] == S) {
+            iota(sa.begin(), sa.end(), 0);
+            return sa;
+        }
+    }
+    vector<int> start(size_t(upper) + 2);
+    for (int i = 0; i < n; ++i) ++start[size_t(s[i]) + 1];
+    for (size_t i = 1; i < start.size(); ++i) start[i] += start[i - 1];
+    vector<int> buf;
+    auto induce = [&]() {
+        buf = start;
+        for (auto it = lms.rbegin(); it != lms.rend(); ++it)
+            sa[--buf[size_t(s[*it]) + 1]] = *it;
+        buf = start;
+        sa[buf[s[n - 1]]++] = n - 1;
+        for (int i = 0; i < n; ++i) {
+            int v = sa[i] - 1;
+            if (v >= 0 && type[v] == L) sa[buf[s[v]]++] = v;
+        }
+        buf = start;
         for (int i = n - 1; i >= 0; --i) {
-            int v = sa[i];
-            if(v >= 1 && ls[v-1]) sa[--buf[s[v-1]+1]] = v-1;
+            int v = sa[i] - 1;
+            if (v >= 0 && type[v] != L) sa[--buf[size_t(s[v]) + 1]] = v;
         }
     };
-    vector<int> lms_map(n+1, -1);
-    int m = 0;
-    for (int i = 1; i < n; ++i) if(!ls[i-1] && ls[i]) lms_map[i] = m++;
-    vector<int> lms;
-    lms.reserve(m);
-    for (int i = 1; i < n; ++i) if(!ls[i-1] && ls[i]) lms.emplace_back(i);
-    induce(lms);
-    if(m){
-        vector<int> sorted_lms;
-        sorted_lms.reserve(m);
-        for (auto &&i : sa) if(~lms_map[i]) sorted_lms.emplace_back(i);
-        vector<int> rec_s(m);
-        int rec_upper = 0;
-        rec_s[lms_map[sorted_lms.front()]] = 0;
-        for (int i = 1; i < m; ++i) {
-            int l = sorted_lms[i-1], r = sorted_lms[i];
-            int end_l = (lms_map[l]+1) < m ? lms[lms_map[l]+1] : n;
-            int end_r = (lms_map[r]+1) < m ? lms[lms_map[r]+1] : n;
-            bool same = true;
-            if(end_l-l != end_r-r) same = false;
-            else {
-                while(l < end_l && s[l] == s[r]) l++, r++;
-                if(l == n || s[l] != s[r]) same = false;
-            }
-            rec_upper += !same;
-            rec_s[lms_map[sorted_lms[i]]] = rec_upper;
-        }
-        vector<int> rec_sa;
-        if (rec_upper + 1 == m) {
-            rec_sa.resize(m);
-            for (int i = 0; i < m; ++i) rec_sa[rec_s[i]] = i;
-        } else {
-            rec_sa = suffix_array(rec_s, rec_upper);
-        }
-        for (int i = 0; i < m; ++i) sorted_lms[i] = lms[rec_sa[i]];
-        induce(sorted_lms);
+    induce();
+    int m = lms.size();
+    if (m <= 1) return sa;
+    int k = 0;
+    for (int i : sa) {
+        sa[k] = i;
+        k += type[i] == LMS;
     }
+    int* label = sa.data() + m;
+    for (int i = 1; i < m; ++i) label[lms[i - 1] / 2] = lms[i] - lms[i - 1] + 1;
+    label[lms.back() / 2] = 0;
+    int last = 0;
+    for (int i = 1; i < m; ++i) {
+        int l = sa[i - 1], r = sa[i];
+        int len = label[l / 2];
+        label[l / 2] = last;
+        if (len != label[r / 2] || !equal(s + l, s + l + len, s + r)) ++last;
+    }
+    label[sa[m - 1] / 2] = last;
+    if (last + 1 == m) {
+        copy_n(sa.begin(), m, lms.begin());
+    } else {
+        for (int i = 0; i < m; ++i) sa[i] = label[lms[i] / 2];
+        auto order = sa_is(sa.data(), m, last);
+        for (int& i : order) i = lms[i];
+        lms.swap(order);
+    }
+    fill(sa.begin(), sa.end(), -1);
+    induce();
     return sa;
+}
+
+}
+
+vector<int> suffix_array(const vector<int>& s, int upper) {
+    return suffix_array_detail::sa_is(s.data(), s.size(), upper);
 }
 
 template<class T> vector<int> suffix_array(vector<T> const& s){
@@ -98,7 +103,7 @@ template<class T> vector<int> suffix_array(vector<T> const& s){
 }
 
 vector<int> suffix_array(const string& s){
-    return suffix_array(suffix_array_detail::convert(s), 255);
+    return suffix_array_detail::sa_is(reinterpret_cast<const unsigned char*>(s.data()), s.size(), 255);
 }
 
 namespace suffix_array_detail {
