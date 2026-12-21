@@ -19,11 +19,11 @@ private:
     };
 
     vector<Node> nodes;
-    vector<int> ancestors;
 
-    bool is_root(int x) const {
+    int aux_parent(int x) const {
         int p = nodes[x].parent;
-        return p == -1 || (nodes[p].child[0] != x && nodes[p].child[1] != x);
+        if (p == -1 || (nodes[p].child[0] != x && nodes[p].child[1] != x)) return -1;
+        return p;
     }
 
     void reverse_path(int x) {
@@ -74,77 +74,100 @@ private:
         }
     }
 
-    void rotate(int x) {
-        int p = nodes[x].parent, g = nodes[p].parent;
-        int dir = nodes[p].child[1] == x;
+    void rotate(int x, int p, int dir) {
         int middle = nodes[x].child[dir ^ 1];
-        if (!is_root(p)) nodes[g].child[nodes[g].child[1] == p] = x;
-        nodes[x].parent = g;
         nodes[p].child[dir] = middle;
         if (middle != -1) nodes[middle].parent = p;
         nodes[x].child[dir ^ 1] = p;
         nodes[p].parent = x;
         pull(p);
-        pull(x);
     }
 
     void splay(int x) {
-        ancestors.clear();
-        int y = x;
-        ancestors.push_back(y);
-        while (!is_root(y)) {
-            y = nodes[y].parent;
-            ancestors.push_back(y);
+        int p = aux_parent(x);
+        if (p == -1) {
+            push(x);
+            return;
         }
-        for (auto it = ancestors.rbegin(); it != ancestors.rend(); ++it) push(*it);
-        while (!is_root(x)) {
-            int p = nodes[x].parent;
-            if (!is_root(p)) {
-                int g = nodes[p].parent;
-                bool aligned = (nodes[p].child[1] == x) == (nodes[g].child[1] == p);
-                rotate(aligned ? p : x);
+        while (true) {
+            int g = aux_parent(p);
+            int top = g == -1 ? p : g;
+            int up = nodes[top].parent;
+            if (g != -1) push(g);
+            push(p);
+            push(x);
+            nodes[x].forward = nodes[top].forward;
+            nodes[x].backward = nodes[top].backward;
+            int dir = nodes[p].child[1] == x;
+            if (g != -1) {
+                int side = nodes[top].child[1] == p;
+                if (side == dir) rotate(p, top, side);
+                else {
+                    rotate(x, p, dir);
+                    p = top;
+                    dir = side;
+                }
             }
-            rotate(x);
+            rotate(x, p, dir);
+            nodes[x].parent = up;
+            if (up == -1) return;
+            Node &n = nodes[up];
+            if (n.child[0] == top) n.child[0] = x;
+            else if (n.child[1] == top) n.child[1] = x;
+            else return;
+            p = up;
         }
     }
 
-    void expose(int x) {
+    int expose(int x) {
         int last = -1;
         for (int y = x; y != -1; y = nodes[y].parent) {
             splay(y);
-            nodes[y].child[1] = last;
-            pull(y);
+            if (nodes[y].child[1] != last) {
+                nodes[y].child[1] = last;
+                pull(y);
+            }
             last = y;
         }
-        splay(x);
+        return last;
     }
 
-    void expose_path(int u, int v) {
-        evert(u);
-        expose(v);
+    int reroot(int v) {
+        int root = expose(v);
+        reverse_path(root);
+        return root;
+    }
+
+    int expose_path(int u, int v) {
+        reroot(u);
+        return expose(v);
     }
 
 public:
     explicit LazyLinkCutTree(int n, const S &value = M::e()) : nodes(n, Node(value)) {}
 
     void evert(int v) {
-        expose(v);
-        reverse_path(v);
+        reroot(v);
     }
 
     bool link(int u, int v) {
-        expose_path(u, v);
-        if (u == v || nodes[u].parent != -1) return false;
-        nodes[u].parent = v;
+        int root = reroot(u);
+        int other = expose(v);
+        if (root == other || nodes[root].parent != -1) return false;
+        if (other != v) splay(v);
+        nodes[root].parent = v;
         return true;
     }
 
     bool cut(int u, int v) {
-        expose_path(u, v);
-        if (nodes[v].child[0] != u || nodes[u].child[1] != -1) return false;
-        nodes[v].child[0] = -1;
-        nodes[u].parent = -1;
-        pull(v);
+        int root = expose_path(u, v);
+        if (root != u && root != v) return false;
+        int side = root == u;
+        int child = side ? v : u;
+        if (nodes[root].child[side] != child || nodes[child].child[side ^ 1] != -1) return false;
+        nodes[root].child[side] = -1;
+        nodes[child].parent = -1;
+        pull(root);
         return true;
     }
 
@@ -160,13 +183,11 @@ public:
     }
 
     S fold(int u, int v) {
-        expose_path(u, v);
-        return nodes[v].forward;
+        return nodes[expose_path(u, v)].forward;
     }
 
     void apply(int u, int v, const F &f) {
-        expose_path(u, v);
-        apply_action(v, f);
+        apply_action(expose_path(u, v), f);
     }
 };
 

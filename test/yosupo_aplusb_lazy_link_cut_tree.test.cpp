@@ -88,6 +88,15 @@ struct ForestCheck {
 };
 
 int main() {
+    ForestCheck empty(0);
+    empty.check_all();
+    ForestCheck one(1);
+    one.apply(0, 0, {0, UINT64_MAX});
+    one.tree.evert(0);
+    one.link(0, 0);
+    one.cut(0, 0);
+    one.check_all();
+
     ForestCheck chain(8);
     for (int i = 1; i < 8; ++i) {
         chain.link(i - 1, i);
@@ -102,6 +111,30 @@ int main() {
     chain.link(0, 7);
     chain.set(3, 42);
     chain.check_all();
+
+    ForestCheck deep(65);
+    for (int v = 1; v <= 64; ++v) {
+        deep.link(v - 1, v);
+        deep.set(v, UINT64_MAX - v);
+    }
+    deep.apply(0, 64, {3, UINT64_MAX});
+    deep.apply(64, 0, {UINT64_MAX, 7});
+    deep.tree.evert(33);
+    deep.apply(63, 1, {0, 11});
+    deep.apply(2, 62, {5, 13});
+    deep.set(31, 1ULL << 63);
+    deep.check_fold(deep.path(64, 0));
+    deep.cut(1, 63);
+    deep.link(0, 64);
+    deep.cut(33, 32);
+    deep.cut(0, 64);
+    deep.apply(64, 33, {7, 9});
+    deep.apply(0, 32, {3, 5});
+    deep.link(17, 48);
+    deep.apply(64, 0, {UINT64_MAX, 1});
+    deep.cut(17, 48);
+    deep.link(64, 0);
+    deep.check_all();
 
     mt19937 rng(545);
     for (int trial = 0; trial < 64; ++trial) {
