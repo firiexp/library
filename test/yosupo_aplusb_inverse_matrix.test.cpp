@@ -58,6 +58,25 @@ int main() {
         check(a);
     }
     mt19937 rng(169);
+    for (int n : {511, 512, 513}) {
+        vector<vector<mint>> a(n, vector<mint>(n));
+        for (int i = 0; i < n; ++i) {
+            a[i][i] = 1;
+            if (i > 0) a[i][0] = rng();
+            if (i > 1) a[i][1] = rng();
+            if (i + 1 < n) a[i].back() = rng();
+        }
+        a.back()[0] = a.back()[1] = 0;
+        reverse(a.begin(), a.end());
+        auto b = inverse_matrix(a);
+        assert((int)b.size() == n);
+        for (int i = 0; i < n; ++i) {
+            vector<mint> row(n);
+            for (int k = 0; k < n; ++k) if (a[i][k] != mint(0))
+                for (int j = 0; j < n; ++j) row[j] += a[i][k] * b[k][j];
+            for (int j = 0; j < n; ++j) assert(row[j] == mint(i == j));
+        }
+    }
     for (int n = 1; n <= 12; ++n) {
         vector<vector<mint>> a(n, vector<mint>(n));
         vector<int> permutation(n);

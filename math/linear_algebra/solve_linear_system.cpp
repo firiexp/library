@@ -21,10 +21,7 @@ optional<LinearSystemSolution<T>> solve_linear_system(
         A[row].push_back(b[row]);
     }
     vector<int> pivot;
-    int rank = elimination_detail::reduce(A, m, [&](int, int col, T) -> T* {
-        pivot.push_back(col);
-        return nullptr;
-    });
+    int rank = elimination_detail::reduce(A, m, pivot);
     for (int row = rank; row < n; ++row) {
         if (A[row][m] != T(0)) return nullopt;
     }

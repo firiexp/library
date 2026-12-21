@@ -1,5 +1,6 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/system_of_linear_equations"
 
+#include <algorithm>
 #include <vector>
 #include <optional>
 #include <cassert>

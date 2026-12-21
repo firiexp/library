@@ -9,6 +9,7 @@ class LinearSystemDecomposition {
         int swapped_row, column;
         T inverse;
         vector<T> factors;
+        int first, last;
     };
     int rows, columns;
     vector<Step> steps;
@@ -18,13 +19,18 @@ public:
     explicit LinearSystemDecomposition(vector<vector<T>> a, int variables = -1, bool build_basis = true)
         : rows(a.size()), columns(variables < 0 ? (rows ? a[0].size() : 0) : variables) {
         assert(variables >= -1);
-        for (const auto &row : a) assert((int)row.size() == columns);
+        for ([[maybe_unused]] const auto &row : a) assert((int)row.size() == columns);
+        steps.reserve(min(rows, columns));
         vector<int> pivots;
         elimination_detail::reduce(a, columns, [&](int pivot, int col, T inverse) {
-            steps.push_back({pivot, col, inverse, vector<T>(rows, T(0))});
-            if (build_basis) pivots.push_back(col);
+            steps.push_back({pivot, col, inverse, vector<T>(rows, T(0)), 0, rows});
             return steps.back().factors.data();
-        });
+        }, build_basis ? &pivots : nullptr);
+        for (int r = 0; r < rank(); ++r) {
+            auto &s = steps[r];
+            while (s.first < r && s.factors[s.first] == T(0)) ++s.first;
+            while (s.last > r + 1 && s.factors[s.last - 1] == T(0)) --s.last;
+        }
         if (build_basis) kernel = elimination_detail::kernel_basis(a, columns, pivots);
     }
 
@@ -37,13 +43,15 @@ public:
             const auto &step = steps[r];
             swap(b[r], b[step.swapped_row]);
             b[r] *= step.inverse;
-            for (int i = 0; i < rows; ++i) {
-                if (step.factors[i] != T(0)) b[i] -= b[r] * step.factors[i];
-            }
+            elimination_detail::subtract(b, step.factors.data(), b[r], r + 1, step.last);
         }
         for (int i = rank(); i < rows; ++i) if (b[i] != T(0)) return nullopt;
         vector<T> result(columns, T(0));
-        for (int r = 0; r < rank(); ++r) result[steps[r].column] = b[r];
+        for (int r = rank() - 1; r >= 0; --r) {
+            const auto &step = steps[r];
+            result[step.column] = b[r];
+            elimination_detail::subtract(b, step.factors.data(), b[r], step.first, r);
+        }
         return result;
     }
 };
