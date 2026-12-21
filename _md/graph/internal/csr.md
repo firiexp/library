@@ -4,7 +4,7 @@ documentation_of: //graph/internal/csr.cpp
 ---
 
 ## 説明
-`SCC`、`TwoSAT`、`DominatorTree`、`LowLink`、`TwoEdgeConnectedComponents`、`HeavyLightDecomposition`、`RangeContourSum`、`RangeContourAdd` が使う内部部品。各頂点の隣接先や辺 ID を連続した区間に格納する。
+`SCC`、`TwoSAT`、`DominatorTree`、`LowLink`、`TwoEdgeConnectedComponents`、`HeavyLightDecomposition`、`LCA`、`SchieberVishkinLCA`、`subtree_ranges`、`RangeContourSum`、`RangeContourAdd` が使う内部部品。各頂点の隣接先や辺 ID を連続した区間に格納する。
 
 ## 実装上の補足
 有向グラフでは順方向または逆方向の隣接先を格納する。

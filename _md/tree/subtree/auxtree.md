@@ -12,11 +12,11 @@ documentation_of: //tree/subtree/auxtree.cpp
 - `AuxTree vt(n)`
   頂点数 `n` で初期化する。`add_edge` で辺を張った後に `build` を呼ぶ。$O(N)$
 - `AuxTree vt(graph, root = 0)`
-  木の隣接リストから頂点 `root` を根として前処理する。$O(N\log N)$
+  木の隣接リストから頂点 `root` を根として前処理する。$O(N)$
 - `void add_edge(int u, int v)`
-  木辺を張る。償却 $O(1)$
+  最初の `build` の前に無向辺を追加する。償却 $O(1)$
 - `void build(int root = 0)`
-  頂点 `root` を根として前処理する。根を変えて呼び直せる。$O(N\log N)$
+  頂点 `root` を根として前処理する。根を変えて呼び直せる。$O(N)$
 - `int lca(int u, int v) const`
   最近共通祖先を返す。$O(1)$
 - `int distance(int u, int v) const`
@@ -25,6 +25,7 @@ documentation_of: //tree/subtree/auxtree.cpp
   指定した頂点集合から補助木を返す。重複頂点はまとめられ、空集合のときは `root = -1`、`vertices` と `parent` は空になる。$O(K\log K)$
 
 ## 使い方
+前処理に `LCA` を使うため、$2N-1$ が `int` に収まる必要がある。
 `make` が返す `VirtualTree` は `root`・`vertices`・`parent` を持つ。
 `vertices` は元の木の DFS 訪問順に並び、`parent[i]` は補助木における `vertices[i]` の親の元頂点番号（根 `vertices[0]` では `-1`）を表す。
 部分木 DP は `vertices` を逆順に走査すればよい。

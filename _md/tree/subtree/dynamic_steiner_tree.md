@@ -10,7 +10,7 @@ documentation_of: //tree/subtree/dynamic_steiner_tree.cpp
 頂点数を $N$ とする。
 
 - `DynamicSteinerTree tree(graph)`
-  木の隣接リスト `const vector<vector<int>>& graph` から構築する。初期状態は全頂点が未選択。時間・領域 $O(N\log N)$
+  木の隣接リスト `const vector<vector<int>>& graph` から構築する。初期状態は全頂点が未選択。$2N-1$ が `int` に収まる必要がある。時間・領域 $O(N)$
 - `void set_active(int v, bool selected)`
   `selected` が `true` なら頂点 `v` を選択し、`false` なら解除する。$O(\log N)$
 - `int edge_count() const`
@@ -29,4 +29,5 @@ int after = tree.edge_count();  // 2
 ```
 
 ## 実装上の補足
-選択頂点を DFS の行きがけ順に巡回したときの距離和が辺数の 2 倍になる性質を用い、変更頂点の前後だけで更新する。
+選択した頂点を DFS の行きがけ順に巡回し、隣り合う頂点間の距離を `LCA` で求める。
+選択・解除のたびに、その頂点の前後だけを更新する。

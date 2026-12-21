@@ -1,8 +1,10 @@
 #define PROBLEM "https://onlinejudge.u-aizu.ac.jp/problems/0439"
 
 #include <algorithm>
+#include <cassert>
 #include <functional>
 #include <limits>
+#include <memory>
 #include <queue>
 #include <stack>
 #include <vector>

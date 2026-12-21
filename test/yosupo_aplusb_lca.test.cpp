@@ -6,7 +6,7 @@ using namespace std;
 #include "../tree/path/lca.cpp"
 #include "../tree/path/lca.cpp"
 
-void check_root(LCA& tree, int root) {
+void check_root(LCA& tree, const vector<vector<int>>& graph, int root) {
     vector<int> parent(tree.n, -1), depth(tree.n);
     queue<int> que;
     parent[root] = root;
@@ -14,7 +14,7 @@ void check_root(LCA& tree, int root) {
     while (!que.empty()) {
         int v = que.front();
         que.pop();
-        for (int u : tree.G[v]) {
+        for (int u : graph[v]) {
             if (parent[u] != -1) continue;
             parent[u] = v;
             depth[u] = depth[v] + 1;
@@ -42,8 +42,10 @@ void check_root(LCA& tree, int root) {
     }
 }
 
-void check_roots(LCA& tree) {
-    for (int root = 0; root < tree.n; ++root) check_root(tree, root);
+void add_edge(LCA& tree, vector<vector<int>>& graph, int u, int v) {
+    tree.add_edge(u, v);
+    graph[u].push_back(v);
+    graph[v].push_back(u);
 }
 
 int main() {
@@ -53,17 +55,24 @@ int main() {
     const LCA empty_graph(vector<vector<int>>{});
     assert(empty.vs.empty() && empty_graph.depth.empty() && empty_graph.id.empty());
     LCA tree(5);
-    tree.add_edge(3, 4);
-    tree.add_edge(0, 1);
-    tree.add_edge(0, 3);
-    tree.add_edge(3, 2);
+    vector<vector<int>> graph(5);
+    add_edge(tree, graph, 3, 4);
+    add_edge(tree, graph, 0, 1);
+    add_edge(tree, graph, 0, 3);
+    add_edge(tree, graph, 3, 2);
     tree.eulertour(3);
     assert((tree.vs == vector<int>{3, 4, 3, 0, 1, 0, 3, 2, 3}));
     assert((tree.depth == vector<int>{1, 2, 1, 0, 1}));
     assert((tree.id == vector<int>{3, 4, 7, 0, 1}));
-    check_roots(tree);
-    const LCA rooted(tree.G, 3);
+    const LCA rooted(graph, 3);
+    assert(rooted.vs == tree.vs && rooted.id == tree.id);
+    for (int root = 0; root < tree.n; ++root) check_root(tree, graph, root);
     assert(rooted.lca(2, 4) == 3 && rooted.dist(1, 2) == 3);
+
+    LCA copy = rooted;
+    copy.eulertour(1);
+    check_root(copy, graph, 1);
+    assert(rooted.lca(1, 4) == 3 && copy.lca(1, 4) == 1);
 
     int n = 200000;
     LCA path(n);
@@ -73,14 +82,15 @@ int main() {
     path.build(n / 2);
     assert(path.lca(0, n - 1) == n / 2 && path.depth[0] == n / 2);
 
-    for (int size : {63, 64, 65, 66, 127, 128, 129, 130, 193, 194}) {
+    for (int size : {8, 9, 10, 19, 20, 63, 64, 65, 66, 127, 128, 129, 130, 193, 194, 256, 257, 258}) {
         for (int shape = 0; shape < 3; ++shape) {
             LCA boundary(size);
+            vector<vector<int>> g(size);
             for (int v = 1; v < size; ++v) {
                 int parent = shape == 0 ? v - 1 : shape == 1 ? 0 : (v - 1) / 2;
-                boundary.add_edge(parent, v);
+                add_edge(boundary, g, parent, v);
             }
-            for (int root : {0, size / 2, size - 1}) check_root(boundary, root);
+            for (int root : {0, size / 2, size - 1}) check_root(boundary, g, root);
         }
     }
     mt19937 rng(494);
@@ -90,8 +100,13 @@ int main() {
             vector<pair<int, int>> edges;
             for (int v = 1; v < n; ++v) edges.emplace_back(rng() % v, v);
             shuffle(edges.begin(), edges.end(), rng);
-            for (auto [u, v] : edges) random_tree.add_edge(u, v);
-            check_roots(random_tree);
+            vector<vector<int>> g(n);
+            for (auto [u, v] : edges) add_edge(random_tree, g, u, v);
+            for (int root = 0; root < n; ++root) {
+                check_root(random_tree, g, root);
+                LCA from_graph(g, root);
+                assert(random_tree.vs == from_graph.vs);
+            }
         }
     }
 }
