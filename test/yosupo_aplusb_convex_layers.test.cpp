@@ -31,7 +31,10 @@ int main() {
         }
     };
     check({});
+    check({{2, 3}});
     check({{2, 3}, {2, 3}});
+    check({{0, 0}, {1, -1}, {2, -1}, {3, 0}, {4, 0}, {5, -5}, {6, 1}, {7, 3}});
+    check({{0, 3}, {1, 2}, {2, 0}, {3, 2}, {4, 0}, {5, 4}, {6, -5}, {7, 2}, {8, 5}});
     for (int mask = 0; mask < (1 << 9); ++mask) {
         vector<IntPoint> points;
         for (int i = 0; i < 9; ++i) {
@@ -51,6 +54,20 @@ int main() {
     check(rings);
     const long long m = 1000000000000000000LL;
     check({{-m, -m}, {-m, m}, {m, m}, {m, -m}, {0, -m}, {1, 1}, {0, 0}, {-1, -1}, {1, 1}});
+    for (int n : {31, 32, 33, 63, 64, 65}) {
+        vector<IntPoint> arc, segment, near_line;
+        for (int i = 0; i < n; ++i) {
+            long long x = (i - n / 2) * (m / (n / 2));
+            arc.emplace_back(x, -i * i);
+            segment.emplace_back(m, x);
+            near_line.emplace_back(x, x / 2 + i % 3);
+        }
+        arc.emplace_back(-m, m);
+        arc.emplace_back(m, m);
+        check(arc);
+        check(segment);
+        check(near_line);
+    }
     for (int trial = 0; trial < 500; ++trial) {
         vector<IntPoint> points;
         int n = rng() % 65;

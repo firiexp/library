@@ -5,86 +5,141 @@
 
 namespace convex_layers_detail {
 
-class Chain {
+class HullTree {
+    struct Neighbors {
+        int prev = -1, next = -1;
+    };
+
+    struct Bridge {
+        int a, b, left_next, right_prev;
+    };
+
     struct Node {
-        int child[2], bridge[2], split;
+        int left, right, first, last;
+        Bridge edge[2];
     };
 
     const vector<IntPoint> &points;
-    bool upper;
-    vector<Node> nodes;
-    int root;
+    vector<Node> tree;
+    vector<Neighbors> hull[2];
+    vector<int> layer;
 
-    bool above(int a, int b, int p) const {
+    int first(int k) const { return k < 0 ? -k - 1 : tree[k].first; }
+    int last(int k) const { return k < 0 ? -k - 1 : tree[k].last; }
+
+    bool outside(int a, int b, int p, int side, bool strict) const {
+        if (p < 0) return false;
         auto turn = cross_i128(points[a], points[b], points[p]);
-        return upper ? turn > 0 : turn < 0;
+        if (turn == 0) return !strict;
+        return side == 0 ? turn < 0 : turn > 0;
     }
 
-    int tangent(int k, int p, int side) const {
-        while (nodes[k].child[0] != -1) {
-            const Node &v = nodes[k];
-            k = v.child[above(v.bridge[0], v.bridge[1], p) ? side : 1 - side];
-        }
-        return nodes[k].bridge[0];
-    }
-
-    int neighbor(int k, int p, int direction) const {
-        while (nodes[k].child[0] != -1) {
-            const Node &v = nodes[k];
-            if (p == v.bridge[1 - direction]) return v.bridge[direction];
-            k = v.child[p >= v.split];
-        }
-        return -1;
-    }
-
-    void repair(int k, int changed) {
-        Node &v = nodes[k];
-        int fixed = 1 - changed;
+    void retreat(int &a, int &b, int side) const {
+        const auto &adj = hull[side];
         while (true) {
-            v.bridge[changed] = tangent(v.child[changed], v.bridge[fixed], changed);
-            int next = neighbor(v.child[fixed], v.bridge[fixed], changed);
-            if (next == -1 || above(v.bridge[0], next, v.bridge[1])) return;
-            v.bridge[fixed] = next;
+            if (outside(a, b, adj[a].prev, side, true)) a = adj[a].prev;
+            else if (outside(a, b, adj[b].next, side, true)) b = adj[b].next;
+            else return;
         }
+    }
+
+    void advance(int &a, int &b, int side) const {
+        const auto &adj = hull[side];
+        for (;;) {
+            bool left = outside(a, b, adj[a].next, side, false);
+            bool right = outside(a, b, adj[b].prev, side, false);
+            if (!left && !right) return;
+            if (left) a = adj[a].next;
+            if (right) b = adj[b].prev;
+            retreat(a, b, side);
+        }
+    }
+
+    void join(Bridge &e, int a, int b, int side) {
+        auto &adj = hull[side];
+        e = {a, b, adj[a].next, adj[b].prev};
+        adj[a].next = b;
+        adj[b].prev = a;
     }
 
     int build(int l, int r) {
-        if (r - l == 1) {
-            nodes.push_back({{-1, -1}, {l, l}, l});
-        } else {
-            int m = l + (r - l) / 2;
-            int left = build(l, m), right = build(m, r);
-            nodes.push_back({{left, right}, {l, r - 1}, m});
-            repair(int(nodes.size()) - 1, 0);
+        if (r - l == 1) return -l - 1;
+        int m = l + (r - l) / 2;
+        Node &v = tree[m];
+        v.left = build(l, m);
+        v.right = build(m, r);
+        v.first = l;
+        v.last = r - 1;
+        for (int s = 0; s < 2; ++s) {
+            int a = m - 1, b = m;
+            retreat(a, b, s);
+            join(v.edge[s], a, b, s);
         }
-        return int(nodes.size()) - 1;
+        return m;
     }
 
-    int erase(int k, int p) {
-        Node &v = nodes[k];
-        if (v.child[0] == -1) return -1;
-        int side = p >= v.split;
-        v.child[side] = erase(v.child[side], p);
-        if (v.child[side] == -1) return v.child[1 - side];
-        if (p == v.bridge[side]) repair(k, side);
-        return k;
+    int peel(int m, const int *&p) {
+        if (m < 0) {
+            ++p;
+            return 0;
+        }
+        Node &v = tree[m];
+        int a[2], b[2];
+        for (int s = 0; s < 2; ++s) {
+            const Bridge &e = v.edge[s];
+            auto &adj = hull[s];
+            adj[e.a].next = e.left_next;
+            adj[e.b].prev = e.right_prev;
+            a[s] = e.a;
+            b[s] = e.b;
+            while (a[s] != -1 && layer[a[s]]) a[s] = adj[a[s]].prev;
+            while (b[s] != -1 && layer[b[s]]) b[s] = adj[b[s]].next;
+        }
+
+        if (*p < m) v.left = peel(v.left, p);
+        if (*p <= v.last) v.right = peel(v.right, p);
+        if (!v.left) return v.right;
+        if (!v.right) return v.left;
+        v.first = first(v.left);
+        v.last = last(v.right);
+
+        for (int s = 0; s < 2; ++s) {
+            Bridge &e = v.edge[s];
+            if (a[s] != e.a || b[s] != e.b) {
+                if (a[s] == -1) a[s] = v.first;
+                if (b[s] == -1) b[s] = v.last;
+                advance(a[s], b[s], s);
+            }
+            join(e, a[s], b[s], s);
+        }
+        return m;
     }
 
 public:
-    Chain(const vector<IntPoint> &points, bool upper) : points(points), upper(upper) {
-        nodes.reserve(2 * points.size());
-        root = build(0, points.size());
+    explicit HullTree(const vector<IntPoint> &points)
+        : points(points), tree(points.size()), layer(points.size()) {
+        for (auto &adj : hull) adj.resize(points.size());
     }
 
-    int first() const {
-        int k = root;
-        while (nodes[k].child[0] != -1) k = nodes[k].child[0];
-        return nodes[k].bridge[0];
+    vector<int> run() {
+        int root = build(0, points.size());
+        vector<int> boundary;
+        for (int depth = 1; root; ++depth) {
+            boundary.clear();
+            int a = first(root), b = a;
+            while (a != -1) {
+                int p = min(a, b);
+                layer[p] = depth;
+                boundary.push_back(p);
+                if (a == p) a = hull[0][a].next;
+                if (b == p) b = hull[1][b].next;
+            }
+            boundary.push_back(points.size());
+            const int *p = boundary.data();
+            root = peel(root, p);
+        }
+        return std::move(layer);
     }
-
-    int next(int p) const { return neighbor(root, p, 1); }
-    void erase(int p) { root = erase(root, p); }
-    bool empty() const { return root == -1; }
 };
 
 }
@@ -96,27 +151,16 @@ vector<int> convex_layers(const vector<IntPoint> &points) {
     for (int i = 0; i < n; ++i) order[i] = i;
     sort(order.begin(), order.end(), [&](int a, int b) { return points[a] < points[b]; });
     vector<IntPoint> sorted;
-    for (int i : order) {
-        if (sorted.empty() || sorted.back() != points[i]) sorted.push_back(points[i]);
-        result[i] = int(sorted.size()) - 1;
+    for (int i = 0; i < n;) {
+        const auto &point = points[order[i]];
+        int group = sorted.size();
+        sorted.push_back(point);
+        do {
+            result[order[i++]] = group;
+        } while (i < n && points[order[i]] == point);
     }
 
-    convex_layers_detail::Chain upper(sorted, true), lower(sorted, false);
-    vector<int> layer(sorted.size()), boundary;
-    for (int depth = 1; !upper.empty(); ++depth) {
-        boundary.clear();
-        for (auto *chain : {&upper, &lower}) {
-            for (int p = chain->first(); p != -1; p = chain->next(p)) {
-                if (layer[p] != 0) continue;
-                layer[p] = depth;
-                boundary.push_back(p);
-            }
-        }
-        for (int p : boundary) {
-            upper.erase(p);
-            lower.erase(p);
-        }
-    }
+    auto layer = convex_layers_detail::HullTree(sorted).run();
     for (int &p : result) p = layer[p];
     return result;
 }
