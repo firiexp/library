@@ -32,3 +32,4 @@ int x = dst.query(l, r);
 
 ## 実装上の補足
 通常の sparse table より適用範囲は広いが、冪等演算だけなら `SparseTable` の方が軽い。
+最上位ビットの位置を求める内部関数 `static_range_detail::top_bit` は `DisjointSparseTable`、`StaticRangeMinimum`、`AuxTree` が使う。

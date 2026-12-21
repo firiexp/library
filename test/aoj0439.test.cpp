@@ -2,11 +2,9 @@
 
 #include <algorithm>
 #include <cassert>
-#include <functional>
 #include <limits>
 #include <memory>
-#include <queue>
-#include <stack>
+#include <utility>
 #include <vector>
 using namespace std;
 
@@ -20,9 +18,6 @@ template<class T> constexpr T INF = ::numeric_limits<T>::max() / 32 * 15 + 208;
 #include <charconv>
 #include "../util/basic/fastio.cpp"
 #include "../tree/subtree/auxtree.cpp"
-
-template <typename T>
-using GPQ = priority_queue<T, vector<T>, greater<T>>;
 
 int main() {
     Scanner sc;
@@ -47,51 +42,35 @@ int main() {
     vt.build();
 
     vector<int> ans(n, INF<int>);
-    vector<int> cmp(n), dist(n);
-    vector<vector<int>> g(n);
-    vector<int> is_target(n, 0);
-    for (auto &&vs : color) {
-        if (vs.empty()) continue;
-        for (int v : vs) is_target[v] = 1;
+    vector<int> closest(n), dist(n), weight(n);
+    for (const auto &vs : color) {
+        if (vs.size() < 2) continue;
         auto tree = vt.make(vs);
-        for (int v : tree.vertices) g[v].clear();
+        for (int v : tree.vertices) dist[v] = n;
+        for (int v : vs) {
+            closest[v] = v;
+            dist[v] = 0;
+        }
+        auto relax = [&](int u, int v, int w) {
+            if (dist[u] + w < dist[v]) {
+                dist[v] = dist[u] + w;
+                closest[v] = closest[u];
+            }
+        };
+        for (int i = (int)tree.vertices.size() - 1; i > 0; --i) {
+            int v = tree.vertices[i], p = tree.parent[i];
+            weight[v] = vt.distance(v, p);
+            relax(v, p, weight[v]);
+        }
         for (int i = 1; i < (int)tree.vertices.size(); ++i) {
-            int v = tree.vertices[i];
-            int p = tree.parent[i];
-            g[v].emplace_back(p);
-            g[p].emplace_back(v);
+            int v = tree.vertices[i], p = tree.parent[i];
+            relax(p, v, weight[v]);
+            int a = closest[v], b = closest[p];
+            if (a == b) continue;
+            int d = dist[v] + weight[v] + dist[p];
+            ans[a] = min(ans[a], d);
+            ans[b] = min(ans[b], d);
         }
-
-        GPQ<pair<int, int>> q;
-        for (int i = 0; i < (int)tree.vertices.size(); ++i) {
-            int v = tree.vertices[i];
-            if (is_target[v]) {
-                dist[v] = 0;
-                cmp[v] = v;
-                q.emplace(0, v);
-            } else {
-                dist[v] = INF<int>;
-            }
-        }
-        while (!q.empty()) {
-            auto [d, v] = q.top();
-            q.pop();
-            if (d != dist[v]) continue;
-            for (auto &&u : g[v]) {
-                if (dist[u] > dist[v] + vt.distance(v, u)) {
-                    dist[u] = dist[v] + vt.distance(v, u);
-                    cmp[u] = cmp[v];
-                    q.emplace(dist[u], u);
-                }
-            }
-        }
-        for (int v : tree.vertices) {
-            for (auto &&u : g[v]) {
-                int a = cmp[v], b = cmp[u];
-                if (a != b) ans[a] = min(ans[a], vt.distance(a, b));
-            }
-        }
-        for (int v : vs) is_target[v] = 0;
     }
 
     for (auto &&x : ans) pr.puts(x);

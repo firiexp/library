@@ -22,7 +22,7 @@ documentation_of: //tree/subtree/auxtree.cpp
 - `int distance(int u, int v) const`
   元の木で `u` と `v` を結ぶ経路の辺数を返す。$O(1)$
 - `VirtualTree make(vector<int> vertices) const`
-  指定した頂点集合から補助木を返す。重複頂点はまとめられ、空集合のときは `root = -1`、`vertices` と `parent` は空になる。$O(K\log K)$
+  重複を除いて補助木を作る。空集合なら `root = -1` で、`vertices` と `parent` は空になる。入力が DFS 訪問順かその逆順なら $O(K)$。並べ替えが必要な場合は $K \le (2N-1)/512$ で $O(K\log K)$、$K > (2N-1)/512$ で $O(N+K)$
 
 ## 使い方
 前処理に `LCA` を使うため、$2N-1$ が `int` に収まる必要がある。
@@ -34,5 +34,10 @@ documentation_of: //tree/subtree/auxtree.cpp
 vector<vector<int>> graph = { {1}, {0, 2, 3}, {1}, {1, 4}, {3} };
 AuxTree vt(graph);
 auto tr = vt.make({4, 2});
-// tr.root == 1, tr.vertices == {1, 2, 4}, tr.parent == {-1, 1, 1}
 ```
+
+`tr.root` は 1、`tr.vertices` は `{1, 2, 4}`、`tr.parent` は `{-1, 1, 1}` になる。
+
+## 実装上の補足
+頂点数に応じて比較ソートと Euler Tour の訪問位置を記録したビット列を使い分ける。
+訪問順をそろえるときは、直近の `build` で指定した根を使う。
