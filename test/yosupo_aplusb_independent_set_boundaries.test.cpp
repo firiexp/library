@@ -99,4 +99,34 @@ int main() {
         expected_mask |= 1ull << (i + 2);
     }
     assert((triangles.maximum_independent_set() == pair<int, ull>{21, expected_mask}));
+
+    IndependentSet cycles(64);
+    ull chosen = ~0ull << 60;
+    for (int i = 0; i < 12; ++i) {
+        for (int j = 0; j < 5; ++j) cycles.add_edge(12 * j + i, 12 * ((j + 1) % 5) + i);
+        chosen |= (1ull << (48 + i)) | (1ull << (24 + i));
+    }
+    assert((cycles.maximum_independent_set() == pair<int, ull>{28, chosen}));
+
+    for (int tc = 0; tc < 200; ++tc) {
+        int n = 2 + rng() % 14;
+        vector<int> id(63);
+        iota(id.begin(), id.end(), 0);
+        shuffle(id.begin(), id.end(), rng);
+        id.resize(n - 1);
+        sort(id.begin(), id.end());
+        id.push_back(63);
+        vector<pair<int, int>> edges;
+        IndependentSet graph(64);
+        for (int i = 0; i < n; ++i) for (int j = 0; j < i; ++j) {
+            if (int(rng() % 10) < tc % 10) {
+                edges.emplace_back(i, j);
+                graph.add_edge(id[i], id[j]);
+            }
+        }
+        auto [size, local] = brute(n, edges);
+        ull mask = ~0ull;
+        for (int i = 0; i < n; ++i) if (!(local >> i & 1)) mask ^= 1ull << id[i];
+        assert((graph.maximum_independent_set() == pair<int, ull>{64 - n + size, mask}));
+    }
 }
