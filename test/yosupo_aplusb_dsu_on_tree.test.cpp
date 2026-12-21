@@ -1,7 +1,10 @@
 #define STANDALONE
 
 #include <cassert>
+#include <climits>
+#include <cstddef>
 #include <random>
+#include <utility>
 #include <vector>
 using namespace std;
 
@@ -38,6 +41,7 @@ vector<ll> run_with_clear(const DSUonTree &dsu, const vector<ll> &w) {
         cur -= w[v];
     };
     dsu.run_add_remove(add, query, remove);
+    assert(cur == 0);
     return ans;
 }
 
@@ -67,6 +71,13 @@ void self_check() {
         dsu.run_add_reset(visit, visit, [&]() { ++resets; });
         assert(vertex_calls == 0);
         assert(resets == 1);
+    }
+
+    DSUonTree one(1);
+    one.build();
+    for (ll x : {LLONG_MIN, LLONG_MAX}) {
+        assert(run_with_clear(one, {x}) == vector<ll>{x});
+        assert(run_with_reset(one, {x}) == vector<ll>{x});
     }
 
     mt19937 rng(0);
@@ -99,6 +110,7 @@ void self_check() {
             assert(run_with_clear(dsu, w) == want);
             assert(run_with_reset(dsu, w) == want);
             for (int v = 0; v < n; ++v) {
+                assert(dsu.order[dsu.idx(v)] == v);
                 assert(dsu.end(v) - dsu.begin(v) == sub_size[v]);
                 for (int u = 0; u < n; ++u) {
                     bool in = dsu.begin(v) <= dsu.idx(u) && dsu.idx(u) < dsu.end(v);
@@ -109,7 +121,54 @@ void self_check() {
     }
 }
 
+void reroot_check() {
+    struct Edge {
+        int to;
+        operator int() const { return to; }
+    };
+    vector<vector<Edge>> g = {{}, {{0}, {3}}, {{1}}, {}, {{2}, {5}}, {}, {{4}}};
+    DSUonTree dsu(g, 6);
+    for (int root : {6, 3, 2, 0}) {
+        dsu.build(root);
+        vector<int> active(g.size()), queries(g.size());
+        auto add = [&](int v) {
+            assert(!active[v]);
+            active[v] = 1;
+        };
+        auto query = [&](int v) {
+            ++queries[v];
+            for (int u = 0; u < dsu.n; ++u) {
+                assert(active[u] == (dsu.begin(v) <= dsu.idx(u) && dsu.idx(u) < dsu.end(v)));
+            }
+        };
+        auto remove = [&](int v) {
+            assert(active[v]);
+            active[v] = 0;
+        };
+        dsu.run_add_remove(add, query, remove);
+        assert(queries == vector<int>(g.size(), 1));
+        assert(active == vector<int>(g.size(), 0));
+        assert(dsu.begin(root) == 0 && dsu.end(root) == dsu.n);
+    }
+}
+
+void path_check() {
+    int n = 200000;
+    DSUonTree dsu(n);
+    for (int v = 1; v < n; ++v) dsu.add_edge(v, v - 1);
+    vector<ll> w(n, 1);
+    for (int root : {0, n / 2, n - 1}) {
+        dsu.build(root);
+        auto a = run_with_clear(dsu, w), b = run_with_reset(dsu, w);
+        assert(a == b);
+        for (int v = 0; v < n; ++v) {
+            assert(a[v] == (v < root ? v + 1 : v > root ? n - v : n));
+        }
+    }
+}
+
 int main() {
     self_check();
-
+    reroot_check();
+    path_check();
 }
