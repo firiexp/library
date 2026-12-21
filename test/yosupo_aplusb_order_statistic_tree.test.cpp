@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <limits>
 #include <map>
 #include <numeric>
 #include <random>
@@ -70,8 +71,8 @@ void self_check_multiset() {
         if (tc % 4 == 0) sort(cur.begin(), cur.end());
         if (tc % 4 == 1) sort(cur.rbegin(), cur.rend());
         if (tc % 4 == 2) fill(cur.begin(), cur.end(), 7);
-        OrderStatisticTree<int, less<int>, ll> asc(cur, rng());
-        OrderStatisticTree<int, greater<int>, ll> desc(cur, rng());
+        OrderStatisticTree<int, less<int>, ll> asc(cur);
+        OrderStatisticTree<int, greater<int>, ll> desc(cur);
         asc.reserve(256);
         desc.reserve(256);
         verify_multiset_state(asc, cur, less<int>());
@@ -120,8 +121,9 @@ void self_check_pbds_like_unique_keys() {
         } else {
             int idx = rng() % live.size();
             Key key = live[idx];
-            assert(st.erase_one(key));
-            assert(pbds.erase(key) == 1);
+            bool erased = st.erase_one(key);
+            auto removed = pbds.erase(key);
+            assert(erased && removed == 1);
             live.erase(live.begin() + idx);
         }
 
@@ -148,7 +150,7 @@ struct GroupCompare {
 template<bool Reverse>
 void self_check_comparisons() {
     map<pair<int, int>, int> calls;
-    OrderStatisticTree<pair<int, int>, GroupCompare<Reverse>> st(251, {&calls});
+    OrderStatisticTree<pair<int, int>, GroupCompare<Reverse>> st(GroupCompare<Reverse>{&calls});
     vector<int> values;
     mt19937 rng(251);
     auto check_calls = [&] {
@@ -164,7 +166,9 @@ void self_check_comparisons() {
         } else {
             auto it = find(values.begin(), values.end(), x);
             bool exists = it != values.end();
-            assert(st.erase_one({x, -step - 1}) == exists);
+            bool erased = st.erase_one({x, -step - 1});
+            assert(erased == exists);
+            check_calls();
             if (exists) values.erase(it);
         }
         calls.clear();
@@ -192,8 +196,8 @@ void self_check_bulk_representatives() {
         vector<Key> values;
         for (int i = 0; i < tc; ++i) values.emplace_back(int(rng() % 9), i);
         if (tc % 3 == 0) stable_sort(values.begin(), values.end(), comp);
-        OrderStatisticTree<Key, GroupCompare<Reverse>> bulk(values, tc, comp);
-        OrderStatisticTree<Key, GroupCompare<Reverse>> incremental(tc, comp);
+        OrderStatisticTree<Key, GroupCompare<Reverse>> bulk(values, comp);
+        OrderStatisticTree<Key, GroupCompare<Reverse>> incremental(comp);
         for (const auto& x : values) incremental.insert(x);
         for (int step = 0; step < 150; ++step) {
             assert(bulk.size() == incremental.size());
@@ -234,7 +238,7 @@ struct MagnitudeOrder {
 
 void self_check_summed_tree_values() {
     using Tree = OrderStatisticTree<int, MagnitudeOrder, ll>;
-    Tree a({-5, 2, 5, 1000000000, 1000000000, 1000000000}, 0, MagnitudeOrder(true));
+    Tree a({-5, 2, 5, 1000000000, 1000000000, 1000000000}, MagnitudeOrder(true));
     assert(a.find_by_order(3) == -5 && a.find_by_order(4) == -5);
     assert(a.sum_k(4) == 2999999995LL && a.total_sum() == 2999999992LL);
     Tree b = a;
@@ -245,7 +249,7 @@ void self_check_summed_tree_values() {
     b.insert(5);
     assert(b.sum_k(4) == 3000000005LL && a.count(5) == 2);
 
-    Tree c({1, -3}, 1, MagnitudeOrder(false));
+    Tree c({1, -3}, MagnitudeOrder(false));
     std::swap(b, c);
     assert(b.find_by_order(0) == 1 && c.find_by_order(0) == 1000000000);
     vector<Tree> groups;
@@ -266,8 +270,72 @@ void self_check_summed_tree_values() {
     assert(b.find_by_order(0) == 1);
 }
 
+void self_check_pages() {
+    mt19937 rng(727);
+    for (int n : {0, 1, 6, 7, 8, 14, 15, 16, 17, 224, 225, 226, 3375, 50625}) {
+        vector<int> a(n);
+        iota(a.begin(), a.end(), -n / 2);
+        OrderStatisticTree<int, less<int>, ll> st(a);
+        for (int i = 0; i < 20; ++i) {
+            st.insert(n);
+            st.insert(-n - 1);
+            assert(st.find_by_order(0) == -n - 1 && st.find_by_order(n + 1) == n);
+            bool left = st.erase_one(-n - 1);
+            bool right = st.erase_one(n);
+            assert(left && right);
+        }
+        for (int pass = 0; pass < 2; ++pass) {
+            verify_multiset_state(st, a, less<int>());
+            shuffle(a.begin(), a.end(), rng);
+            ll sum = st.total_sum();
+            for (int x : a) {
+                bool erased = st.erase_one(x);
+                sum -= x;
+                assert(erased && !st.contains(x) && st.total_sum() == sum);
+            }
+            assert(st.empty() && st.sum_k(1) == 0);
+            for (int x : a) st.insert(x);
+        }
+    }
+
+    ll lo = numeric_limits<ll>::min(), hi = numeric_limits<ll>::max();
+    OrderStatisticTree<ll, less<ll>, ll> wide(vector<ll>{hi, lo});
+    assert(wide.total_sum() == -1 && wide.sum_k(1) == lo && wide.order_of_key(hi) == 1);
+    bool erased = wide.erase_one(lo);
+    assert(erased && wide.total_sum() == hi);
+}
+
+void self_check_indirect_keys() {
+    struct Key {
+        int group, id;
+        Key(int g, int i) : group(g), id(i) {}
+        bool operator<(const Key& other) const { return group < other.group; }
+        explicit operator ll() const { return id; }
+    };
+    vector<Key> a;
+    for (int i = 0; i < 6000; ++i) a.emplace_back(i % 2000, i);
+    OrderStatisticTree<Key, less<Key>, ll> st(move(a));
+    auto copy = st;
+    for (int i = 0; i < 2000; ++i) {
+        assert(st.count({i, -1}) == 3 && st.find_by_order(3 * i + 2).id == i);
+        assert(st.sum_k(3 * i) == 3LL * i * (i - 1) / 2);
+        for (int j = 0; j < 3; ++j) {
+            bool erased = copy.erase_one({i, -1});
+            assert(erased);
+        }
+        copy.insert({i + 2000, -i});
+    }
+    auto moved = move(copy);
+    assert(copy.empty() && moved.total_sum() == -1999000);
+    copy.insert({0, 42});
+    assert(copy.sum_k(1) == 42 && moved.find_by_order(1999).id == -1999);
+    assert(st.total_sum() == 5997000);
+}
+
 int main() {
     self_check_multiset();
+    self_check_pages();
+    self_check_indirect_keys();
     self_check_summed_tree_values();
     self_check_pbds_like_unique_keys();
     self_check_comparisons<false>();

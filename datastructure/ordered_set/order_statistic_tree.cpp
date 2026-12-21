@@ -2,327 +2,425 @@
 #define FIRIEXP_LIBRARY_DATASTRUCTURE_ORDERED_SET_ORDER_STATISTIC_TREE_CPP
 
 namespace order_statistic_tree_detail {
-template<class S>
-struct SubtreeSum {
-    S sum;
-    template<class T>
-    explicit SubtreeSum(const T& x) : sum(static_cast<S>(x)) {}
-};
-
-template<>
-struct SubtreeSum<void> {
-    template<class T>
-    explicit SubtreeSum(const T&) {}
-};
+template<class S, int B>
+struct Sums { S sum[B]{}; };
+template<int B>
+struct Sums<void, B> {};
 }
 
 template<class T, class Compare = less<T>, class SumT = void>
 class OrderStatisticTree {
-private:
-    using Sum = order_statistic_tree_detail::SubtreeSum<SumT>;
+    static constexpr int root = 0;
+    static constexpr int B = 16;
+    static constexpr int min_degree = B / 2 - 1;
+
+    static constexpr int max_height() {
+        int h = 1;
+        for (int n = numeric_limits<int>::max() / 2; n >= min_degree; n /= min_degree) ++h;
+        return h;
+    }
+
+    static constexpr bool inline_key = is_scalar_v<T>;
+    static constexpr bool scan = inline_key &&
+        (is_same_v<Compare, less<T>> || is_same_v<Compare, greater<T>>);
+    static constexpr bool with_sum = !is_void_v<SumT>;
+    using Key = conditional_t<inline_key, T, int>;
+    using Sum = conditional_t<with_sum, SumT, int>;
     template<class S>
     using EnabledSum = enable_if_t<!is_void_v<S> && is_same_v<S, SumT>, S>;
 
-    struct Node : Sum {
-        T key;
-        int cnt;
-        int sz;
-        uint32_t pri;
-        int l;
-        int r;
-
-        Node(const T& key_, uint32_t pri_)
-            : Sum(key_), key(key_), cnt(1), sz(1), pri(pri_), l(-1), r(-1) {}
+    struct Page {
+        int n = 0, link = -1;
+        Key keys[B]{};
+        int count[B]{};
+    };
+    struct Links : order_statistic_tree_detail::Sums<SumT, B> {
+        int child[B]{};
     };
 
-    int root_ = -1;
-    uint32_t rng_ = 2463534242u;
-    vector<Node> nodes_;
-    vector<int> free_nodes_;
-    Compare comp_;
+    struct Step { int page, slot; };
+    Step path[max_height()]{};
+    Compare comp;
+    int length = 0, free_page[2] = {-1, -1};
+    Sum total = Sum(0);
+    vector<Page> pages;
+    vector<Links> links;
+    vector<T> keys;
+    vector<int> unused;
 
-    int size(int t) const {
-        return t == -1 ? 0 : nodes_[t].sz;
+    const T& value(const Key& k) const {
+        if constexpr (inline_key) return k;
+        else return keys[k];
     }
 
-    template<class S = SumT>
-    EnabledSum<S> subtree_sum(int t) const {
-        return t == -1 ? S(0) : nodes_[t].sum;
-    }
-
-    void pull(int t) {
-        if (t == -1) return;
-        Node& node = nodes_[t];
-        node.sz = node.cnt + size(node.l) + size(node.r);
-        if constexpr (!is_void_v<SumT>) {
-            node.sum = subtree_sum(node.l) + static_cast<SumT>(node.key) * node.cnt + subtree_sum(node.r);
-        }
-    }
-
-    uint32_t next_rand() {
-        uint32_t x = rng_;
-        x ^= x << 13;
-        x ^= x >> 17;
-        x ^= x << 5;
-        rng_ = x;
-        return x;
-    }
-
-    int make_node(const T& x) {
-        uint32_t pri = next_rand();
-        if (!free_nodes_.empty()) {
-            int idx = free_nodes_.back();
-            free_nodes_.pop_back();
-            nodes_[idx] = Node(x, pri);
-            return idx;
-        }
-        nodes_.emplace_back(x, pri);
-        return (int)nodes_.size() - 1;
-    }
-
-    void recycle_node(int t) {
-        if (t != -1) free_nodes_.push_back(t);
-    }
-
-    void rotate_left(int& t) {
-        int r = nodes_[t].r;
-        nodes_[t].r = nodes_[r].l;
-        nodes_[r].l = t;
-        pull(t);
-        pull(r);
-        t = r;
-    }
-
-    void rotate_right(int& t) {
-        int l = nodes_[t].l;
-        nodes_[t].l = nodes_[l].r;
-        nodes_[l].r = t;
-        pull(t);
-        pull(l);
-        t = l;
-    }
-
-    void insert(int& t, const T& x) {
-        if (t == -1) {
-            t = make_node(x);
-            return;
-        }
-
-        bool left = comp_(x, nodes_[t].key);
-        if (!left && !comp_(nodes_[t].key, x)) {
-            ++nodes_[t].cnt;
-            pull(t);
-            return;
-        }
-
-        if (left) {
-            int child = nodes_[t].l;
-            insert(child, x);
-            nodes_[t].l = child;
-            if (nodes_[nodes_[t].l].pri > nodes_[t].pri) rotate_right(t);
-        } else {
-            int child = nodes_[t].r;
-            insert(child, x);
-            nodes_[t].r = child;
-            if (nodes_[nodes_[t].r].pri > nodes_[t].pri) rotate_left(t);
-        }
-        pull(t);
-    }
-
-    bool erase_one(int& t, const T& x) {
-        if (t == -1) return false;
-
-        bool ok = false;
-        if (comp_(x, nodes_[t].key)) {
-            int child = nodes_[t].l;
-            ok = erase_one(child, x);
-            nodes_[t].l = child;
-        } else if (comp_(nodes_[t].key, x)) {
-            int child = nodes_[t].r;
-            ok = erase_one(child, x);
-            nodes_[t].r = child;
-        } else {
-            ok = true;
-            if (nodes_[t].cnt > 1) {
-                --nodes_[t].cnt;
-                pull(t);
-                return true;
+    Key store(const T& x) {
+        if constexpr (inline_key) return x;
+        else {
+            if (unused.empty()) {
+                keys.push_back(x);
+                return (int)keys.size() - 1;
             }
-            if (nodes_[t].l == -1 || nodes_[t].r == -1) {
-                int old = t;
-                t = nodes_[old].l != -1 ? nodes_[old].l : nodes_[old].r;
-                recycle_node(old);
-                return true;
+            int i = unused.back();
+            unused.pop_back();
+            keys[i] = x;
+            return i;
+        }
+    }
+
+    int make_page(bool branch) {
+        int& next = free_page[branch];
+        if (next != -1) {
+            int v = next;
+            next = pages[v].n;
+            pages[v].n = 0;
+            return v;
+        }
+        int v = pages.size();
+        pages.emplace_back();
+        if (branch) {
+            pages[v].link = links.size();
+            links.emplace_back();
+        }
+        return v;
+    }
+
+    void swap_data(OrderStatisticTree& o) noexcept(is_nothrow_swappable_v<Sum>) {
+        using std::swap;
+        swap(length, o.length);
+        swap(total, o.total);
+        swap(free_page, o.free_page);
+        pages.swap(o.pages);
+        links.swap(o.links);
+        keys.swap(o.keys);
+        unused.swap(o.unused);
+    }
+
+    void recycle(int v) {
+        int& next = free_page[pages[v].link >= 0];
+        pages[v].n = next;
+        next = v;
+    }
+
+    int lower(const Page& p, const T& x, int n) const {
+        if constexpr (scan) {
+            int i = 0;
+            while (i < n) {
+                if (comp(p.keys[n - 1], x)) return n;
+                --n;
+                if (i == n || !comp(p.keys[i], x)) return i;
+                ++i;
             }
-            if (nodes_[nodes_[t].l].pri > nodes_[nodes_[t].r].pri) {
-                rotate_right(t);
-                int child = nodes_[t].r;
-                ok = erase_one(child, x);
-                nodes_[t].r = child;
+            return i;
+        }
+        int i = 0;
+        while (i < n) {
+            int m = (i + n) / 2;
+            if (comp(value(p.keys[m]), x)) i = m + 1;
+            else n = m;
+        }
+        return i;
+    }
+
+    void set_child(int v, int i, int c) {
+        auto& a = pages[v];
+        auto& b = pages[c];
+        auto& l = links[a.link];
+        l.child[i] = c;
+        a.keys[i] = b.keys[b.n - 1];
+        int weight = 0;
+        Sum sum(0);
+        for (int j = 0; j < b.n; ++j) {
+            weight += b.count[j];
+            if constexpr (with_sum) {
+                if (b.link < 0) sum += Sum(value(b.keys[j])) * b.count[j];
+                else sum += links[b.link].sum[j];
+            }
+        }
+        a.count[i] = weight;
+        if constexpr (with_sum) l.sum[i] = sum;
+    }
+
+    void transfer(Page& a, int i, Page& b, int j, int k) {
+        if (k == 0) return;
+        auto copy_slots = [&](auto* src, auto* dst) {
+            if (&a == &b && i < j) move_backward(src + i, src + i + k, dst + j + k);
+            else move(src + i, src + i + k, dst + j);
+        };
+        copy_slots(a.keys, b.keys);
+        copy_slots(a.count, b.count);
+        if (a.link >= 0) {
+            copy_slots(links[a.link].child, links[b.link].child);
+            if constexpr (with_sum) copy_slots(links[a.link].sum, links[b.link].sum);
+        }
+    }
+
+    void balance(int l, int r, int left) {
+        auto& a = pages[l];
+        auto& b = pages[r];
+        int shift = left - a.n;
+        if (shift > 0) {
+            transfer(b, 0, a, a.n, shift);
+            transfer(b, shift, b, 0, b.n - shift);
+        } else if (shift < 0) {
+            transfer(b, 0, b, -shift, b.n);
+            transfer(a, left, b, 0, -shift);
+        }
+        a.n += shift;
+        b.n -= shift;
+    }
+
+    void repair(int v, int i) {
+        auto& p = pages[v];
+        auto& l = links[p.link];
+        if (i > 0) --i;
+        int a = l.child[i], b = l.child[i + 1];
+        int all = pages[a].n + pages[b].n;
+        if (all <= 2 * min_degree) {
+            balance(a, b, all);
+            transfer(p, i + 2, p, i + 1, p.n - i - 2);
+            --p.n;
+            recycle(b);
+        } else {
+            balance(a, b, all / 2);
+            set_child(v, i + 1, b);
+        }
+        set_child(v, i, a);
+    }
+
+    template<bool adding>
+    void propagate(int v, int h, Sum k) {
+        constexpr int delta = adding ? 1 : -1;
+        while (h) {
+            auto [t, i] = path[--h];
+            if (adding && pages[v].n == B) {
+                int r = make_page(pages[v].link >= 0);
+                balance(v, r, B / 2);
+                auto& a = pages[t];
+                transfer(a, i + 1, a, i + 2, a.n - i - 1);
+                ++a.n;
+                set_child(t, i, v);
+                set_child(t, i + 1, r);
+            } else if (!adding && pages[v].n < min_degree) {
+                repair(t, i);
             } else {
-                rotate_left(t);
-                int child = nodes_[t].l;
-                ok = erase_one(child, x);
-                nodes_[t].l = child;
+                auto& a = pages[t];
+                a.keys[i] = pages[v].keys[pages[v].n - 1];
+                a.count[i] += delta;
+                if constexpr (with_sum) {
+                    if (adding) links[a.link].sum[i] += k;
+                    else links[a.link].sum[i] -= k;
+                }
             }
+            v = t;
         }
+        if (adding && pages[v].n == B) {
+            int r = make_page(pages[v].link >= 0);
+            balance(v, r, B / 2);
+            int l = make_page(true);
+            swap(pages[root], pages[l]);
+            pages[root].n = 2;
+            set_child(root, 0, l);
+            set_child(root, 1, r);
+        } else if (!adding && pages[v].n == 1 && pages[v].link >= 0) {
+            int c = links[pages[v].link].child[0];
+            swap(pages[root], pages[c]);
+            recycle(c);
+        }
+    }
 
-        if (t != -1) pull(t);
-        return ok;
+    template<bool adding>
+    bool change(const T& x) {
+        if (pages.empty()) {
+            if (!adding) return false;
+            pages.emplace_back();
+        }
+        int h = 0, v = root;
+        bool bounded = false;
+        while (pages[v].link >= 0) {
+            auto& p = pages[v];
+            int i = lower(p, x, p.n - 1);
+            bounded |= i + 1 < p.n;
+            path[h++] = {v, i};
+            v = links[p.link].child[i];
+        }
+        auto& leaf = pages[v];
+        int at = lower(leaf, x, leaf.n - bounded);
+        bool found = at < leaf.n && !comp(x, value(leaf.keys[at]));
+        constexpr int delta = adding ? 1 : -1;
+        if (!adding && !found) return false;
+        if (adding && !found) {
+            transfer(leaf, at, leaf, at + 1, leaf.n - at);
+            ++leaf.n;
+            leaf.keys[at] = store(x);
+            leaf.count[at] = 0;
+        }
+        Sum k(0);
+        if constexpr (with_sum) {
+            k = Sum(value(leaf.keys[at]));
+            if (adding) total += k;
+            else total -= k;
+        }
+        length += delta;
+        leaf.count[at] += delta;
+        if (!adding && leaf.count[at] == 0) {
+            if constexpr (!inline_key) unused.push_back(leaf.keys[at]);
+            transfer(leaf, at + 1, leaf, at, leaf.n - at - 1);
+            --leaf.n;
+        }
+        if (h || (adding && leaf.n == B)) propagate<adding>(v, h, k);
+        return true;
+    }
+
+    template<bool rank>
+    int query(const T& x) const {
+        if (!length) return 0;
+        const Page* p = pages.data();
+        int res = 0;
+        bool bounded = false;
+        while (p->link >= 0) {
+            int i = 0;
+            if constexpr (scan) {
+                for (int j = 0; j + 1 < p->n; ++j) {
+                    int before = comp(p->keys[j], x);
+                    i += before;
+                    if constexpr (rank) res += p->count[j] * before;
+                }
+            } else {
+                i = lower(*p, x, p->n - 1);
+                if constexpr (rank) for (int j = 0; j < i; ++j) res += p->count[j];
+            }
+            bounded |= i + 1 < p->n;
+            p = &pages[links[p->link].child[i]];
+        }
+        if constexpr (scan) {
+            int i = 0;
+            while (i < p->n && comp(p->keys[i], x)) {
+                if constexpr (rank) res += p->count[i];
+                ++i;
+            }
+            if constexpr (rank) return res;
+            return i < p->n && !comp(x, p->keys[i]) ? p->count[i] : 0;
+        }
+        int i = lower(*p, x, p->n - bounded);
+        if constexpr (!rank) return i < p->n && !comp(x, value(p->keys[i])) ? p->count[i] : 0;
+        for (int j = 0; j < i; ++j) res += p->count[j];
+        return res;
     }
 
 public:
-    explicit OrderStatisticTree(uint32_t seed = 2463534242u, Compare comp = Compare())
-        : root_(-1), rng_(seed), comp_(comp) {
-        if (rng_ == 0) rng_ = 2463534242u;
-    }
+    explicit OrderStatisticTree(Compare cmp = Compare()) : comp(cmp) {}
 
-    explicit OrderStatisticTree(vector<T> values, uint32_t seed = 2463534242u, Compare comp = Compare())
-        : OrderStatisticTree(seed, comp) {
-        if (!is_sorted(values.begin(), values.end(), comp_)) {
-            stable_sort(values.begin(), values.end(), comp_);
-        }
-        nodes_.reserve(values.size());
-        vector<int> stack;
-        stack.reserve(values.size());
-        for (const T& x : values) {
-            if (!nodes_.empty() && !comp_(nodes_.back().key, x)) {
-                ++nodes_.back().cnt;
-                continue;
+    explicit OrderStatisticTree(vector<T> a, Compare cmp = Compare()) : comp(cmp) {
+        if (a.empty()) return;
+        if (!is_sorted(a.begin(), a.end(), comp)) stable_sort(a.begin(), a.end(), comp);
+        length = a.size();
+        reserve(length);
+        pages.emplace_back();
+        vector<int> level{make_page(false)};
+        for (int i = 0; i < length; ) {
+            int j = i + 1;
+            while (j < length && !comp(a[i], a[j])) ++j;
+            if (pages[level.back()].n == B - 1) level.push_back(make_page(false));
+            auto& leaf = pages[level.back()];
+            int n = leaf.n++;
+            leaf.count[n] = j - i;
+            if constexpr (with_sum) total += Sum(a[i]) * (j - i);
+            if constexpr (inline_key) leaf.keys[n] = a[i];
+            else {
+                leaf.keys[n] = keys.size();
+                keys.push_back(move(a[i]));
             }
-            int t = make_node(x);
-            int last = -1;
-            while (!stack.empty() && nodes_[stack.back()].pri < nodes_[t].pri) {
-                last = stack.back();
-                stack.pop_back();
-                pull(last);
+            i = j;
+        }
+        while (level.size() > 1) {
+            int count = level.size();
+            if (pages[level.back()].n < B / 2) balance(level[count - 2], level.back(), B / 2);
+            vector<int> top;
+            for (int c : level) {
+                if (top.empty() || pages[top.back()].n == B - 1) top.push_back(make_page(true));
+                int v = top.back();
+                set_child(v, pages[v].n++, c);
             }
-            nodes_[t].l = last;
-            if (stack.empty()) root_ = t;
-            else nodes_[stack.back()].r = t;
-            stack.push_back(t);
+            level.swap(top);
         }
-        while (!stack.empty()) {
-            pull(stack.back());
-            stack.pop_back();
-        }
+        pages[root] = pages.back();
+        pages.pop_back();
     }
 
     OrderStatisticTree(const OrderStatisticTree&) = default;
-
-    OrderStatisticTree(OrderStatisticTree&& other) noexcept(is_nothrow_copy_constructible_v<Compare>)
-        : rng_(other.rng_), comp_(other.comp_) {
-        std::swap(root_, other.root_);
-        nodes_.swap(other.nodes_);
-        free_nodes_.swap(other.free_nodes_);
+    OrderStatisticTree(OrderStatisticTree&& other)
+        noexcept(is_nothrow_copy_constructible_v<Compare> && is_nothrow_constructible_v<Sum, int> &&
+                 is_nothrow_swappable_v<Sum>) : comp(other.comp) {
+        swap_data(other);
     }
 
-    friend void swap(OrderStatisticTree& a, OrderStatisticTree& b) noexcept(is_nothrow_swappable_v<Compare>) {
+    friend void swap(OrderStatisticTree& a, OrderStatisticTree& b)
+        noexcept(is_nothrow_swappable_v<Compare> && is_nothrow_swappable_v<Sum>) {
         using std::swap;
-        swap(a.comp_, b.comp_);
-        swap(a.root_, b.root_);
-        swap(a.rng_, b.rng_);
-        a.nodes_.swap(b.nodes_);
-        a.free_nodes_.swap(b.free_nodes_);
+        swap(a.comp, b.comp);
+        a.swap_data(b);
     }
 
-    OrderStatisticTree& operator=(OrderStatisticTree other) noexcept(is_nothrow_swappable_v<Compare>) {
+    OrderStatisticTree& operator=(OrderStatisticTree other)
+        noexcept(is_nothrow_swappable_v<Compare> && is_nothrow_swappable_v<Sum>) {
         swap(*this, other);
         return *this;
     }
 
     void reserve(int capacity) {
         assert(capacity >= 0);
-        nodes_.reserve(capacity);
-        free_nodes_.reserve(capacity);
+        int slots = capacity / min_degree;
+        pages.reserve(slots + slots / (min_degree - 1) + 2);
+        links.reserve(slots / (min_degree - 1) + 1);
+        if constexpr (!inline_key) keys.reserve(capacity);
     }
 
-    int size() const {
-        return size(root_);
-    }
+    int size() const { return length; }
+    bool empty() const { return length == 0; }
+    void insert(const T& x) { change<true>(x); }
+    bool erase_one(const T& x) { return change<false>(x); }
 
-    bool empty() const {
-        return root_ == -1;
-    }
-
-    void insert(const T& x) {
-        insert(root_, x);
-    }
-
-    bool erase_one(const T& x) {
-        return erase_one(root_, x);
-    }
-
-    int count(const T& x) const {
-        int t = root_;
-        while (t != -1) {
-            const Node& node = nodes_[t];
-            bool left = comp_(x, node.key);
-            if (!left && !comp_(node.key, x)) return node.cnt;
-            t = left ? node.l : node.r;
-        }
-        return 0;
-    }
-
-    bool contains(const T& x) const {
-        return count(x) > 0;
-    }
+    int count(const T& x) const { return query<false>(x); }
+    bool contains(const T& x) const { return query<false>(x) != 0; }
+    int order_of_key(const T& x) const { return query<true>(x); }
 
     T find_by_order(int k) const {
         assert(0 <= k && k < size());
-
-        int t = root_;
-        while (true) {
-            const Node& node = nodes_[t];
-            int left_sz = size(node.l);
-            if (k < left_sz) {
-                t = node.l;
-            } else if (k < left_sz + node.cnt) {
-                return node.key;
-            } else {
-                k -= left_sz + node.cnt;
-                t = node.r;
-            }
+        const Page* p = pages.data();
+        while (p->link >= 0) {
+            int i = 0;
+            while (k >= p->count[i]) k -= p->count[i++];
+            p = &pages[links[p->link].child[i]];
         }
+        int i = 0, s = p->count[0];
+        while (s <= k) s += p->count[++i];
+        return value(p->keys[i]);
     }
 
     template<class S = SumT>
-    EnabledSum<S> total_sum() const {
-        return subtree_sum(root_);
-    }
+    EnabledSum<S> total_sum() const { return total; }
 
     template<class S = SumT>
     EnabledSum<S> sum_k(int k) const {
         if (k <= 0) return S(0);
-        if (k >= size()) return total_sum();
-        S sum(0);
-        int t = root_;
-        while (k > 0) {
-            const Node& node = nodes_[t];
-            int left = size(node.l);
-            if (k <= left) {
-                t = node.l;
-            } else {
-                int take = min(k - left, node.cnt);
-                sum += subtree_sum(node.l) + static_cast<S>(node.key) * take;
-                k -= left + take;
-                t = node.r;
+        if (k >= size()) return total;
+        S res(0);
+        int v = root;
+        while (pages[v].link >= 0) {
+            auto& p = pages[v];
+            auto& l = links[p.link];
+            int i = 0;
+            while (k >= p.count[i]) {
+                k -= p.count[i];
+                res += l.sum[i++];
             }
+            v = l.child[i];
         }
-        return sum;
-    }
-
-    int order_of_key(const T& x) const {
-        int res = 0;
-        int t = root_;
-        while (t != -1) {
-            const Node& node = nodes_[t];
-            if (comp_(node.key, x)) {
-                res += size(node.l) + node.cnt;
-                t = node.r;
-            } else {
-                t = node.l;
-            }
+        auto& leaf = pages[v];
+        for (int i = 0; k > 0; ++i) {
+            int take = min(k, leaf.count[i]);
+            res += S(value(leaf.keys[i])) * take;
+            k -= take;
         }
         return res;
     }
