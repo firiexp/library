@@ -1,8 +1,11 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/counting_primes"
 
+#include <algorithm>
+#include <bitset>
 #include <cassert>
 #include <cmath>
 #include <cstdint>
+#include <limits>
 #include <vector>
 using ll = long long;
 

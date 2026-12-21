@@ -1,32 +1,27 @@
 #ifndef FIRIEXP_LIBRARY_MATH_PRIME_COUNTING_PRIMES_CPP
 #define FIRIEXP_LIBRARY_MATH_PRIME_COUNTING_PRIMES_CPP
 
-
 #include "get_prime.cpp"
 
 namespace counting_primes_internal {
 
 constexpr int MAX = 5000000;
 constexpr ll LIMIT = (MAX + 1LL) * (MAX + 1LL) - 1;
-constexpr int PHI_N = 100000;
-constexpr int PHI_S = 100;
-
-bool initialized = false;
-vector<int> primes;
-vector<int> prime_pi;
-int phi_dp[PHI_S + 1][PHI_N + 1];
+constexpr int W = 2 * 3 * 5 * 7, C = 48;
+constexpr int period = W * 11 * 13 * 17;
+constexpr int base = 7;
 
 ll isqrt(ll x) {
-    ll r = sqrtl((long double)x);
-    while ((__int128)(r + 1) * (r + 1) <= x) ++r;
-    while ((__int128)r * r > x) --r;
+    unsigned long long n = x, r = sqrt((double)x);
+    while ((r + 1) * (r + 1) <= n) ++r;
+    while (r * r > n) --r;
     return r;
 }
 
 ll icbrt(ll x) {
-    ll r = powl((long double)x, 1.0L / 3.0L);
-    while ((__int128)(r + 1) * (r + 1) * (r + 1) <= x) ++r;
-    while ((__int128)r * r * r > x) --r;
+    unsigned long long n = x, r = cbrt((double)x);
+    while ((r + 1) * (r + 1) * (r + 1) <= n) ++r;
+    while (r * r * r > n) --r;
     return r;
 }
 
@@ -34,64 +29,179 @@ ll iroot4(ll x) {
     return isqrt(isqrt(x));
 }
 
-void init() {
-    if (initialized) return;
-    initialized = true;
+struct Table {
+    static constexpr bool reciprocal = numeric_limits<double>::is_iec559 &&
+        numeric_limits<double>::radix == 2 && numeric_limits<double>::digits >= 53;
+    vector<int> primes, pi, phi;
+    vector<double> inv;
+    int slots[W]{}, values[C];
 
-    primes = get_prime(MAX);
-    prime_pi.assign(MAX + 1, 0);
-    for (int p : primes) prime_pi[p] = 1;
-    for (int i = 1; i <= MAX; ++i) prime_pi[i] += prime_pi[i - 1];
-
-    for (int n = 0; n <= PHI_N; ++n) phi_dp[0][n] = n;
-    for (int s = 1; s <= PHI_S; ++s) {
-        int p = primes[s - 1];
-        for (int q = 0, l = 0; l <= PHI_N; ++q, l += p) {
-            int sub = phi_dp[s - 1][q];
-            int r = min(l + p, PHI_N + 1);
-            for (int n = l; n < r; ++n) phi_dp[s][n] = phi_dp[s - 1][n] - sub;
+    void init() {
+        primes = get_prime(MAX);
+        pi.resize(MAX / 2);
+        for (int p : primes) pi[(p - 1) / 2] = 1;
+        for (int i = 1; i < MAX / 2; ++i) pi[i] += pi[i - 1];
+        if constexpr (reciprocal) {
+            inv.reserve(primes.size());
+            for (int p : primes) inv.push_back(1.0 / p);
+        }
+        int cnt = 0;
+        for (int i = 1; i < W; ++i) {
+            if (i % 2 && i % 3 && i % 5 && i % 7) values[cnt++] = i;
+            slots[i] = cnt;
+        }
+        phi.resize(period);
+        for (int i = 1; i < period; ++i) {
+            bool ok = i % 2 && i % 3 && i % 5 && i % 7 && i % 11 && i % 13 && i % 17;
+            phi[i] = phi[i - 1] + ok;
         }
     }
-}
 
-ll phi(ll x, int s) {
-    if (s == 0) return x;
-    if (s <= PHI_S && x <= PHI_N) return phi_dp[s][x];
-    if (s == 1) return x - x / 2;
-    int p = primes[s - 1];
-    if (x <= p) return x != 0;
-    if (x <= MAX && 1LL * p * p >= x) return prime_pi[x] - s + 1;
-    return phi(x, s - 1) - phi(x / p, s - 1);
-}
+    ll quotient(ll x, int i) const {
+        if constexpr (reciprocal) return ll((x + 0.5) * inv[i]);
+        return x / primes[i];
+    }
+    int rank(int x) const { return pi[(unsigned(x) - 1) / 2]; }
+    int wheel(int x) const { return x / W * C + slots[x % W]; }
+    ll rough(ll x) const { return x / period * phi.back() + phi[x % period]; }
+};
 
-ll lehmer_pi(ll x) {
-    if (x <= MAX) return prime_pi[x];
+struct Sieve {
+    const Table &table;
+    vector<unsigned long long> mask;
+    vector<int> prefix;
 
-    ll a = lehmer_pi(iroot4(x));
-    ll b = lehmer_pi(isqrt(x));
-    ll c = lehmer_pi(icbrt(x));
+    Sieve(const Table &t, int z) : table(t), mask(z ? z / W + 1 : 0, (1ULL << C) - 1) {
+        for (int i = 4; i < base; ++i) remove(t.primes[i]);
+    }
 
-    ll sum = phi(x, (int)a) + (b + a - 2) * (b - a + 1) / 2;
-    for (ll i = a + 1; i <= b; ++i) {
-        ll w = x / primes[i - 1];
-        sum -= lehmer_pi(w);
-        if (i <= c) {
-            ll lim = lehmer_pi(isqrt(w));
-            for (ll j = i; j <= lim; ++j) {
-                sum -= lehmer_pi(w / primes[j - 1]) - (j - 1);
+    void remove(int p, bool update = false) {
+        int first = table.wheel(p - 1);
+        for (int j = first; j < first + C; ++j) {
+            int x = p * (j / C * W + table.values[j % C]);
+            if (size_t(x / W) >= mask.size()) break;
+            auto bit = 1ULL << (table.slots[x % W] - 1);
+            for (size_t b = x / W; b < mask.size(); b += p) {
+                if (!(mask[b] & bit)) continue;
+                mask[b] ^= bit;
+                if (update) {
+                    for (size_t k = b + 1; k < prefix.size(); k += k & -k) --prefix[k];
+                }
             }
         }
     }
-    return sum;
+
+    void build(bool update = false) {
+        prefix.resize(mask.size());
+        int total = 0;
+        for (size_t i = 0; i < mask.size(); ++i) {
+            prefix[i] = total;
+            total += bitset<64>(mask[i]).count();
+        }
+        if (update) {
+            for (int i = (int)prefix.size() - 1; i > 0; --i) prefix[i] -= prefix[i & (i - 1)];
+        }
+    }
+
+    int rank(int x, bool update = false) const {
+        int b = x / W;
+        auto low = (1ULL << table.slots[x % W]) - 1;
+        int cnt = bitset<64>(mask[b] & low).count();
+        if (!update) return cnt + prefix[b];
+        for (; b; b &= b - 1) cnt += prefix[b];
+        return cnt;
+    }
+};
+
+const vector<Sieve> &rows(const Table &table, ll x) {
+    static ll bound = 0;
+    static vector<Sieve> cache;
+    if (x <= bound) return cache;
+    bound = max(x, 2 * bound);
+    ll c = icbrt(bound);
+    int top = min<ll>(MAX, c * (c + 3) + 3);
+    Sieve sieve(table, top);
+    cache.clear();
+    int end = table.rank(iroot4(bound));
+    for (int i = base; i < end; ++i) {
+        int p = table.primes[i];
+        sieve.mask.resize(min<ll>(top, bound / p / p) / W + 1);
+        cache.push_back(sieve);
+        cache.back().build();
+        sieve.remove(p);
+    }
+    return cache;
 }
 
-}  // namespace counting_primes_internal
+ll count(const Table &t, ll x) {
+    const auto &pr = t.primes;
+    int cube = icbrt(x);
+    int y = max(cube, min<int>((x + MAX - 1) / MAX, pow(x, 0.4)));
+    int z = x / y;
+    int a = t.rank(y), b = t.rank(isqrt(x)), c = t.rank(cube), v = t.rank(iroot4(x));
+    bool dynamic = z > MAX;
+    const auto &cache = rows(t, dynamic ? 0 : x);
+    Sieve sieve(t, dynamic ? z : 0);
+    if (dynamic) sieve.build(true);
 
-long long counting_primes(long long n) {
+    ll ans = a - 1 + t.rough(x);
+    for (int i = base; i < a; ++i) ans -= t.rough(t.quotient(x, i));
+    for (int i = base; i < v; ++i) {
+        const Sieve &row = dynamic ? sieve : cache[i - base];
+        int p = pr[i];
+        auto visit = [&](auto &&self, ll w, int last, int first, int sign) -> void {
+            int cut = last / p;
+            for (int j = first; pr[j] <= last; ++j) {
+                int q = pr[j];
+                ll r = t.quotient(w, j);
+                if (q <= cut) {
+                    ans += sign * t.rough(r);
+                } else {
+                    int cnt = r < p * p ? t.rank(r) + 1 : row.rank(r, dynamic) + 4;
+                    ans += sign * (cnt - i);
+                }
+                if (1LL * q * q <= last) self(self, r, last / q, j + 1, -sign);
+            }
+        };
+        visit(visit, t.quotient(x, i), y, i + 1, 1);
+        if (dynamic) sieve.remove(p, true);
+    }
+
+    ans += 1LL * (a - v) * (a - v - 1) / 2;
+    for (int i = v; i < c; ++i) {
+        ll w = t.quotient(x, i);
+        int h = t.rank(isqrt(w));
+        if (a > h) ans += min(a, t.rank(t.quotient(w, i))) - h;
+        for (int j = i + 1; j < min(a, h); ++j) {
+            int cnt = t.rank(t.quotient(w, j));
+            ans += cnt - i;
+            if (a > h) ans += min(a, cnt) - h;
+        }
+    }
+
+    if (dynamic) {
+        int end = t.rank(isqrt(z));
+        for (int i = v; i < end; ++i) sieve.remove(pr[i]);
+        sieve.build();
+    }
+    for (int i = a; i < b; ++i) {
+        int w = t.quotient(x, i);
+        ans -= (w <= MAX ? t.rank(w) : sieve.rank(w) + 3) - i;
+    }
+    return ans;
+}
+
+inline Table table;
+
+}
+
+inline long long counting_primes(long long n) {
     if (n < 2) return 0;
     assert(n <= counting_primes_internal::LIMIT);
-    counting_primes_internal::init();
-    return counting_primes_internal::lehmer_pi(n);
+    using counting_primes_internal::table;
+    if (table.pi.empty()) table.init();
+    if (n <= counting_primes_internal::MAX) return table.rank(n);
+    return counting_primes_internal::count(table, n);
 }
 
 #endif
