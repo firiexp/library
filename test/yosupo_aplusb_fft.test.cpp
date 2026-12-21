@@ -155,6 +155,30 @@ void check_division(const ArbitraryModPoly &f, const ArbitraryModPoly &g) {
     assert(f.mod(g).v == a);
 }
 
+void check_large_power() {
+    mt19937 rng(364);
+    for (int n : {128, 129, 257}) {
+        vector<uint> a(n);
+        for (auto &x : a) x = rng() % MOD;
+        a[0] = MOD - 1;
+        for (ll k : {31LL, 61LL, 62LL, 63LL, LLONG_MAX}) {
+            constexpr int deg = 257;
+            auto base = a;
+            vector<uint> power{1};
+            for (ll e = k; e > 0; e >>= 1) {
+                if (e & 1) {
+                    power = naive(power, base);
+                    power.resize(deg);
+                }
+                base = naive(base, base);
+                base.resize(deg);
+            }
+            ArbitraryModPoly f(vector<mint>(a.begin(), a.end()));
+            assert(f.pow(k, deg).v == vector<mint>(power.begin(), power.end()));
+        }
+    }
+}
+
 void check_fps() {
     mt19937 rng(537);
     for (int n : {127, 128, 129, 1025}) {
@@ -194,4 +218,5 @@ void check_fps() {
 int main() {
     self_check();
     check_fps();
+    check_large_power();
 }

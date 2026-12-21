@@ -172,9 +172,9 @@ private:
         vector<ArbitraryConvolution::NTT2::mint> second;
         vector<ArbitraryConvolution::NTT3::mint> third;
 
-        explicit FixedProduct(vector<mint> &v) : factor(v), width((int)v.size()) {
-            assert(width > 0 && !(width & (width - 1)));
-            assert(width <= (1 << (ArbitraryConvolution::NTT3::max_base - 1)));
+        explicit FixedProduct(vector<mint> &v) : factor(v), width(1) {
+            assert(v.size() <= (1u << (ArbitraryConvolution::NTT3::max_base - 1)));
+            while (width < (int)v.size()) width *= 2;
         }
 
         template<class N>
@@ -185,8 +185,9 @@ private:
             return f;
         }
 
+        template<bool Square = false>
         vector<mint> slice(const vector<mint> &a, int offset, int count) {
-            if (offset == 0 && count <= width / 2) {
+            if (!Square && offset == 0 && count <= width / 2) {
                 ArbitraryModPoly low(vector<mint>(factor.begin(), factor.begin() + count));
                 low *= ArbitraryModPoly(a);
                 low.v.resize(count);
@@ -194,9 +195,13 @@ private:
             }
             using namespace ArbitraryConvolution::internal;
             auto convolve = [&](const auto &ntt, auto &f) {
-                if (f.empty()) f = transform(ntt, factor, width);
-                auto g = transform(ntt, a, min((int)a.size(), offset + count));
-                for (int i = 0; i < 2 * width; ++i) g[i] *= f[i];
+                if (f.empty()) f = transform(ntt, factor, (int)factor.size());
+                auto g = Square ? std::move(f) : transform(ntt, a, min((int)a.size(), offset + count));
+                if constexpr (Square) {
+                    for (auto &x : g) x *= x;
+                } else {
+                    for (int i = 0; i < 2 * width; ++i) g[i] *= f[i];
+                }
                 ntt.ntt(g, true);
                 auto scale = ntt.inv_size(2 * width);
                 vector<unsigned> r(count);
@@ -236,6 +241,34 @@ private:
     static void fill_reciprocals(vector<mint> &a) {
         a[1] = 1;
         for (unsigned i = 2; i < a.size(); ++i) a[i] = -mint(MOD / i) * a[MOD % i];
+    }
+
+    static constexpr unsigned least_factor() {
+        for (unsigned d = 2; d <= MOD / d; ++d) if (MOD % d == 0) return d;
+        return MOD;
+    }
+
+    static bool use_series(int degree, int count, long long k) {
+        while (degree < count - 1 && k > 1) {
+            degree += min(degree, count - 1 - degree);
+            k >>= 1;
+        }
+        constexpr int log_cost = 2 * 5 + 2 * 3;
+        constexpr int exp_cost = 8 + 12;
+        int left = log_cost + exp_cost;
+        for (; k > 1 && left > 0; k >>= 1) left -= 4 + 4 * (k & 1);
+        return left <= 0;
+    }
+
+    void direct_square(int count) {
+        int n = min(count, 2 * size() - 1);
+        vector<mint> res(n);
+        for (int i = 0; 2 * i < n; ++i) {
+            res[2 * i] += v[i] * v[i];
+            mint twice = v[i] + v[i];
+            for (int j = i + 1; j < min(size(), n - i); ++j) res[i + j] += twice * v[j];
+        }
+        v = std::move(res);
     }
 
     int direct_length(int deg) const {
@@ -330,30 +363,64 @@ public:
         if (deg == -1) deg = size();
         assert(k >= 0 && deg >= 0);
         if (k == 1) return pre(deg);
-        ArbitraryModPoly result(deg);
-        if (deg == 0) return result;
+        if (deg == 0) return ArbitraryModPoly();
         if (k == 0) {
-            result[0] = 1;
-            return result;
+            ArbitraryModPoly one(deg);
+            one[0] = 1;
+            return one;
         }
         int lead = 0, end = min(size(), deg);
         while (lead < end && v[lead] == mint(0)) ++lead;
-        if (lead == end || lead > (deg - 1) / k) return result;
+        if (lead == end || lead > (deg - 1) / k) return ArbitraryModPoly(deg);
         int shift = int(lead * k), remaining = deg - shift;
         end = lead + min(end - lead, remaining);
         ArbitraryModPoly base(vector<mint>(v.begin() + lead, v.begin() + end));
         base.shrink();
-        ArbitraryModPoly power(vector<mint>{1});
-        while (k > 0) {
-            if (k & 1) {
-                power *= base;
-                if (power.size() > remaining) power.v.resize(remaining);
+        ArbitraryModPoly power;
+        constexpr unsigned smallest_prime = least_factor();
+        long long inv, y;
+        if (base.size() == 1) {
+            power.v.push_back(base[0].pow(k));
+        } else if ((unsigned)remaining <= smallest_prime && use_series(base.size() - 1, remaining, k) &&
+                   extgcd<long long>(base[0].val, MOD, inv, y) == 1) {
+            mint scale = base[0].pow(k);
+            base *= mint(inv);
+            if (base.size() <= ArbitraryConvolution::naive_mod_threshold) {
+                auto weighted = base;
+                mint factor = mint(k) + 1;
+                for (int j = 1; j < base.size(); ++j) weighted[j] *= mint(j) * factor;
+                power.v.resize(remaining);
+                fill_reciprocals(power.v);
+                power[0] = scale;
+                for (int i = 1; i < remaining; ++i) {
+                    power[i] = recurrence_sum(weighted.v, power.v, i) * power[i]
+                             - recurrence_sum(base.v, power.v, i);
+                }
+            } else {
+                power = (base.log(remaining) * mint(k)).exp(remaining);
+                power *= scale;
             }
-            k >>= 1;
-            if (k == 0) break;
-            base *= base;
-            if (base.size() > remaining) base.v.resize(remaining);
+        } else {
+            constexpr int limit = ArbitraryConvolution::naive_mod_threshold;
+            while (k > 1) {
+                FixedProduct product(base.v);
+                if (k & 1) {
+                    if (power.v.empty()) power = base;
+                    else if (power.size() <= limit) (power *= base).cut(remaining);
+                    else power.v = product.slice(power.v, 0, min(remaining, base.size() + power.size() - 1));
+                }
+                if (base.size() <= limit) base.direct_square(remaining);
+                else base.v = product.slice<true>(base.v, 0, min(remaining, 2 * base.size() - 1));
+                k >>= 1;
+            }
+            if (power.v.empty()) power = std::move(base);
+            else (power *= base).cut(remaining);
         }
+        if (shift == 0) {
+            power.v.resize(deg);
+            return power;
+        }
+        ArbitraryModPoly result(deg);
         copy(power.v.begin(), power.v.end(), result.v.begin() + shift);
         return result;
     }

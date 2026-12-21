@@ -38,4 +38,19 @@ int main() {
         }
         assert(a.inv(1025).v == expected);
     }
+    for (int c : {2, -1}) {
+        ArbitraryModPoly a(259);
+        for (auto& t : a.v) t = rng();
+        a[0] = 0;
+        a[1] = c;
+        vector<A> power(a.size());
+        power[0] = 1;
+        for (int k = 1; k <= 63; ++k) {
+            vector<A> next(a.size());
+            for (int i = 0; i < a.size(); ++i)
+                for (int j = 0; j < a.size() - i; ++j) next[i + j] += power[i] * a[j];
+            power.swap(next);
+        }
+        assert(a.pow(63).v == power);
+    }
 }
