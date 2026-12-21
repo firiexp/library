@@ -104,6 +104,9 @@ namespace ArbitraryConvolution {
             assert((n & (n - 1)) == 0);
             assert(__builtin_ctz((unsigned int)n) <= max_base);
             int h = __builtin_ctz((unsigned int)n);
+#if FIRIEXP_HAS_X86_SIMD
+            const bool simd = MODV < (1U << 30) && n >= 256 && FIRIEXP_SIMD_HAS_AVX2();
+#endif
             if (!invert) {
                 int len = 0;
                 while (len < h) {
@@ -127,7 +130,7 @@ namespace ArbitraryConvolution {
                         int p = 1 << (h - len - 2);
 #if FIRIEXP_HAS_X86_SIMD
                         if constexpr (MODV < (1U << 30)) {
-                            if (n >= 256 && p >= 8 && FIRIEXP_SIMD_HAS_AVX2()) {
+                            if (simd && p >= 8) {
                                 NttRadix4<MODV>::template stage<false>(a.data(), n, p, rate3, root[2]);
                                 len += 2;
                                 continue;
@@ -182,7 +185,7 @@ namespace ArbitraryConvolution {
                         int p = 1 << (h - len);
 #if FIRIEXP_HAS_X86_SIMD
                         if constexpr (MODV < (1U << 30)) {
-                            if (n >= 256 && p >= 8 && FIRIEXP_SIMD_HAS_AVX2()) {
+                            if (simd && p >= 8) {
                                 NttRadix4<MODV>::template stage<true>(a.data(), n, p, irate3, iroot[2]);
                                 len -= 2;
                                 continue;
@@ -201,9 +204,9 @@ namespace ArbitraryConvolution {
                                 unsigned long long a3 = a[i + offset + 3 * p].val;
                                 unsigned long long a2na3iimag = 1ULL * mint(1ULL * (MODV + a2 - a3) * iimag.val).val;
                                 a[i + offset] = mint(a0 + a1 + a2 + a3);
-                                a[i + offset + p] = mint(a0 + (MODV - a1) + a2na3iimag) * irot;
-                                a[i + offset + 2 * p] = mint(a0 + a1 + (MODV - a2) + (MODV - a3)) * irot2;
-                                a[i + offset + 3 * p] = mint(a0 + (MODV - a1) + (MODV - a2na3iimag)) * irot3;
+                                a[i + offset + p] = mint((a0 + (MODV - a1) + a2na3iimag) * irot.val);
+                                a[i + offset + 2 * p] = mint((a0 + a1 + (MODV - a2) + (MODV - a3)) * irot2.val);
+                                a[i + offset + 3 * p] = mint((a0 + (MODV - a1) + (MODV - a2na3iimag)) * irot3.val);
                             }
                             if (s + 1 != (1 << (len - 2))) {
                                 irot *= irate3[__builtin_ctz(~(unsigned int)s)];
@@ -253,7 +256,7 @@ namespace ArbitraryConvolution {
 
     using NTT1 = NTT<167772161, 3>;
     using NTT2 = NTT<469762049, 3>;
-    using NTT3 = NTT<1224736769, 3>;
+    using NTT3 = NTT<754974721, 11>;
 
     namespace internal {
         static constexpr int CONVOLUTION_U64_NAIVE_THRESHOLD = FIRIEXP_LIBRARY_ARBITRARY_CONVOLUTION_U64_NAIVE_THRESHOLD;
@@ -274,9 +277,9 @@ namespace ArbitraryConvolution {
             return value;
         }
 
-        static constexpr unsigned long long m1 = 167772161;
-        static constexpr unsigned long long m2 = 469762049;
-        static constexpr unsigned long long m3 = 1224736769;
+        static constexpr unsigned long long m1 = NTT1::MODV;
+        static constexpr unsigned long long m2 = NTT2::MODV;
+        static constexpr unsigned long long m3 = NTT3::MODV;
         static constexpr unsigned long long m12 = m1 * m2;
 
         template<unsigned long long Step, class T = unsigned long long>

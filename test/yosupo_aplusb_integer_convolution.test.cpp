@@ -13,6 +13,19 @@ void check(const vector<int>& a, const vector<int>& b) {
     assert(equal(result.begin(), result.end(), expected.begin(), expected.end()));
 }
 
+void check_unsigned(const vector<unsigned>& a, const vector<unsigned>& b) {
+    vector<unsigned long long> expected(a.empty() || b.empty() ? 0 : a.size() + b.size() - 1);
+    for (size_t i = 0; i < a.size(); ++i) {
+        for (size_t j = 0; j < b.size(); ++j) {
+            auto product = 1ULL * a[i] * b[j];
+            assert(expected[i + j] <= ULLONG_MAX - product);
+            expected[i + j] += product;
+        }
+    }
+    assert(ArbitraryConvolution::convolution_u64(a, b) == expected);
+    if (a == b) assert(ArbitraryConvolution::square_u64(a) == expected);
+}
+
 int main() {
     check({}, {1});
     check({1}, {});
@@ -32,6 +45,18 @@ int main() {
         check(vector<int>(n, INT_MIN), {INT_MIN, INT_MAX});
     }
     mt19937 rng(808);
+    check_unsigned({}, {});
+    check_unsigned({UINT_MAX}, {UINT_MAX});
+    for (int n : {91, 128, 129, 181, 182, 256, 257, 513}) {
+        vector<unsigned> a(n), b(n);
+        a[0] = a[1] = b[0] = UINT_MAX;
+        b[1] = 2;
+        check_unsigned(a, b);
+        for (auto& v : a) v = rng() % 100000000;
+        for (auto& v : b) v = rng() % 100000000;
+        check_unsigned(a, b);
+        check_unsigned(a, a);
+    }
     for (int n : {127, 128, 129}) {
         for (int trial = 0; trial < 50; ++trial) {
             vector<int> a(n), b(64);

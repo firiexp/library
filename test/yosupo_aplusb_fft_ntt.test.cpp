@@ -40,8 +40,10 @@ void check_garner() {
     namespace A = ArbitraryConvolution;
     constexpr unsigned mod = 1U << 31;
     using Wide = __uint128_t;
-    Wide bound = Wide(1 << 23) * (mod - 1) * (mod - 1);
-    for (Wide x : {Wide(0), Wide(1), Wide(ULLONG_MAX), bound}) {
+    constexpr Wide bound = Wide(1 << 23) * (mod - 1) * (mod - 1);
+    constexpr Wide product = Wide(A::NTT1::MODV) * A::NTT2::MODV * A::NTT3::MODV;
+    static_assert(bound < product);
+    for (Wide x : {Wide(0), Wide(1), Wide(ULLONG_MAX), bound, product - 1}) {
         unsigned a = x % A::NTT1::MODV, b = x % A::NTT2::MODV, c = x % A::NTT3::MODV;
         assert(A::internal::combine_mod<mod>(a, b, c) == x % mod);
         assert(A::internal::combine_mod<1>(a, b, c) == 0);
