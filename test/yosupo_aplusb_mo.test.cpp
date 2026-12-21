@@ -43,7 +43,7 @@ void check_sum_and_distinct() {
                 int i = -no - 1;
                 assert(0 <= i && i < count);
                 answers[i] = {sum, distinct};
-                if (previous != -1) assert(!order(queries[i], queries[previous]));
+                if (width && previous != -1) assert(!order(queries[i], queries[previous]));
                 previous = i;
                 ++seen[i];
             };
@@ -91,7 +91,56 @@ void check_shared_callbacks() {
     }, 8);
 }
 
+void check_directions() {
+    mt19937 rng(501);
+    for (int tc = 0; tc < 1000; ++tc) {
+        int n = tc % 5 ? rng() % 100 : INT_MAX;
+        int size = 1 + rng() % 20;
+        vector<Query> qs;
+        for (int i = 0; i < size; ++i) {
+            int l = rng() % (n + 1u), r = rng() % (n + 1u);
+            if (i == 0) l = r = n;
+            if (i == 1) l = r = 0;
+            if (tc % 3 == 1) r = n;
+            qs.emplace_back(min(l, r), max(l, r), i);
+        }
+        for (int w : {1, 2, 31, INT_MAX}) {
+            auto ordered = qs;
+            mo_detail::order(n, ordered, w);
+            assert(is_sorted(ordered.begin(), ordered.end(), Query::Order{w}));
+        }
+        int w = max(1, (int)(n / sqrt(size)));
+        auto cost = [](const vector<Query> &order) {
+            long long total = 0;
+            Query prev;
+            for (auto q : order) {
+                total += abs(q.l - prev.l) + (long long)abs(q.r - prev.r);
+                prev = q;
+            }
+            return total;
+        };
+        auto ordered = qs;
+        mo_detail::order(n, ordered, 0);
+        vector<int> seen(size);
+        for (auto q : ordered) {
+            assert(q.l == qs[q.no].l && q.r == qs[q.no].r);
+            ++seen[q.no];
+        }
+        for (int count : seen) assert(count == 1);
+        long long actual = cost(ordered);
+        for (int mask = 0; mask < (1 << (n / w + 1)); ++mask) {
+            sort(qs.begin(), qs.end(), [&](const Query &a, const Query &b) {
+                if (a.l / w != b.l / w) return a.l / w < b.l / w;
+                if ((mask >> (a.l / w)) & 1) return tie(a.r, a.l) > tie(b.r, b.l);
+                return tie(a.r, a.l) < tie(b.r, b.l);
+            });
+            assert(actual <= cost(qs));
+        }
+    }
+}
+
 int main() {
+    check_directions();
     check_manual_sort();
     check_sum_and_distinct();
     check_shared_callbacks();

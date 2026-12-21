@@ -57,28 +57,21 @@ vector<long long> static_range_inversions(const vector<T>& a, const vector<pair<
     int n = a.size(), q = ranges.size();
     if (!q) return {};
     vector<long long> ans(q);
-    vector<int> queries;
+    vector<Query> queries;
     queries.reserve(q);
-    {
-        Query::Order order{max(1, (int)(n / sqrt((double)q)))};
-        vector<uint64_t> key(q);
-        for (int id = 0; id < q; ++id) {
-            auto [l, r] = ranges[id];
-            assert(0 <= l && l <= r && r <= n);
-            if (r - l < 2) continue;
-            key[id] = order.key(Query(l, r, id));
-            queries.push_back(id);
-        }
-        if (queries.empty() || is_sorted(a.begin(), a.end())) return ans;
-        sort(queries.begin(), queries.end(), [&](int i, int j) { return key[i] < key[j]; });
+    for (int id = 0; id < q; ++id) {
+        auto [l, r] = ranges[id];
+        assert(0 <= l && l <= r && r <= n);
+        if (r - l >= 2) queries.emplace_back(l, r, id);
     }
+    if (queries.empty() || is_sorted(a.begin(), a.end())) return ans;
+    mo_detail::order(n, queries, 0);
 
     vector<int> rank(n);
     int kinds = static_range_inversions_detail::compress(a, rank);
     long long moves = 0;
     int l = 0, r = 0;
-    for (int id : queries) {
-        auto [u, v] = ranges[id];
+    for (auto [u, v, id] : queries) {
         moves += abs(l - u) + (long long)abs(r - v);
         l = u;
         r = v;
@@ -98,8 +91,7 @@ vector<long long> static_range_inversions(const vector<T>& a, const vector<pair<
             bit.add(x, delta);
             len += delta;
         };
-        for (int id : queries) {
-            auto [u, v] = ranges[id];
+        for (auto [u, v, id] : queries) {
             while (l > u) change(--l, 1, true);
             while (r < v) change(r++, 1, false);
             while (l < u) change(l++, -1, true);
@@ -112,7 +104,7 @@ vector<long long> static_range_inversions(const vector<T>& a, const vector<pair<
     int m = queries.size();
     vector<int> left(n + 1, -1), right(n + 1, -1), next_left(m), next_right(m);
     for (int k = 0; k < m; ++k) {
-        auto [u, v] = ranges[queries[k]];
+        auto [u, v, id] = queries[k];
         if (l != u) next_left[k] = exchange(left[r], k);
         if (r != v) next_right[k] = exchange(right[u], k);
         l = u;
@@ -128,10 +120,11 @@ vector<long long> static_range_inversions(const vector<T>& a, const vector<pair<
         counts.add(x);
         auto apply = [&](int head, const vector<int>& next, bool greater) {
             for (int k = head; k != -1; k = next[k]) {
-                int id = queries[k];
-                auto prev = k ? ranges[queries[k - 1]] : pair<int, int>{};
-                int from = greater ? prev.second : prev.first;
-                int to = greater ? ranges[id].second : ranges[id].first;
+                const auto &cur = queries[k];
+                int id = cur.no;
+                Query prev = k ? queries[k - 1] : Query{};
+                int from = greater ? prev.r : prev.l;
+                int to = greater ? cur.r : cur.l;
                 int first = min(from, to), last = max(from, to);
                 long long count = 0;
                 for (int j = first; j < last; ++j) count += counts.less(rank[j] + greater);
@@ -143,8 +136,7 @@ vector<long long> static_range_inversions(const vector<T>& a, const vector<pair<
         apply(right[i], next_right, true);
     }
     long long cross = 0;
-    for (int id : queries) {
-        auto [u, v] = ranges[id];
+    for (auto [u, v, id] : queries) {
         cross += ans[id];
         ans[id] = decreasing[v] + increasing[u] - cross;
     }

@@ -8,25 +8,11 @@ void rollback_mo_solve(int n, const vector<Query> &queries, State &state, int bu
     assert(n >= 0);
     if (queries.empty()) return;
     if (bucket_size <= 0) bucket_size = max(1, (int)(n / sqrt((double)queries.size())));
-    struct OrderedQuery {
-        uint64_t key;
-        size_t index;
-    };
-    vector<OrderedQuery> ordered;
-    ordered.reserve(queries.size());
-    for (size_t i = 0; i < queries.size(); ++i) {
-        const auto &q = queries[i];
-        assert(0 <= q.l && q.l <= q.r && q.r <= n);
-        uint32_t block = q.l / bucket_size;
-        ordered.push_back({(uint64_t(block) << 32) | uint32_t(q.r), i});
-    }
-    sort(ordered.begin(), ordered.end(), [](const OrderedQuery &a, const OrderedQuery &b) {
-        return a.key < b.key;
-    });
+    auto ordered = queries;
+    mo_detail::sort_queries(n, ordered, bucket_size);
     int block = -1, end = 0, right = 0;
-    for (const auto &item : ordered) {
-        const auto &q = queries[item.index];
-        int next_block = int(item.key >> 32);
+    for (const auto &q : ordered) {
+        int next_block = q.l / bucket_size;
         if (next_block != block) {
             state.reset();
             block = next_block;

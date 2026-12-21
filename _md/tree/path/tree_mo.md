@@ -11,7 +11,7 @@ documentation_of: //tree/path/tree_mo.cpp
 頂点数を $N$、クエリ数を $Q$ とし、callback の処理は $O(1)$ とする。
 
 - `tree_mo_solve(g, paths, add, erase, output, root=0)`
-  `paths` の各 `(u,v)` について、パス上の全頂点を1回ずつ有効にして `output(id)` を呼ぶ。`id` は入力クエリ番号。時間 $O(N\sqrt Q+Q\log Q+N)$、領域 $O(N+Q)$
+  `paths` の各 `(u,v)` について、パス上の全頂点を1回ずつ有効にして `output(id)` を呼ぶ。`id` は入力クエリ番号。時間 $O(N\sqrt Q+Q+N)$、領域 $O(N+Q)$
 - `add(v)` / `erase(v)`
   元の頂点番号 `v` を追加・削除する。状態は空集合から始め、終了時も空集合に戻る
 
