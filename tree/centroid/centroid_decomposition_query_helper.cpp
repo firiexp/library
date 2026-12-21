@@ -38,11 +38,10 @@ struct CentroidDecompositionQueryHelper {
     int n, root;
     vector<vector<int>> G, tree;
     Rows path, dist;
-    vector<int> sz, parent, depth;
-    vector<char> used;
+    vector<int> parent, depth;
 
     explicit CentroidDecompositionQueryHelper(int n)
-        : n(n), root(-1), G(n), tree(n), path(n), dist(n), sz(n), parent(n, -1), depth(n), used(n, 0) {}
+        : n(n), root(-1), G(n), tree(n), path(n), dist(n), parent(n, -1), depth(n) {}
 
     void add_edge(int u, int v) {
         G[u].push_back(v);
@@ -54,18 +53,18 @@ struct CentroidDecompositionQueryHelper {
     }
 
     int build_from(const vector<vector<int>> &graph, int start = 0) {
-        fill(depth.begin(), depth.end(), 0);
+        fill(depth.begin(), depth.end(), -1);
         vector<pair<int, int>> edges;
-        centroid_decomposition_detail::Builder builder{graph, tree, parent, sz, used, &depth};
+        centroid_decomposition_detail::Builder builder{graph, tree, parent, &depth};
         root = builder.build(start, &edges);
         path.offset.resize(size_t(n) + 1);
         for (int v = 0; v < n; ++v)
-            path.offset[v + 1] = path.offset[v] + (used[v] ? depth[v] + 1 : 0);
+            path.offset[v + 1] = path.offset[v] + (depth[v] + 1);
         dist.offset = path.offset;
         path.values.resize(path.offset.back());
         dist.values.assign(path.offset.back(), n - 1);
         for (int v = 0; v < n; ++v) {
-            if (!used[v]) continue;
+            if (depth[v] == -1) continue;
             size_t i = path.offset[v];
             dist.values[i] = 0;
             for (int c = v; c != -1; c = parent[c]) path.values[i++] = c;
