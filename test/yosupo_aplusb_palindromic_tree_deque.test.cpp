@@ -68,7 +68,31 @@ void enumerate(Oracle &o, int depth) {
     }
 }
 
+void all_bytes() {
+    PalindromicTreeDeque tree;
+    for (int step : {1, 17, 255}) {
+        for (int i = 0; i < 256; ++i) {
+            tree.push_front(char(i * step % 256));
+            assert(tree.distinct_count() == i + 1);
+        }
+        for (int i = 0; i < 1024; ++i) {
+            tree.pop_back();
+            assert(tree.distinct_count() == 255);
+            tree.push_front(char(i * step % 256));
+            assert(tree.distinct_count() == 256);
+            assert(tree.longest_prefix() == 1);
+            assert(tree.longest_suffix() == 1);
+        }
+        for (int i = 255; i >= 0; --i) {
+            tree.pop_front();
+            assert(tree.distinct_count() == i);
+        }
+        assert(tree.longest_prefix() == 0 && tree.longest_suffix() == 0);
+    }
+}
+
 int main() {
+    all_bytes();
     Oracle o;
     o.check();
     enumerate(o, 7);
@@ -79,6 +103,18 @@ int main() {
         o.push(front, 'a');
         o.push(!front, 'a');
         while (!o.s.empty()) o.pop(front);
+        for (int step : {1, 16}) {
+            for (int i = 0; i < 16; ++i) {
+                o.push(front, char(i * step));
+                o.push(front, char(255));
+                o.push(front, char(i * step));
+            }
+            Oracle copy = o;
+            while (!o.s.empty()) {
+                o.pop(front);
+                copy.pop(!front);
+            }
+        }
     }
 
     mt19937 rng(543);

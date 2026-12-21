@@ -7,7 +7,7 @@ documentation_of: //string/palindrome/palindromic_tree_deque.cpp
 文字列の両端で1文字ずつ追加・削除しながら、回文部分文字列の種類数と、先頭・末尾にある最長の回文の長さを求める。
 
 ## できること
-文字は `char` 。これまでの文字列の最大長を $N$ とすると、使用領域は $O(N)$。
+`char` で表せる256通りの値をすべて文字として使える。これまでの文字列の最大長を $N$ とすると、使用領域は $O(N)$。
 
 - `PalindromicTreeDeque tree`
   空の文字列から始める。$O(1)$
@@ -38,4 +38,7 @@ int count = tree.distinct_count();   // 4 ("a", "b", "c", "bb")
 int prefix = tree.longest_prefix();  // 2 ("bb")
 int suffix = tree.longest_suffix();  // 1 ("c")
 ```
+
+## 実装上の補足
+文字列をリングバッファに格納する。各節点には最初の遷移先を直接記録する。遷移が増えたら文字の上位4ビットで引く表を作り、上位4ビットが同じ文字には下位4ビットで引く表を追加する。空になった表と削除した節点は再利用する。
 
