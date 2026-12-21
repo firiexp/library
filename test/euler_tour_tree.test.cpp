@@ -20,39 +20,50 @@ vector<int> component(const vector<vector<bool>> &adj, int v, int p = -1) {
     return result;
 }
 
-void check_storage(const EulerTourTree &tree) {
+void check_storage(const EulerTourTree &tree, const vector<long long> &values) {
     int n = tree.n, size = tree.nodes.size();
-    assert(size <= max(n, 3 * n - 2));
-    assert(size == n + 2 * (int)tree.edges.size() + (int)tree.free_nodes.size());
+    assert(size <= max(n, 3 * n - 2) && n == (int)values.size());
     vector<bool> seen(size);
-    for (int v : tree.free_nodes) {
-        assert(n <= v && v < size && !seen[v]);
-        seen[v] = true;
+    int pairs = 0;
+    for (int v = tree.free_head; v != -1; v = tree.nodes[v].child[0]) {
+        assert(n <= v && (v - n) % 2 == 0 && v + 1 < size && !seen[v]);
+        seen[v] = seen[v + 1] = true;
+        ++pairs;
     }
-    vector<int> stack;
+    assert(size == n + 2 * ((int)tree.edges.size() + pairs));
+    vector<pair<int, unsigned long long>> stack;
     for (int v = 0; v < size; ++v) {
-        if (!seen[v] && tree.nodes[v].parent == -1) stack.push_back(v);
+        if (!seen[v] && tree.nodes[v].parent == -1) stack.emplace_back(v, 0);
     }
     while (!stack.empty()) {
-        int v = stack.back();
+        auto [v, pending] = stack.back();
         stack.pop_back();
         assert(!seen[v]);
         seen[v] = true;
         const auto &node = tree.nodes[v];
         int count = v < n;
-        long long sum = node.value;
-        if (v >= n) assert(node.value == 0);
-        for (int child : {node.left, node.right}) {
+        unsigned long long sum = v < n ? values[v] - pending : 0;
+        for (int child : {node.child[0], node.child[1]}) {
             if (child == -1) continue;
-            assert(tree.nodes[child].parent == v);
-            count += tree.nodes[child].count;
-            sum += tree.nodes[child].sum;
-            stack.push_back(child);
+            const auto &c = tree.nodes[child];
+            assert(c.parent == v);
+            count += c.count;
+            sum += c.sum + node.lazy * c.count;
+            stack.emplace_back(child, pending + node.lazy);
         }
-        assert(count == node.count);
-        assert(sum + node.lazy * (count - (v < n)) == node.sum);
+        assert(count == node.count && sum == node.sum);
     }
     assert(all_of(seen.begin(), seen.end(), [](bool value) { return value; }));
+}
+
+void link_edge(EulerTourTree &tree, int u, int v) {
+    bool ok = tree.link(u, v);
+    assert(ok);
+}
+
+void cut_edge(EulerTourTree &tree, int u, int v) {
+    bool ok = tree.cut(u, v);
+    assert(ok);
 }
 
 void random_forest(int n, mt19937 &rng) {
@@ -62,17 +73,19 @@ void random_forest(int n, mt19937 &rng) {
     vector<vector<bool>> adj(n, vector<bool>(n));
     for (int v = 1; v < n; ++v) {
         int p = rng() % v;
-        assert(tree.link(v, p));
+        link_edge(tree, v, p);
         adj[v][p] = adj[p][v] = true;
     }
     auto add_edge = [&](int u, int v) {
         auto side = component(adj, u);
         bool valid = find(side.begin(), side.end(), v) == side.end();
-        assert(tree.link(u, v) == valid);
+        bool linked = tree.link(u, v);
+        assert(linked == valid);
         if (valid) adj[u][v] = adj[v][u] = true;
     };
     auto remove_edge = [&](int u, int v) {
-        assert(tree.cut(u, v) == adj[u][v]);
+        bool cut = tree.cut(u, v);
+        assert(cut == adj[u][v]);
         adj[u][v] = adj[v][u] = false;
     };
     auto check_sum = [&](int v, int p) {
@@ -122,7 +135,7 @@ void random_forest(int n, mt19937 &rng) {
             assert(tree.get(v) == value[v]);
         }
         if (step % 17 == 0) {
-            check_storage(tree);
+            check_storage(tree, value);
             for (int x = 0; x < n; ++x) {
                 assert(tree.get(x) == value[x]);
                 check_sum(x, -1);
@@ -135,37 +148,42 @@ void random_forest(int n, mt19937 &rng) {
         }
     }
     for (int v = 0; v < n; ++v) assert(tree.get(v) == value[v]);
-    check_storage(tree);
+    check_storage(tree, value);
 }
 
 void subtree_info_regression() {
-    EulerTourTree tree(vector<long long>{1, 2, 3, 4, 5});
+    vector<long long> values{1, 2, 3, 4, 5};
+    EulerTourTree tree(values);
     auto check = [&](int v, int p, int size, long long sum) {
         auto info = tree.subtree_info(v, p);
         assert(info.size == size && info.sum == sum);
         assert(tree.subtree_sum(v, p) == sum);
-        check_storage(tree);
+        check_storage(tree, values);
     };
     check(4, -1, 1, 5);
-    assert(tree.link(0, 1) && tree.link(1, 2) && tree.link(1, 3));
+    link_edge(tree, 0, 1);
+    link_edge(tree, 1, 2);
+    link_edge(tree, 1, 3);
     check(1, 0, 3, 9);
     check(0, 1, 1, 1);
     tree.subtree_add(1, 0, 10);
+    values = {1, 12, 13, 14, 5};
     check(1, 0, 3, 39);
     check(0, -1, 4, 40);
     size_t storage = tree.nodes.size();
-    assert(tree.cut(2, 1));
+    cut_edge(tree, 2, 1);
     check(2, -1, 1, 13);
-    assert(tree.link(4, 2));
-    assert(tree.nodes.size() == storage && tree.free_nodes.empty());
+    link_edge(tree, 4, 2);
+    assert(tree.nodes.size() == storage && tree.free_head == -1);
     check(4, -1, 2, 18);
     tree.subtree_add(2, 4, -3);
     tree.vertex_add(4, 7);
+    values = {1, 12, 10, 14, 12};
     check(2, 4, 1, 10);
     check(4, 2, 1, 12);
     assert(tree.get(2) == 10 && tree.get(4) == 12);
     assert(!tree.connected(0, 2) && tree.connected(2, 4));
-    assert(tree.link(1, 2));
+    link_edge(tree, 1, 2);
     check(1, 0, 4, 48);
     check(4, -1, 5, 49);
 }
@@ -209,20 +227,47 @@ void subtree_access_order() {
             tree.subtree_add(v, p, delta);
             for (int u : side) values[u] += delta;
             assert(tree.subtree_sum(v, p) == expected + delta * (int)side.size());
-            check_storage(tree);
+            check_storage(tree, values);
         }
         if (step % 2) cut(b, a);
         else cut(a, b);
         assert(!tree.connected(a, b));
         for (int u = 0; u < n; ++u) assert(tree.get(u) == values[u]);
-        check_storage(tree);
+        check_storage(tree, values);
     }
+}
+
+void wide_additions() {
+    const auto hi = numeric_limits<long long>::max(), lo = numeric_limits<long long>::min();
+    EulerTourTree single({hi});
+    single.subtree_add(0, -1, lo);
+    assert(single.get(0) == -1);
+    bool linked = single.link(0, 0), removed = single.cut(0, 0);
+    assert(!linked && !removed && single.subtree_sum(0, -1) == -1);
+
+    EulerTourTree tree(vector<long long>(4, lo));
+    link_edge(tree, 0, 1);
+    link_edge(tree, 2, 1);
+    link_edge(tree, 2, 3);
+    tree.subtree_add(1, -1, hi);
+    assert(tree.subtree_sum(0, -1) == -4);
+    tree.subtree_add(2, 1, hi);
+    tree.subtree_add(1, 2, -hi);
+    check_storage(tree, {lo, lo, hi - 1, hi - 1});
+    assert(tree.subtree_sum(2, -1) == -4);
+    cut_edge(tree, 1, 2);
+    assert(tree.get(1) == lo && tree.get(3) == hi - 1);
+    link_edge(tree, 0, 3);
+    assert(tree.subtree_sum(0, 1) == hi - 3);
+    tree.vertex_add(1, hi);
+    assert(tree.subtree_sum(1, -1) == hi - 4);
+    check_storage(tree, {lo, -1, hi - 1, hi - 1});
 }
 
 void long_path() {
     int n = 200000, k = n / 2;
     EulerTourTree tree(vector<long long>(n, 1));
-    for (int v = 1; v < n; ++v) assert(tree.link(v - 1, v));
+    for (int v = 1; v < n; ++v) link_edge(tree, v - 1, v);
     size_t size = tree.nodes.size();
     assert(size == 3 * (size_t)n - 2);
     long long left = 1, right = 1;
@@ -234,8 +279,8 @@ void long_path() {
             tree.subtree_add(k, k - 1, 1);
             ++right;
         }
-        if (step % 2) assert(tree.cut(k - 1, k));
-        else assert(tree.cut(k, k - 1));
+        if (step % 2) cut_edge(tree, k - 1, k);
+        else cut_edge(tree, k, k - 1);
         assert(!tree.connected(0, n - 1));
         auto left_info = tree.subtree_info(0, -1);
         auto right_info = tree.subtree_info(n - 1, -1);
@@ -243,19 +288,22 @@ void long_path() {
         assert(right_info.size == n - k && right_info.sum == (n - k) * right);
         assert(tree.subtree_sum(0, -1) == k * left);
         assert(tree.subtree_sum(n - 1, -1) == (n - k) * right);
-        assert(tree.free_nodes.size() == 2);
-        if (step % 2) assert(tree.link(k, k - 1));
-        else assert(tree.link(k - 1, k));
-        assert(tree.nodes.size() == size && tree.free_nodes.empty());
+        assert(tree.free_head != -1 && tree.nodes[tree.free_head].child[0] == -1);
+        if (step % 2) link_edge(tree, k, k - 1);
+        else link_edge(tree, k - 1, k);
+        assert(tree.nodes.size() == size && tree.free_head == -1);
     }
     assert(tree.subtree_sum(k, k - 1) == (n - k) * right);
     assert(tree.subtree_sum(k - 1, k) == k * left);
-    check_storage(tree);
+    vector<long long> values(n, right);
+    fill(values.begin(), values.begin() + k, left);
+    check_storage(tree, values);
 }
 
 int main() {
     EulerTourTree empty(vector<long long>{});
-    check_storage(empty);
+    check_storage(empty, {});
+    wide_additions();
     subtree_info_regression();
     subtree_access_order();
     for (unsigned seed : {1u, 314159u, 271828u}) {
