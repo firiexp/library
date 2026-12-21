@@ -1,173 +1,221 @@
 #ifndef FIRIEXP_LIBRARY_GRAPH_DIRECTED_FUNCTIONAL_GRAPH_CPP
 #define FIRIEXP_LIBRARY_GRAPH_DIRECTED_FUNCTIONAL_GRAPH_CPP
 
-struct FunctionalGraph {
-    static constexpr int LOG = 63;
+class FunctionalGraph {
+    struct Node {
+        int component, pos, phase, depth;
+    };
+    vector<Node> nodes;
+    vector<vector<int>> short_up, long_up;
+    vector<int> nearest, chain_start, ladder;
+    unsigned residue = 0;
+    static constexpr int short_levels = 4;
+    int shift = short_levels + 1;
 
-    int n;
-    vector<int> to;
-    vector<vector<int>> up;
-    vector<int> comp_id;
-    vector<int> cycle_pos;
-    vector<int> cycle_len;
-    vector<int> dist_to_cycle;
-    vector<int> cycle_entry;
-    vector<vector<int>> cycles;
-
-    explicit FunctionalGraph(int n)
-        : n(n),
-          to(n, -1),
-          comp_id(n, -1),
-          cycle_pos(n, -1),
-          cycle_len(n, 0),
-          dist_to_cycle(n, -1),
-          cycle_entry(n, -1) {}
-
-    explicit FunctionalGraph(const vector<int> &to)
-        : FunctionalGraph((int)to.size()) {
-        this->to = to;
-        build();
+    const Node &info(int v) const {
+        assert(0 <= v && v < n);
+        return nodes[v];
     }
 
-    void set_edge(int v, int nxt) {
-        to[v] = nxt;
-    }
-
-    void build() {
-        vector<int> indeg(n);
-        for (int v = 0; v < n; ++v) ++indeg[to[v]];
-
-        vector<int> que, order;
-        que.reserve(n);
-        order.reserve(n);
-        for (int v = 0; v < n; ++v) {
-            if (indeg[v] == 0) que.push_back(v);
+    void build_jumps(const vector<int> &peeled, int depth) {
+        short_up.clear();
+        long_up.clear();
+        chain_start.clear();
+        ladder.clear();
+        int bits = 1;
+        for (int x = n; x > 1; x /= 2) ++bits;
+        while ((1 << shift) < bits) ++shift;
+        int block = 1 << shift;
+        for (int k = 2; k <= (1 << short_levels) && k < depth; k *= 2) {
+            auto &row = short_up.emplace_back(n);
+            const auto &prev = k == 2 ? to : short_up[short_up.size() - 2];
+            for (int v = 0; v < n; ++v) row[v] = prev[prev[v]];
         }
-        for (int head = 0; head < (int)que.size(); ++head) {
-            int v = que[head];
-            order.push_back(v);
-            int nxt = to[v];
-            if (--indeg[nxt] == 0) que.push_back(nxt);
-        }
+        if (depth <= block) return;
 
-        comp_id.assign(n, -1);
-        cycle_pos.assign(n, -1);
-        cycle_len.assign(n, 0);
-        dist_to_cycle.assign(n, -1);
-        cycle_entry.assign(n, -1);
-        cycles.clear();
-
-        vector<int> seen(n);
-        for (int v = 0; v < n; ++v) {
-            if (indeg[v] == 0 || seen[v]) continue;
-            int cid = cycles.size();
-            vector<int> cyc;
-            int cur = v;
-            do {
-                seen[cur] = 1;
-                comp_id[cur] = cid;
-                cycle_pos[cur] = cyc.size();
-                dist_to_cycle[cur] = 0;
-                cycle_entry[cur] = cur;
-                cyc.push_back(cur);
-                cur = to[cur];
-            } while (cur != v);
-            for (int x : cyc) cycle_len[x] = cyc.size();
-            cycles.push_back(cyc);
-        }
-
-        int max_depth = 0;
-        for (int i = (int)order.size() - 1; i >= 0; --i) {
-            int v = order[i];
-            int nxt = to[v];
-            comp_id[v] = comp_id[nxt];
-            cycle_pos[v] = cycle_pos[nxt];
-            cycle_len[v] = cycle_len[nxt];
-            dist_to_cycle[v] = dist_to_cycle[nxt] + 1;
-            if (max_depth < dist_to_cycle[v]) max_depth = dist_to_cycle[v];
-            cycle_entry[v] = cycle_entry[nxt];
-        }
-
-        int levels = 1;
-        while ((1LL << levels) <= max_depth) ++levels;
-        up.assign(levels, vector<int>(n, -1));
-        up[0] = to;
-        for (int k = 0; k + 1 < levels; ++k) {
-            for (int v = 0; v < n; ++v) {
-                up[k + 1][v] = up[k][up[k][v]];
+        vector<int> count(block);
+        for (int v : peeled) ++count[nodes[v].depth & (block - 1)];
+        int rem = min_element(count.begin(), count.end()) - count.begin();
+        residue = rem;
+        int width = count[rem];
+        chain_start.reserve(width);
+        ladder.reserve(size_t(width) * block);
+        auto &parent = long_up.emplace_back();
+        parent.reserve(width);
+        for (int i = (int)peeled.size() - 1; i >= 0; --i) {
+            int v = peeled[i], above = nearest[to[v]];
+            if ((nodes[v].depth & (block - 1)) == rem) {
+                int id = ladder.size();
+                nearest[v] = id;
+                chain_start.push_back(id && above == id - 1 ? chain_start.back() : id);
+                ladder.push_back(v);
+                parent.push_back(above);
+            } else {
+                nearest[v] = above;
             }
         }
+        for (int i = 1; i < block; ++i) {
+            size_t base = size_t(i - 1) * width;
+            for (int j = 0; j < width; ++j) ladder.push_back(to[ladder[base + j]]);
+        }
+        for (int steps = unsigned(depth) >> shift; steps >= 2; steps /= 2) {
+            auto &row = long_up.emplace_back(width);
+            const auto &prev = long_up[long_up.size() - 2];
+            for (int i = 0; i < width; ++i)
+                row[i] = prev[i] < 0 ? -1 : prev[prev[i]];
+        }
     }
 
-    int jump(int v, long long k) const {
-        if (k >= dist_to_cycle[v]) {
-            const auto &cyc = cycles[comp_id[v]];
-            long long offset = (k - dist_to_cycle[v]) % cycle_len[v];
-            return cyc[(cycle_pos[v] + offset) % cycle_len[v]];
+    int ancestor(int v, int k) const {
+        if (k >= (1 << shift)) {
+            unsigned mask = (1u << shift) - 1;
+            unsigned offset = k - ((nodes[v].depth - residue) & mask);
+            int j = nearest[v];
+            int steps = offset >> shift;
+            if (j - steps >= chain_start[j]) {
+                j -= steps;
+            } else {
+                for (int i = 0; steps; ++i, steps /= 2)
+                    if (steps & 1) j = long_up[i][j];
+            }
+            return ladder[(offset & mask) * chain_start.size() + j];
         }
-        for (int i = 0; k; ++i, k >>= 1) {
-            if (k & 1) v = up[i][v];
+        while (k >= (1 << short_levels)) {
+            v = short_up[short_levels - 1][v];
+            k -= 1 << short_levels;
+        }
+        if (k & 1) v = to[v];
+        for (int i = 0; k >= 2; ++i) {
+            k /= 2;
+            if (k & 1) v = short_up[i][v];
         }
         return v;
     }
 
-    int distance(int s, int t) const {
-        if (comp_id[s] != comp_id[t]) return -1;
-        if (dist_to_cycle[t] == 0) {
-            int offset = cycle_pos[t] - cycle_pos[s];
-            if (offset < 0) offset += cycle_len[s];
-            return dist_to_cycle[s] + offset;
+public:
+    int n;
+    vector<int> to;
+    vector<vector<int>> cycles;
+
+    explicit FunctionalGraph(int n) : nodes(n), n(n), to(n, -1) {}
+
+    explicit FunctionalGraph(const vector<int> &to) : nodes(to.size()), n(to.size()), to(to) {
+        build();
+    }
+
+    void set_edge(int v, int nxt) {
+        assert(0 <= v && v < n && 0 <= nxt && nxt < n);
+        to[v] = nxt;
+    }
+
+    void build() {
+        auto &remaining = nearest;
+        remaining.assign(n, 0);
+        for (int u : to) {
+            assert(0 <= u && u < n);
+            ++remaining[u];
         }
-        int d = dist_to_cycle[s] - dist_to_cycle[t];
-        return d >= 0 && jump(s, d) == t ? d : -1;
+        vector<int> peeled;
+        peeled.reserve(n);
+        for (int i = 0; i < n; ++i) {
+            int v = i;
+            while (remaining[v] == 0) {
+                remaining[v] = -1;
+                peeled.push_back(v);
+                v = to[v];
+                --remaining[v];
+            }
+        }
+
+        cycles.clear();
+        cycles.reserve(n - peeled.size());
+        for (int v = 0; v < n; ++v) {
+            if (remaining[v] <= 0) continue;
+            int id = cycles.size();
+            auto &cyc = cycles.emplace_back();
+            int u = v;
+            do {
+                int pos = cyc.size();
+                nodes[u] = {id, pos, pos, 0};
+                remaining[u] = -1;
+                cyc.push_back(u);
+                u = to[u];
+            } while (u != v);
+        }
+        int depth = 0;
+        for (int i = (int)peeled.size() - 1; i >= 0; --i) {
+            int v = peeled[i];
+            Node x = nodes[to[v]];
+            if (!x.phase) x.phase = cycles[x.component].size();
+            --x.phase;
+            ++x.depth;
+            nodes[v] = x;
+            depth = max(depth, x.depth);
+        }
+
+        build_jumps(peeled, depth);
+    }
+
+    int jump(int v, long long k) const {
+        assert(0 <= v && v < n && k >= 0);
+        if (!k) return v;
+        const auto &x = nodes[v];
+        if (k < x.depth) return ancestor(v, (int)k);
+        const auto &cyc = cycles[x.component];
+        int len = cyc.size();
+        int offset = k % len;
+        if (offset >= len - x.phase) offset -= len;
+        return cyc[x.phase + offset];
+    }
+
+    int distance(int s, int t) const {
+        assert(0 <= s && s < n && 0 <= t && t < n);
+        const auto &a = nodes[s], &b = nodes[t];
+        if (a.component != b.component) return -1;
+        if (b.depth) {
+            if (a.pos != b.pos || a.depth <= b.depth) return s == t ? 0 : -1;
+            int d = a.depth - b.depth;
+            return ancestor(s, d) == t ? d : -1;
+        }
+        int offset = b.pos - a.pos;
+        if (offset < 0) offset += cycle_size(s);
+        return a.depth + offset;
     }
 
     int meeting_time(int u, int v) const {
+        assert(0 <= u && u < n && 0 <= v && v < n);
         if (u == v) return 0;
-        if (comp_id[u] != comp_id[v]) return -1;
-        auto phase = [&](int x) {
-            int pos = (cycle_pos[x] - dist_to_cycle[x]) % cycle_len[x];
-            return pos < 0 ? pos + cycle_len[x] : pos;
-        };
-        if (phase(u) != phase(v)) return -1;
-        if (dist_to_cycle[u] != dist_to_cycle[v]) {
-            return dist_to_cycle[u] > dist_to_cycle[v] ? dist_to_cycle[u] : dist_to_cycle[v];
+        const auto &a = nodes[u], &b = nodes[v];
+        if (a.component != b.component || a.phase != b.phase) return -1;
+        if (a.depth != b.depth) return max(a.depth, b.depth);
+        if (a.depth > (1 << shift) && nearest[u] != nearest[v]) {
+            int x = nearest[u], y = nearest[v];
+            for (int i = (int)long_up.size() - 1; i >= 0; --i) {
+                if (long_up[i][x] == long_up[i][y]) continue;
+                x = long_up[i][x];
+                y = long_up[i][y];
+            }
+            u = ladder[x];
+            v = ladder[y];
         }
-        int steps = 0;
-        for (int k = (int)up.size() - 1; k >= 0; --k) {
-            if (up[k][u] == up[k][v]) continue;
-            u = up[k][u];
-            v = up[k][v];
-            steps += 1 << k;
+        for (int i = (int)short_up.size() - 1; i >= 0; --i) {
+            while (short_up[i][u] != short_up[i][v]) {
+                u = short_up[i][u];
+                v = short_up[i][v];
+            }
         }
-        return steps + 1;
+        return a.depth - nodes[u].depth + (to[u] == to[v] ? 1 : 2);
     }
 
-    bool in_cycle(int v) const {
-        return dist_to_cycle[v] == 0;
-    }
-
-    int cycle_id(int v) const {
-        return comp_id[v];
-    }
-
-    int cycle_size(int v) const {
-        return cycle_len[v];
-    }
-
-    int steps_to_cycle(int v) const {
-        return dist_to_cycle[v];
-    }
-
-    int cycle_vertex(int v) const {
-        return cycle_entry[v];
-    }
-
-    int cycle_index(int v) const {
-        return cycle_pos[v];
-    }
+    bool in_cycle(int v) const { return steps_to_cycle(v) == 0; }
+    int cycle_id(int v) const { return info(v).component; }
+    int cycle_size(int v) const { return cycles[cycle_id(v)].size(); }
+    int steps_to_cycle(int v) const { return info(v).depth; }
+    int cycle_vertex(int v) const { return cycles[cycle_id(v)][cycle_index(v)]; }
+    int cycle_index(int v) const { return info(v).pos; }
 
     const vector<int> &cycle(int id) const {
+        assert(0 <= id && id < (int)cycles.size());
         return cycles[id];
     }
 };

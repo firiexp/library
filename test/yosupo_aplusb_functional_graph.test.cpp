@@ -37,13 +37,13 @@ int brute_jump(const vector<int> &to, int start, long long k) {
     return ord[offset + (k - offset) % len];
 }
 
-void check_levels(const FunctionalGraph &fg) {
-    int depth = 0;
-    for (int d : fg.dist_to_cycle) depth = max(depth, d);
-    int levels = 1;
-    while ((1LL << levels) <= depth) ++levels;
-    assert((int)fg.up.size() == levels);
-    for (const auto &row : fg.up) assert((int)row.size() == fg.n);
+void check_index(const FunctionalGraph &fg) {
+    for (int v = 0; v < fg.n; ++v) {
+        int d = fg.steps_to_cycle(v), id = fg.cycle_id(v);
+        assert(fg.jump(v, d) == fg.cycle_vertex(v));
+        assert(fg.cycle(id)[fg.cycle_index(v)] == fg.cycle_vertex(v));
+        if (d) assert(fg.steps_to_cycle(fg.to[v]) == d - 1);
+    }
 }
 
 int brute_meeting_time(const vector<int> &to, int u, int v) {
@@ -56,7 +56,7 @@ int brute_meeting_time(const vector<int> &to, int u, int v) {
 }
 
 void check_queries(const FunctionalGraph &fg, const vector<int> &to) {
-    check_levels(fg);
+    check_index(fg);
     int n = to.size();
     for (int s = 0; s < n; ++s) {
         vector<int> expected(n, -1);
@@ -167,13 +167,13 @@ void self_check() {
         fg.build();
         FunctionalGraph rebuilt(to);
         check_queries(fg, to);
-        assert(fg.comp_id == rebuilt.comp_id);
-        assert(fg.cycle_pos == rebuilt.cycle_pos);
-        assert(fg.cycle_len == rebuilt.cycle_len);
-        assert(fg.dist_to_cycle == rebuilt.dist_to_cycle);
-        assert(fg.cycle_entry == rebuilt.cycle_entry);
         assert(fg.cycles == rebuilt.cycles);
         for (int v = 0; v < n; ++v) {
+            assert(fg.cycle_id(v) == rebuilt.cycle_id(v));
+            assert(fg.cycle_index(v) == rebuilt.cycle_index(v));
+            assert(fg.cycle_size(v) == rebuilt.cycle_size(v));
+            assert(fg.steps_to_cycle(v) == rebuilt.steps_to_cycle(v));
+            assert(fg.cycle_vertex(v) == rebuilt.cycle_vertex(v));
             assert(fg.jump(v, LLONG_MAX) == brute_jump(to, v, LLONG_MAX));
         }
     }
@@ -181,7 +181,7 @@ void self_check() {
     FunctionalGraph empty(vector<int>{});
     empty.build();
     assert(empty.cycles.empty());
-    check_levels(empty);
+    check_index(empty);
     for (int n : {1, 2, 3, 7, 8, 9, 1023, 1024, 1025, 200000}) {
         vector<int> to(n);
         for (int v = 0; v < n; ++v) to[v] = min(v + 1, n - 1);
@@ -195,7 +195,7 @@ void self_check() {
             int t = n / 2;
             assert(fg.distance(v, t) == (v <= t ? t - v : -1));
         }
-        check_levels(fg);
+        check_index(fg);
         for (int v : {0, n / 2, n - 1}) {
             for (long long k : {0LL, 1LL, (long long)n - v - 1,
                                 (long long)n - v, LLONG_MAX}) {
@@ -208,7 +208,7 @@ void self_check() {
         }
         fg.set_edge(n - 1, 0);
         fg.build();
-        assert(fg.up.size() == 1);
+        check_index(fg);
         for (int v = 0; v < n; ++v) {
             assert(fg.distance(v, n / 2) == (n / 2 - v + n) % n);
             assert(fg.meeting_time(v, n / 2) == (v == n / 2 ? 0 : -1));
@@ -224,7 +224,7 @@ void self_check() {
                 fg.set_edge(v, shape == 0 ? v : shape == 1 ? 0 : max(v - 1, 0));
             }
             fg.build();
-            check_levels(fg);
+            check_index(fg);
             for (int v = 0; v < n; ++v) {
                 assert(fg.jump(v, 0) == v);
                 assert(fg.jump(v, LLONG_MAX) == (shape == 0 ? v : 0));
@@ -256,8 +256,56 @@ void deep_meeting_check() {
     }
 }
 
+void check_long_branches() {
+    mt19937 rng(1952);
+    for (int depth : {15, 16, 17, 31, 32, 33, 63, 64, 65, 257, 1025}) {
+        int n = depth * 3;
+        vector<int> perm(n), to(n);
+        for (int i = 0; i < n; ++i) perm[i] = i;
+        shuffle(perm.begin(), perm.end(), rng);
+        for (int i = 0; i < depth; ++i) {
+            to[perm[i]] = perm[i == 0 ? 2 : i - 1];
+            to[perm[i + depth]] = perm[i == 0 ? 2 : i - 1 + depth];
+            to[perm[i + 2 * depth]] = perm[rng() % (i + 2 * depth)];
+        }
+        FunctionalGraph fg(to);
+        check_index(fg);
+        for (int i = 0; i < 1200; ++i) {
+            int u = rng() % n, v = rng() % n;
+            auto [walk, offset, len] = walk_info(to, u);
+            int k = rng() % n;
+            int target = k < (int)walk.size() ? walk[k] : walk[offset + (k - offset) % len];
+            assert(fg.jump(u, k) == target);
+            auto it = find(walk.begin(), walk.end(), v);
+            int distance = it == walk.end() ? -1 : int(it - walk.begin());
+            assert(fg.distance(u, v) == distance);
+            assert(fg.meeting_time(u, v) == brute_meeting_time(to, u, v));
+        }
+        for (int i = 1; i < depth; ++i)
+            assert(fg.meeting_time(perm[i], perm[i + depth]) == i + 1);
+    }
+}
+
+void parallel_paths_check() {
+    int width = 128, depth = 1057;
+    vector<int> to(width * (depth + 1));
+    for (int v = 0; v < (int)to.size(); ++v) to[v] = v < width ? 0 : v - width;
+    FunctionalGraph fg(to);
+    for (int k : {1, 15, 16, 31, 32, 33, 63, 64, 65, 1023, 1024, 1025}) {
+        for (int v = width * depth; v < (int)to.size(); ++v) {
+            int u = v - k * width;
+            assert(fg.jump(v, k) == u);
+            assert(fg.distance(v, u) == k);
+            assert(fg.distance(v, u ^ 1) == -1);
+            assert(fg.meeting_time(v, v ^ 1) == depth + 1);
+        }
+    }
+}
+
 int main() {
     self_check();
     exhaustive_query_check();
     deep_meeting_check();
+    check_long_branches();
+    parallel_paths_check();
 }
