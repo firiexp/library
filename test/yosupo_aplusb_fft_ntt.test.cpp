@@ -32,7 +32,7 @@ void check_quotients() {
     P f(vector<mint>{1, 2, 3, 4}), g(vector<mint>{1, 1});
     auto [q, r] = f.divmod(g);
     assert((q.v == vector<mint>{3, -1, 4}));
-    assert(r.v == vector<mint>{-2});
+    assert(r.v == vector<mint>{mint(-2)});
     assert(((f.pre(4) * g.inv(4)).pre(4).v == vector<mint>{1, 1, 2, 2}));
 }
 
@@ -51,10 +51,41 @@ void check_garner() {
     }
 }
 
+template<unsigned M, unsigned G, class T>
+void check_transform(const NttPlan<M, G, T>& plan, mt19937& rng) {
+    for (int h = 0; h <= min(10, plan.max_base); ++h) {
+        int n = 1 << h;
+        vector<T> a(n);
+        for (auto& x : a) x = rng();
+        a[0] = M - 1;
+        auto b = a;
+        plan.transform(b, false);
+        T root = T(G).pow((M - 1) / n), x = 1;
+        for (int j = 0; j < n; ++j) {
+            int k = 0;
+            for (int i = 0; i < h; ++i) k = 2 * k + ((j >> i) & 1);
+            T y = 0;
+            for (int i = n - 1; i >= 0; --i) y = y * x + a[i];
+            assert(b[k] == y);
+            x *= root;
+        }
+        plan.transform(b, true);
+        for (int i = 0; i < n; ++i) assert(b[i] == a[i] * T(n));
+    }
+}
+
 int main() {
     check_garner();
     check_quotients<ArbitraryModPoly>();
     check_quotients<poly>();
+    mt19937 transform_rng(696);
+    check_transform(ntt, transform_rng);
+    check_transform(ArbitraryConvolution::internal::ntt1(), transform_rng);
+    check_transform(ArbitraryConvolution::internal::ntt2(), transform_rng);
+    check_transform(ArbitraryConvolution::internal::ntt3(), transform_rng);
+    check_transform(BoundedConvolution::internal::ntt2(), transform_rng);
+    check_transform(ArbitraryConvolution::NTT<17, 3>(), transform_rng);
+    check_transform(ArbitraryConvolution::NTT<1224736769, 3>(), transform_rng);
     mt19937 rng(998);
     for (int n : {1, 2, 31, 67, 128, 129, 259, 513}) {
         ArbitraryModPoly f(n);
