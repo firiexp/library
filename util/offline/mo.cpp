@@ -24,6 +24,7 @@ struct Query {
 
 namespace mo_detail {
 inline void sort_queries(int n, vector<Query> &qs, int width) {
+    if (qs.empty()) return;
     int lmin = n, lmax = 0, rmin = n, rmax = 0;
     for (const Query &q : qs) {
         assert(0 <= q.l && q.l <= q.r && q.r <= n);

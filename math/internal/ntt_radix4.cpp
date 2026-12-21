@@ -65,7 +65,7 @@ inline constexpr NttTables<Mod, PrimitiveRoot> ntt_tables{};
 #if FIRIEXP_HAS_X86_SIMD
 template<unsigned Mod, unsigned PrimitiveRoot>
 struct NttRadix4 {
-    static_assert(Mod < (1U << 30) && (Mod & 1));
+    static_assert(Mod < (1U << 30) && (Mod & 1) && ntt_tables<Mod, PrimitiveRoot>.max_base >= 6);
 
     static constexpr unsigned inverse() {
         unsigned x = Mod;

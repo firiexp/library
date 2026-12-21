@@ -130,7 +130,7 @@ public:
 
     pair<bool, Sum> solve() {
         for (auto& r : range) r.eligible = 0;
-        const Distance unreachable = numeric_limits<Distance>::max();
+        constexpr Distance unreachable = Distance(~__uint128_t(0) >> 1);
         vector<Distance> dist;
         vector<int> parent, excess, deficit, rank, ready, child, cursor;
         vector<Capacity> limit;
@@ -323,7 +323,8 @@ public:
             total += (Balance(upper) - e.cap) * e.cost();
         }
         potential_valid = ok;
-        Sum value = total <= __uint128_t(numeric_limits<Sum>::max()) ? Sum(total) : -1 - Sum(~total);
+        constexpr Sum sum_max = Sum(~__uint128_t(0) >> 1);
+        Sum value = total <= __uint128_t(sum_max) ? Sum(total) : -1 - Sum(~total);
         return {ok, value};
     }
 };

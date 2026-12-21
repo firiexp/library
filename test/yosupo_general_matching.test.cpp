@@ -1,5 +1,6 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/general_matching"
 
+#include <cassert>
 #include <utility>
 #include <vector>
 using namespace std;

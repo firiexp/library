@@ -3,7 +3,8 @@
 
 template<class T, size_t X>
 struct Binarytrie {
-    static_assert(X <= numeric_limits<T>::digits + numeric_limits<T>::is_signed);
+    static_assert(X <= numeric_limits<T>::digits);
+    using U = make_unsigned_t<T>;
     static constexpr int bits = 4;
     static constexpr int width = 1 << bits;
     static constexpr int levels = (X + bits - 1) / bits;
@@ -100,6 +101,7 @@ struct Binarytrie {
 
     void add(const T &x, int k = 1) {
         assert(0 <= k && k <= numeric_limits<int>::max() - size());
+        assert(U(x) <= U(bit_mask()));
         if (!k) return;
         T key = x ^ lazy_xor;
         Link *p = &root;
@@ -109,7 +111,7 @@ struct Binarytrie {
             if (p->is_fork()) {
                 Fork &node = forks[p->to];
                 prev = node.key;
-                if (((prev ^ key) >> node.shift) >= width) break;
+                if (((U(prev) ^ U(key)) >> node.shift) >= width) break;
                 int d = digit(key, node.shift);
                 if (d != node.a && d != node.b) {
                     int v = free_node ? free_node : (int)nodes.size();
@@ -132,7 +134,7 @@ struct Binarytrie {
             } else {
                 Node &node = nodes[p->to];
                 prev = node.key;
-                if (((prev ^ key) >> node.shift) >= width) break;
+                if (((U(prev) ^ U(key)) >> node.shift) >= width) break;
                 p->count += k;
                 p = &node.child[digit(key, node.shift)];
                 shift = node.shift - bits;
@@ -147,7 +149,7 @@ struct Binarytrie {
             p->count += k;
             return;
         }
-        T diff = key ^ prev;
+        U diff = U(key) ^ U(prev);
         while (!(diff >> shift)) shift -= bits;
         Link old = *p;
         make_fork(*p, key, shift, digit(prev, shift), digit(key, shift), old, {make_leaf(key), unsigned(k)});
@@ -255,7 +257,7 @@ struct Binarytrie {
             if (p.is_fork()) {
                 const Fork &node = forks[p.to];
                 T value = node.key ^ xor_mask;
-                if (((value ^ bound) >> node.shift) >= width)
+                if (((U(value) ^ U(bound)) >> node.shift) >= width)
                     return result + (value < bound ? p.size() : 0);
                 int f = digit(xor_mask, node.shift);
                 int b = digit(bound, node.shift);
@@ -267,7 +269,7 @@ struct Binarytrie {
             }
             const Node &node = nodes[p.to];
             T value = node.key ^ xor_mask;
-            if (((value ^ bound) >> node.shift) >= width)
+            if (((U(value) ^ U(bound)) >> node.shift) >= width)
                 return result + (value < bound ? p.size() : 0);
             int f = digit(xor_mask, node.shift);
             int b = digit(bound, node.shift);
@@ -283,7 +285,7 @@ private:
     T lazy_xor = 0;
 
     static unsigned char digit(T x, int shift) {
-        return (x >> shift) & (width - 1);
+        return (U(x) >> shift) & (width - 1);
     }
 
     template<class Trie>

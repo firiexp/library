@@ -135,4 +135,9 @@ int main() {
             check(sites, boundary);
         }
     }
+    Polygon nearly_collinear{
+        Point(0, 0), Point(10, 0), Point(20, 1e-13), Point(30, 0),
+        Point(30, 20), Point(0, 20)
+    };
+    check({{5, 5}, {15, 5}, {25, 5}, {15, 15}}, nearly_collinear);
 }

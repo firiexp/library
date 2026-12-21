@@ -84,6 +84,7 @@ public:
     V operator[](int i) const { return values[i]; }
 
     V query(int l, int r) const {
+        assert(0 <= l && l < r && r <= (int)values.size());
         if (r - l <= group) {
             V best = min(values[l], values[r - 1]);
             for (int i = l + 1; i < r - 1; ++i) best = min(best, values[i]);

@@ -39,7 +39,6 @@ class OrderStatisticTree {
     };
 
     struct Step { int page, slot; };
-    Step path[max_height()]{};
     Compare comp;
     int length = 0, free_page[2] = {-1, -1};
     Sum total = Sum(0);
@@ -188,7 +187,7 @@ class OrderStatisticTree {
     }
 
     template<bool adding>
-    void propagate(int v, int h, Sum k) {
+    void propagate(const Step* path, int v, int h, Sum k) {
         constexpr int delta = adding ? 1 : -1;
         while (h) {
             auto [t, i] = path[--h];
@@ -234,6 +233,7 @@ class OrderStatisticTree {
             if (!adding) return false;
             pages.emplace_back();
         }
+        Step path[max_height()];
         int h = 0, v = root;
         bool bounded = false;
         while (pages[v].link >= 0) {
@@ -267,7 +267,7 @@ class OrderStatisticTree {
             transfer(leaf, at + 1, leaf, at, leaf.n - at - 1);
             --leaf.n;
         }
-        if (h || (adding && leaf.n == B)) propagate<adding>(v, h, k);
+        if (h || (adding && leaf.n == B)) propagate<adding>(path, v, h, k);
         return true;
     }
 
@@ -314,7 +314,9 @@ public:
         if (a.empty()) return;
         if (!is_sorted(a.begin(), a.end(), comp)) stable_sort(a.begin(), a.end(), comp);
         length = a.size();
-        reserve(length);
+        int distinct = 1;
+        for (int i = 1; i < length; ++i) distinct += comp(a[i - 1], a[i]);
+        reserve(distinct);
         pages.emplace_back();
         vector<int> level{make_page(false)};
         for (int i = 0; i < length; ) {
@@ -407,6 +409,7 @@ public:
         S res(0);
         int v = root;
         while (pages[v].link >= 0) {
+            if (!k) return res;
             auto& p = pages[v];
             auto& l = links[p.link];
             int i = 0;

@@ -156,7 +156,7 @@ struct ArbitraryModPoly {
 
     ArbitraryModPoly integral() const {
         int n = size();
-        assert((unsigned int)n < MOD);
+        assert((unsigned int)n < least_factor());
         ArbitraryModPoly result(n + 1);
         if (n == 0) return result;
         fill_reciprocals(result.v);
@@ -244,7 +244,8 @@ private:
     }
 
     static constexpr unsigned least_factor() {
-        for (unsigned d = 2; d <= MOD / d; ++d) if (MOD % d == 0) return d;
+        if (MOD % 2 == 0) return 2;
+        for (unsigned d = 3; d <= MOD / d; d += 2) if (MOD % d == 0) return d;
         return MOD;
     }
 
@@ -323,7 +324,7 @@ public:
 
     ArbitraryModPoly log(int deg = -1) const {
         if (deg == -1) deg = size();
-        assert(deg >= 0 && (unsigned int)deg <= MOD && !v.empty() && v[0] == mint(1));
+        assert(deg >= 0 && (unsigned int)deg <= least_factor() && !v.empty() && v[0] == mint(1));
         if (deg <= 1 || size() == 1) return ArbitraryModPoly(deg);
         ArbitraryModPoly derivative = pre(min(size(), deg)).diff();
         derivative *= inv(deg - 1);
@@ -333,7 +334,7 @@ public:
 
     ArbitraryModPoly exp(int deg = -1) const {
         if (deg == -1) deg = size();
-        assert(deg >= 0 && (unsigned int)deg <= MOD && (v.empty() || v[0] == mint(0)));
+        assert(deg >= 0 && (unsigned int)deg <= least_factor() && (v.empty() || v[0] == mint(0)));
         if (deg == 0) return ArbitraryModPoly();
         int length = direct_length(deg);
         ArbitraryModPoly result(length);

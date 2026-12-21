@@ -303,6 +303,10 @@ void self_check_pages() {
     assert(wide.total_sum() == -1 && wide.sum_k(1) == lo && wide.order_of_key(hi) == 1);
     bool erased = wide.erase_one(lo);
     assert(erased && wide.total_sum() == hi);
+
+    OrderStatisticTree<int, less<int>, ll> repeated(vector<int>(100000, 7));
+    assert(repeated.size() == 100000 && repeated.count(7) == 100000);
+    assert(repeated.find_by_order(99999) == 7 && repeated.sum_k(50000) == 350000);
 }
 
 void self_check_indirect_keys() {

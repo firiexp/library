@@ -70,18 +70,31 @@ vector<int> matroid_intersection(int n, Independent1&& independent1, Independent
         for (int k = 0;; ++k) {
             outside.clear();
             auto accept1 = left(swap_layer_to_back(k));
-            auto accept2 = right((int)selected.size());
-            for (int v = head[k], w; v >= 0; v = w) {
-                w = link[v];
-                if (!accept1(v)) {
-                    ++level[v];
-                    link[v] = head[k + 1];
-                    head[k + 1] = v;
-                } else if (k >= min_level && accept2(v)) {
-                    sink = v;
-                    break;
-                } else {
-                    outside.push_back(v);
+            if (k < min_level) {
+                for (int v = head[k], w; v >= 0; v = w) {
+                    w = link[v];
+                    if (!accept1(v)) {
+                        ++level[v];
+                        link[v] = head[k + 1];
+                        head[k + 1] = v;
+                    } else {
+                        outside.push_back(v);
+                    }
+                }
+            } else {
+                auto accept2 = right((int)selected.size());
+                for (int v = head[k], w; v >= 0; v = w) {
+                    w = link[v];
+                    if (!accept1(v)) {
+                        ++level[v];
+                        link[v] = head[k + 1];
+                        head[k + 1] = v;
+                    } else if (accept2(v)) {
+                        sink = v;
+                        break;
+                    } else {
+                        outside.push_back(v);
+                    }
                 }
             }
             swap_layer_to_back(k);

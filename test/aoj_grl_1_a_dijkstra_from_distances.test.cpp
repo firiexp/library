@@ -1,6 +1,7 @@
 #define PROBLEM "https://onlinejudge.u-aizu.ac.jp/problems/GRL_1_A"
 
 #include <algorithm>
+#include <cassert>
 #include <limits>
 #include <queue>
 #include <tuple>

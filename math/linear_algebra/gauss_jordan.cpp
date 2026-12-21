@@ -77,7 +77,9 @@ class Elimination {
         if constexpr (inverse) row[start->col] = T(0);
         int l = start->left, r = start->right;
         if constexpr (mod > 2) {
-            int stop = min(w, max(page_words, max(start->col, panel.back().col) + 1));
+            int max_col = start->col;
+            for (auto it = start + 1; it != panel.end(); ++it) max_col = max(max_col, it->col);
+            int stop = min(w, max(page_words, max_col + 1));
             int last = r;
             r = min(stop, r);
             start->neg = mod - factor.value();

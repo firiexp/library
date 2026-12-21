@@ -83,6 +83,7 @@ void run(vector<T> &dist, Queue &q, Visit visit) {
         if (dist[v] < current.first) continue;
         --active;
         visit(v, [&](int to, const T &weight) {
+            assert(weight >= T(0));
             if constexpr (is_integral_v<T>) {
                 if (current.first > numeric_limits<T>::max() - weight) return false;
             }
@@ -108,6 +109,7 @@ auto neighbors(const vector<vector<edge<T>>> &g) {
 
 template<class T, class Queue, class Visit>
 vector<T> from_source(int s, int n, Visit visit) {
+    assert(0 <= s && s < n);
     vector<T> dist(n, INF<T>);
     dist[s] = T(0);
     Queue q;
@@ -127,6 +129,7 @@ vector<T> dijkstra(int s, const vector<vector<edge<T>>> &g) {
 
 template<class T>
 vector<T> dijkstra_from_distances(vector<T> initial, const vector<vector<edge<T>>> &g) {
+    assert(initial.size() == g.size());
     dijkstra_detail::Heap<T> q(initial);
     dijkstra_detail::run(initial, q, dijkstra_detail::neighbors(g));
     return initial;

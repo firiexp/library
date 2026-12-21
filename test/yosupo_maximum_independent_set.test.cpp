@@ -1,6 +1,7 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/maximum_independent_set"
 #include <iostream>
 #include <algorithm>
+#include <cassert>
 #include <map>
 #include <set>
 #include <queue>

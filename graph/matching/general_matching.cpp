@@ -41,6 +41,7 @@ class GeneralMatching {
 
     void join(int b, int v) {
         int x = find(b), y = find(v);
+        if (x == y) return;
         if (label[x].dsu > label[y].dsu) swap(x, y);
         label[x].dsu += label[y].dsu;
         label[y].dsu = x;
@@ -122,6 +123,8 @@ public:
     explicit GeneralMatching(int n) : n(n), match(n, -1) {}
 
     void add_edge(int u, int v) {
+        assert(0 <= u && u < n && 0 <= v && v < n);
+        if (u == v) return;
         edges.emplace_back(u, v);
     }
 

@@ -16,7 +16,7 @@ vector<Run> enumerate_runs(const string& s) {
         unsigned next;
     };
     vector<Entry> nodes;
-    vector<unsigned> head;
+    vector<unsigned> head(n / 2 + 1);
     vector<int> down, up;
     auto emit = [&](int i, int j) {
         if (s[i] != s[j]) return;
@@ -25,7 +25,6 @@ vector<Run> enumerate_runs(const string& s) {
         if (left >= p) return;
         int right = 1 + forward.lce(i + 1, j + 1);
         if (left + right < p) return;
-        if ((int)head.size() <= p) head.resize(p + 1);
         nodes.push_back({i - left, j + right, head[p]});
         head[p] = (unsigned)nodes.size();
     };

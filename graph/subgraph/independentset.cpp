@@ -77,9 +77,12 @@ class IndependentSet {
     }
 
 public:
-    explicit IndependentSet(int n) : n(n), adj(n) {}
+    explicit IndependentSet(int n) : n(n), adj(n) {
+        assert(0 <= n && n <= 64);
+    }
 
     void add_edge(int u, int v) {
+        assert(0 <= u && u < n && 0 <= v && v < n);
         if (u == v) return;
         adj[u] |= 1ull << v;
         adj[v] |= 1ull << u;

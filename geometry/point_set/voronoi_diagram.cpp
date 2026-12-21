@@ -33,6 +33,8 @@ vector<Polygon> voronoi_diagram(const vector<IntPoint>& sites, const Polygon& bo
         if (a.x != b.x || a.y != b.y) bounds.emplace_back(Line(a, b));
     }
     int m = bounds.size();
+    assert(m >= 3);
+    bool bounds_sorted = is_sorted(bounds.begin(), bounds.end());
     auto support = [&](const HalfPlane& h) {
         auto it = lower_bound(bounds.begin(), bounds.end(), h);
         return it == bounds.end() ? 0 : int(it - bounds.begin());
@@ -66,7 +68,7 @@ vector<Polygon> voronoi_diagram(const vector<IntPoint>& sites, const Polygon& bo
     for (int i = 0; i < (int)sites.size(); ++i) {
         if (mesh.representative[i] != i) continue;
         int degree = offset[i + 1] - offset[i];
-        bool reduce = m > 4LL * degree;
+        bool reduce = bounds_sorted && m > 4LL * degree;
         cuts.clear();
         skip.clear();
         bool empty = false;
@@ -91,9 +93,14 @@ vector<Polygon> voronoi_diagram(const vector<IntPoint>& sites, const Polygon& bo
         sort(skip.begin(), skip.end());
         sort(cuts.begin(), cuts.end());
         merged.clear();
+        bool ordered = bounds_sorted;
         auto it = cuts.begin();
         auto append = [&](const HalfPlane& h) {
-            while (it != cuts.end() && *it < h) merged.push_back(*it++);
+            while (it != cuts.end() && *it < h) {
+                if (!merged.empty() && *it < merged.back()) ordered = false;
+                merged.push_back(*it++);
+            }
+            if (!merged.empty() && h < merged.back()) ordered = false;
             merged.push_back(h);
         };
         int pos = 0;
@@ -104,7 +111,9 @@ vector<Polygon> voronoi_diagram(const vector<IntPoint>& sites, const Polygon& bo
             pos = b;
         }
         while (pos < m) append(bounds[pos++]);
+        if (!merged.empty() && it != cuts.end() && *it < merged.back()) ordered = false;
         merged.insert(merged.end(), it, cuts.end());
+        if (!ordered) sort(merged.begin(), merged.end());
         cells[i] = internal_half_plane_intersection::intersect_sorted(merged);
         for (auto& p : cells[i]) p += origin;
     }
