@@ -24,8 +24,25 @@ void check(int n, Oracle1 oracle1, Oracle2 oracle2, Brute1 brute1, Brute2 brute2
         assert(brute1(mask) && brute2(mask));
         assert(int(result.size()) == best);
     };
+    auto prepare = [](auto independent) {
+        return [independent](auto first, auto last) {
+            int mask = 0;
+            for (; first != last; ++first) {
+                assert(!(mask >> *first & 1));
+                mask |= 1 << *first;
+            }
+            assert(independent(mask));
+            return [mask, independent](int v) {
+                assert(!(mask >> v & 1));
+                return independent(mask | (1 << v));
+            };
+        };
+    };
     verify(matroid_intersection(n, oracle1, oracle2));
     verify(matroid_intersection(n, oracle2, oracle1));
+    verify(matroid_intersection(n, prepare(brute1), prepare(brute2)));
+    verify(matroid_intersection(n, oracle1, prepare(brute2)));
+    verify(matroid_intersection(n, prepare(brute1), oracle2));
 }
 
 auto partition_oracle(const vector<int> &part, int classes) {
@@ -101,7 +118,53 @@ auto brute_linear(const vector<unsigned> &values) {
     };
 }
 
+void check_paths(const vector<int>& lengths) {
+    vector<int> left, right, expected;
+    int start = 0;
+    for (int len : lengths) {
+        for (int i = 0; i + 1 < len; ++i) {
+            left.push_back(start + i);
+            right.push_back(start + i);
+        }
+        for (int i = 0; i < len; ++i) {
+            expected.push_back((int)left.size());
+            left.push_back(start + i);
+            right.push_back(start + (i + 1) % len);
+        }
+        start += len;
+    }
+    auto partition = [start](const vector<int>& part) {
+        return [&part, start](auto first, auto last) {
+            vector<bool> used(start);
+            for (; first != last; ++first) {
+                assert(!used[part[*first]]);
+                used[part[*first]] = true;
+            }
+            return [&part, used = move(used)](int v) { return !used[part[v]]; };
+        };
+    };
+    auto matching = matroid_intersection((int)left.size(), partition(left), partition(right));
+    assert(matching == expected);
+    auto reversed = matroid_intersection((int)left.size(), partition_oracle(right, start), partition_oracle(left, start));
+    assert(reversed == expected);
+}
+
 int main() {
+    check_paths({});
+    check_paths({1});
+    check_paths({257});
+    check_paths({7, 2, 8, 2, 1, 9, 15, 3, 16, 17, 2, 4, 5});
+    {
+        auto uniform = [limit = make_unique<int>(2)](const vector<int>& ids) {
+            return (int)ids.size() <= *limit;
+        };
+        auto result = matroid_intersection(10, uniform, uniform);
+        assert(result.size() == 2 && result[0] < result[1]);
+    }
+    {
+        vector<unsigned> zero(8), units{1, 2, 4, 8, 16, 32, 64, 128};
+        check(8, linear_oracle(zero), linear_oracle(units), brute_linear(zero), brute_linear(units), 0);
+    }
     {
         vector<int> from{0, 0, 1}, to{0, 1, 0};
         check(3, partition_oracle(from, 2), partition_oracle(to, 2),
