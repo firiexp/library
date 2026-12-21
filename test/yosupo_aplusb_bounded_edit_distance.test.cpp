@@ -43,4 +43,32 @@ int main() {
             assert(bounded_edit_distance(a, b, k) == (d <= k ? d : -1));
         }
     }
+
+    mt19937 rng(12784);
+    for (int n : {63, 64, 65, 319, 320, 321, 1024}) {
+        string a(n, 0);
+        for (char &c : a) c = char(rng());
+        string b = a;
+        b.insert(n / 2, 1, char(255));
+        b.erase(n / 4, 1);
+        b.back() ^= 1;
+        for (const string &s : {b, b + "xy", b.substr(1), string(n, 'a')}) {
+            int d = full_distance(a, s);
+            for (int k : {0, 1, 2, 3, 4, n / 8 - 1, n / 8, n / 8 + 1, d - 1, d, INT_MAX}) {
+                if (k < 0) continue;
+                int expected = d <= k ? d : -1;
+                assert(bounded_edit_distance(a, s, k) == expected);
+                assert(bounded_edit_distance(s, a, k) == expected);
+            }
+        }
+    }
+    string a(262144, 0), b = a;
+    int changes = 0;
+    for (size_t i = 0; i < b.size(); i += 512) {
+        b[i] = char(255);
+        ++changes;
+    }
+    assert(bounded_edit_distance(a, b, changes) == changes);
+    assert(bounded_edit_distance(a, b, changes - 1) == -1);
+    assert(bounded_edit_distance(b, a, changes + 1) == changes);
 }

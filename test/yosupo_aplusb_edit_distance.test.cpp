@@ -3,11 +3,21 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../string/subsequence/bounded_edit_distance.cpp"
 #include "../string/subsequence/edit_distance.cpp"
 
 void check(const string &a, const string &b) {
-    int expected = bounded_edit_distance(a, b, max(a.size(), b.size()));
+    vector<int> row(b.size() + 1);
+    iota(row.begin(), row.end(), 0);
+    for (char c : a) {
+        int prev = row[0];
+        ++row[0];
+        for (size_t j = 0; j < b.size(); ++j) {
+            int cost = min({row[j] + 1, row[j + 1] + 1, prev + (c != b[j])});
+            prev = row[j + 1];
+            row[j + 1] = cost;
+        }
+    }
+    int expected = row.back();
     assert(edit_distance(a, b) == expected);
     assert(edit_distance(b, a) == expected);
 }
