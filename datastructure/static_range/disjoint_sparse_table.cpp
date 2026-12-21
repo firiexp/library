@@ -1,6 +1,18 @@
 #ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_STATIC_RANGE_DISJOINT_SPARSE_TABLE_CPP
 #define FIRIEXP_LIBRARY_DATASTRUCTURE_STATIC_RANGE_DISJOINT_SPARSE_TABLE_CPP
 
+namespace static_range_detail {
+inline int top_bit(unsigned x) {
+#if defined(__GNUC__) || defined(__clang__)
+    return __builtin_clz(1u) - __builtin_clz(x);
+#else
+    int b = 0;
+    while (x >>= 1) ++b;
+    return b;
+#endif
+}
+}
+
 template<class F>
 struct DisjointSparseTable {
     using T = typename F::T;
@@ -14,7 +26,7 @@ public:
 
     void build(const vector<T> &v) {
         int n = v.size();
-        int lg = n > 1 ? 32 - __builtin_clz(n - 1) : n;
+        int lg = n > 1 ? static_range_detail::top_bit(n - 1) + 1 : n;
         table.resize(lg);
         if (n == 0) return;
         table[0] = v;
@@ -42,7 +54,7 @@ public:
         if (l >= r) return F::e();
         --r;
         if (l == r) return table[0][l];
-        int k = 31 - __builtin_clz(l ^ r);
+        int k = static_range_detail::top_bit(l ^ r);
         return F::f(table[k][l], table[k][r]);
     }
 };

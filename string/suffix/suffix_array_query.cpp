@@ -2,16 +2,12 @@
 #define FIRIEXP_LIBRARY_STRING_SUFFIX_SUFFIX_ARRAY_QUERY_CPP
 
 #include "suffix_array.cpp"
-#include "../../datastructure/static_range/sparsetable.cpp"
+#include "../../datastructure/static_range/static_range_minimum.cpp"
 
 class SuffixArrayQuery {
-    struct Minimum {
-        using T = int;
-        static int f(int a, int b) { return min(a, b); }
-    };
     int n;
     vector<int> rank;
-    SparseTable<Minimum> rmq;
+    StaticRangeMinimum<int> rmq;
 
     template<class Sequence>
     void initialize(const Sequence& s, const vector<int>& sa) {
@@ -35,36 +31,37 @@ public:
     int lce(int i, int j) const {
         if (i == j) return n - i;
         if (i == n || j == n) return 0;
-        int a = rank[i], b = rank[j];
-        if (a > b) swap(a, b);
-        return rmq.query(a, b);
+        int a = rank[i], b = rank[j], l = min(a, b);
+        return rmq.query(l, l + abs(a - b));
     }
 
     pair<int, int> equal_range(int l, int r) const {
         if (l == r) return {0, n};
         int k = rank[l], len = r - l;
-        int low = 0, high = k;
-        while (low < high) {
-            int mid = low + (high - low) / 2;
-            if (rmq.query(mid, k) >= len) high = mid;
-            else low = mid + 1;
+        int left = k, right = k;
+        int lo = k && rmq[k - 1] >= len ? 0 : k;
+        int hi = k + 1 < n && rmq[k] >= len ? n - 1 : k;
+        while (lo < left || right < hi) {
+            int i = lo + (left - lo) / 2, j = hi - (hi - right) / 2;
+            bool before = i < left && rmq.query(i, k) < len;
+            bool after = j > right && rmq.query(k, j) < len;
+            if (before) lo = i + 1;
+            else left = i;
+            if (after) hi = j - 1;
+            else right = j;
         }
-        int first = low;
-        low = k + 1;
-        high = n;
-        while (low < high) {
-            int mid = low + (high - low) / 2;
-            if (rmq.query(k, mid) >= len) low = mid + 1;
-            else high = mid;
-        }
-        return {first, low};
+        return {left, right + 1};
     }
 
     int compare(int l1, int r1, int l2, int r2) const {
         int len1 = r1 - l1, len2 = r2 - l2;
-        if (lce(l1, l2) >= min(len1, len2))
-            return (len1 > len2) - (len1 < len2);
-        return rank[l1] < rank[l2] ? -1 : 1;
+        int len = min(len1, len2);
+        if (len && l1 != l2) {
+            int a = rank[l1], b = rank[l2], l = min(a, b);
+            int r = l + abs(a - b);
+            if (rmq[r - 1] < len || rmq.query(l, r) < len) return a < b ? -1 : 1;
+        }
+        return (len1 > len2) - (len1 < len2);
     }
 };
 

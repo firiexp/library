@@ -11,9 +11,14 @@ void check(const vector<T>& a) {
     auto compare = [&](int l, int r) {
         assert(rmq.query(l, r) == *min_element(a.begin() + l, a.begin() + r));
     };
-    if (n < 128) {
-        for (int l = 0; l < n; ++l)
-            for (int r = l + 1; r <= n; ++r) compare(l, r);
+    if (n <= 1025) {
+        for (int l = 0; l < n; ++l) {
+            T best = a[l];
+            for (int r = l + 1; r <= n; ++r) {
+                best = min(best, a[r - 1]);
+                assert(rmq.query(l, r) == best);
+            }
+        }
         return;
     }
     for (int p : {0, n / 2, n - 72})
@@ -36,6 +41,27 @@ int main() {
         check(a);
     }
     check(vector<string>{"c", "a", "c", "b"});
+    StaticRangeMinimum<long long> rmq;
+    for (int n : {0, 1, 7, 8, 9, 17, 18, 19, 127, 128, 129, 255, 256, 257, 511, 513, 1025}) {
+        vector<long long> a(n);
+        for (auto& x : a) x = LLONG_MAX - int(rng() % 29);
+        check(a);
+        rmq.build(a);
+        auto saved = rmq;
+        rmq.build({LLONG_MIN});
+        assert(rmq.query(0, 1) == LLONG_MIN);
+        rmq = saved;
+        for (int i = 0; i < n; ++i) {
+            assert(rmq[i] == a[i]);
+            assert(rmq.query(i, n) == *min_element(a.begin() + i, a.end()));
+        }
+    }
+    vector<int> slope(777);
+    iota(slope.begin(), slope.end(), -300);
+    check(slope);
+    reverse(slope.begin(), slope.end());
+    check(slope);
+    check(vector<int>(513, INT_MIN));
     for (int n : {262143, 262144, 262145, 262159, 262160, 262161, 524289}) {
         vector<long long> a(n);
         for (auto& x : a) x = int(rng());

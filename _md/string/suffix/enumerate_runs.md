@@ -10,7 +10,7 @@ documentation_of: //string/suffix/enumerate_runs.cpp
 文字列長を $N$ とする。
 
 - `vector<Run> enumerate_runs(const string& s)`
-  各 run を `(period, l, r)` の辞書順で、重複なく返す。時間・領域は $O(N\log N)$
+  各 run を `(period, l, r)` の辞書順で、重複なく返す。時間 $O(N\log N)$、領域 $O(N)$
 - `Run::period`
   部分文字列 `s[l..r)` の最小周期
 - `Run::l`, `Run::r`
@@ -25,5 +25,5 @@ auto runs = enumerate_runs("ababab");
 文字は符号なし byte として扱う。
 
 ## 実装上の補足
-元の文字列と反転文字列に Suffix Array と Sparse Table を構築する。
+元の文字列と反転文字列に対して、それぞれ `SuffixArrayQuery` を構築する。
 文字の昇順と降順で Lyndon 語の候補を求め、最長共通接頭辞クエリで左右に延長する。降順での接尾辞比較にも元の文字列のクエリを使う。

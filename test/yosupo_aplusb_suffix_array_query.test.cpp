@@ -95,4 +95,27 @@ int main() {
         check(values, values);
     }
     check(vector<int>{INT_MIN, 0, INT_MAX, INT_MIN}, {INT_MIN, 0, INT_MAX, INT_MIN});
+    for (int alphabet : {1, 2, 256}) {
+        int n = 1025;
+        string s(n, '\0');
+        for (char& c : s) c = char(rng() % alphabet);
+        s.replace(n / 2, n / 2, s, 0, n / 2);
+        const SuffixArrayQuery q(s);
+        for (int tc = 0; tc < 1200; ++tc) {
+            int l = rng() % (n + 1), i = rng() % (n + 1);
+            int r = l + rng() % (n - l + 1), j = i + rng() % (n - i + 1);
+            int h = 0;
+            while (l + h < n && i + h < n && s[l + h] == s[i + h]) ++h;
+            assert(q.lce(l, i) == h);
+            int order = s.compare(l, r - l, s, i, j - i);
+            assert(q.compare(l, r, i, j) == (order > 0) - (order < 0));
+            auto [first, last] = q.equal_range(l, r);
+            for (int p = 0; p < n; ++p) {
+                int k = q.suffix_rank(p);
+                assert((first <= k && k < last) == (s.compare(p, r - l, s, l, r - l) == 0));
+            }
+        }
+        assert(q.lce(0, n) == 0 && q.lce(n, n) == 0);
+        assert(q.lce(0, n / 2) >= n / 2);
+    }
 }

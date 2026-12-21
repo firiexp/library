@@ -8,12 +8,12 @@ documentation_of: //string/suffix/suffix_array_query.cpp
 部分文字列の辞書順比較にも対応する。
 
 ## できること
-入力列の長さを $N$ とする。
+入力列の長さを $N$ とする。$N$ は `int` に収まること。
 
 - `SuffixArrayQuery q(s)`
-  `string` または `vector<T>` から構築する。時間・領域は $O(N\log N)$
+  `string` からは $O(N)$、`vector<T>` からは $O(N\log N)$ で構築する。領域はどちらも $O(N)$
 - `SuffixArrayQuery q(sa)`
-  構築済みの `SuffixArray` から構築する。構築後は `sa` に依存しない。時間・領域は $O(N\log N)$
+  構築済みの `SuffixArray` から構築する。構築後は `sa` に依存しない。時間・領域ともに $O(N)$
 - `int suffix_rank(int i) const`
   `s[i..N)` の辞書順の順位を $[0, N)$ で返す。$O(1)$
 - `int lce(int i, int j) const`
@@ -38,5 +38,7 @@ int order = q.compare(sa[l], sa[l] + 3, sa[r - 1], sa[r - 1] + 3);   // 0
 ```
 
 ## 実装上の補足
-Suffix Array の逆順列で位置を順位に変換し、隣接する接尾辞の LCP 長を Sparse Table に持つ。
-`equal_range` はこの Sparse Table 上で二分探索して両端を求める。
+隣接する接尾辞の最長共通接頭辞長を `StaticRangeMinimum` に持つ。
+順位 $a < b$ の接尾辞の最長共通接頭辞長は、区間 $[a,b)$ の最小値に等しい。
+`compare` は順位 $b-1$ と $b$ の共通接頭辞長を上限として使う。
+`equal_range` は、隣の接尾辞が `s[l..r)` で始まる側だけを二分探索する。
