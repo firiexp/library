@@ -3,29 +3,71 @@
 
 template<class Flow, class Cost>
 struct MinimumCostBFlow {
+    static_assert(is_integral_v<Flow> && is_signed_v<Flow> && sizeof(Flow) <= 8);
+    static_assert(is_integral_v<Cost> && is_signed_v<Cost> && sizeof(Cost) <= 8);
     using Sum = __int128_t;
+    using Balance = Sum;
+    using Distance = Sum;
+    using Capacity = make_unsigned_t<Flow>;
+
     struct Edge {
-        int from, to, rev;
-        Flow flow, cap;
+        int from, to;
+        Flow lower, cap, flow;
         Cost cost;
 
-        Flow residual_cap() const {
-            return cap - flow;
+        Capacity residual_cap() const {
+            return Capacity(Sum(cap) - flow);
+        }
+    };
+
+    int n;
+
+private:
+    struct Arc {
+        int to;
+        unsigned rev : numeric_limits<int>::digits;
+        unsigned backward : 1;
+        Capacity cap;
+        Cost shifted_cost;
+        int order, pos;
+
+        Distance cost() const {
+            return Distance(shifted_cost) + backward;
         }
     };
 
     struct EdgeRef {
         int from, idx;
+        Flow upper;
     };
 
-    int n;
-    vector<vector<Edge>> g;
-    vector<Flow> b;
-    vector<EdgeRef> edges;
-    vector<Cost> potential;
-    bool potential_valid = false;
+    struct Range {
+        int eligible = 0, positive = 0;
+    };
 
-    explicit MinimumCostBFlow(int n) : n(n), g(n), b(n, 0), potential(n, 0) {}
+    vector<Range> range;
+    vector<vector<Arc>> g;
+    vector<Balance> b;
+    vector<EdgeRef> edges;
+    vector<Distance> potential;
+    bool potential_valid = false;
+    Capacity max_width = 0;
+
+    Arc& rev_edge(const Arc& e) {
+        return g[e.to][e.rev];
+    }
+
+    void move_arc(int v, int i, int j) {
+        auto& es = g[v];
+        int k = es[i].pos;
+        if (j == k) return;
+        es[es[j].order].pos = k;
+        es[i].pos = j;
+        swap(es[k].order, es[j].order);
+    }
+
+public:
+    explicit MinimumCostBFlow(int n) : n(n), range(n), g(n), b(n), potential(n) {}
 
     void add_supply(int v, Flow x) {
         potential_valid = false;
@@ -40,184 +82,248 @@ struct MinimumCostBFlow {
     int add_edge(int from, int to, Flow lower, Flow upper, Cost cost) {
         assert(lower <= upper);
         potential_valid = false;
-        int idx = (int)g[from].size();
-        int rev = from == to ? idx + 1 : (int)g[to].size();
-        g[from].push_back({from, to, rev, 0, upper, cost});
-        g[to].push_back({to, from, idx, 0, -lower, -cost});
-        edges.push_back({from, idx});
+        Flow flow = clamp(Flow(0), lower, upper);
+        b[from] -= flow;
+        b[to] += flow;
+        int idx = g[from].size(), rev = int(g[to].size()) + (from == to);
+        g[from].push_back({to, unsigned(rev), 0, Capacity(Balance(upper) - flow), cost, idx, idx});
+        g[to].push_back({from, unsigned(idx), 1, Capacity(Balance(flow) - lower), Cost(-1 - Distance(cost)), rev, rev});
+        if (upper > flow) move_arc(from, idx, range[from].positive++);
+        if (lower < flow) move_arc(to, rev, range[to].positive++);
+        max_width = max(max_width, Capacity(Balance(upper) - lower));
+        edges.push_back({from, idx, upper});
         return (int)edges.size() - 1;
     }
 
-    Edge& rev_edge(const Edge& e) {
-        return g[e.to][e.rev];
-    }
-
-    const Edge& get_edge(int i) const {
-        return g[edges[i].from][edges[i].idx];
+    Edge get_edge(int i) const {
+        auto [u, idx, upper] = edges[i];
+        auto& e = g[u][idx];
+        Flow flow = Balance(upper) - e.cap;
+        Flow lower = Balance(flow) - g[e.to][e.rev].cap;
+        return {u, e.to, lower, upper, flow, Cost(e.cost())};
     }
 
     vector<Flow> get_flows() const {
-        vector<Flow> ret(edges.size());
-        for (int i = 0; i < (int)edges.size(); ++i) ret[i] = get_edge(i).flow;
+        vector<Flow> ret;
+        ret.reserve(edges.size());
+        for (auto [u, idx, upper] : edges) ret.push_back(Balance(upper) - g[u][idx].cap);
         return ret;
     }
 
-    vector<Cost> get_potential() const {
+    vector<Distance> get_potential() const {
         if (potential_valid) return potential;
-        vector<Cost> ret(n, 0);
+        vector<Distance> ret(n);
         for (int iter = 0; iter < n; ++iter) {
             bool updated = false;
             for (int v = 0; v < n; ++v) {
-                for (auto&& e : g[v]) {
-                    if(e.residual_cap() <= 0) continue;
-                    if(ret[e.to] > ret[e.from] + e.cost) {
-                        ret[e.to] = ret[e.from] + e.cost;
+                for (auto& e : g[v]) {
+                    if (e.cap && ret[e.to] > ret[v] + e.cost()) {
+                        ret[e.to] = ret[v] + e.cost();
                         updated = true;
                     }
                 }
             }
-            if(!updated) break;
+            if (!updated) break;
         }
         return ret;
     }
 
     pair<bool, Sum> solve() {
-        potential_valid = false;
-        const Cost unreachable = numeric_limits<Cost>::max();
-        vector<Cost> dist(n);
-        vector<Edge*> parent(n);
-        vector<int> excess, deficit;
-        priority_queue<pair<Cost, int>, vector<pair<Cost, int>>, greater<pair<Cost, int>>> pq;
-        Cost farthest = 0;
+        for (auto& r : range) r.eligible = 0;
+        const Distance unreachable = numeric_limits<Distance>::max();
+        vector<Distance> dist;
+        vector<int> parent, excess, deficit, rank, ready, child, cursor;
+        vector<Capacity> limit;
+        vector<pair<Distance, int>> heap;
 
-        auto push = [&](Edge& e, Flow amount) {
-            e.flow += amount;
-            rev_edge(e).flow -= amount;
-        };
-        auto residual_cost = [&](const Edge& e) {
-            return e.cost + potential[e.from] - potential[e.to];
+        auto push = [&](int v, int i, Capacity amount, Capacity delta) {
+            auto& e = g[v][i];
+            e.cap -= amount;
+            if (e.cap < delta) {
+                move_arc(v, i, --range[v].eligible);
+                if (e.cap == 0) move_arc(v, i, --range[v].positive);
+            }
+            int w = e.to;
+            auto& rev = rev_edge(e);
+            if (rev.cap == 0) move_arc(w, e.rev, range[w].positive++);
+            if (rev.cap < delta) move_arc(w, e.rev, range[w].eligible++);
+            rev.cap += amount;
         };
 
-        auto saturate_negative = [&](Flow delta) {
+        vector<pair<int, int>> negative_edges;
+        auto saturate_negative = [&](Capacity delta) {
+            Capacity pending = 0;
             excess.clear();
             deficit.clear();
-            for (auto&& es : g) {
-                for (auto&& e : es) {
-                    Flow rcap = e.residual_cap();
-                    if(rcap < delta) continue;
-                    if(residual_cost(e) < 0) {
-                        push(e, rcap);
-                        b[e.from] -= rcap;
-                        b[e.to] += rcap;
+            negative_edges.clear();
+            for (int v = 0; v < n; ++v) {
+                for (int j = range[v].eligible; j < range[v].positive; ++j) {
+                    int i = g[v][j].order;
+                    auto& e = g[v][i];
+                    if (e.cap < delta) {
+                        pending = max(pending, e.cap);
+                        continue;
+                    }
+                    move_arc(v, i, range[v].eligible++);
+                    if (e.cost() + potential[v] < potential[e.to]) negative_edges.emplace_back(v, i);
+                }
+            }
+            for (auto [v, i] : negative_edges) {
+                auto& e = g[v][i];
+                b[v] -= e.cap;
+                b[e.to] += e.cap;
+                push(v, i, e.cap, delta);
+            }
+            Balance positive = 0, negative = 0;
+            for (int v = 0; v < n; ++v) {
+                if (b[v] >= delta) excess.push_back(v);
+                else if (b[v] <= -Balance(delta)) deficit.push_back(v);
+                positive = max(positive, b[v]);
+                negative = min(negative, b[v]);
+            }
+            return max<Balance>(pending, min(positive, -negative));
+        };
+
+        auto cmp = [](const auto& a, const auto& b) { return a.first > b.first; };
+        auto dual = [&](Capacity delta) {
+            if (excess.empty() || deficit.empty()) return false;
+
+            dist.assign(n, unreachable);
+            rank.assign(n, n);
+            parent.resize(n);
+            ready.clear();
+            heap.clear();
+            for (int v : excess) {
+                dist[v] = potential[v];
+                ready.push_back(v);
+                parent[v] = -1;
+            }
+
+            int reached = 0, head = 0, count = 0;
+            bool seeded = false;
+            Distance farthest = 0;
+            while (true) {
+                int v;
+                if (head < (int)ready.size()) {
+                    v = ready[head++];
+                } else {
+                    if (!seeded) {
+                        for (int u = 0; u < n; ++u) {
+                            if (rank[u] == n && dist[u] < unreachable) {
+                                heap.emplace_back(dist[u] - potential[u], u);
+                            }
+                        }
+                        make_heap(heap.begin(), heap.end(), cmp);
+                        seeded = true;
+                    }
+                    if (heap.empty()) break;
+                    pop_heap(heap.begin(), heap.end(), cmp);
+                    auto [d, u] = heap.back();
+                    heap.pop_back();
+                    if (d + potential[u] != dist[u]) continue;
+                    v = u;
+                    farthest = d;
+                }
+                rank[v] = count++;
+                if (b[v] <= -Balance(delta) && ++reached == (int)deficit.size()) break;
+                for (int j = 0; j < range[v].eligible; ++j) {
+                    auto& e = g[v][g[v][j].order];
+                    Distance nd = dist[v] + e.cost();
+                    if (nd >= dist[e.to]) continue;
+                    dist[e.to] = nd;
+                    parent[e.to] = e.rev;
+                    nd -= potential[e.to];
+                    if (nd == farthest) ready.push_back(e.to);
+                    else if (seeded) {
+                        heap.emplace_back(nd, e.to);
+                        push_heap(heap.begin(), heap.end(), cmp);
                     }
                 }
             }
-            for (int v = 0; v < n; ++v) {
-                if(b[v] > 0) excess.push_back(v);
-                if(b[v] < 0) deficit.push_back(v);
-            }
-        };
-
-        auto dual = [&](Flow delta) {
-            fill(dist.begin(), dist.end(), unreachable);
-            fill(parent.begin(), parent.end(), nullptr);
-
-            excess.erase(remove_if(excess.begin(), excess.end(), [&](int v) {
-                return b[v] < delta;
-            }), excess.end());
-            deficit.erase(remove_if(deficit.begin(), deficit.end(), [&](int v) {
-                return b[v] > -delta;
-            }), deficit.end());
-
-            while(!pq.empty()) pq.pop();
-            for (int v : excess) {
-                dist[v] = 0;
-                pq.emplace(0, v);
-            }
-
-            farthest = 0;
-            int reached = 0;
-            while(!pq.empty()) {
-                auto [d, v] = pq.top();
-                pq.pop();
-                if(dist[v] != d) continue;
-                farthest = d;
-                if(b[v] <= -delta) ++reached;
-                if(reached >= (int)deficit.size()) break;
-                for (auto&& e : g[v]) {
-                    if(e.residual_cap() < delta) continue;
-                    Cost nd = d + residual_cost(e);
-                    if(nd >= dist[e.to]) continue;
-                    dist[e.to] = nd;
-                    parent[e.to] = &e;
-                    pq.emplace(nd, e.to);
-                }
-            }
 
             for (int v = 0; v < n; ++v) {
-                potential[v] += min(dist[v], farthest);
+                potential[v] = min(dist[v], potential[v] + farthest);
             }
             return reached > 0;
         };
 
-        auto primal = [&](Flow delta) {
-            for (int t : deficit) {
-                if(dist[t] > farthest) continue;
-                Flow f = -b[t];
-                int v = t;
-                while(parent[v] != nullptr && f >= delta) {
-                    f = min(f, parent[v]->residual_cap());
-                    v = parent[v]->from;
+        auto predecessor = [&](int v, Capacity delta) {
+            int& p = parent[v];
+            if (p >= 0 && rev_edge(g[v][p]).cap >= delta && cursor[g[v][p].to] >= 0) return p;
+            while (cursor[v] < (int)g[v].size()) {
+                int i = cursor[v]++;
+                auto& r = g[v][i];
+                if (rank[r.to] >= rank[v] || cursor[r.to] < 0) continue;
+                if (r.cost() + potential[v] == potential[r.to] && rev_edge(r).cap >= delta) {
+                    p = i;
+                    return p;
                 }
-                f = min(f, b[v]);
-                if(f < delta) continue;
-                v = t;
-                while(parent[v] != nullptr) {
-                    Edge& e = *parent[v];
-                    push(e, f);
-                    int u = e.from;
-                    parent[v] = nullptr;
-                    v = u;
-                }
-                b[t] += f;
-                b[v] -= f;
             }
+            return -1;
         };
 
-        for (auto&& es : g) {
-            for (auto&& e : es) {
-                Flow rcap = e.residual_cap();
-                if(rcap < 0) {
-                    push(e, rcap);
-                    b[e.from] -= rcap;
-                    b[e.to] += rcap;
+        auto primal = [&](Capacity delta) {
+            cursor.assign(n, 0);
+            child.resize(n);
+            limit.resize(n);
+            for (int t : deficit) {
+                if (rank[t] == n) continue;
+                while (b[t] <= -Balance(delta) && cursor[t] >= 0) {
+                    int v = t;
+                    Capacity f = min<Balance>(-b[t], numeric_limits<Capacity>::max());
+                    while (b[v] < delta) {
+                        int p = predecessor(v, delta);
+                        if (p < 0) {
+                            cursor[v] = -1;
+                            if (v == t) break;
+                            v = child[v];
+                            f = limit[v];
+                            continue;
+                        }
+                        limit[v] = f;
+                        f = min(f, rev_edge(g[v][p]).cap);
+                        child[g[v][p].to] = v;
+                        v = g[v][p].to;
+                    }
+                    if (v == t) break;
+                    f = min<Balance>(f, b[v]);
+                    b[v] -= f;
+                    b[t] += f;
+                    while (v != t) {
+                        v = child[v];
+                        auto& r = g[v][parent[v]];
+                        push(r.to, r.rev, f, delta);
+                    }
                 }
             }
-        }
+            excess.erase(remove_if(excess.begin(), excess.end(), [&](int v) {
+                return b[v] < delta;
+            }), excess.end());
+            deficit.erase(remove_if(deficit.begin(), deficit.end(), [&](int v) {
+                return b[v] > -Balance(delta);
+            }), deficit.end());
+        };
 
-        Flow max_cap = 1;
-        for (auto&& es : g) {
-            for (auto&& e : es) {
-                max_cap = max(max_cap, e.residual_cap());
+        Capacity delta = max_width != 0;
+        while (delta && delta <= max_width / 2) delta <<= 1;
+        while (delta > 0) {
+            Balance bound = saturate_negative(delta);
+            if (bound >= delta) {
+                while (dual(delta)) primal(delta);
+                delta >>= 1;
+            } else {
+                while (delta > bound) delta >>= 1;
             }
         }
-        Flow delta = 1;
-        while(delta <= max_cap / 2) delta <<= 1;
-        for (; delta > 0; delta >>= 1) {
-            saturate_negative(delta);
-            while(dual(delta)) primal(delta);
-        }
 
-        Sum value = 0;
-        bool ok = true;
-        for (int v = 0; v < n; ++v) {
-            if(b[v] != 0) ok = false;
-        }
-        for (int i = 0; i < (int)edges.size(); ++i) {
-            auto&& e = get_edge(i);
-            value += (Sum)e.flow * (Sum)e.cost;
+        __uint128_t total = 0;
+        bool ok = all_of(b.begin(), b.end(), [](Balance x) { return x == 0; });
+        for (auto [u, idx, upper] : edges) {
+            auto& e = g[u][idx];
+            total += (Balance(upper) - e.cap) * e.cost();
         }
         potential_valid = ok;
+        Sum value = total <= __uint128_t(numeric_limits<Sum>::max()) ? Sum(total) : -1 - Sum(~total);
         return {ok, value};
     }
 };

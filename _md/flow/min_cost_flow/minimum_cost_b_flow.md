@@ -9,7 +9,9 @@ documentation_of: //flow/min_cost_flow/minimum_cost_b_flow.cpp
 `b[v]` が正なら供給、負なら需要を表す。
 
 ## できること
-頂点数を $N$、辺数を $M$ とする。
+頂点数を $N$、辺数を $M$、各辺の上限と下限の差の上界を $U \ge 2$ とする。
+`Flow` と `Cost` には64ビット以下の符号付き整数型を使う。
+収支、距離、ポテンシャルと最終的な総費用は `__int128_t` に収まるものとする。
 
 - `MinimumCostBFlow<Flow, Cost> g(n)`
   頂点数 `n` のインスタンスを作る。$O(N)$
@@ -18,18 +20,18 @@ documentation_of: //flow/min_cost_flow/minimum_cost_b_flow.cpp
 - `void add_demand(int v, Flow x)`
   頂点 `v` に需要 `x` を足す。$O(1)$
 - `int add_edge(int from, int to, Flow lower, Flow upper, Cost cost)`
-  下限・上限・費用付き有向辺を追加し、辺番号を返す。`lower <= upper` を満たす必要があり、負の下限も指定できる。償却 $O(1)$
+  `lower <= upper` を満たす有向辺を追加し、辺番号を返す。下限と費用は負でもよい。初期流量は上下限の範囲で $0$ に最も近い値とする。償却 $O(1)$
 - `pair<bool, __int128_t> solve()`
   実行可能なら `{true, 最小費用}`、不可能なら `{false, その時点の流量の総費用}` を返す。
   成功・失敗にかかわらず、再実行では更新後の流量・残りの需給・ポテンシャルを引き継ぐ。辺や需給を追加した場合は、追加分を含む問題を解く。
-  総供給量と最大容量の上界を $U$ として、容量スケーリングと最短路反復により最悪 $O(M(M+N\log N)\log U)$
-- `const Edge& get_edge(int i) const`
-  追加順で `i` 番目の辺情報（`from`, `to`, `flow`, `cap`, `cost`）を返す。$O(1)$
+  最悪 $O(N+M(N+M\log(M+1))\log U)$ 時間、$O(N+M)$ 空間
+- `Edge get_edge(int i) const`
+  追加順で `i` 番目の辺の始点 `from`、終点 `to`、下限 `lower`、上限 `cap`、流量 `flow`、費用 `cost` を返す。$O(1)$
 - `vector<Flow> get_flows() const`
   追加順の各辺の流量を返す。$O(M)$
-- `vector<Cost> get_potential() const`
+- `vector<__int128_t> get_potential() const`
   `solve()` 成功後、辺や需給を変更する前に呼ぶ。最適解に対応する頂点ポテンシャル $p$ の一例を返す。
-  費用 $c$,  $u \to v$ のフローでは、流量が上限未満なら順方向の残余辺に対して $p_v - p_u \le c$、流量が下限を上回るなら逆方向の残余辺に対して $p_v - p_u \ge c$ を満たす。$O(N)$
+  費用 $c$ の辺 $u \to v$ では、流量が上限未満なら $p_v - p_u \le c$、下限を上回るなら $p_v - p_u \ge c$ を満たす。$O(N)$
 
 ## 使い方
 1. `MinimumCostBFlow<long long, long long> g(n);` を作る
@@ -39,5 +41,14 @@ documentation_of: //flow/min_cost_flow/minimum_cost_b_flow.cpp
 5. `ok == true` なら `get_flows()` で各辺流量を取得する
 
 ## 実装上の補足
-容量スケーリングとポテンシャルを使い、余剰のある頂点から不足のある頂点へ流量を送る。
-負費用辺と下限制約をそのまま扱える。
+容量スケーリングの各段階で、残余容量が $\Delta$ 以上の辺を使う。
+各頂点の残余辺を、容量が $\Delta$ 以上、$0$ より大きく $\Delta$ 未満、$0$ の3区間に分ける。
+流量が変わった辺は1本あたり $O(1)$ で所属区間を更新する。
+$\Delta$ を下げるときは、新たに使える辺だけ縮約費用の符号を調べる。
+
+余剰が $\Delta$ 以上の全頂点から Dijkstra 法を実行し、ポテンシャルを更新する。
+縮約費用が $0$ で、距離が確定した順に進む辺を集めると DAG になる。
+不足が $\Delta$ 以上の各頂点から DAG を逆向きにたどり、共通の辺に容量が残る限り、最短路を求め直さずに流量を送る。
+
+逆辺の費用 $-c$ は $-1-c$ と逆辺を示す1ビットに分け、`__int128_t` に広げてから $1$ を足す。
+`cost` が `Cost` の最小値でも逆辺を扱える。
