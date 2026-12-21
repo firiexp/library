@@ -138,8 +138,8 @@ void weighted_check() {
 
 void wide_coordinate_check() {
     constexpr long long b = 1000000000000000000LL;
-    const vector<long long> edges{-b, -b + 1, 0, b - 1, b};
-    for (int initial_count : {0, 2, 50}) {
+    const vector<long long> edges{LLONG_MIN, LLONG_MIN + 1, -b, -b + 1, 0, b - 1, b, LLONG_MAX - 1, LLONG_MAX};
+    for (int initial_count : {0, 2, int(2 * edges.size() * edges.size())}) {
         FenwickTree2D<long long, long long> fw;
         vector<pair<long long, long long>> points;
         vector<long long> weights;
@@ -173,8 +173,56 @@ void wide_coordinate_check() {
     }
 }
 
+template<class Coord>
+void clustered_check() {
+    mt19937_64 rng(654);
+    auto coord = [&]() -> Coord {
+        switch (rng() % 5) {
+            case 0: return numeric_limits<Coord>::lowest();
+            case 1: return numeric_limits<Coord>::max();
+            case 2: return Coord(rng() % 1024) / 8;
+            default: return Coord(rng() >> 1);
+        }
+    };
+    constexpr int n = 4097;
+    FenwickTree2D<long long, Coord> fw;
+    vector<pair<Coord, Coord>> p(n);
+    vector<long long> w(n / 2);
+    for (auto& [x, y] : p) {
+        x = coord();
+        y = coord();
+        fw.add_point(x, y);
+    }
+    for (auto& v : w) v = int(rng() % 201) - 100;
+    fw.build(w);
+    w.resize(n);
+    for (int step = 0; step < 1000; ++step) {
+        if (step == 100) fw.prepare_updates();
+        int id = rng() % n, delta = int(rng() % 201) - 100;
+        if (step >= 100 && step % 2) fw.add(id, delta);
+        else fw.add(p[id].first, p[id].second, delta);
+        w[id] += delta;
+        Coord l = coord(), r = coord(), d = coord(), u = coord();
+        if (r < l) swap(l, r);
+        if (u < d) swap(d, u);
+        long long prefix = 0, sum = 0;
+        for (int i = 0; i < n; ++i) {
+            auto [x, y] = p[i];
+            if (x < r && y < u) {
+                prefix += w[i];
+                if (l <= x && d <= y) sum += w[i];
+            }
+        }
+        assert(fw.sum(r, u) == prefix);
+        assert(fw.sum(l, d, r, u) == sum);
+    }
+}
+
 int main() {
     wide_coordinate_check();
+    clustered_check<long long>();
+    clustered_check<unsigned long long>();
+    clustered_check<double>();
     weighted_check();
     boundary_check();
     mt19937 rng(112);
