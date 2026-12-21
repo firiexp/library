@@ -15,7 +15,7 @@ int main() {
     for (auto &x : values) in.read(x);
     vector<pair<int, int>> edges(n - 1);
     for (auto &[u, v] : edges) in.read(u, v);
-    RangeContourAdd contour(edges, move(values));
+    RangeContourAdd contour(edges, values);
     while (q--) {
         int type, v;
         in.read(type, v);

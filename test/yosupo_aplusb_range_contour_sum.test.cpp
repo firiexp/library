@@ -4,12 +4,15 @@
 using namespace std;
 
 #include "../util/basic/fastio.cpp"
+#include "../tree/centroid/centroid_decomposition_query_helper.cpp"
 #include "../tree/centroid/range_contour_sum.cpp"
 
 void check(int n, int mode, mt19937 &rng) {
     vector<vector<int>> g(n), distance(n, vector<int>(n, -1));
+    vector<pair<int, int>> edges;
     for (int i = 1; i < n; ++i) {
-        int p = mode == 0 ? i - 1 : mode == 1 ? 0 : mode == 3 ? (i - 1) / 2 : rng() % i;
+        int p = mode == 0 ? i - 1 : mode == 1 ? 0 : mode == 2 ? rng() % i : (i - 1) / (mode - 1);
+        edges.emplace_back(i, p);
         g[p].push_back(i);
         g[i].push_back(p);
     }
@@ -69,11 +72,15 @@ void check(int n, int mode, mt19937 &rng) {
     vector<long long> values(n);
     for (auto &x : values) x = (int)(rng() % 21) - 10;
     RangeContourSum solver(vector<vector<int>>(g), values);
+    shuffle(edges.begin(), edges.end(), rng);
+    for (auto &[u, v] : edges) if (rng() & 1) swap(u, v);
+    RangeContourSum from_edges(edges, values);
     for (int step = 0; step < 200; ++step) {
         int v = rng() % n;
         if (step % 3 == 0) {
             long long x = (int)(rng() % 21) - 10;
             solver.add(v, x);
+            from_edges.add(v, x);
             values[v] += x;
         }
         int l = (int)(rng() % (n + 10)) - 5;
@@ -83,18 +90,30 @@ void check(int n, int mode, mt19937 &rng) {
         for (int u = 0; u < n; ++u)
             if (l <= distance[v][u] && distance[v][u] < r) expected += values[u];
         assert(solver.query(v, l, r) == expected);
+        assert(from_edges.query(v, l, r) == expected);
         assert(solver.query(v, 0, 1) == values[v]);
+        assert(from_edges.query(v, 0, 1) == values[v]);
     }
 }
 
 int main() {
-    RangeContourSum empty({}, {});
+    RangeContourSum empty(vector<vector<int>>{}, {});
+    RangeContourSum empty_edges(vector<pair<int, int>>{}, {});
+    vector<pair<int, int>> path{{0, 1}, {1, 2}};
+    RangeContourSum extremes(path, {LLONG_MAX, 1, LLONG_MIN});
+    assert(extremes.query(0, INT_MIN, INT_MAX) == 0);
+    assert(extremes.query(1, 1, INT_MAX) == -1);
+    assert(extremes.query(2, 0, 1) == LLONG_MIN);
+    extremes.add(1, -1);
+    assert(extremes.query(0, INT_MIN, 2) == LLONG_MAX);
+    assert(extremes.query(2, 1, 3) == LLONG_MAX);
+    assert(extremes.query(1, INT_MIN, INT_MAX) == -1);
     CentroidDecompositionQueryHelper empty_helper(0);
     assert(empty_helper.build() == -1 && empty_helper.build() == -1);
     int empty_root = empty_helper.build_from({});
     assert(empty_root == -1 && empty_helper.path.size() == 0 && empty_helper.dist.size() == 0);
     mt19937 rng(20261010);
     for (int n : {1, 2, 3, 63, 64, 65, 100})
-        for (int mode = 0; mode < 4; ++mode) check(n, mode, rng);
+        for (int mode = 0; mode < 6; ++mode) check(n, mode, rng);
     for (int tc = 0; tc < 500; ++tc) check(1 + rng() % 50, 2, rng);
 }

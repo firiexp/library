@@ -13,14 +13,9 @@ int main() {
     in.read(n, q);
     vector<long long> values(n);
     for (auto &x : values) in.read(x);
-    vector<vector<int>> g(n);
-    for (int i = 1; i < n; ++i) {
-        int u, v;
-        in.read(u, v);
-        g[u].push_back(v);
-        g[v].push_back(u);
-    }
-    RangeContourSum solver(g, values);
+    vector<pair<int, int>> edges(n - 1);
+    for (auto &[u, v] : edges) in.read(u, v);
+    RangeContourSum solver(edges, values);
     while (q--) {
         int type, v;
         in.read(type, v);

@@ -1,90 +1,50 @@
 #ifndef FIRIEXP_LIBRARY_TREE_CENTROID_RANGE_CONTOUR_ADD_CPP
 #define FIRIEXP_LIBRARY_TREE_CENTROID_RANGE_CONTOUR_ADD_CPP
 
-#include "centroid_decomposition_query_helper.cpp"
+#include "range_contour_sum.cpp"
 
-class RangeContourAdd {
-    CentroidDecompositionQueryHelper::Rows path, dist;
-    vector<long long> initial;
-    vector<size_t> offset;
-    vector<unsigned long long> bit;
-
-    template<class F>
-    void for_each_row(int v, F f) const {
-        auto ancestors = path[v], distances = dist[v];
-        for (int i = 0; i < (int)ancestors.size(); ++i) {
-            int d = distances[i];
-            f(2 * size_t(ancestors[i]), d);
-            if (i > 0) f(2 * size_t(ancestors[i - 1]) + 1, d);
-        }
-    }
-
-    template<class Build>
-    void build(Build build_tree) {
-        if (initial.size() <= 1) return;
-        {
-            CentroidDecompositionQueryHelper cd(initial.size());
-            build_tree(cd);
-            path = move(cd.path);
-            dist = move(cd.dist);
-        }
-        offset.resize(2 * initial.size() + 1);
-        for (int v = 0; v < (int)initial.size(); ++v)
-            for_each_row(v, [&](size_t row, int d) {
-                offset[row + 1] = max(offset[row + 1], size_t(d) + 1);
-            });
-        partial_sum(offset.begin(), offset.end(), offset.begin());
-        bit.resize(offset.back());
+class RangeContourAdd : private range_contour_detail::Index {
+    void init(const vector<long long> &values) {
+        assert(values.size() == paths.size());
+        for (size_t v = 0; v < paths.size(); ++v) bit[paths[v].center] = values[v];
     }
 
 public:
-    RangeContourAdd(const vector<vector<int>> &g, vector<long long> values, int root = 0)
-        : initial(move(values)) {
-        assert(g.size() == initial.size());
-        build([&](auto &cd) { cd.build_from(g, root); });
+    RangeContourAdd(const vector<vector<int>> &g, const vector<long long> &values, int root = 0)
+        : Index(g, root) {
+        init(values);
     }
 
-    RangeContourAdd(const vector<pair<int, int>> &edges, vector<long long> values, int root = 0)
-        : initial(move(values)) {
-        build([&](auto &cd) {
-            vector<int> degree(initial.size());
-            for (auto [u, v] : edges) ++degree[u], ++degree[v];
-            for (int v = 0; v < (int)initial.size(); ++v) cd.G[v].reserve(degree[v]);
-            for (auto [u, v] : edges) cd.add_edge(u, v);
-            cd.build(root);
-        });
+    RangeContourAdd(const vector<pair<int, int>> &edges, const vector<long long> &values, int root = 0)
+        : Index(Adjacency(values.size(), edges), root) {
+        init(values);
     }
 
     void add(int v, int l, int r, long long x) {
-        if (l >= r || r <= 0 || l >= (int)initial.size()) return;
-        if (r == 1 || initial.size() == 1) {
-            initial[v] = (unsigned long long)initial[v] + x;
+        if (r == 1 && l < 1) {
+            bit[paths[v].center] += x;
             return;
         }
-        for_each_row(v, [&](size_t row, int d) {
-            if (r <= d) return;
-            size_t begin = offset[row], size = offset[row + 1] - begin;
-            size_t left = max(l, d) - d;
-            if (left >= size) return;
-            size_t right = min(size, size_t(r - d));
-            unsigned long long delta = x;
-            if (row & 1) delta = -delta;
-            for (; left < right; left |= left + 1) bit[begin + left] += delta;
-            left = min(left, size);
-            for (; right < left; right |= right + 1) bit[begin + right] -= delta;
+        range(v, l, r, [&](size_t offset, int size, int first, int last, bool neg) {
+            U delta = neg ? -U(x) : U(x);
+            for (; first < last; first |= first + 1) bit[offset + first] += delta;
+            first = min(first, size);
+            for (; last < first; last |= last + 1) bit[offset + last] -= delta;
         });
     }
 
     long long get(int v) const {
-        if (bit.empty()) return initial[v];
-        auto ancestors = path[v], distances = dist[v];
-        unsigned long long answer = initial[v] + bit[offset[2 * size_t(v)]];
-        for (int i = 1; i < (int)ancestors.size(); ++i) {
-            size_t a = offset[2 * size_t(ancestors[i])];
-            size_t b = offset[2 * size_t(ancestors[i - 1]) + 1];
-            for (int j = distances[i] + 1; j > 0; j &= j - 1)
-                answer += bit[a + j - 1] + bit[b + j - 1];
-        }
+        const auto &p = paths[v];
+        U answer = bit[p.center];
+        if (p.extra) answer += bit[p.center + p.size];
+        ancestors(p, [&](const Branch &b, int d) {
+            if (b.other_size > 0) {
+                for (int j = d + 1; j > 0; j &= j - 1)
+                    answer += bit[b.offset + j - 1] + bit[b.other + j - 1];
+            } else {
+                for (int j = d + 1; j > 0; j &= j - 1) answer += bit[b.offset + j - 1];
+            }
+        });
         return answer;
     }
 };

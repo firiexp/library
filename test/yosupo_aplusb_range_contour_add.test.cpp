@@ -79,6 +79,15 @@ int main() {
         check(star, rng);
         check(binary, rng);
     }
+    for (int arity : {2, 3, 4, 16}) {
+        vector<vector<int>> g(97);
+        for (int i = 1; i < (int)g.size(); ++i) {
+            int p = (i - 1) / arity;
+            g[p].push_back(i);
+            g[i].push_back(p);
+        }
+        check(g, rng);
+    }
     for (int tc = 0; tc < 200; ++tc) {
         int n = 1 + rng() % 40;
         vector<vector<int>> g(n);
@@ -100,4 +109,12 @@ int main() {
     assert(extremes.get(2) == LLONG_MAX);
     extremes.add(1, 0, 1, LLONG_MAX);
     assert(extremes.get(1) == LLONG_MAX - 1);
+    vector<pair<int, int>> edges{{1, 0}, {2, 0}, {0, 3}, {3, 4}, {2, 5}, {1, 6}};
+    RangeContourAdd high(edges, vector<long long>(7, LLONG_MAX), 4);
+    high.add(0, INT_MIN, 2, LLONG_MIN);
+    high.add(4, 1, 4, -3);
+    high.add(5, 2, 3, 1);
+    assert(high.get(0) == -3);
+    for (int v : {1, 2, 3}) assert(high.get(v) == -4);
+    for (int v : {4, 5, 6}) assert(high.get(v) == LLONG_MAX);
 }
