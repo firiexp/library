@@ -142,7 +142,40 @@ void check_symmetric() {
     for (int count : seen) assert(count == 1);
 }
 
+void check_order() {
+    mt19937 rng(748);
+    vector<MoUpdateQuery> qs;
+    for (int i = 0; i < 31; ++i) {
+        int m = 1 << i;
+        qs.emplace_back(0, m, INT_MAX - m, qs.size());
+        qs.emplace_back(m, INT_MAX, m, qs.size());
+        qs.emplace_back(INT_MAX, INT_MAX, INT_MAX, qs.size());
+    }
+    qs.emplace_back(0, 0, 0, qs.size());
+    shuffle(qs.begin(), qs.end(), rng);
+    for (int w : {0, 1, INT_MAX}) {
+        auto ordered = mo_update_detail::order(INT_MAX, qs, w);
+        if (w) {
+            auto expected = qs;
+            auto key = [&](MoUpdateQuery q) {
+                int a = q.l / w, b = q.r / w;
+                return tuple{a, (a & 1) ? b : -b, (a ^ b) & 1 ? -q.t : q.t};
+            };
+            stable_sort(expected.begin(), expected.end(), [&](auto a, auto b) { return key(a) < key(b); });
+            for (size_t i = 0; i < qs.size(); ++i) assert(ordered[i].no == expected[i].no);
+        }
+        auto by_id = [](auto a, auto b) { return a.no < b.no; };
+        sort(ordered.begin(), ordered.end(), by_id);
+        assert(ordered.size() == qs.size());
+        for (auto q : qs) {
+            auto p = ordered[q.no];
+            assert(tie(p.l, p.r, p.t, p.no) == tie(q.l, q.r, q.t, q.no));
+        }
+    }
+}
+
 int main() {
+    check_order();
     check_symmetric();
     mt19937 rng(551);
     check({}, {}, {}, 0, rng);
@@ -153,6 +186,17 @@ int main() {
                         {{0, 3, 0, -1}, {0, 3, 4, -2}, {1, 4, 4, -3}}, 1, rng);
     assert(moves.apply_inside && moves.apply_outside && moves.undo_inside && moves.undo_outside);
 
+    for (int t : {0, 1, 4, 5, 6, 44, 45, 46, 1024}) {
+        vector<int> a(45);
+        vector<pair<int, int>> changes;
+        for (int i = 0; i < t; ++i) changes.emplace_back(rng() % 45, rng() % 8);
+        vector<MoUpdateQuery> qs;
+        for (int i = 0; i < 200; ++i) {
+            int x = rng() % 46, y = rng() % 46;
+            qs.emplace_back(min(x, y), max(x, y), i % 2 ? t : rng() % (t + 1), -1 - i);
+        }
+        check(a, changes, qs, 0, rng);
+    }
     for (int trial = 0; trial < 2000; ++trial) {
         int n = rng() % 33, u = n ? rng() % 33 : 0, q = rng() % 41;
         vector<int> initial(n);
