@@ -157,6 +157,13 @@ void check_division(const ArbitraryModPoly &f, const ArbitraryModPoly &g) {
 
 void check_fps() {
     mt19937 rng(537);
+    for (int n : {127, 128, 129, 1025}) {
+        ArbitraryModPoly f(n);
+        for (auto& x : f.v) x = rng() % MOD;
+        check_series(f, 1025);
+    }
+    ArbitraryModPoly high(vector<mint>(1024, MOD - 1));
+    for (int deg : {255, 256, 257, 383, 384, 385, 768, 769, 1024}) check_series(high, deg);
     for (int n : {0, 1, 2, 5, 17, 32, 71, 259, 513}) {
         ArbitraryModPoly f(n);
         for (auto &x : f.v) x = rng() % MOD;

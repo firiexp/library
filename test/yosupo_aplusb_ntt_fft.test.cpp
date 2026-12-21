@@ -5,7 +5,7 @@ using namespace std;
 using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
-constexpr int MOD = 1000000007;
+constexpr unsigned MOD = 1U << 31;
 
 #include "../fps/core/poly_gcd.cpp"
 #include "../fps/core/fft.cpp"
@@ -26,4 +26,16 @@ int main() {
     assert(f[0].val == 998244352 && g[0].val == MOD - 1);
     assert((f * f.inv()).pre(257).v == poly(vector<mint>{1}).pre(257).v);
     assert((g * g.inv()).pre(257).v == ArbitraryModPoly(vector<A>{1}).pre(257).v);
+    mt19937 rng(537);
+    for (int n : {1, 128, 129, 385, 1025}) {
+        ArbitraryModPoly a(n);
+        for (auto& t : a.v) t = rng();
+        a[0] = -1;
+        vector<A> expected(1025);
+        expected[0] = -1;
+        for (int i = 1; i < (int)expected.size(); ++i) {
+            for (int j = 1; j <= i && j < n; ++j) expected[i] += a[j] * expected[i - j];
+        }
+        assert(a.inv(1025).v == expected);
+    }
 }

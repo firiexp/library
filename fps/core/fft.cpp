@@ -159,26 +159,106 @@ struct ArbitraryModPoly {
         assert((unsigned int)n < MOD);
         ArbitraryModPoly result(n + 1);
         if (n == 0) return result;
-        result[1] = 1;
-        for (int i = 2; i <= n; ++i) result[i] = -mint(MOD / i) * result[MOD % i];
+        fill_reciprocals(result.v);
         for (int i = 1; i <= n; ++i) result[i] *= v[i - 1];
         return result;
     }
 
+private:
+    struct FixedProduct {
+        vector<mint> &factor;
+        int width;
+        vector<ArbitraryConvolution::NTT1::mint> first;
+        vector<ArbitraryConvolution::NTT2::mint> second;
+        vector<ArbitraryConvolution::NTT3::mint> third;
+
+        explicit FixedProduct(vector<mint> &v) : factor(v), width((int)v.size()) {
+            assert(width > 0 && !(width & (width - 1)));
+            assert(width <= (1 << (ArbitraryConvolution::NTT3::max_base - 1)));
+        }
+
+        template<class N>
+        vector<typename N::mint> transform(const N &ntt, const vector<mint> &a, int count) const {
+            vector<typename N::mint> f(2 * width);
+            for (int i = 0; i < count; ++i) f[i] = a[i].val;
+            ntt.ntt(f, false);
+            return f;
+        }
+
+        vector<mint> slice(const vector<mint> &a, int offset, int count) {
+            if (offset == 0 && count <= width / 2) {
+                ArbitraryModPoly low(vector<mint>(factor.begin(), factor.begin() + count));
+                low *= ArbitraryModPoly(a);
+                low.v.resize(count);
+                return std::move(low.v);
+            }
+            using namespace ArbitraryConvolution::internal;
+            auto convolve = [&](const auto &ntt, auto &f) {
+                if (f.empty()) f = transform(ntt, factor, width);
+                auto g = transform(ntt, a, min((int)a.size(), offset + count));
+                for (int i = 0; i < 2 * width; ++i) g[i] *= f[i];
+                ntt.ntt(g, true);
+                auto scale = ntt.inv_size(2 * width);
+                vector<unsigned> r(count);
+                for (int i = 0; i < count; ++i) r[i] = (g[i + offset] * scale).val;
+                return r;
+            };
+            auto x = convolve(ntt1(), first);
+            auto y = convolve(ntt2(), second);
+            auto z = convolve(ntt3(), third);
+            vector<mint> result(count);
+            for (int i = 0; i < count; ++i) result[i] = mint::raw(combine_mod<MOD>(x[i], y[i], z[i]));
+            return result;
+        }
+
+        void extend_inverse(const vector<mint> &f, int count) {
+            auto error = slice(f, width, count);
+            error = slice(error, 0, count);
+            factor.resize(width + count);
+            for (int i = 0; i < count; ++i) factor[width + i] = -error[i];
+        }
+    };
+
+    static mint recurrence_sum(const vector<mint> &f, const vector<mint> &g, int i) {
+        using U = unsigned long long;
+        constexpr U square = (MOD - 1ULL) * (MOD - 1ULL);
+        constexpr U batch = (~0ULL - (MOD - 1)) / max(1ULL, square);
+        int last = min(i, (int)f.size() - 1);
+        U sum = 0;
+        for (int j = 1; j <= last;) {
+            int end = j + (int)min<U>(batch, last - j + 1);
+            for (; j < end; ++j) sum += U(f[j].val) * g[i - j].val;
+            sum %= MOD;
+        }
+        return mint::raw(sum);
+    }
+
+    static void fill_reciprocals(vector<mint> &a) {
+        a[1] = 1;
+        for (unsigned i = 2; i < a.size(); ++i) a[i] = -mint(MOD / i) * a[MOD % i];
+    }
+
+    int direct_length(int deg) const {
+        constexpr int limit = ArbitraryConvolution::naive_mod_threshold;
+        int length = 1;
+        while (length <= limit) length *= 2;
+        return size() <= limit ? deg : min(deg, length);
+    }
+
+public:
     ArbitraryModPoly inv(int deg = -1) const {
         if (deg == -1) deg = size();
         assert(deg >= 0 && !v.empty());
-        if (deg == 0) return ArbitraryModPoly();
-        ArbitraryModPoly result(vector<mint>{v[0].inv()});
-        if (deg <= 1 || size() == 1) return result.pre(deg);
-        while (result.size() < deg) {
-            int m = result.size(), next = m + min(m, deg - m);
-            ArbitraryModPoly product = pre(min(size(), next)) * result;
-            product.v.resize(next);
-            ArbitraryModPoly error(vector<mint>(product.v.begin() + m, product.v.end()));
-            error *= result;
-            result.v.resize(next);
-            for (int i = m; i < next; ++i) result[i] = -error[i - m];
+        if (!deg) return ArbitraryModPoly();
+        int length = direct_length(deg);
+        ArbitraryModPoly result(length);
+        result[0] = v[0].inv();
+        if (size() == 1) return result;
+        for (int i = 1; i < length; ++i) result[i] = -recurrence_sum(v, result.v, i) * result[0];
+        result.v.reserve(deg);
+        for (int m = length; m < deg; m *= 2) {
+            FixedProduct inverse(result.v);
+            inverse.extend_inverse(v, min(m, deg - m));
         }
         return result;
     }
@@ -221,17 +301,27 @@ struct ArbitraryModPoly {
     ArbitraryModPoly exp(int deg = -1) const {
         if (deg == -1) deg = size();
         assert(deg >= 0 && (unsigned int)deg <= MOD && (v.empty() || v[0] == mint(0)));
-        ArbitraryModPoly result(vector<mint>{1});
-        if (deg <= 1 || size() <= 1) return result.pre(deg);
-        while (result.size() < deg) {
-            int m = result.size(), next = m + min(m, deg - m);
-            ArbitraryModPoly logarithm = result.log(next);
-            ArbitraryModPoly delta(next - m);
-            for (int i = m; i < next; ++i) {
-                delta[i - m] = (i < size() ? v[i] : mint(0)) - logarithm[i];
-            }
-            delta *= result;
-            result.v.insert(result.v.end(), delta.v.begin(), delta.v.begin() + (next - m));
+        if (deg == 0) return ArbitraryModPoly();
+        int length = direct_length(deg);
+        ArbitraryModPoly result(length);
+        result[0] = 1;
+        if (deg == 1 || size() <= 1) return result;
+        vector<mint> xdf(min(deg, size())), recip(deg);
+        for (int i = 1; i < (int)xdf.size(); ++i) xdf[i] = v[i] * mint(i);
+        fill_reciprocals(recip);
+        for (int i = 1; i < length; ++i) result[i] = recurrence_sum(xdf, result.v, i) * recip[i];
+        if (length == deg) return result;
+        result.v.reserve(deg);
+        auto g = result.inv(length);
+        for (int m = length; m < deg; m *= 2) {
+            int count = min(m, deg - m);
+            FixedProduct f(result.v), inverse(g.v);
+            auto delta = f.slice(xdf, m, count);
+            delta = inverse.slice(delta, 0, count);
+            for (int i = 0; i < count; ++i) delta[i] *= recip[m + i];
+            delta = f.slice(delta, 0, count);
+            result.v.insert(result.v.end(), delta.begin(), delta.end());
+            if (2 * m < deg) inverse.extend_inverse(result.v, m);
         }
         return result;
     }
