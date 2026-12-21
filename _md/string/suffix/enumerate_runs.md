@@ -7,10 +7,10 @@ documentation_of: //string/suffix/enumerate_runs.cpp
 文字列の中で、最小周期の2倍以上の長さを持ち、同じ周期のまま左右へ延長できない区間 (run) を列挙する。
 
 ## できること
-文字列長を $N$ とする。
+文字列の長さを $N$ とする。$N$ は `int` に収まること。文字は符号なしバイトとして扱う。
 
 - `vector<Run> enumerate_runs(const string& s)`
-  各 run を `(period, l, r)` の辞書順で、重複なく返す。時間 $O(N\log N)$、領域 $O(N)$
+  各 run を `(period, l, r)` の辞書順で、重複なく返す。時間・領域ともに $O(N)$
 - `Run::period`
   部分文字列 `s[l..r)` の最小周期
 - `Run::l`, `Run::r`
@@ -18,12 +18,12 @@ documentation_of: //string/suffix/enumerate_runs.cpp
 
 ## 使い方
 ```cpp
-auto runs = enumerate_runs("ababab");
+auto runs = enumerate_runs("ababab");  // {(2, 0, 6)}
 ```
 
-この例では `(period, l, r) = (2, 0, 6)` の run を1つ返す。
-文字は符号なし byte として扱う。
-
 ## 実装上の補足
-元の文字列と反転文字列に対して、それぞれ `SuffixArrayQuery` を構築する。
-文字の昇順と降順で Lyndon 語の候補を求め、最長共通接頭辞クエリで左右に延長する。降順での接尾辞比較にも元の文字列のクエリを使う。
+位置 $i$ から始まる接尾辞の順位を $a_i$ とする。右から左へ走査し、$i$ より右で $a_j<a_i$ となる最初の位置 $j$ と、$a_j>a_i$ となる最初の位置 $j$ を単調スタックで求める。
+見つけた位置を $j$ とし、周期 $p=j-i$ で左右にどこまで延ばせるかを、元の文字列と反転文字列の `SuffixArrayQuery` で求める。
+
+左への延長が $p$ 未満で、延長後の長さが $2p$ 以上のときだけ採用すると、各 run の最初の 1 周期にある候補が 1 個だけ残る。
+同じ周期 $p$ の異なる run は $p$ 文字以上重ならない。したがって、周期ごとのリストの先頭に追加すると、左端の昇順に並ぶ。

@@ -49,4 +49,19 @@ int main() {
         check(s);
     }
     for (const char* s : {"aababaababb", "abababab", "abcabcabc", "mississippi"}) check(s);
+    for (string word : {"aab", "aba", "bba", "abab", "ababaab", "cabaabca"}) {
+        string s = word + word + word + word;
+        for (int i = 0; i < (int)word.size(); ++i) {
+            check(s.substr(i));
+            check("a" + s.substr(i) + "z");
+            check("z" + s.substr(i) + "a");
+        }
+    }
+    for (int p : {1, 2, 17, 128, 256}) {
+        string s(65539, '\0');
+        for (int i = 0; i < (int)s.size(); ++i) s[i] = (char)(i % p);
+        auto runs = enumerate_runs(s);
+        assert(runs.size() == 1);
+        assert(runs[0].period == p && runs[0].l == 0 && runs[0].r == (int)s.size());
+    }
 }

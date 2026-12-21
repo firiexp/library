@@ -11,32 +11,38 @@ vector<Run> enumerate_runs(const string& s) {
     int n = (int)s.size();
     if (n <= 1) return {};
     SuffixArrayQuery forward(s), backward(string(s.rbegin(), s.rend()));
-    vector<Run> result;
-    vector<int> stack;
-    stack.reserve(n);
-    for (int order = 0; order < 2; ++order) {
-        auto less = [&](int i, int k) {
-            if (order == 0) return forward.suffix_rank(i) < forward.suffix_rank(k);
-            int common = s[i] == s[k] ? forward.lce(i, k) : 0;
-            return k + common < n && (unsigned char)s[i + common] > (unsigned char)s[k + common];
-        };
-        stack.clear();
-        for (int i = n - 1; i >= 0; --i) {
-            while (!stack.empty() && less(i, stack.back())) stack.pop_back();
-            int j = stack.empty() ? n : stack.back();
-            int period = j - i;
-            int left = backward.lce(n - i, n - j);
-            int right = forward.lce(i, j);
-            if (left + right >= period) result.push_back({period, i - left, j + right});
-            stack.push_back(i);
-        }
+    struct Entry {
+        int l, r;
+        unsigned next;
+    };
+    vector<Entry> nodes;
+    vector<unsigned> head;
+    vector<int> down, up;
+    auto emit = [&](int i, int j) {
+        if (s[i] != s[j]) return;
+        int p = j - i;
+        int left = backward.lce(n - i, n - j);
+        if (left >= p) return;
+        int right = 1 + forward.lce(i + 1, j + 1);
+        if (left + right < p) return;
+        if ((int)head.size() <= p) head.resize(p + 1);
+        nodes.push_back({i - left, j + right, head[p]});
+        head[p] = (unsigned)nodes.size();
+    };
+    for (int i = n - 1; i >= 0; --i) {
+        int rank = forward.suffix_rank(i);
+        while (!down.empty() && rank < forward.suffix_rank(down.back())) down.pop_back();
+        while (!up.empty() && rank > forward.suffix_rank(up.back())) up.pop_back();
+        if (!down.empty()) emit(i, down.back());
+        if (!up.empty()) emit(i, up.back());
+        down.push_back(i);
+        up.push_back(i);
     }
-    sort(result.begin(), result.end(), [](const Run& a, const Run& b) {
-        return tie(a.period, a.l, a.r) < tie(b.period, b.l, b.r);
-    });
-    result.erase(unique(result.begin(), result.end(), [](const Run& a, const Run& b) {
-        return tie(a.period, a.l, a.r) == tie(b.period, b.l, b.r);
-    }), result.end());
+    vector<Run> result;
+    result.reserve(nodes.size());
+    for (int p = 1; p < (int)head.size(); ++p)
+        for (unsigned j = head[p]; j; j = nodes[j - 1].next)
+            result.push_back({p, nodes[j - 1].l, nodes[j - 1].r});
     return result;
 }
 
