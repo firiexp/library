@@ -11,15 +11,15 @@ documentation_of: //math/linear_algebra/linear_system_decomposition.cpp
 $H$ 行 $W$ 列の行列で階数を $R$ とする。`modint` を使う場合は素数を mod とする。
 
 - `LinearSystemDecomposition(a, variables = -1, bool build_basis = true)`
-  係数行列を分解する。`build_basis = true` なら零空間の基底も作る。$O(HW(R+1)+W^2)$（`build_basis = false` なら $O(HW(R+1))$）
+  係数行列を分解する。`build_basis = true` なら零空間の基底も作る。$O(HWR+HW+W^2)$（`build_basis = false` なら $O(HWR+HW)$）
 - `int rank() const`
   係数行列の階数を返す。$O(1)$
 - `const vector<vector<T>>& basis() const`
   零空間の基底 $W-R$ 本を参照で返す。`build_basis = false` で構築した場合は空。$O(1)$
 - `optional<vector<T>> solve(vector<T> b) const`
-  長さ $H$ の右辺に対し、自由変数を 0 にした特解を返す。解がなければ `nullopt`。$O(H(R+1)+W)$
+  長さ $H$ の右辺に対し、自由変数を 0 にした特解を返す。解がなければ `nullopt`。$O(HR+H+W)$
 
-保持する領域は $O(H(R+1)+W^2)$（`build_basis = false` なら $O(H(R+1))$）。
+保持する領域は $O(HR+H+W^2)$（`build_basis = false` なら $O(HR+H)$）。
 
 ## 使い方
 ```cpp

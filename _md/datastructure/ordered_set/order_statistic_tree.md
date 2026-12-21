@@ -40,7 +40,7 @@ documentation_of: //datastructure/ordered_set/order_statistic_tree.cpp
 比較関数を渡すときは `st(cmp)` または `st(values, cmp)` とする。
 `Compare` で同値の要素が複数あるときは、最後の 1 個を削除するまで最初に追加した値を代表値とする。`find_by_order` は代表値を返し、和には代表値を個数分だけ加える。
 
-和を求めるときは途中の和も収まる型を `SumT` に指定する。大きい順で数えるには `greater<T>` を使う。
+和を求めるときは `T` から変換できて `+=`・`-=` と `int` 倍が使え、途中の和も収まる型を `SumT` に指定する。大きい順で数えるには `greater<T>` を使う。
 
 ```cpp
 OrderStatisticTree<int, greater<int>, long long> st(vector<int>{2, 5, 1});
