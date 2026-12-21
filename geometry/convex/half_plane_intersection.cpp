@@ -11,7 +11,9 @@ struct HalfPlane {
 
     HalfPlane() = default;
 
-    explicit HalfPlane(const Line &l) : p(l.a), pq(l.b - l.a) {
+    explicit HalfPlane(const Line &l) : HalfPlane(l.a, l.b - l.a) {}
+
+    HalfPlane(Point origin, Point direction) : p(origin), pq(direction) {
         pq /= max(fabs(pq.x), fabs(pq.y));
         upper = pq.y > 0 || (pq.y == 0 && pq.x < 0);
     }
@@ -46,7 +48,39 @@ bool same_point(Point a, Point b) {
     return abs(a - b) < EPS;
 }
 
-}  // namespace internal_half_plane_intersection
+Polygon intersect_sorted(vector<HalfPlane>& hs) {
+    size_t l = 0, r = 0;
+    for (size_t i = 0; i < hs.size();) {
+        HalfPlane h = hs[i++];
+        while (i < hs.size() && h.same_direction(hs[i])) {
+            if (hs[i].side(h.p) < 0) h = hs[i];
+            ++i;
+        }
+        while (r - l > 1 && cuts_corner(h, hs[r - 2], hs[r - 1])) --r;
+        while (r - l > 1 && cuts_corner(h, hs[l], hs[l + 1])) {
+            ++l;
+            if (cross(h.pq, hs[l].pq) <= 0) return {};
+        }
+        if (l < r && cross(hs[r - 1].pq, h.pq) <= 0) return {};
+        hs[r++] = h;
+    }
+
+    while (r - l > 2 && cuts_corner(hs[l], hs[r - 2], hs[r - 1])) --r;
+    while (r - l > 2 && cuts_corner(hs[r - 1], hs[l], hs[l + 1])) ++l;
+    if (r - l < 3 || cross(hs[r - 1].pq, hs[l].pq) <= 0) return {};
+
+    Polygon res;
+    res.reserve(r - l);
+    for (size_t i = l; i < r; ++i) {
+        Point p = intersection(hs[i], hs[i + 1 == r ? l : i + 1]);
+        if (res.empty() || !same_point(res.back(), p)) res.push_back(p);
+    }
+    if (res.size() >= 2 && same_point(res.front(), res.back())) res.pop_back();
+    if (res.size() < 3 || fabs(area(res)) < EPS) return {};
+    return res;
+}
+
+}
 
 Polygon half_plane_intersection(vector<Line> ls) {
     using namespace internal_half_plane_intersection;
@@ -56,42 +90,7 @@ Polygon half_plane_intersection(vector<Line> ls) {
     for (const Line &l : ls) hs.emplace_back(l);
 
     sort(hs.begin(), hs.end());
-
-    deque<HalfPlane> deq;
-    for (size_t i = 0; i < hs.size();) {
-        HalfPlane h = hs[i++];
-        while (i < hs.size() && h.same_direction(hs[i])) {
-            if (hs[i].side(h.p) < 0) h = hs[i];
-            ++i;
-        }
-        while (deq.size() > 1 && cuts_corner(h, deq[deq.size() - 2], deq.back())) {
-            deq.pop_back();
-        }
-        while (deq.size() > 1 && cuts_corner(h, deq[0], deq[1])) {
-            deq.pop_front();
-            if (cross(h.pq, deq.front().pq) <= 0) return {};
-        }
-        if (!deq.empty() && cross(deq.back().pq, h.pq) <= 0) return {};
-        deq.push_back(h);
-    }
-
-    while (deq.size() > 2 && cuts_corner(deq.front(), deq[deq.size() - 2], deq.back())) {
-        deq.pop_back();
-    }
-    while (deq.size() > 2 && cuts_corner(deq.back(), deq[0], deq[1])) {
-        deq.pop_front();
-    }
-    if (deq.size() < 3 || cross(deq.back().pq, deq.front().pq) <= 0) return {};
-
-    Polygon res;
-    res.reserve(deq.size());
-    for (int i = 0; i < (int)deq.size(); ++i) {
-        Point p = intersection(deq[i], deq[(i + 1) % deq.size()]);
-        if (res.empty() || !same_point(res.back(), p)) res.push_back(p);
-    }
-    if (res.size() >= 2 && same_point(res.front(), res.back())) res.pop_back();
-    if (res.size() < 3 || fabs(area(res)) < EPS) return {};
-    return res;
+    return intersect_sorted(hs);
 }
 
 /**

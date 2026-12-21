@@ -157,6 +157,25 @@ void parallel_check() {
     }
 }
 
+void check_many_cuts() {
+    mt19937 rng(465);
+    Polygon square{{-100, -100}, {100, -100}, {100, 100}, {-100, 100}};
+    for (int tc = 0; tc < 100; ++tc) {
+        auto lines = polygon_half_planes(square);
+        Polygon expected = square;
+        for (int i = 0; i < 128; ++i) {
+            double angle = 2 * pi * i / 128;
+            Point normal(cos(angle), sin(angle));
+            Point p = normal * (1 + rng() % 100);
+            lines.emplace_back(p, p + Point(-normal.y, normal.x));
+            expected = clipped(expected, lines.back());
+        }
+        shuffle(lines.begin(), lines.end(), rng);
+        auto got = half_plane_intersection(lines);
+        assert(fabs(area(got) - area(expected)) < 1e-7);
+    }
+}
+
 void check_polygon(const Polygon &got, const Polygon &expected) {
     assert(got.size() == expected.size());
     for (Point p : got) assert(isfinite(p.x) && isfinite(p.y));
@@ -258,6 +277,7 @@ int main() {
     self_check();
     regression_check();
     parallel_check();
+    check_many_cuts();
     direction_scale_check();
     angle_seam_check();
     large_coordinate_check();

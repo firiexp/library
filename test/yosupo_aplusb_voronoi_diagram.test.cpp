@@ -105,11 +105,34 @@ int main() {
     check({{999999998, 999999998}, {999999996, 999999998}},
           {Point(999999995, 999999995), Point(1e9, 999999995), Point(1e9, 1e9), Point(999999995, 1e9)});
     check({{-1000000000, -1000000000}, {1000000000, 1000000000}, {-1000000000, 1000000000}}, box);
+    double r = 1e18;
+    check({{0, 0}, {1, 0}}, {{r, r}, {r + 4096, r}, {r + 4096, r + 4096}, {r, r + 4096}});
+    Polygon sides;
+    for (int x = -16; x <= 16; ++x) sides.emplace_back(x, 0);
+    for (int x = 16; x >= -16; --x) sides.emplace_back(x, 16);
+    sides.push_back(sides.front());
+    check({{0, 0}, {0, 32}, {0, -32}, {32, 0}, {-32, 0}, {0, 0}}, sides);
+    check({{0, -4}, {4, 0}, {-4, 0}, {0, 4}}, sides);
     Polygon pentagon{Point(-6, -2), Point(1, -3), Point(6, 0), Point(3, 4), Point(-2, 5)};
     mt19937 rng(746);
     for (int t = 0; t < 1200; ++t) {
         vector<IntPoint> sites(rng() % 24);
         for (auto& p : sites) p = {(int)(rng() % 23) - 11, (int)(rng() % 21) - 10};
         check(sites, t % 2 ? box : pentagon);
+    }
+    for (int m : {7, 8, 9, 15, 16, 17, 23, 24, 25, 64, 129}) {
+        Polygon boundary;
+        for (int i = 0; i < m; ++i) {
+            double angle = 2 * pi * i / m;
+            boundary.emplace_back(9 * cos(angle), 6 * sin(angle));
+        }
+        check({{-7, 0}, {0, 0}, {7, 0}}, boundary);
+        check({{0, 0}, {-2, 0}, {2, 0}, {0, -2}, {0, 2}}, boundary);
+        for (int t = 0; t < 40; ++t) {
+            rotate(boundary.begin(), boundary.begin() + rng() % m, boundary.end());
+            vector<IntPoint> sites(rng() % 20);
+            for (auto& p : sites) p = {int(rng() % 29) - 14, int(rng() % 31) - 15};
+            check(sites, boundary);
+        }
     }
 }
