@@ -1,9 +1,16 @@
 #define STANDALONE
 
-#include <bits/stdc++.h>
+#include <algorithm>
+#include <cassert>
+#include <cstddef>
+#include <iterator>
+#include <limits>
+#include <random>
+#include <set>
+#include <utility>
+#include <vector>
 using namespace std;
 
-#include "../util/basic/fastio.cpp"
 #include "../datastructure/ordered_set/fast_set.cpp"
 
 void self_check() {
@@ -45,6 +52,37 @@ void self_check() {
     }
 }
 
+void boundary_check() {
+    struct Flag {
+        bool value;
+        explicit operator bool() const { return value; }
+    };
+    for (int n : {0, 1, 63, 64, 65, 4095, 4096, 4097, 262144, 262145}) {
+        int count = 0;
+        FastSet s(n, [&](unsigned i) {
+            assert(i == unsigned(count));
+            ++count;
+            return Flag{i % 64 == 0};
+        });
+        assert(count == n);
+        assert(s.next(n) == -1 && s.prev(-1) == -1);
+        auto copy = s;
+        for (int i = 0; i < n; ++i) {
+            int next = (i + 63) / 64 * 64;
+            assert(s.next(i) == (next < n ? next : -1));
+            assert(s.prev(i) == i / 64 * 64);
+            copy.erase(i);
+            assert(copy.prev(i) == -1);
+        }
+        assert(copy.next(0) == -1);
+        for (int i = n - 1; i >= 0; --i) {
+            copy.insert(i);
+            assert(copy.next(0) == i && copy.prev(n - 1) == n - 1);
+        }
+    }
+}
+
 int main() {
     self_check();
+    boundary_check();
 }
