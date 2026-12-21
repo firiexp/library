@@ -7,16 +7,18 @@ documentation_of: //graph/shortest_path/dijkstra.cpp
 辺重みが非負のグラフで最短距離と最短路を求める。
 
 ## できること
-頂点数を $V$、辺数を $E$、復元する経路の辺数を $L$ とする。未到達の距離は `INF<T>`。
+頂点数を $V$、辺数を $E$、復元する経路の辺数を $L$ とする。
+
+辺重みと距離の型を `T` とする。有限の初期距離と最短距離は `T` に収まり、未到達を表す `INF<T>` より小さい必要がある。最短路が複数ある場合は、そのうちの 1 本を復元する。
 
 - `vector<T> dijkstra(s, g)`
-  隣接リスト `g` 上で、始点 `s` から各頂点への最短距離を返す。$O((V+E)\log(V+E))$
+  隣接リスト `g` 上で、始点 `s` から各頂点への最短距離を返す。時間 $O(V+E\log V)$、領域 $O(V)$
 - `vector<T> dijkstra_from_distances(initial, g)`
-  長さ $V$ の初期距離 `initial` から最短距離を求める。初期値は負でもよく、始点にしない場合は `INF<T>` を指定する。$O((V+E)\log(V+E))$
+  長さ $V$ の初期距離 `initial` から最短距離を求める。初期値は負でもよく、始点にしない場合は `INF<T>` を指定する。時間 $O((V+E)\log V)$、領域 $O(V)$
 - `DijkstraResult<T> dijkstra_restore(s, g)`
-  隣接リスト `g` 上で、始点 `s` からの最短距離と経路復元用の結果を返す。$O((V+E)\log(V+E))$
+  隣接リスト `g` 上で、各頂点について、始点 `s` からの最短距離と最短路で直前に通る頂点を返す。時間 $O(V+E\log V)$、領域 $O(V)$
 - `DijkstraEdgeResult<T> dijkstra_restore(s, n, edges)`
-  頂点数 `n` と有向辺列 `edges` から、辺 ID 付きで最短路を復元できる結果を返す。$O((V+E)\log(V+E))$
+  頂点数 `n` と有向辺列 `edges` を受け取り、始点 `s` から各頂点への最短距離、直前の頂点と辺 ID を返す。時間 $O(V+E\log V)$、領域 $O(V+E)$
 
 ### `DijkstraResult<T>` / `DijkstraEdgeResult<T>`
 ```cpp
@@ -59,7 +61,7 @@ vector<long long> initial = {0, -2, INF<long long>};
 auto cost = dijkstra_from_distances(std::move(initial), g);  // {0, -2, 1}
 ```
 
-平行辺を区別したいときは、始点・終点・重みを持つ `vector<edge<T>>` を渡す。
+多重辺を区別したいときは、始点・終点・重みを持つ `vector<edge<T>>` を渡す。
 
 ```cpp
 vector<edge<long long>> edges = { {0, 1, 8}, {0, 1, 2}, {1, 2, 3} };
@@ -67,3 +69,6 @@ DijkstraEdgeResult<long long> route = dijkstra_restore(0, 3, edges);
 int id = route.parent_edge[1];            // 1
 vector<int> ids = route.edge_path_to(2);  // {1, 2}
 ```
+
+## 実装上の補足
+距離が短くなるたびに 4 分ヒープに候補を追加する。追加直後に候補の半数以上が古ければ、最新の候補だけでヒープを作り直す。最新の候補は頂点ごとに高々 1 個なので、ヒープの領域は $O(V)$。候補が $k$ 個なら再構築に $O(k)$ かかるが、除去する候補 1 個あたりの償却時間は $O(1)$ となる。

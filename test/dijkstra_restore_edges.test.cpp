@@ -64,6 +64,20 @@ int main() {
     check(1, {});
     check(4, {{0, 0, 0}, {0, 1, 7}, {0, 1, 2}, {0, 1, 2},
               {1, 2, 0}, {2, 1, 0}, {2, 0, 0}});
+    vector<edge<ll>> large = {{0, 1, 1}, {1, 2, LLONG_MAX}, {0, 2, INF<ll> - 1},
+                              {2, 3, 1}, {2, 4, LLONG_MAX}};
+    auto result = dijkstra_restore(0, 5, large);
+    assert((result.dist == vector<ll>{0, 1, INF<ll> - 1, INF<ll>, INF<ll>}));
+    assert((result.edge_path_to(2) == vector<int>{2}));
+    assert(result.edge_path_to(3).empty() && result.edge_path_to(4).empty());
+    for (int n = 2; n <= 26; ++n) {
+        vector<edge<ll>> edges;
+        for (int cost = 8; cost >= 0; --cost) {
+            for (int v = 1; v < n; ++v) edges.emplace_back(0, v, cost * n + v % 3);
+        }
+        for (int v = 1; v + 1 < n; ++v) edges.emplace_back(v, v + 1, 0);
+        check(n, edges);
+    }
     mt19937 rng(336);
     for (int tc = 0; tc < 1000; ++tc) {
         int n = 1 + rng() % 9;

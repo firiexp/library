@@ -55,6 +55,29 @@ void self_check() {
     check({50, -10, INF<ll>}, {{{2, 1}}, {{0, 2}, {0, 3}}, {}});
     check({LLONG_MIN, INF<ll>}, {{{1, 7}}, {}});
     check({INF<ll> - 10, INF<ll>}, {{{1, 7}}, {}});
+    vector<vector<edge<ll>>> limits = {{{1, LLONG_MAX}, {2, 3}}, {{3, 4}},
+                                       {{3, LLONG_MAX}}, {{4, LLONG_MAX}}, {}};
+    vector<ll> seeds = {LLONG_MIN, 2, INF<ll>, 7, INF<ll>};
+    auto extreme = dijkstra_from_distances(seeds, limits);
+    assert((extreme == vector<ll>{LLONG_MIN, -1, LLONG_MIN + 3, 2, INF<ll>}));
+    vector<ll> expected = {0, INF<ll>, 3, INF<ll>, INF<ll>};
+    assert(dijkstra(0, limits) == expected);
+    assert(dijkstra_radix_heap(0, limits) == expected);
+    using U = unsigned long long;
+    vector<vector<edge<U>>> positive = {{{1, 2}, {2, 7}}, {{2, ULLONG_MAX}}, {}};
+    assert((dijkstra(0, positive) == vector<U>{0, 2, 7}));
+    vector<vector<edge<double>>> fractional = {{{1, 1.5}, {2, 2.5}}, {{2, 0.5}}, {}};
+    assert((dijkstra(0, fractional) == vector<double>{0, 1.5, 2.0}));
+    for (int n = 1; n <= 32; ++n) {
+        vector<vector<edge<ll>>> g(n);
+        for (int v = 1; v < n; ++v) {
+            g[0].emplace_back(v, 1);
+            g[v].emplace_back(v - 1, 0);
+        }
+        vector<ll> initial(n, 2);
+        initial[0] = -1;
+        check(initial, g);
+    }
     mt19937 rng(157);
     for (int tc = 0; tc < 2000; ++tc) {
         int n = 1 + rng() % 22;
