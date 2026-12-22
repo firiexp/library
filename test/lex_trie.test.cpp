@@ -28,19 +28,26 @@ void reserve_check() {
             trie.reserve(0);
             trie.reserve(capacity / 2);
             trie.reserve(capacity);
-            for (int i = 1; i <= capacity; ++i) assert(trie.append(0, i) == i);
+            for (int i = 1; i <= capacity; ++i) {
+                int v = trie.append(0, i);
+                assert(v == i);
+            }
             assert(trie.size() == capacity + 1);
             for (int i = 1; i <= capacity; ++i) assert(trie.append(0, i) == i);
             assert(allocations == before);
 
             int size = trie.size();
-            assert(trie.append(0, size) == size);
+            int added = trie.append(0, size);
+            assert(added == size);
             int next_capacity = max(16, capacity * 2 + 1);
             trie.reserve(next_capacity);
             before = allocations;
             trie.reserve(capacity);
             trie.reserve(next_capacity);
-            for (int i = trie.size(); i <= next_capacity; ++i) assert(trie.append(0, i) == i);
+            for (int i = trie.size(); i <= next_capacity; ++i) {
+                int v = trie.append(0, i);
+                assert(v == i);
+            }
             for (int i = 1; i <= next_capacity; ++i) {
                 assert(trie.append(0, i) == i);
                 assert(trie.length(i) == 1);
@@ -252,6 +259,29 @@ void branched_path_check() {
     }
 }
 
+void interleaved_check() {
+    LexTrie trie;
+    vector<int> a{0}, b{0};
+    for (int i = 1; i <= 256; ++i) {
+        a.push_back(trie.append(a.back(), INT_MAX));
+        b.push_back(trie.append(b.back(), INT_MIN));
+        if (i % 7 == 0) trie.append(b.back(), 0);
+        if (i % 11 == 0) trie.append(a.back(), -1);
+    }
+    for (int i = 0; i <= 256; ++i) {
+        assert(trie.jump(a[i], INT_MIN) == -1);
+        assert(trie.jump(b[i], INT_MAX) == -1);
+        for (int j = 0; j <= i; ++j) {
+            assert(trie.jump(a[i], j) == a[i - j]);
+            assert(trie.jump(b[i], j) == b[i - j]);
+            assert(trie.lca(a[i], a[j]) == a[j]);
+            assert(trie.lca(a[i], b[j]) == 0);
+            assert(trie.compare(a[i], b[j]) == (i != 0));
+            assert(trie.compare(b[i], a[j]) == (j ? -1 : int(i != 0)));
+        }
+    }
+}
+
 int main() {
     reserve_check();
     exhaustive_check();
@@ -259,4 +289,5 @@ int main() {
     random_check();
     deep_check();
     branched_path_check();
+    interleaved_check();
 }

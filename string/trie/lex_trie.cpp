@@ -39,6 +39,7 @@ class LexTrie {
     int add_node(int p, int c) {
         int j = nodes[p].jump, k = nodes[j].jump;
         int up = nodes[p].len - nodes[j].len == nodes[j].len - nodes[k].len ? k : p;
+        assert(nodes.size() < size_t(numeric_limits<int>::max()));
         int v = nodes.size();
         int head = nodes[p].first ? v : nodes[p].head;
         nodes.push_back({p, up, nodes[p].len + 1, c, 0, head});
@@ -53,6 +54,21 @@ class LexTrie {
         return v;
     }
 
+    void align_prefixes(int &a, int &b) const {
+        if (nodes[a].len > nodes[b].len) a = at_depth(a, nodes[b].len);
+        else if (nodes[b].len > nodes[a].len) b = at_depth(b, nodes[a].len);
+        while (nodes[a].parent != nodes[b].parent) {
+            int x = nodes[a].jump, y = nodes[b].jump;
+            if (x != y) {
+                a = x;
+                b = y;
+            } else {
+                a = nodes[a].parent;
+                b = nodes[b].parent;
+            }
+        }
+    }
+
 public:
     explicit LexTrie(int cap = 0) {
         reserve(cap);
@@ -60,6 +76,7 @@ public:
     }
 
     void reserve(int cap) {
+        assert(0 <= cap && cap < numeric_limits<int>::max());
         nodes.reserve(size_t(cap) + 1);
         size_t slots = 8;
         while (slots < size_t(max(0, cap - 1)) * 2) slots *= 2;
@@ -67,10 +84,14 @@ public:
     }
 
     int size() const { return nodes.size(); }
-    int length(int v) const { return nodes[v].len; }
+
+    int length(int v) const {
+        assert(0 <= v && v < size());
+        return nodes[v].len;
+    }
 
     vector<int> restore(int v) const {
-        vector<int> result(nodes[v].len);
+        vector<int> result(length(v));
         for (int i = (int)result.size() - 1; i >= 0; --i) {
             result[i] = nodes[v].c;
             v = nodes[v].parent;
@@ -79,7 +100,7 @@ public:
     }
 
     string restore_string(int v) const {
-        string result(nodes[v].len, '\0');
+        string result(length(v), '\0');
         for (int i = (int)result.size() - 1; i >= 0; --i) {
             assert(0 <= nodes[v].c && nodes[v].c <= 255);
             result[i] = char(nodes[v].c);
@@ -89,6 +110,7 @@ public:
     }
 
     int append(int p, int c) {
+        assert(0 <= p && p < size());
         int first = nodes[p].first;
         if (!first) {
             int v = add_node(p, c);
@@ -111,6 +133,7 @@ public:
     int append(int p, char c) { return append(p, int((unsigned char)c)); }
 
     int append(int p, string_view s) {
+        assert(0 <= p && p < size());
         for (unsigned char c : s) p = append(p, int(c));
         return p;
     }
@@ -118,50 +141,49 @@ public:
     int insert(string_view s) { return append(0, s); }
 
     int jump(int v, int k) const {
-        if (k < 0 || k > nodes[v].len) return -1;
-        return at_depth(v, nodes[v].len - k);
+        int len = length(v);
+        if (k < 0 || k > len) return -1;
+        if (!k) return v;
+        if (k == 1) return nodes[v].parent;
+        if (k == len) return 0;
+        int depth = len - k;
+        if (len >= 32) {
+            if (nodes[v].parent == len - 1) return depth;
+            int h = nodes[v].head;
+            uint64_t delta = uint64_t(k) * (v - nodes[v].parent);
+            if (delta <= uint64_t(v - h)) {
+                int u = v - int(delta);
+                if (nodes[u].head == h && nodes[u].len == depth) return u;
+            }
+        }
+        return at_depth(v, depth);
     }
 
     int lca(int a, int b) const {
+        assert(0 <= a && a < size() && 0 <= b && b < size());
         int x = nodes[a].head, y = nodes[b].head;
-        if (x == y) return nodes[a].len < nodes[b].len ? a : b;
-        if (x && y && nodes[x].parent == nodes[y].parent) return nodes[x].parent;
-        if (nodes[a].len > nodes[b].len) a = at_depth(a, nodes[b].len);
-        else if (nodes[b].len > nodes[a].len) b = at_depth(b, nodes[a].len);
-        while (nodes[a].parent != nodes[b].parent) {
-            int x = nodes[a].jump, y = nodes[b].jump;
-            if (x != y) {
-                a = x;
-                b = y;
-            } else {
-                a = nodes[a].parent;
-                b = nodes[b].parent;
-            }
-        }
+        if (x == y) return min(a, b);
+        if (nodes[x].parent == nodes[y].parent) return nodes[x].parent;
+        align_prefixes(a, b);
         return a == b ? a : nodes[a].parent;
     }
 
     int lcp(int a, int b) const { return nodes[lca(a, b)].len; }
 
     int compare(int a, int b) const {
+        assert(0 <= a && a < size() && 0 <= b && b < size());
         if (a == b) return 0;
+        if (!used) return (a > b) - (a < b);
         int x = nodes[a].head, y = nodes[b].head;
-        if (x == y) return (nodes[a].len > nodes[b].len) - (nodes[a].len < nodes[b].len);
-        if (x && y && nodes[x].parent == nodes[y].parent)
+        if (x == y) return (a > b) - (a < b);
+        if (nodes[x].parent == nodes[y].parent) {
+            if (!a || !b) return a ? 1 : -1;
+            if (!x) x = nodes[0].first;
+            if (!y) y = nodes[0].first;
             return (nodes[x].c > nodes[y].c) - (nodes[x].c < nodes[y].c);
-        int order = (nodes[a].len > nodes[b].len) - (nodes[a].len < nodes[b].len);
-        if (nodes[a].len > nodes[b].len) a = at_depth(a, nodes[b].len);
-        else if (nodes[b].len > nodes[a].len) b = at_depth(b, nodes[a].len);
-        while (nodes[a].parent != nodes[b].parent) {
-            int x = nodes[a].jump, y = nodes[b].jump;
-            if (x != y) {
-                a = x;
-                b = y;
-            } else {
-                a = nodes[a].parent;
-                b = nodes[b].parent;
-            }
         }
+        int order = (nodes[a].len > nodes[b].len) - (nodes[a].len < nodes[b].len);
+        align_prefixes(a, b);
         if (a == b) return order;
         return (nodes[a].c > nodes[b].c) - (nodes[a].c < nodes[b].c);
     }
