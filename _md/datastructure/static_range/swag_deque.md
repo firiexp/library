@@ -3,11 +3,11 @@ title: SWAG Deque
 documentation_of: //datastructure/static_range/swag_deque.cpp
 ---
 ## 説明
-両端キューに対する sliding window aggregation である。
-結合則を満たす演算で、両端への追加・削除と全体積の取得を扱う。
+両端キューへの追加・削除と、先頭から末尾までのモノイド積の取得を扱う。
+非可換な演算でも要素の順序を保つ。
 
 ## できること
-モノイド演算を $O(1)$ とする。
+モノイド演算と要素のコピー・ムーブを $O(1)$ とする。同時に入る要素数の最大値を $N$ とすると、領域は $O(N)$。
 
 - `TwoStackDeque<G> deq`
   空の deque を作る。$O(1)$
@@ -23,12 +23,13 @@ documentation_of: //datastructure/static_range/swag_deque.cpp
   先頭を 1 つ削除する。空なら何もしない。償却 $O(1)$
 - `void pop_back()`
   末尾を 1 つ削除する。空なら何もしない。償却 $O(1)$
-- `T fold()`
+- `T fold() const`
   deque 全体の積を返す。空なら `G::e()`。$O(1)$
 
 ## 使い方
 `G` に `using T`、`static T f(T, T)`、`static T e()` を定義して使う。
-`f(a, b)` は左から右へ並べたときの積を返すようにする。
+`T` はコピーとムーブによる構築・代入ができる型とする。既定構築は不要。
+`f(a, b)` はこの順での積を返し、結合則を満たすものとする。`e()` は単位元を返す。
 
 ```cpp
 struct Monoid {
@@ -45,5 +46,4 @@ while (!deq.empty()) deq.pop_front();
 ```
 
 ## 実装上の補足
-片側が空で削除できないときは、反対側の要素を半分ずつ持ち替える。
-非可換な演算にも使える。
+左右のスタックに要素と累積積を持つ。削除する側が空なら、反対側のスタックから削除対象を除いた要素を左右にほぼ等分する。

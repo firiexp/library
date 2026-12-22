@@ -162,6 +162,28 @@ void check_extremes() {
     assert(q.fold() == lo);
     while (!q.empty()) q.pop();
     assert(q.fold() == lo);
+
+    for (int n : {0, 1, 2, 3, 4, 31, 32, 33, 1023, 1024}) {
+        TwoStackDeque<Maximum<T>> deq;
+        deq.pop_front();
+        deq.pop_back();
+        for (int i = 0; i < n; ++i) deq.push_back(lo);
+        deq.push_back(hi);
+        while (!deq.empty()) {
+            assert(deq.fold() == hi);
+            deq.pop_front();
+        }
+        assert(deq.fold() == lo);
+        for (int i = 0; i < n; ++i) deq.push_front(hi);
+        deq.push_front(lo);
+        for (int i = 0; i < n; ++i) {
+            assert(deq.fold() == hi);
+            deq.pop_back();
+        }
+        assert(deq.fold() == lo);
+        deq.pop_back();
+        assert(deq.empty());
+    }
 }
 
 struct Counted : Affine {
@@ -201,7 +223,42 @@ void check_queue() {
     assert(q.fold() == Affine::T(7, 3));
 }
 
+struct Label {
+    string value;
+    explicit Label(string s) : value(std::move(s)) {}
+};
+
+struct Join {
+    using T = Label;
+    static T f(const T& a, const T& b) { return T(a.value + b.value); }
+    static T e() { return T(""); }
+};
+
+void check_redistribution() {
+    for (int n = 1; n <= 64; ++n) {
+        TwoStackDeque<Join> q;
+        string s;
+        for (int i = 0; i < n; ++i) {
+            string c(1, 'a' + i % 26);
+            s += c;
+            q.push_back(Label(c));
+        }
+        auto copy = q;
+        q.pop_front();
+        assert(q.fold().value == s.substr(1));
+        assert(copy.fold().value == s);
+        q.push_front(Label("!"));
+        assert(q.fold().value == "!" + s.substr(1));
+        for (int i = 0; i < n; ++i) q.pop_back();
+        assert(q.empty());
+        for (int i = 0; i < n; ++i) q.push_front(Label(string(1, s[i])));
+        q.pop_back();
+        assert(q.fold().value == string(s.rbegin(), s.rend() - 1));
+    }
+}
+
 int main() {
+    check_redistribution();
     check_extremes<bool>();
     check_extremes<signed char>();
     check_extremes<unsigned char>();
