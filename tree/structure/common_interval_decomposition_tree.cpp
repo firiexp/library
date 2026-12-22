@@ -2,6 +2,7 @@
 #define FIRIEXP_LIBRARY_TREE_STRUCTURE_COMMON_INTERVAL_DECOMPOSITION_TREE_CPP
 
 #include "../../datastructure/static_range/static_range_minimum.cpp"
+#include "../../graph/internal/block_list.cpp"
 
 struct CommonIntervalDecompositionTree {
     enum class Type { Leaf, JoinAsc, JoinDesc, Cut };
@@ -13,7 +14,7 @@ struct CommonIntervalDecompositionTree {
     struct Node {
         int l, r, mn, mx, parent;
         Type type;
-        vector<int> children;
+        int child_start = 0, degree = 0;
     };
 
     vector<Node> nodes;
@@ -25,7 +26,7 @@ struct CommonIntervalDecompositionTree {
         if (!n) return;
         assert(0 <= p[0] && p[0] < n);
         nodes.reserve(2 * size_t(n) - 1);
-        nodes.push_back({0, 1, p[0], p[0] + 1, -1, Type::Leaf, {}});
+        nodes.push_back({0, 1, p[0], p[0] + 1, -1, Type::Leaf});
         if (n == 1) {
             root = 0;
             return;
@@ -33,7 +34,7 @@ struct CommonIntervalDecompositionTree {
 
         vector<pair<int, int>> bounds;
         vector<int> roots, candidates, pending;
-        roots.reserve(n);
+        roots.reserve(2 * size_t(n) - 2);
         candidates.reserve(n);
         pending.reserve(n);
         roots.push_back(0);
@@ -51,7 +52,7 @@ struct CommonIntervalDecompositionTree {
             if (r > i) pending.push_back(i);
 
             roots.push_back(nodes.size());
-            nodes.push_back({i, i + 1, p[i], p[i] + 1, -1, Type::Leaf, {}});
+            nodes.push_back({i, i + 1, p[i], p[i] + 1, -1, Type::Leaf});
             while (!candidates.empty()) {
                 int first = candidates.back();
                 int left = roots[first], right = roots.back();
@@ -68,28 +69,50 @@ struct CommonIntervalDecompositionTree {
                     a.r = b.r;
                     a.mn = min(a.mn, b.mn);
                     a.mx = max(a.mx, b.mx);
-                    a.children.push_back(right);
+                    ++a.degree;
                     nodes[right].parent = left;
                     roots.pop_back();
                     continue;
                 }
                 int parent = nodes.size();
-                Node node{a.l, b.r, b.mn, b.mx, -1, type, {roots.begin() + first, roots.end()}};
-                for (int child : node.children) {
+                Node node{a.l, b.r, b.mn, b.mx, -1, type};
+                for (int k = first; k < int(roots.size()); ++k) {
+                    int child = roots[k];
                     nodes[child].parent = parent;
                     node.mn = min(node.mn, nodes[child].mn);
                     node.mx = max(node.mx, nodes[child].mx);
                 }
-                nodes.push_back(move(node));
+                node.degree = int(roots.size()) - first;
+                nodes.push_back(node);
                 roots.resize(first);
                 roots.push_back(parent);
             }
         }
         assert(roots.size() == 1);
         root = roots.back();
+        int total = 0;
+        for (auto &node : nodes) {
+            total += node.degree;
+            node.child_start = total;
+        }
+        assert(total == int(nodes.size()) - 1);
+        child_ids = move(roots);
+        child_ids.resize(total);
+        for (int i = int(nodes.size()); i-- > 0;) {
+            int parent = nodes[i].parent;
+            if (parent >= 0) child_ids[--nodes[parent].child_start] = i;
+        }
+    }
+
+    graph_detail::BlockList<int>::Row children(int v) const {
+        assert(0 <= v && v < int(nodes.size()));
+        int end = nodes[v].child_start + nodes[v].degree;
+        return {child_ids.begin() + nodes[v].child_start, child_ids.begin() + end};
     }
 
 private:
+    vector<int> child_ids;
+
     static vector<pair<int, int>> crossings(const vector<int> &p) {
         int n = p.size();
         vector<int> pos(n, -1);

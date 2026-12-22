@@ -18,7 +18,9 @@ documentation_of: //tree/structure/common_interval_decomposition_tree.cpp
 - `int root`
   根の頂点番号。空の順列では `-1`。
 - `nodes[v]`
-  頂点 `v` の位置の区間 `[l, r)` と値域 `[mn, mx)` を持つ。`parent` は親の頂点番号で、根では `-1`。`children` は子の頂点番号を位置の左端の昇順に並べた列。
+  頂点 `v` の位置の区間 `[l, r)` と値域 `[mn, mx)` を持つ。`parent` は親の頂点番号で、根では `-1`。`degree` は子の数。
+- `graph_detail::BlockList<int>::Row children(int v) const`
+  子の頂点番号を読み取り専用の範囲として返す。子は区間の左端が小さい順に並ぶ。`size()`、`empty()`、`begin()`、`end()`、`[]` を使える。$O(1)$
 
 `nodes[v].type` は頂点の種類を表す。
 
@@ -27,6 +29,9 @@ documentation_of: //tree/structure/common_interval_decomposition_tree.cpp
 - `tree.Cut` で複数の子の和集合が共通区間になるのは、すべての子を選んだときに限る。
 
 ## 使い方
+旧メンバ `nodes[v].children` は廃止した。子を列挙するときは `tree.children(v)` を使う。
+返された範囲は元の木の配列を参照する。
+
 共通区間を数えるには、各区間をそれを含む最小の頂点で数える。子が $k$ 個ある Join 頂点では、連続する $2$ 個以上の子の選び方が $k(k-1)/2$ 通りある。
 
 ```cpp
@@ -34,7 +39,7 @@ CommonIntervalDecompositionTree tree({1, 3, 0, 2, 4, 5});
 long long count = 0;
 for (const auto &node : tree.nodes) {
     if (node.type == tree.JoinAsc || node.type == tree.JoinDesc) {
-        long long k = node.children.size();
+        long long k = node.degree;
         count += k * (k - 1) / 2;
     } else {
         ++count;
@@ -45,3 +50,4 @@ for (const auto &node : tree.nodes) {
 ## 実装上の補足
 逆順列の区間最小値と区間最大値を [StaticRangeMinimum](../../datastructure/static_range/static_range_minimum.html) で求める。
 左端の候補と、右端をさらに伸ばす必要がある位置を別々のスタックで管理する。
+構築後は根の候補を入れていた配列に子の頂点番号をまとめて格納する。
