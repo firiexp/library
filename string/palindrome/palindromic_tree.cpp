@@ -1,19 +1,32 @@
 #ifndef FIRIEXP_LIBRARY_STRING_PALINDROME_PALINDROMIC_TREE_CPP
 #define FIRIEXP_LIBRARY_STRING_PALINDROME_PALINDROMIC_TREE_CPP
 
-template<int W, char start = 'a'>
+template<int W, int start = 'a', bool parent_only = false>
 struct PalindromicTree {
-    struct Node {
-        int link;
-        int len;
-        int first_pos;
-        int occ;
-        int next[W];
+    static_assert(0 < W && W <= 256 && 0 <= start && start <= 256 - W);
+    static constexpr bool sparse = parent_only && W > 8;
+    static constexpr int row_limit = (1UL << 18) / W;
 
-        Node(int link = 0, int len = 0, int first_pos = -1)
-            : link(link), len(len), first_pos(first_pos), occ(0) {
-            fill(next, next + W, -1);
-        }
+    struct Children {
+        int next[W];
+        Children() { fill(next, next + W, -1); }
+    };
+
+    struct WithParent: Children {
+        int parent = -1;
+    };
+
+    struct SparseEdges {
+        int parent = -1, head = 0, sibling = 0;
+    };
+
+    using Edges = conditional_t<sparse, SparseEdges, conditional_t<parent_only, WithParent, Children>>;
+
+    struct Node: Edges {
+        int link, len, first_pos, occ = 0;
+
+        Node(int link, int len, int first_pos)
+            : link(link), len(len), first_pos(first_pos) {}
     };
 
     vector<Node> nodes;
@@ -21,69 +34,113 @@ struct PalindromicTree {
     string s;
     int last;
 
+private:
+    struct NoRows {};
+    conditional_t<sparse, vector<array<int, W>>, NoRows> rows;
+
+    int suffix_link(int v, int pos, char ch) const {
+        while (v > 1) {
+            int j = pos - 1 - nodes[v].len;
+            if (j >= 0 && s[j] == ch) return v;
+            v = nodes[v].link;
+        }
+        return v && pos && s[pos - 1] == ch;
+    }
+
+    int transition(int v, int c) const {
+        if constexpr (sparse) {
+            if (v < row_limit) return rows[v][c];
+            int u = nodes[v].head;
+            if (u < 0) return rows[-u][c];
+            while (u && ord(s[nodes[u].first_pos]) != c) u = nodes[u].sibling;
+            return u;
+        } else {
+            return nodes[v].next[c];
+        }
+    }
+
+    void connect(int v, int c, int u) {
+        if constexpr (parent_only) nodes[u].parent = v;
+        if constexpr (sparse) {
+            if (u < row_limit) rows.emplace_back();
+            if (v < row_limit) rows[v][c] = u;
+            else {
+                int &head = nodes[v].head;
+                if (head < 0) rows[-head][c] = u;
+                else if (head && rows.size() < 2 * row_limit) {
+                    rows.emplace_back();
+                    rows.back()[ord(s[nodes[head].first_pos])] = head;
+                    rows.back()[c] = u;
+                    head = 1 - (int)rows.size();
+                } else {
+                    nodes[u].sibling = head;
+                    head = u;
+                }
+            }
+        } else {
+            nodes[v].next[c] = u;
+        }
+    }
+
+public:
     struct Partitions {
         vector<int> count, prev;
     };
 
-    PalindromicTree(): nodes(), path(), s(), last(1) {
+    PalindromicTree() : last(1) {
         nodes.reserve(2);
         nodes.emplace_back(0, -1, -1);
         nodes.emplace_back(0, 0, -1);
     }
 
-    explicit PalindromicTree(const string &t): PalindromicTree() {
+    explicit PalindromicTree(const string &t) : PalindromicTree() {
         reserve(t.size());
         build(t);
     }
 
-    void reserve(int n) {
+    void reserve(size_t n) {
+        assert(n <= size_t(INT_MAX - 2));
+        if constexpr (sparse) rows.reserve(min(size_t(2 * row_limit), n + 2));
         nodes.reserve(n + 2);
         path.reserve(n);
         s.reserve(n);
     }
 
-    static int ord(char c) {
-        return c - start;
-    }
-
-    int suffix_link(int v, int pos, int c) const {
-        while (true) {
-            int j = pos - 1 - nodes[v].len;
-            if (j >= 0 && ord(s[j]) == c) return v;
-            v = nodes[v].link;
-        }
+    static int ord(unsigned char c) {
+        int k = int(c) - start;
+        assert(0 <= k && k < W);
+        return k;
     }
 
     int add(char ch) {
+        assert(s.size() < size_t(INT_MAX - 2));
         int c = ord(ch);
         int pos = s.size();
+        if constexpr (sparse) {
+            if (!pos) {
+                rows.emplace_back();
+                rows.emplace_back();
+            }
+        }
+        int p = suffix_link(last, pos, ch);
+        last = transition(p, c);
+        if (last < 2) {
+            int len = nodes[p].len + 2;
+            int link = len == 1 ? 1 : transition(suffix_link(nodes[p].link, pos, ch), c);
+            last = nodes.size();
+            nodes.emplace_back(link, len, pos);
+            connect(p, c, last);
+        }
         s.push_back(ch);
-
-        int p = suffix_link(last, pos, c);
-        if (nodes[p].next[c] != -1) {
-            last = nodes[p].next[c];
-            ++nodes[last].occ;
-            path.push_back(last);
-            return last;
-        }
-
-        int cur = nodes.size();
-        nodes.emplace_back(0, nodes[p].len + 2, pos);
-        nodes[p].next[c] = cur;
-        if (nodes[cur].len == 1) {
-            nodes[cur].link = 1;
-        } else {
-            int q = suffix_link(nodes[p].link, pos, c);
-            nodes[cur].link = nodes[q].next[c];
-        }
-        last = cur;
         ++nodes[last].occ;
         path.push_back(last);
         return last;
     }
 
     void build(const string &t) {
-        for (auto &&c : t) add(c);
+        size_t n = t.size();
+        assert(n <= size_t(INT_MAX - 2) - s.size());
+        for (size_t i = 0; i < n; ++i) add(t[i]);
     }
 
     vector<int> count() const {
@@ -122,7 +179,7 @@ struct PalindromicTree {
     }
 };
 
-template<int W, char start = 'a'>
+template<int W, int start = 'a'>
 class PalindromicPartition {
     using Partitions = typename PalindromicTree<W, start>::Partitions;
     PalindromicTree<W, start> tree;
@@ -138,7 +195,7 @@ public:
         build(s);
     }
 
-    void reserve(int n) {
+    void reserve(size_t n) {
         tree.reserve(n);
         result.count.reserve(n + 1);
         result.prev.reserve(n + 1);
