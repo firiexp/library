@@ -93,6 +93,8 @@ void access_check() {
     assert(lazy.get(1) == "a");
     assert(lazy[3] == "b");
     assert(CountedConcatMap::products == 0);
+    assert(plain.query(0, 4) == "abca" && lazy.query(0, 4) == "baab");
+    assert(CountedConcatMap::products == 0);
 }
 
 void exhaustive_search_check() {
@@ -296,7 +298,102 @@ void search_product_check() {
     }
 }
 
+struct WordXor {
+    struct T {
+        uint64_t value;
+        bool odd;
+        T(uint64_t value, bool odd) : value(value), odd(odd) {}
+    };
+    struct L {
+        uint64_t value;
+        explicit L(uint64_t value) : value(value) {}
+        bool operator==(const L &other) const { return value == other.value; }
+    };
+    static T e() { return {0, false}; }
+    static L l() { return L(0); }
+    static T f(const T &a, const T &b) { return {a.value ^ b.value, a.odd != b.odd}; }
+    static T g(const T &a, const L &b) { return {a.value ^ (a.odd ? b.value : 0), a.odd}; }
+    static L h(const L &a, const L &b) { return L(a.value ^ b.value); }
+};
+
+struct Masks {
+    using T = WordXor::L;
+    static T e() { return WordXor::l(); }
+    static T f(const T &a, const T &b) { return WordXor::h(a, b); }
+};
+
+void range_check() {
+    for (int h = 0; h <= numeric_limits<int>::digits - 2; ++h) {
+        unsigned sz = 1u << h;
+        assert(unsigned(segment_tree_detail::capacity(sz)) == sz);
+        for (unsigned a : {0u, 1u, sz / 3, sz / 2, sz - 1}) {
+            for (unsigned b : {a + 1, sz / 2, sz / 2 + 1, sz - 1, sz}) {
+                if (a >= b || b > sz) continue;
+                segment_tree_detail::Range range(sz + a, sz + b);
+                vector<pair<unsigned, unsigned>> cover;
+                int level = 0, top = 0;
+                range.visit(level, [&](unsigned k) {
+                    unsigned width = 1;
+                    int depth = 0;
+                    while (k < sz) k *= 2, width *= 2, ++depth;
+                    top = max(top, depth);
+                    cover.emplace_back(k - sz, k - sz + width);
+                });
+                sort(cover.begin(), cover.end());
+                unsigned end = a;
+                for (auto [l, r] : cover) {
+                    assert(l == end);
+                    end = r;
+                }
+                assert(end == b && level == top);
+            }
+        }
+    }
+}
+
+void xor_check() {
+    using T = WordXor::T;
+    using L = WordXor::L;
+    const uint64_t masks[] = {0, uint64_t(LLONG_MIN), uint64_t(LLONG_MAX), UINT64_MAX};
+    for (int n : {0, 1, 2, 7, 8, 9, 31, 32, 33, 127, 128, 129}) {
+        vector<T> a(n, T(UINT64_MAX, true));
+        SegmentTree<WordXor> tree(a);
+        LazySegmentTree<WordXor> lazy(a);
+        DualSegmentTree<Masks> dual(n);
+        for (int step = 0; step < 32; ++step) {
+            int l = n ? step * 13 % n : 0;
+            int r = min(n, l + (1 << (step / 4)));
+            if (step % 4 == 3) l = 0, r = n;
+            L mask(masks[step % 4]);
+            lazy.apply(l, r, mask);
+            dual.apply(l, r, mask);
+            for (int i = l; i < r; ++i) {
+                a[i].value ^= mask.value;
+                tree.set(i, a[i]);
+            }
+            if (step % 5 == 0 && n) {
+                a[l] = T(masks[step % 4], true);
+                tree.set(l, a[l]);
+                lazy.set(l, a[l]);
+                dual.set(l, L(~a[l].value));
+            }
+            if (step % 8 != 7) continue;
+            for (int i = 0; i <= n; ++i) {
+                uint64_t expected = 0;
+                for (int j = i; j <= n; ++j) {
+                    assert(tree.query(i, j).value == expected);
+                    assert(lazy.query(i, j).value == expected);
+                    if (j < n) expected ^= a[j].value;
+                }
+                if (i < n) assert(dual[i].value == ~a[i].value);
+            }
+        }
+    }
+}
+
 int main() {
+    range_check();
+    xor_check();
     minimal_check();
     access_check();
     exhaustive_search_check();

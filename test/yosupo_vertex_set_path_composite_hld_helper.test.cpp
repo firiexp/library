@@ -1,5 +1,6 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/vertex_set_path_composite"
 
+#include <utility>
 #include <cassert>
 #include <array>
 #include <limits>

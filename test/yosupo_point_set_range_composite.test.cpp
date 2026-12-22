@@ -1,4 +1,7 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/point_set_range_composite"
+#include <limits>
+#include <utility>
+#include <vector>
 #include <cassert>
 #include <algorithm>
 #include <array>

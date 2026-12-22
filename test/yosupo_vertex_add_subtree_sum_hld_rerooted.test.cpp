@@ -1,5 +1,7 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/vertex_add_subtree_sum"
 
+#include <cassert>
+#include <utility>
 #include <limits>
 #include <vector>
 using namespace std;

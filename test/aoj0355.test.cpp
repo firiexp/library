@@ -1,4 +1,8 @@
 #define PROBLEM "http://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=0355"
+#include <cassert>
+#include <limits>
+#include <utility>
+#include <vector>
 #include <iostream>
 #include <algorithm>
 #include <array>

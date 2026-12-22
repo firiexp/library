@@ -8,13 +8,13 @@ documentation_of: //datastructure/segmenttree/dualsegtree.cpp
 作用の合成は結合則を満たすものを使う。
 
 ## できること
-配列長を $N$、`M` の各演算を $O(1)$ とする。
+配列長を $N$、`M` の各演算を $O(1)$ とする。32 ビットの `int` では $N \le 2^{29}$ が必要。
 
 - `DualSegmentTree<M> seg(n)`
   長さ `n`、初期値がすべて `M::e()` の双対セグメント木を作る。$O(N)$
 - `int size() const`
   配列の長さを返す。$O(1)$
-- `void apply(int l, int r, T x)`
+- `void apply(int l, int r, const T &x)`
   半開区間 `[l, r)` に作用 `x` を適用する。$O(\log N)$
 - `void set(int k, const T &x)`
   位置 `k` の作用を `x` に置き換える。$O(\log N)$
@@ -39,8 +39,9 @@ long long a = seg.get(1);  // 2
 long long b = seg.get(2);  // 5
 ```
 
+`T` にはコピー構築、コピー代入、単位元との `==` による比較が必要。
 初期配列 `a` が別にあるときは、`seg.get(p)` で得た作用を `a[p]` に適用して答えを作る。
 
 ## 実装上の補足
-区間更新では境界をまたぐ祖先だけを伝播し、区間内に収まる部分木の作用を保つ。
-`eval` で単位元判定をするため、`T` には `==` が必要である。
+区間をビット演算で部分木に分解し、境界をまたぐ祖先の作用を伝播する。
+旧メンバ `height` は廃止した。`pending_height` はこれまでに作用を適用した部分木の高さの最大値を表す。
