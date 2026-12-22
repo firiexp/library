@@ -5,7 +5,7 @@ documentation_of: //string/trie/ahocorasick.cpp
 
 ## 説明
 Trie 木に対応するパターンマッチングオートマトンを構築する。
-親と failure link だけを求める場合は `AhoCorasickLinks` を使える。
+親と failure link だけを求める場合は [AhoCorasickLinks](ahocorasick_links.cpp.html) を使える。
 
 ## できること
 ノード数を $V$、文字種数を $W$ とする。

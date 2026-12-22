@@ -4,7 +4,7 @@ documentation_of: //graph/internal/lowlink_dfs.cpp
 ---
 
 ## 説明
-`LowLink`、`TwoEdgeConnectedComponents`、`BiconnectedComponents`、`VertexFailureConnectivity` が使う内部部品。
+`LowLink`、`TwoEdgeConnectedComponents`、`BiconnectedComponents`、`BlockCutTree`、`VertexFailureConnectivity` が使う内部部品。
 明示的なスタックで無向グラフを深さ優先探索し、訪問順、親、LowLink の値を求める。
 
 ## 実装上の補足

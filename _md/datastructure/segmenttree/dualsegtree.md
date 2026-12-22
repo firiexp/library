@@ -8,7 +8,7 @@ documentation_of: //datastructure/segmenttree/dualsegtree.cpp
 作用の合成は結合則を満たすものを使う。
 
 ## できること
-配列長を $N$、`M` の各演算を $O(1)$ とする。32 ビットの `int` では $N \le 2^{29}$ が必要。
+配列長を $N$ とする。32 ビットの `int` では $N \le 2^{29}$ が必要。
 
 - `DualSegmentTree<M> seg(n)`
   長さ `n`、初期値がすべて `M::e()` の双対セグメント木を作る。$O(N)$

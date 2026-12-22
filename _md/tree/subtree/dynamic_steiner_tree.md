@@ -12,7 +12,7 @@ documentation_of: //tree/subtree/dynamic_steiner_tree.cpp
 - `DynamicSteinerTree tree(graph)`
   木の隣接リスト `const vector<vector<int>>& graph` から構築する。初期状態は全頂点が未選択。$2N-1$ が `int` に収まる必要がある。時間・領域 $O(N)$
 - `void set_active(int v, bool selected)`
-  `selected` が `true` なら頂点 `v` を選択し、`false` なら解除する。状態が変われば $O(\log_{64} N)$、変わらなければ $O(1)$
+  `selected` が `true` なら頂点 `v` を選択し、`false` なら解除する。状態が変われば $O(\log N)$、変わらなければ $O(1)$
 - `int edge_count() const`
   選択頂点を結ぶ最小部分木の辺数を返す。$O(1)$
 

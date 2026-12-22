@@ -48,6 +48,6 @@ for (const auto &node : tree.nodes) {
 ```
 
 ## 実装上の補足
-逆順列の区間最小値と区間最大値を [StaticRangeMinimum](../../datastructure/static_range/static_range_minimum.html) で求める。
+逆順列の区間最小値と区間最大値を [StaticRangeMinimum](../../datastructure/static_range/static_range_minimum.cpp.html) で求める。
 左端の候補と、右端をさらに伸ばす必要がある位置を別々のスタックで管理する。
 構築後は根の候補を入れていた配列に子の頂点番号をまとめて格納する。

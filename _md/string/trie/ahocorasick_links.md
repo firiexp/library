@@ -13,7 +13,7 @@ failure link は、そのノードが表す文字列の真の接尾辞のうち�
 - `AhoCorasickLinks<W, start> ac`
   根だけの Trie 木を作る。$O(W)$
 - `void reserve(int n)`
-  根を含む `n` ノード分の領域を確保する。$O(WV)$
+  根を含む `n` ノード分の領域を確保する。$W \le 16$ なら $O(Wn)$、それ以外は $O(n)$
 - `int add(const string& s)`
   パターン `s` を登録し、終端ノードの番号を返す。償却 $O(W|s|)$
 - `int size() const`
@@ -52,4 +52,4 @@ int f = ac.fail(v);
 
 ## 実装上の補足
 文字種が多いときは子のリストと一部のノードの遷移表を併用する。
-テキストを検索する場合は、全ノードの遷移表を持つ `AhoCorasick` を使う。
+テキストを検索する場合は、全ノードの遷移表を持つ [AhoCorasick](ahocorasick.cpp.html) を使う。

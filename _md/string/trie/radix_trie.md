@@ -19,7 +19,7 @@ documentation_of: //string/trie/radix_trie.cpp
   `s` を prefix に持つ単語に対応する `order` の半開区間を返す。該当する単語がなければ `{0, 0}`。$O(|s|)$
 
 ## 使い方
-`words` には各要素を $O(1)$ で `string_view` に暗黙変換できる `vector` を渡す。
+`words` には各要素が `string_view` に暗黙変換できる `vector` を渡す。
 構築後に `words` を変更しても検索結果は変わらない。
 登録する単語と検索する prefix には、指定した範囲の文字だけを使う。
 

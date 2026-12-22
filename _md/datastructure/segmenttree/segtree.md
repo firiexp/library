@@ -9,7 +9,7 @@ documentation_of: //datastructure/segmenttree/segtree.cpp
 過去の状態を参照するなら永続版、添字の範囲が広く使う位置が少ないなら動的版が適している。
 
 ## できること
-配列長を $N$ とし、モノイド演算と述語の判定を $O(1)$ とする。32 ビットの `int` では $N \le 2^{29}$ が必要。
+配列長を $N$ とする。32 ビットの `int` では $N \le 2^{29}$ が必要。
 
 - `SegmentTree<M> seg(n)`
   要素数 `n`、初期値が単位元の木を作る。$O(N)$
@@ -28,9 +28,9 @@ documentation_of: //datastructure/segmenttree/segtree.cpp
 - `T query(int l, int r) const`
   半開区間 $[l, r)$ の積を返す。$O(\log N)$
 - `int search_right(int l, F cond) const`
-  `cond(query(l, r))` を満たす最大の `r` を返す。$O(\log N)$
+  `cond(query(l, r))` を満たす最大の `r` を返す。`cond` の判定を除き $O(\log N)$（`cond` の呼び出しは $O(\log N)$ 回）
 - `int search_left(int r, F cond) const`
-  `cond(query(l, r))` を満たす最小の `l` を返す。$O(\log N)$
+  `cond(query(l, r))` を満たす最小の `l` を返す。`cond` の判定を除き $O(\log N)$（`cond` の呼び出しは $O(\log N)$ 回）
 - `T get(int k) const` / `seg[k]`
   位置 `k` の値を返す。$O(1)$
 

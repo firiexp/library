@@ -9,13 +9,14 @@ documentation_of: //string/palindrome/palindromic_tree.cpp
 
 ## できること
 文字列長を $N$、根を含むノード数を $V$、文字種数を $W$ とする。
+疎な遷移表を使う場合、遷移表の最大行数を $R = 2\lfloor 2^{18}/W\rfloor$ とする。
 
 - `PalindromicTree<W, start, parent_only> pt`
   空の回文木を作る。`start` の既定値は `'a'`、`parent_only` の既定値は `false`。$O(W)$
 - `PalindromicTree<W, start, parent_only> pt(s)`
   文字列 `s` から回文木を構築する。$O(WN)$
 - `void reserve(size_t n)`
-  長さ `n` を見込んで領域を確保する。$O(N+WV)$
+  長さ `n` を見込んで領域を確保する。既定または $W \le 8$ なら $O(Wn)$、それ以外は $O(n+W\min(n,R))$
 - `int add(char c)`
   末尾に文字 `c` を追加し、追加後の最長回文接尾辞のノード番号を返す。償却 $O(W)$
 - `void build(const string& t)`
@@ -23,11 +24,11 @@ documentation_of: //string/palindrome/palindromic_tree.cpp
 - `vector<int> count() const`
   各ノードの出現回数を返す。根 `0` は $0$、根 `1` は $N$。$O(V)$
 - `Partitions min_partitions() const`
-  各接頭辞を非空の回文に分割する最少個数 `count` と、分割位置を復元するための `prev` を返す。時間 $O(N\log N)$、返り値を含む追加領域 $O(N)$
+  各接頭辞を非空の回文に分割する最少個数 `count` と、分割位置を復元するための `prev` を返す。時間 $O(N\log N)$、領域 $O(N)$
 
 既定では各ノードに子の配列 `next` を持つ。長さ $N$ まで予約すると領域は $O(WN)$。
 親を使うときは `parent_only = true` にすると各ノードに `parent` を記録する。
-このとき $W \le 8$ なら `next` も持ち、$W > 8$ なら `next` を省いて最大 $R=2\lfloor 2^{18}/W\rfloor$ 行の遷移表を使う。
+このとき $W \le 8$ なら `next` も持ち、$W > 8$ なら `next` を省いて最大 $R$ 行の遷移表を使う。
 後者の領域は $O(N+WR)$。
 
 ### PalindromicPartition
@@ -37,7 +38,7 @@ documentation_of: //string/palindrome/palindromic_tree.cpp
 - `PalindromicPartition<W, start> dp(s)`
   文字列 `s` から構築する。引数なしなら空文字列。$O(WN+N\log N)$
 - `void reserve(size_t n)`
-  長さ `n` を見込んで領域を確保する。$O(N+WV)$
+  長さ `n` を見込んで領域を確保する。$W \le 8$ なら $O(Wn)$、それ以外は $O(n+W\min(n,R))$
 - `int add(char c)`
   末尾に文字 `c` を追加し、追加後の最少個数を返す。償却 $O(W+\log N)$。再確保がなければ最悪 $O(W+\log N)$
 - `void build(const string& t)`

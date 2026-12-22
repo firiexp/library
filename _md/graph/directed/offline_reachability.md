@@ -14,7 +14,7 @@ documentation_of: //graph/directed/offline_reachability.cpp
 
 - `vector<char> offline_reachability(n, edges, queries)`
   `queries` の各 `(s, t)` について、到達可能なら `1`、不可能なら `0` を入力順に返す。
-  時間は $K=0$ なら $O(V+E+Q)$、それ以外は $O((V+E)\min(P,\lceil K/64\rceil)+Q)$。返り値を含む追加領域は $O(V+E+Q)$
+  時間は $K=0$ なら $O(V+E+Q)$、それ以外は $O((V+E)\min(P,\lceil K/64\rceil)+Q)$。領域は $O(V+E+Q)$
 
 ## 使い方
 頂点番号は `0` 以上 `n` 未満。`edges` と `queries` は `vector<pair<int, int>>` で渡す。どちらも要素数は `INT_MAX` 以下とする。

@@ -12,10 +12,10 @@ documentation_of: //graph/directed/topological_sort.cpp
 
 - `vector<int> topological_sort(const vector<vector<int>>& g)`
   DFS の帰りがけ順を反転したトポロジカル順序を返す。DAG でなければ空配列を返す。
-  時間 $O(N+M)$、返り値を含む追加領域 $O(N)$。
+  時間 $O(N+M)$、領域 $O(N)$。
 - `vector<int> topological_sort_lexmin(const vector<vector<int>>& g)`
   頂点番号列が辞書順最小となるトポロジカル順序を返す。DAG でなければ空配列を返す。
-  時間 $O(M+N\log N)$、返り値を含む追加領域 $O(N)$。
+  時間 $O(M+N\log N)$、領域 $O(N)$。
   すべての辺が小さい番号から大きい番号に向かうときは $O(N+M)$ 時間で返す。
 
 ## 使い方

@@ -9,7 +9,6 @@ documentation_of: //datastructure/heap/leftist_heap.cpp
 
 ## できること
 全ヒープに含まれる要素数を $H$、その最大値を $H_{\max}$ とする。領域は $O(m+H_{\max})$、要素数の上限は全ヒープ合わせて `INT_MAX`。
-優先度のコピー・比較・加算は $O(1)$ とする。
 ヒープ番号は `0 <= i < m` とし、`top`・`top_with_id`・`pop` は空でないヒープに対して呼ぶ。
 
 - `LeftistHeap<T> heap(int m)`：空のヒープを `m` 個作る。$O(m)$

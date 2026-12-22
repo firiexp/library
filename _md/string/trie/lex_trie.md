@@ -20,9 +20,9 @@ documentation_of: //string/trie/lex_trie.cpp
 - `int length(int v) const`
   ノード `v` の文字列長を返す。$O(1)$
 - `vector<int> restore(int v) const`
-  ノード `v` の列を整数列として返す。根なら空列。時間・返却領域とも $O(\mathrm{length}(v))$
+  ノード `v` の列を整数列として返す。根なら空列。$O(\mathrm{length}(v))$
 - `string restore_string(int v) const`
-  ノード `v` の列を文字列として返す。根なら空文字列。各要素が $0$ 以上 $255$ 以下の列に使う。時間・返却領域とも $O(\mathrm{length}(v))$
+  ノード `v` の列を文字列として返す。根なら空文字列。各要素が $0$ 以上 $255$ 以下の列に使う。$O(\mathrm{length}(v))$
 - `int append(int p, int c)`
   `p` の末尾に整数 `c` を1個追加したノードを返す。`c` は `int` の全範囲を使える。期待償却 $O(1)$
 - `int append(int p, char c)`

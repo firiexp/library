@@ -27,5 +27,5 @@ documentation_of: //graph/directed/cycle_detection_directed.cpp
 `cycle_detection_directed_with_edges(g)` の返り値では、`edge_ids[i]` が `vertices[i]` から次の頂点へ向かう辺の番号を表し、最後の辺は `vertices[0]` へ戻る。
 
 ## 実装上の補足
-深さ優先探索では、頂点ごとに次に読む辺の位置と訪問状態を同じ配列に記録する。
+反復の深さ優先探索で、頂点ごとに次に読む辺の位置と訪問状態を同じ配列に記録する。
 辺列を渡す場合は辺数を `INT_MAX` 以下に、隣接リストを渡す場合は各頂点の出次数を `UINT_MAX` 未満にする。

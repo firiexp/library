@@ -7,7 +7,7 @@ documentation_of: //tree/dynamic_tree/link_cut_tree.cpp
 動的森に対して、辺の追加・削除、根の付け替え、パス上の集約を扱う。
 
 ## できること
-頂点数を $N$ とし、モノイド演算と値のコピーは $O(1)$ とする。使用領域は $O(N)$。
+頂点数を $N$ とする。使用領域は $O(N)$。
 
 - `LinkCutTree<M> lct(n)`
   頂点数 `n` の森を作り、各頂点の値を `M::e()` にする。$O(N)$

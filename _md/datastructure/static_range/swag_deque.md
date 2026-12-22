@@ -2,12 +2,13 @@
 title: SWAG Deque
 documentation_of: //datastructure/static_range/swag_deque.cpp
 ---
+
 ## 説明
 両端キューへの追加・削除と、先頭から末尾までのモノイド積の取得を扱う。
 非可換な演算でも要素の順序を保つ。
 
 ## できること
-モノイド演算と要素のコピー・ムーブを $O(1)$ とする。同時に入る要素数の最大値を $N$ とすると、領域は $O(N)$。
+同時に入る要素数の最大値を $N$ とすると、領域は $O(N)$。
 
 - `TwoStackDeque<G> deq`
   空の deque を作る。$O(1)$

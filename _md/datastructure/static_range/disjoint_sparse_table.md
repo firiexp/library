@@ -2,11 +2,12 @@
 title: Disjoint Sparse Table
 documentation_of: //datastructure/static_range/disjoint_sparse_table.cpp
 ---
+
 ## 説明
 結合則だけを満たす演算に対する静的区間クエリを処理する。
 
 ## できること
-配列長を $N$、`F` の各演算を $O(1)$ とする。
+配列長を $N$ とする。
 
 - `DisjointSparseTable<F> dst(v)`
   配列 `v` から構築する。$O(N \log N)$
