@@ -2,22 +2,21 @@
 #define FIRIEXP_LIBRARY_GRAPH_DIRECTED_SCC_CPP
 
 #include "../internal/csr.cpp"
+#include "../internal/block_list.cpp"
 
 namespace scc_detail {
 using CSR = graph_detail::CSR<graph_detail::CSRKind::directed>;
 
-inline int decompose(const CSR &g, vector<int> &vs, vector<int> &used, vector<int> &cmp) {
-    int n = int(g.start.size()) - 1;
+inline int decompose(const CSR &g, vector<int> &active, vector<int> &used, vector<int> &cmp) {
+    int n = int(g.start.size() - 1);
     struct Frame {
         int v, next, low;
     };
     vector<Frame> dfs;
-    vector<int> active;
     int max_depth = min<size_t>(n, g.elist.size() + 1);
     dfs.reserve(max_depth);
+    active.clear();
     active.reserve(max_depth);
-    vs.clear();
-    vs.reserve(n);
     used.assign(n, -1);
     cmp.resize(n);
     int order = 0, count = 0;
@@ -51,7 +50,6 @@ inline int decompose(const CSR &g, vector<int> &vs, vector<int> &used, vector<in
                 } while (u != v);
                 ++count;
             }
-            vs.push_back(v);
             if (dfs.empty()) break;
             int child_low = low;
             frame = dfs.back();
@@ -60,7 +58,6 @@ inline int decompose(const CSR &g, vector<int> &vs, vector<int> &used, vector<in
         }
     }
     for (int &c : cmp) c = count - 1 - c;
-    fill(used.begin(), used.end(), 1);
     return count;
 }
 }
@@ -70,50 +67,76 @@ class SCC {
     vector<pair<int, int>> edges;
 
 public:
-    vector<vector<int>> G_out;
-    vector<int> vs, used, cmp, sz;
+    graph_detail::BlockList<int> G_out;
+    vector<int> cmp, sz;
     SCC() = default;
-    explicit SCC(int n) : n(n), used(n), cmp(n), sz(n) {}
+    explicit SCC(int n, int capacity = 0) : n(n) {
+        assert(n >= 0 && capacity >= 0);
+        edges.reserve(capacity);
+    }
 
-    void add_edge(int a, int b){
+    void add_edge(int a, int b) {
+        assert(0 <= a && a < n && 0 <= b && b < n);
+        assert(edges.size() < size_t(numeric_limits<int>::max()));
         edges.emplace_back(a, b);
     }
 
     int build(bool build_dag = true) {
         scc_detail::CSR g(n, edges);
-        int k = scc_detail::decompose(g, vs, used, cmp);
+        vector<int> active, seen;
+        int k = scc_detail::decompose(g, active, seen, cmp);
         sz.assign(k, 0);
         for (int c : cmp) ++sz[c];
-        G_out.assign(build_dag ? k : 0, {});
-        if (!build_dag || k <= 1) return k;
+        if (!build_dag || k <= 1) {
+            G_out = {};
+            if (build_dag) G_out.ends.resize(k);
+            return k;
+        }
+        G_out.ends.assign(k, 0);
         auto &start = g.start;
         fill(start.begin(), start.begin() + k + 1, 0);
         for (auto [u, v] : edges) {
             if (cmp[u] != cmp[v]) ++start[cmp[v]];
         }
-        for (int i = 1; i <= k; ++i) start[i] += start[i - 1];
+        for (int i = 0; i < k; ++i) start[i + 1] += start[i];
         for (auto [u, v] : edges) {
             int from = cmp[u], to = cmp[v];
             if (from != to) g.elist[--start[to]] = from;
         }
-        vector<int> seen(k, -1);
+        int m = 0;
         for (int to = 0; to < k; ++to) {
-            for (int i = start[to]; i < start[to + 1]; ++i) {
+            int first = start[to];
+            start[to] = m;
+            for (int i = first; i < start[to + 1]; ++i) {
                 int from = g.elist[i];
                 if (seen[from] == to) continue;
                 seen[from] = to;
-                G_out[from].push_back(to);
+                ++G_out.ends[from];
+                g.elist[m++] = from;
+            }
+        }
+        start[k] = m;
+        G_out.allocate();
+        for (int to = 0; to < k; ++to) {
+            for (int i = start[to]; i < start[to + 1]; ++i) {
+                int from = g.elist[i];
+                G_out.data[G_out.ends[from]++] = to;
             }
         }
         return k;
     }
 
-    int operator[](int k) const { return cmp[k]; }
+    int operator[](int v) const {
+        assert(0 <= v && v < (int)cmp.size());
+        return cmp[v];
+    }
 
-    vector<vector<int>> groups() const {
-        vector<vector<int>> result(sz.size());
-        for (int c = 0; c < int(sz.size()); ++c) result[c].reserve(sz[c]);
-        for (int v = 0; v < n; ++v) result[cmp[v]].push_back(v);
+    graph_detail::BlockList<int> groups() const {
+        assert((int)cmp.size() == n);
+        graph_detail::BlockList<int> result;
+        result.ends.assign(sz.begin(), sz.end());
+        result.allocate();
+        for (int v = 0; v < n; ++v) result.data[result.ends[cmp[v]]++] = v;
         return result;
     }
 };

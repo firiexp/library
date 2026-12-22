@@ -9,16 +9,17 @@ struct TwoSAT {
 
         int n = 0;
         vector<pair<int, int>> edges;
-        vector<int> vs, used, cmp;
+        vector<int> cmp;
         SCC() = default;
-        explicit SCC(int n) : n(n), used(n), cmp(n) {}
+        explicit SCC(int n) : n(n) {}
 
         void add_edge(int a, int b){
             edges.emplace_back(a, b);
         }
 
         int build() {
-            return scc_detail::decompose(CSR(n, edges), vs, used, cmp);
+            vector<int> active, used;
+            return scc_detail::decompose(CSR(n, edges), active, used, cmp);
         }
 
         int operator[](int k) const { return cmp[k]; }

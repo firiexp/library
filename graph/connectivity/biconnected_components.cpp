@@ -2,44 +2,7 @@
 #define FIRIEXP_LIBRARY_GRAPH_CONNECTIVITY_BICONNECTED_COMPONENTS_CPP
 
 #include "../internal/lowlink_dfs.cpp"
-
-namespace graph_detail {
-template<class T>
-struct BlockList {
-    struct Row {
-        typename vector<T>::const_iterator first, last;
-
-        auto begin() const { return first; }
-        auto end() const { return last; }
-        size_t size() const { return last - first; }
-        bool empty() const { return first == last; }
-        const T &operator[](size_t i) const {
-            assert(i < size());
-            return first[i];
-        }
-    };
-
-    vector<T> data;
-    vector<size_t> ends;
-
-    void reset(int n, size_t capacity) {
-        data.clear();
-        ends.clear();
-        data.reserve(capacity);
-        ends.reserve(n);
-    }
-
-    size_t size() const { return ends.size(); }
-    bool empty() const { return ends.empty(); }
-
-    Row operator[](size_t i) const {
-        assert(i < size());
-        return {data.begin() + (i ? ends[i - 1] : 0), data.begin() + ends[i]};
-    }
-
-    void finish() { ends.push_back(data.size()); }
-};
-}
+#include "../internal/block_list.cpp"
 
 class BiconnectedComponents : public graph_detail::LowLinkDFS {
     template<bool WithEdges>

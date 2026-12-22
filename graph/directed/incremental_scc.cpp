@@ -19,7 +19,7 @@ vector<int> incremental_scc(int n, const vector<pair<int, int>>& edges) {
 
     if (work.empty()) return answer;
     scc_detail::CSR g;
-    vector<int> index(n), vs, used, cmp;
+    vector<int> index(n), active, used, cmp;
     auto decompose = [&](int first, int last, int end, int& size) {
         if (end == last || size > 2LL * (last - first)) {
             for (int i = first; i < last; ++i) index[work[i].from] = index[work[i].to] = -1;
@@ -41,7 +41,7 @@ vector<int> incremental_scc(int n, const vector<pair<int, int>>& edges) {
             const auto& e = work[i];
             g.elist[--g.start[e.from]] = e.to;
         }
-        return scc_detail::decompose(g, vs, used, cmp);
+        return scc_detail::decompose(g, active, used, cmp);
     };
 
     int count = 0;
