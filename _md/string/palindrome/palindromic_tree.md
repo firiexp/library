@@ -32,13 +32,14 @@ documentation_of: //string/palindrome/palindromic_tree.cpp
 
 ### PalindromicPartition
 文字を追加するたびに、現在の文字列を非空の回文に分けるときの最少個数を求める。
+長さ $N$ まで予約すると、領域は $W \le 8$ なら $O(WN)$、$W > 8$ なら $O(N+WR)$。
 
 - `PalindromicPartition<W, start> dp(s)`
-  文字列 `s` から構築する。引数なしなら空文字列。時間 $O(WN+N\log N)$、領域 $O(WN)$
+  文字列 `s` から構築する。引数なしなら空文字列。$O(WN+N\log N)$
 - `void reserve(size_t n)`
   長さ `n` を見込んで領域を確保する。$O(N+WV)$
 - `int add(char c)`
-  末尾に文字 `c` を追加し、追加後の最少個数を返す。償却 $O(W+\log N)$
+  末尾に文字 `c` を追加し、追加後の最少個数を返す。償却 $O(W+\log N)$。再確保がなければ最悪 $O(W+\log N)$
 - `void build(const string& t)`
   末尾に文字列 `t` を追加する。償却 $O(|t|(W+\log N))$
 - `int count() const`
@@ -92,9 +93,11 @@ reverse(ranges.begin(), ranges.end());
 
 ### PalindromicPartition
 文字の追加に合わせて分割結果を更新するには `PalindromicPartition` を使う。
+最終的な長さが分かっていれば、最初に `reserve` でその長さを指定する。
 
 ```cpp
 PalindromicPartition<26> dp;
+dp.reserve(6);
 for (char c : string("abacdc")) {
     int parts = dp.add(c);
     cout << parts << '\n';
@@ -107,4 +110,5 @@ const auto &result = dp.partitions();
 
 ## 実装上の補足
 回文木（eertree）を構築し、分割には series link を使う動的計画法（[Proposition 9](https://arxiv.org/html/1506.04862v2#S4.SS1)）を用いる。
-1文字の追加でも suffix link をたどる回数が文字列長に比例することがある。
+`PalindromicPartition` は最長回文接尾辞の探索にも series link を使う。
+`PalindromicTree` では1文字の追加でも suffix link をたどる回数が文字列長に比例することがある。
