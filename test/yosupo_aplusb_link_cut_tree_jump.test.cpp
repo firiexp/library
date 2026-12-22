@@ -57,14 +57,16 @@ struct Forest {
 
 void check_get(const LinkCutTree<Monoid> &lct, const Forest &forest) {
     auto before = lct.nodes;
-    auto stack = lct.push_stack;
     for (int x = 0; x < forest.n; ++x) assert(lct.get(x) == forest.values[x]);
     for (int x = 0; x < forest.n; ++x) {
         auto a = before[x], b = lct.nodes[x];
-        assert(tie(a.l, a.r, a.p, a.sz, a.rev, a.val, a.sum, a.rsum) ==
-               tie(b.l, b.r, b.p, b.sz, b.rev, b.val, b.sum, b.rsum));
+        assert(tie(a.child[0], a.child[1], a.p, a.sz, a.rev, a.val, a.sum, a.rsum) ==
+               tie(b.child[0], b.child[1], b.p, b.sz, b.rev, b.val, b.sum, b.rsum));
     }
-    assert(lct.push_stack == stack);
+}
+
+void compare_edges(bool actual, bool expected) {
+    assert(actual == expected);
 }
 
 void pending_reverse_check() {
@@ -75,11 +77,13 @@ void pending_reverse_check() {
         lct.set(x, forest.values[x]);
     }
     for (auto [u, v] : vector<pair<int, int>>{{0, 1}, {1, 2}, {2, 3}, {3, 4}, {2, 5}, {5, 6}, {5, 7}, {7, 8}})
-        assert(lct.link(u, v) == forest.link(u, v));
+        compare_edges(lct.link(u, v), forest.link(u, v));
     for (int root : {0, 8, 4, 6}) {
         lct.evert(root);
         forest.evert(root);
-        assert(lct.nodes[root].rev);
+        int top = root;
+        while (!lct.is_root(top)) top = lct.nodes[top].p;
+        assert(lct.nodes[top].rev);
         check_get(lct, forest);
         for (int x : {root, 2, 8, 1, 5}) {
             forest.values[x] += 'x';
@@ -91,19 +95,21 @@ void pending_reverse_check() {
             string expected;
             for (int x : forest.path(u, v)) expected += forest.values[x];
             forest.evert(u);
-            assert(lct.fold(u, v) == expected);
+            auto actual = lct.fold(u, v);
+            assert(actual == expected);
         }
-        assert(lct.cut(2, 5) == forest.cut(2, 5));
+        compare_edges(lct.cut(2, 5), forest.cut(2, 5));
         for (int x : {2, 5, 6}) {
             forest.values[x] += 'y';
             lct.set(x, forest.values[x]);
         }
         for (int x = 0; x < 9; ++x) assert(lct.get_root(x) == forest.roots[x]);
-        assert(lct.link(2, 5) == forest.link(2, 5));
+        compare_edges(lct.link(2, 5), forest.link(2, 5));
         string expected;
         for (int x : forest.path(4, 8)) expected += forest.values[x];
         forest.evert(4);
-        assert(lct.fold(4, 8) == expected);
+        auto actual = lct.fold(4, 8);
+        assert(actual == expected);
     }
 }
 
@@ -118,21 +124,21 @@ void self_check() {
             lct.set(v, forest.values[v]);
             if (v && rng() % 2) {
                 int u = rng() % v;
-                assert(lct.link(u, v) == forest.link(u, v));
+                compare_edges(lct.link(u, v), forest.link(u, v));
             }
         }
         for (int step = 0; step < 250; ++step) {
             int u = rng() % n, v = rng() % n;
             int op = rng() % 6;
             if (op == 0) {
-                assert(lct.link(u, v) == forest.link(u, v));
+                compare_edges(lct.link(u, v), forest.link(u, v));
             } else if (op == 1) {
                 vector<pair<int, int>> edges;
                 for (int a = 0; a < n; ++a) for (int b = a + 1; b < n; ++b)
                     if (forest.edge[a][b]) edges.emplace_back(a, b);
                 if (!edges.empty() && rng() % 2) tie(u, v) = edges[rng() % edges.size()];
                 if (rng() % 2) swap(u, v);
-                assert(lct.cut(u, v) == forest.cut(u, v));
+                compare_edges(lct.cut(u, v), forest.cut(u, v));
             } else if (op == 2) {
                 forest.evert(u);
                 lct.evert(u);
@@ -145,7 +151,8 @@ void self_check() {
                 auto path = forest.path(u, v);
                 if (!path.empty()) {
                     forest.evert(u);
-                    assert(lct.dist(u, v) == (int)path.size() - 1);
+                    int d = lct.dist(u, v);
+                    assert(d == (int)path.size() - 1);
                 }
             }
             auto path = forest.path(u, v);
@@ -156,13 +163,14 @@ void self_check() {
                 assert(lct.jump(u, v, k) == -1);
                 for (int x = 0; x < n; ++x) {
                     auto a = before[x], b = lct.nodes[x];
-                    assert(tie(a.l, a.r, a.p, a.sz, a.rev, a.val, a.sum, a.rsum) ==
-                           tie(b.l, b.r, b.p, b.sz, b.rev, b.val, b.sum, b.rsum));
+                    assert(tie(a.child[0], a.child[1], a.p, a.sz, a.rev, a.val, a.sum, a.rsum) ==
+                           tie(b.child[0], b.child[1], b.p, b.sz, b.rev, b.val, b.sum, b.rsum));
                 }
             } else {
                 forest.evert(u);
                 int expected = k < length ? path[k] : -1;
-                assert(lct.jump(u, v, k) == expected);
+                int actual = lct.jump(u, v, k);
+                assert(actual == expected);
             }
             for (int x = 0; x < n; ++x) assert(lct.get_root(x) == forest.roots[x]);
             assert(lct.connected(u, v) == !path.empty());
@@ -180,10 +188,12 @@ void self_check() {
                 string expected;
                 for (int x : path) expected += forest.values[x];
                 forest.evert(u);
-                assert(lct.fold(u, v) == expected);
+                auto actual = lct.fold(u, v);
+                assert(actual == expected);
                 reverse(expected.begin(), expected.end());
                 forest.evert(v);
-                assert(lct.fold(v, u) == expected);
+                actual = lct.fold(v, u);
+                assert(actual == expected);
             }
         }
     }
@@ -224,7 +234,7 @@ void rotation_check() {
     lct.link(1, 0);
     lct.link(2, 1);
     lct.expose(2);
-    int x = lct.nodes[2].l;
+    int x = lct.nodes[2].child[0];
     lct.push(x);
     lct.rotate(x);
     assert(lct.is_root(x));
@@ -233,7 +243,52 @@ void rotation_check() {
     assert(lct.nodes[x].rsum == "efcdab");
 }
 
+struct Endpoints {
+    struct T {
+        long long first, last;
+        int count;
+        T(long long a, long long b, int n) : first(a), last(b), count(n) {}
+    };
+    static T e() { return T(0, 0, 0); }
+    static T f(const T &a, const T &b) {
+        if (!a.count) return b;
+        if (!b.count) return a;
+        return T(a.first, b.last, a.count + b.count);
+    }
+};
+
+void chain_check() {
+    LinkCutTree<Endpoints> empty(0);
+    assert(empty.nodes.empty());
+    int n = 200000;
+    LinkCutTree<Endpoints> lct(n);
+    for (int i = 0; i < n; ++i) {
+        long long value = i == 0 ? LLONG_MIN : i == n - 1 ? LLONG_MAX : i;
+        lct.set(i, {value, value, 1});
+        if (i) compare_edges(lct.link(i - 1, i), true);
+    }
+    auto forward = lct.fold(0, n - 1);
+    auto backward = lct.fold(n - 1, 0);
+    assert(forward.count == n && forward.first == LLONG_MIN && forward.last == LLONG_MAX);
+    assert(backward.count == n && backward.first == LLONG_MAX && backward.last == LLONG_MIN);
+    for (int k : {INT_MIN, -1, 0, 1, n / 2, n - 1, n, INT_MAX}) {
+        lct.evert(n - 1);
+        int actual = lct.jump(0, n - 1, k);
+        assert(actual == (k < 0 || n <= k ? -1 : k));
+        assert(lct.get_root(n / 2) == (k < 0 ? n - 1 : 0));
+    }
+    compare_edges(lct.cut(n - 1, 0), false);
+    assert(lct.get_root(0) == n - 1);
+    compare_edges(lct.link(1, n - 1), false);
+    assert(lct.get_root(n - 1) == 1);
+    compare_edges(lct.cut(n / 2, n / 2 - 1), true);
+    int actual = lct.jump(0, n - 1, 0);
+    assert(actual == -1 && lct.get_root(1) == 0);
+    assert(lct.lca(0, n - 1) == -1);
+}
+
 int main() {
+    chain_check();
     connection_check();
     rotation_check();
     pending_reverse_check();

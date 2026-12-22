@@ -6,37 +6,37 @@ struct LinkCutTree {
     using T = typename M::T;
 
     struct Node {
-        int l, r, p, sz;
-        bool rev;
-        T val, sum, rsum;
-        Node() : l(-1), r(-1), p(-1), sz(1), rev(false), val(M::e()), sum(M::e()), rsum(M::e()) {}
+        int child[2] = {-1, -1}, p = -1, sz = 1;
+        bool rev = false;
+        T val = M::e(), sum = M::e(), rsum = M::e();
     };
 
     int n;
     vector<Node> nodes;
-    vector<int> push_stack;
 
-    explicit LinkCutTree(int n) : n(n), nodes(n), push_stack() {
-        push_stack.reserve(64);
+    explicit LinkCutTree(int n) : n(n) {
+        assert(n >= 0);
+        nodes.resize(n);
     }
 
     bool is_root(int x) const {
+        assert(0 <= x && x < n);
         int p = nodes[x].p;
-        return p == -1 || (nodes[p].l != x && nodes[p].r != x);
+        return p == -1 || (nodes[p].child[0] != x && nodes[p].child[1] != x);
     }
 
     void reverse(int x) {
         if (x == -1) return;
         Node &nx = nodes[x];
-        swap(nx.l, nx.r);
+        swap(nx.child[0], nx.child[1]);
         swap(nx.sum, nx.rsum);
         nx.rev ^= 1;
     }
 
     void push(int x) {
         if (x == -1 || !nodes[x].rev) return;
-        reverse(nodes[x].l);
-        reverse(nodes[x].r);
+        reverse(nodes[x].child[0]);
+        reverse(nodes[x].child[1]);
         nodes[x].rev = false;
     }
 
@@ -45,14 +45,14 @@ struct LinkCutTree {
         nx.sz = 1;
         nx.sum = nx.val;
         nx.rsum = nx.val;
-        if (nx.l != -1) {
-            int y = nx.l;
+        if (nx.child[0] != -1) {
+            int y = nx.child[0];
             nx.sz += nodes[y].sz;
             nx.sum = M::f(nodes[y].sum, nx.sum);
             nx.rsum = M::f(nx.rsum, nodes[y].rsum);
         }
-        if (nx.r != -1) {
-            int y = nx.r;
+        if (nx.child[1] != -1) {
+            int y = nx.child[1];
             nx.sz += nodes[y].sz;
             nx.sum = M::f(nx.sum, nodes[y].sum);
             nx.rsum = M::f(nodes[y].rsum, nx.rsum);
@@ -60,38 +60,33 @@ struct LinkCutTree {
     }
 
 private:
-    void rotate_links(int x) {
-        Node &nx = nodes[x];
-        int p = nx.p;
-        Node &np = nodes[p];
-        int g = np.p;
-        if (np.l == x) {
-            int b = nx.r;
-            nx.r = p;
-            np.l = b;
-            if (b != -1) nodes[b].p = p;
-        } else {
-            int b = nx.l;
-            nx.l = p;
-            np.r = b;
-            if (b != -1) nodes[b].p = p;
-        }
-        np.p = x;
-        nx.p = g;
-        if (g != -1) {
-            Node &ng = nodes[g];
-            if (ng.l == p) {
-                ng.l = x;
-            } else if (ng.r == p) {
-                ng.r = x;
-            }
-        }
+    void rotate_up(int x, int p, int d) {
+        int middle = nodes[x].child[1 - d];
+        nodes[p].child[d] = middle;
+        if (middle != -1) nodes[middle].p = p;
+        nodes[x].child[1 - d] = p;
+        nodes[p].p = x;
         pull(p);
+    }
+
+    bool replace(int top, int x, int up) {
+        nodes[x].p = up;
+        if (up == -1) return false;
+        Node &a = nodes[up];
+        if (a.child[0] == top) a.child[0] = x;
+        else if (a.child[1] == top) a.child[1] = x;
+        else return false;
+        return true;
     }
 
 public:
     void rotate(int x) {
-        rotate_links(x);
+        assert(!is_root(x));
+        int p = nodes[x].p, up = nodes[p].p;
+        push(p);
+        push(x);
+        rotate_up(x, p, nodes[p].child[1] == x);
+        replace(p, x, up);
         pull(x);
     }
 
@@ -100,94 +95,112 @@ public:
             push(x);
             return;
         }
-        push_stack.clear();
-        push_stack.emplace_back(x);
-        for (int y = x; !is_root(y); y = nodes[y].p) push_stack.emplace_back(nodes[y].p);
-        for (int i = (int)push_stack.size() - 1; i >= 0; --i) {
-            push(push_stack[i]);
-        }
-        while (!is_root(x)) {
-            int p = nodes[x].p;
-            int g = nodes[p].p;
-            if (!is_root(p)) {
-                bool zigzig = (nodes[p].l == x) == (nodes[g].l == p);
-                rotate_links(zigzig ? p : x);
+        int p = nodes[x].p;
+        while (true) {
+            bool single = is_root(p);
+            int top = single ? p : nodes[p].p;
+            int up = nodes[top].p;
+            if (!single) push(top);
+            push(p);
+            push(x);
+            int d = nodes[p].child[1] == x;
+            if (!single) {
+                int side = nodes[top].child[1] == p;
+                if (side == d) rotate_up(p, top, side);
+                else {
+                    rotate_up(x, p, d);
+                    p = top;
+                    d = side;
+                }
             }
-            rotate_links(x);
+            rotate_up(x, p, d);
+            if (!replace(top, x, up)) break;
+            p = up;
         }
         pull(x);
     }
 
-    int expose(int x) {
-        int rp = -1;
-        for (int cur = x; cur != -1; cur = nodes[cur].p) {
-            splay(cur);
-            if (nodes[cur].r != rp) {
-                nodes[cur].r = rp;
-                pull(cur);
+private:
+    int access(int x) {
+        assert(0 <= x && x < n);
+        int last = -1;
+        for (int v = x; v != -1; v = nodes[v].p) {
+            splay(v);
+            if (nodes[v].child[1] != last) {
+                nodes[v].child[1] = last;
+                pull(v);
             }
-            rp = cur;
+            last = v;
         }
-        splay(x);
-        return rp;
+        return last;
     }
 
-    void evert(int x) {
-        expose(x);
-        reverse(x);
+    int reroot(int u) {
+        int top = access(u);
+        reverse(top);
+        return top;
     }
+
+    int path(int u, int v) {
+        int first = reroot(u);
+        int last = access(v);
+        return first == last || nodes[first].p != -1 ? last : -1;
+    }
+
+public:
+    int expose(int x) {
+        int top = access(x);
+        if (top != x) splay(x);
+        return top;
+    }
+
+    void evert(int x) { reroot(x); }
 
     int get_root(int x) {
-        expose(x);
-        while (nodes[x].l != -1) {
+        x = access(x);
+        while (nodes[x].child[0] != -1) {
             push(x);
-            x = nodes[x].l;
+            x = nodes[x].child[0];
         }
         splay(x);
         return x;
     }
 
-    bool connected(int u, int v) {
-        if (u == v) return true;
-        expose(u);
-        expose(v);
-        return nodes[u].p != -1;
-    }
+    bool connected(int u, int v) { return lca(u, v) != -1; }
 
     bool link(int u, int v) {
-        evert(u);
-        expose(v);
-        if (u == v || nodes[u].p != -1) return false;
-        nodes[u].p = v;
-        nodes[v].r = u;
-        pull(v);
+        int first = reroot(u);
+        int last = access(v);
+        if (first == last || nodes[first].p != -1) return false;
+        if (last != v) splay(v);
+        nodes[first].p = v;
         return true;
     }
 
     bool cut(int u, int v) {
-        evert(u);
-        expose(v);
-        if (nodes[v].l != u || nodes[u].r != -1) return false;
-        nodes[v].l = -1;
-        nodes[u].p = -1;
-        pull(v);
+        int top = path(u, v);
+        if (top == -1 || nodes[top].sz != 2) return false;
+        nodes[top].child[top == u] = -1;
+        nodes[top == u ? v : u].p = -1;
+        pull(top);
         return true;
     }
 
     int lca(int u, int v) {
+        assert(0 <= u && u < n && 0 <= v && v < n);
         if (u == v) return u;
-        expose(u);
-        int ancestor = expose(v);
-        return nodes[u].p == -1 ? -1 : ancestor;
+        int first = access(u);
+        int last = access(v);
+        return first == last || nodes[first].p != -1 ? last : -1;
     }
 
     int parent(int x) {
         expose(x);
-        if (nodes[x].l == -1) return -1;
-        x = nodes[x].l;
+        if (nodes[x].child[0] == -1) return -1;
+        x = nodes[x].child[0];
         push(x);
-        while (nodes[x].r != -1) {
-            x = nodes[x].r;
+        while (nodes[x].child[1] != -1) {
+            x = nodes[x].child[1];
             push(x);
         }
         splay(x);
@@ -201,26 +214,26 @@ public:
     }
 
     T get(int x) const {
+        assert(0 <= x && x < n);
         return nodes[x].val;
     }
 
     T fold(int u, int v) {
-        evert(u);
-        expose(v);
-        return nodes[v].sum;
+        int top = path(u, v);
+        assert(top != -1);
+        return nodes[top].sum;
     }
 
     template<class F>
     int find_first_false(int u, int v, F pred) {
         assert(pred(M::e()));
-        evert(u);
-        expose(v);
-        if (pred(nodes[v].sum)) return -1;
+        int x = path(u, v);
+        assert(x != -1);
+        if (pred(nodes[x].sum)) return -1;
         T prefix = M::e();
-        int x = v;
         while (true) {
             push(x);
-            int left = nodes[x].l;
+            int left = nodes[x].child[0];
             if (left != -1) {
                 T next = M::f(prefix, nodes[left].sum);
                 if (!pred(next)) {
@@ -234,34 +247,34 @@ public:
                 splay(x);
                 return x;
             }
-            x = nodes[x].r;
+            x = nodes[x].child[1];
         }
     }
 
     int dist(int u, int v) {
-        evert(u);
-        expose(v);
-        return nodes[v].sz - 1;
+        int top = path(u, v);
+        assert(top != -1);
+        return nodes[top].sz - 1;
     }
 
     int jump(int u, int v, int k) {
         if (k < 0) return -1;
-        evert(u);
-        expose(v);
-        if ((u != v && nodes[u].p == -1) || k >= nodes[v].sz) return -1;
-        int x = v;
+        int x = path(u, v);
+        if (x == -1 || k >= nodes[x].sz) return -1;
+        if (k == 0) return u;
+        if (k == nodes[x].sz - 1) return v;
         while (true) {
             push(x);
-            int left = nodes[x].l == -1 ? 0 : nodes[nodes[x].l].sz;
+            int left = nodes[x].child[0] == -1 ? 0 : nodes[nodes[x].child[0]].sz;
             if (k == left) {
                 splay(x);
                 return x;
             }
             if (k < left) {
-                x = nodes[x].l;
+                x = nodes[x].child[0];
             } else {
                 k -= left + 1;
-                x = nodes[x].r;
+                x = nodes[x].child[1];
             }
         }
     }
