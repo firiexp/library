@@ -45,6 +45,31 @@ void check(const vector<vector<int>> &g) {
 }
 
 int main() {
+    for (int cut : {1, 2, 23, 40, 78}) {
+        for (int missing : {0, 1}) {
+            vector<vector<int>> g(83);
+            for (int v = 0; v < 83; ++v) for (int u = 0; u < v; ++u) {
+                if (v < 79 && (u < cut) == (v < cut)) continue;
+                if (missing && u == 0 && v == cut) continue;
+                g[u].push_back(v);
+                g[v].push_back(u);
+            }
+            check(g);
+        }
+    }
+    {
+        int n = 100000;
+        vector<vector<int>> star(n);
+        for (int v = 1; v < n; ++v) {
+            star[0].push_back(v);
+            star[v].push_back(0);
+        }
+        auto parts = complement_components(star);
+        assert(parts.size() == 2);
+        if (parts[0].size() > parts[1].size()) swap(parts[0], parts[1]);
+        assert(parts[0] == vector<int>{0});
+        assert(int(parts[1].size()) == n - 1);
+    }
     for (int n = 0; n <= 6; ++n) {
         int m = n * (n - 1) / 2;
         for (int mask = 0; mask < (1 << m); ++mask) {
