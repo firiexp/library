@@ -8,13 +8,13 @@ documentation_of: //datastructure/interval/interval_set.cpp
 区間の追加・削除、被覆長、点を含む区間、mex、前後の区間取得を扱う。
 
 ## できること
-保持する区間数を $N$、操作で触れる区間数を $k$ とする。
+保持する区間数を $N$、操作で触れる区間数を $k$ とする。使用領域は $O(N)$。
 座標の型は `T`、長さの型は `SumT`（既定は `long long`）とする。
 
 - `IntervalSet<T, SumT> st`
   空の区間集合を作る。$O(1)$
 - `bool empty()`
-  区間が 1 つもなければ `true`。$O(1)$
+  区間が1つもなければ `true`。$O(1)$
 - `int size()`
   現在の区間数を返す。$O(1)$
 - `SumT total_length()`
@@ -26,7 +26,7 @@ documentation_of: //datastructure/interval/interval_set.cpp
 - `bool contains(T x)`
   `x` を含むなら `true`。$O(\log N)$
 - `Interval find_interval(T x)`
-  `x` を含む区間を返す。なければ `{-1, -1}`。$O(\log N)$
+  `x` を含む区間を返す。なければ `{T(-1), T(-1)}`。$O(\log N)$
 - `void for_each_interval(T l, T r, f) const`
   各区間と `[l, r)` の共通部分を左から順に `f(T a, T b)` に渡す。$O(\log N+k)$
 - `Interval insert(T l, T r)`, `Interval insert(T l, T r, f)`
@@ -40,13 +40,17 @@ documentation_of: //datastructure/interval/interval_set.cpp
 - `T mex(T x)`
   `x` 以上で和集合に含まれない最小値を返す。$O(\log N)$
 - `Interval prev_interval(T x)`
-  左端が `x` 以下で最大の区間を返す。なければ `{-1, -1}`。$O(\log N)$
+  左端が `x` 以下で最大の区間を返す。なければ `{T(-1), T(-1)}`。$O(\log N)$
 - `Interval next_interval(T x)`
-  `x` を含む区間、なければ左端が `x` 以上で最小の区間を返す。なければ `{-1, -1}`。$O(\log N)$
+  `x` を含む区間、なければ左端が `x` 以上で最小の区間を返す。なければ `{T(-1), T(-1)}`。$O(\log N)$
 - `void clear()`
   全区間を消す。$O(N)$
 
 ## 使い方
+座標型 `T` にはコピー、代入、`<` による比較が必要。検索で区間が見つからない場合の番兵には `T(-1)` を使う。符号なし整数型では最大値になる。
+長さの型 `SumT` には `0` からの暗黙変換、コピー、代入、`+=`、`-=` が必要。和集合の全長が収まる型を選ぶ。
+両方が標準の整数型なら、座標の差を符号なしで求める。それ以外は両端の座標を `SumT` に変換でき、`SumT` 同士で減算できるようにする。
+
 コールバック `f` には空でない半開区間 `[a, b)` を左から順に渡す。`f` の中では同じ集合を更新せず、計算量は `f` の実行時間を除く。
 
 `insert` は隣接区間も併合するので、整数集合を `[x, x + 1)` の集まりとして表す用途にも向く。
@@ -64,5 +68,5 @@ auto mx = st.mex(2);           // 3
 `removed` には `[3, 5)` と `[7, 8)` が入り、集合には `[2, 3)` と `[8, 9)` が残る。
 
 ## 実装上の補足
-- 互いに素な区間を `std::set` で管理し、更新時は既存ノードを再利用する
-- 区間取得で見つからない場合の番兵に `{-1, -1}` を使うため、`T` は `-1` を表せる型にする
+区間を最大64個ずつ配列にまとめ、先頭区間の左端をキーに `std::map` で管理する。
+更新後はイテレータや区間への参照を取り直す。

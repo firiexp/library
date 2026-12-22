@@ -9,44 +9,130 @@ public:
     };
 
 private:
-    struct StoredInterval {
-        mutable Interval value;
-    };
+    static constexpr int capacity = 64;
+    using Block = vector<Interval>;
+    using Tree = map<T, Block>;
+    using Iterator = typename Tree::iterator;
+    Tree blocks;
+    int count = 0;
+    SumT total = 0;
 
-    struct Compare {
-        using is_transparent = void;
-
-        bool operator()(const StoredInterval& a, const StoredInterval& b) const {
-            return a.value.l < b.value.l;
-        }
-        bool operator()(const StoredInterval& a, const T& x) const {
-            return a.value.l < x;
-        }
-        bool operator()(const T& x, const StoredInterval& a) const {
-            return x < a.value.l;
-        }
-    };
-
-    set<StoredInterval, Compare> st_;
-    SumT total_ = 0;
-
-    static SumT seg_len(const Interval& seg) {
-        return static_cast<SumT>(seg.r) - static_cast<SumT>(seg.l);
+    static SumT length(T l, T r) {
+        if constexpr (is_integral_v<T> && !is_same_v<T, bool> && is_integral_v<SumT>) {
+            using U = make_unsigned_t<T>;
+            return static_cast<SumT>(U(U(r) - U(l)));
+        } else return static_cast<SumT>(r) - static_cast<SumT>(l);
     }
 
-    typename set<StoredInterval, Compare>::const_iterator find_interval_it(T x) const {
-        auto it = st_.upper_bound(x);
-        if (it == st_.begin()) return st_.end();
-        --it;
-        if (it->value.l <= x && x < it->value.r) return it;
-        return st_.end();
+    static Interval missing() { return {T(-1), T(-1)}; }
+
+    template<bool touch, class Map>
+    static auto locate(Map &tree, const T &x) {
+        auto before = [&](const Interval &seg) { return touch ? seg.r < x : !(x < seg.r); };
+        auto it = tree.begin();
+        if (it == tree.end() || !before(it->second.front())) return pair{it, 0};
+        if (tree.size() > 1 && before(it->second.back())) {
+            auto last = prev(tree.end());
+            if (before(last->second.back())) return pair{tree.end(), 0};
+            it = prev(tree.upper_bound(x));
+        }
+        const auto &a = it->second;
+        if (before(a.back())) return pair{next(it), 0};
+        int i = 0, n = int(a.size());
+        for (int width = n; width > 1; width -= width / 2) {
+            int mid = i + width / 2;
+            if (before(a[mid - 1])) i = mid;
+        }
+        return pair{it, i};
+    }
+
+    Iterator rekey(Iterator it) {
+        auto node = blocks.extract(it++);
+        node.key() = node.mapped().front().l;
+        return blocks.insert(it, move(node));
+    }
+
+    void refresh(Iterator it) {
+        auto &a = it->second;
+        if (a.size() < capacity / 4 && blocks.size() > 1) {
+            auto b = next(it);
+            if (b != blocks.end() && a.size() + b->second.size() <= capacity) {
+                a.insert(a.end(), b->second.begin(), b->second.end());
+                blocks.erase(b);
+            }
+        }
+        if (blocks.size() > 1 && (it->first < a[0].l || a[0].l < it->first)) rekey(it);
+    }
+
+    void put(Iterator it, int i, Interval value) {
+        assert(count < numeric_limits<int>::max());
+        ++count;
+        if (i == 0 && it != blocks.begin()) {
+            --it;
+            i = int(it->second.size());
+        }
+        if (blocks.size() == 1 && it->second.size() == capacity) it = rekey(it);
+        if (it == blocks.end() || (i == capacity && next(it) == blocks.end())) {
+            auto &a = blocks.emplace_hint(blocks.end(), value.l, Block{})->second;
+            a.reserve(capacity + 1);
+            a.push_back(value);
+            return;
+        }
+        auto &a = it->second;
+        a.insert(a.begin() + i, value);
+        if (a.size() > capacity) {
+            auto &b = blocks.emplace_hint(next(it), a[capacity / 2].l, Block{})->second;
+            b.reserve(capacity + 1);
+            b.assign(a.begin() + capacity / 2, a.end());
+            a.erase(a.begin() + capacity / 2, a.end());
+        }
+        if (i == 0) refresh(it);
+    }
+
+    template<bool join>
+    void consume(Iterator it, int i, T &r, SumT &sum) {
+        while (it != blocks.end()) {
+            auto &a = it->second;
+            int j = i;
+            while (j < int(a.size())) {
+                const auto &seg = a[j];
+                if constexpr (join) {
+                    if (r < seg.l) break;
+                    r = max(r, seg.r);
+                    sum -= length(seg.l, seg.r);
+                } else {
+                    if (r < seg.r) break;
+                    sum += length(seg.l, seg.r);
+                }
+                ++j;
+            }
+            bool done = j < int(a.size());
+            if constexpr (!join) {
+                if (done && a[j].l < r) {
+                    sum += length(a[j].l, r);
+                    a[j].l = r;
+                }
+            }
+            count -= j - i;
+            if (i == 0 && !done) it = blocks.erase(it);
+            else {
+                if (i != j) a.erase(a.begin() + i, a.begin() + j);
+                if (done) {
+                    if (i == 0 || (!join && a.size() < capacity / 4)) refresh(it);
+                    return;
+                }
+                ++it;
+            }
+            i = 0;
+        }
     }
 
 public:
     class const_iterator {
         friend class IntervalSet;
-        typename set<StoredInterval, Compare>::const_iterator it;
-        explicit const_iterator(typename set<StoredInterval, Compare>::const_iterator it) : it(it) {}
+        typename Tree::const_iterator it;
+        int i = 0;
+        explicit const_iterator(typename Tree::const_iterator it, int i = 0) : it(it), i(i) {}
 
     public:
         using iterator_category = bidirectional_iterator_tag;
@@ -56,132 +142,125 @@ public:
         using reference = const Interval&;
 
         const_iterator() = default;
-        reference operator*() const { return it->value; }
-        pointer operator->() const { return &it->value; }
-        const_iterator& operator++() { ++it; return *this; }
+        reference operator*() const { return it->second[i]; }
+        pointer operator->() const { return &it->second[i]; }
+        const_iterator& operator++() {
+            if (++i == int(it->second.size())) {
+                ++it;
+                i = 0;
+            }
+            return *this;
+        }
         const_iterator operator++(int) { auto old = *this; ++*this; return old; }
-        const_iterator& operator--() { --it; return *this; }
+        const_iterator& operator--() {
+            if (i == 0) i = int((--it)->second.size());
+            --i;
+            return *this;
+        }
         const_iterator operator--(int) { auto old = *this; --*this; return old; }
-        bool operator==(const const_iterator& other) const { return it == other.it; }
+        bool operator==(const const_iterator& other) const { return it == other.it && i == other.i; }
         bool operator!=(const const_iterator& other) const { return !(*this == other); }
     };
 
-    IntervalSet() = default;
-
-    bool empty() const {
-        return st_.empty();
-    }
-
-    int size() const {
-        return (int)st_.size();
-    }
-
-    SumT total_length() const {
-        return total_;
-    }
-
-    const_iterator begin() const {
-        return const_iterator(st_.begin());
-    }
-
-    const_iterator end() const {
-        return const_iterator(st_.end());
-    }
+    bool empty() const { return blocks.empty(); }
+    int size() const { return count; }
+    SumT total_length() const { return total; }
+    const_iterator begin() const { return const_iterator(blocks.begin()); }
+    const_iterator end() const { return const_iterator(blocks.end()); }
 
     vector<Interval> intervals() const {
-        return vector<Interval>(begin(), end());
+        vector<Interval> result;
+        result.reserve(count);
+        for (const auto &b : blocks) result.insert(result.end(), b.second.begin(), b.second.end());
+        return result;
     }
 
     bool contains(T x) const {
-        return find_interval_it(x) != st_.end();
+        if (empty()) return false;
+        auto [it, i] = locate<false>(blocks, x);
+        return it != blocks.end() && !(x < it->second[i].l);
     }
 
     Interval find_interval(T x) const {
-        auto it = find_interval_it(x);
-        if (it == st_.end()) return {-1, -1};
-        return it->value;
+        auto [it, i] = locate<false>(blocks, x);
+        if (it == blocks.end() || x < it->second[i].l) return missing();
+        return it->second[i];
     }
 
     Interval insert(T l, T r) {
         if (!(l < r)) return {l, l};
-
-        auto it = st_.lower_bound(l);
-
-        if (it != st_.begin()) {
-            auto pit = prev(it);
-            if (pit->value.r >= l) it = pit;
+        auto [first, i] = locate<true>(blocks, l);
+        if (first == blocks.end() || r < first->second[i].l) {
+            total += length(l, r);
+            put(first, i, {l, r});
+            return {l, r};
         }
-
-        if (it != st_.end() && it->value.l <= l && r <= it->value.r) return it->value;
-        if (it == st_.end() || r < it->value.l) {
-            total_ += static_cast<SumT>(r) - static_cast<SumT>(l);
-            return st_.insert(it, StoredInterval{{l, r}})->value;
+        auto &a = first->second;
+        auto &seg = a[i];
+        if (!(l < seg.l)) {
+            if (!(seg.r < r)) return seg;
+            if (i + 1 < int(a.size()) && !(a[i + 1].r < r)) {
+                if (r < a[i + 1].l) {
+                    total += length(seg.r, r);
+                    seg.r = r;
+                } else {
+                    total += length(seg.r, a[i + 1].l);
+                    seg.r = a[i + 1].r;
+                    --count;
+                    a.erase(a.begin() + i + 1);
+                }
+                Interval ret = seg;
+                if (a.size() < capacity / 4 && blocks.size() > 1) refresh(first);
+                return ret;
+            }
         }
-
-        l = min(l, it->value.l);
-        r = max(r, it->value.r);
-        total_ -= seg_len(it->value);
-        auto first = it++;
-        while (it != st_.end() && it->value.l <= r) {
-            r = max(r, it->value.r);
-            total_ -= seg_len(it->value);
-            it = st_.erase(it);
-        }
-
-        total_ += static_cast<SumT>(r) - static_cast<SumT>(l);
-        if (!(l < first->value.l)) {
-            first->value.r = r;
-            return first->value;
-        }
-        auto node = st_.extract(first);
-        node.value().value = {l, r};
-        return st_.insert(it, move(node))->value;
+        total -= length(seg.l, seg.r);
+        l = min(l, seg.l);
+        r = max(r, seg.r);
+        consume<true>(first, i + 1, r, total);
+        total += length(l, r);
+        bool moved = l < seg.l;
+        seg = {l, r};
+        if (moved || (blocks.size() > 1 && a.size() < capacity / 4)) refresh(first);
+        return {l, r};
     }
 
     SumT erase(T l, T r) {
         if (!(l < r)) return 0;
-
+        auto [it, i] = locate<false>(blocks, l);
+        if (it == blocks.end() || !(it->second[i].l < r)) return 0;
         SumT removed = 0;
-
-        auto it = st_.lower_bound(l);
-        if (it != st_.begin()) --it;
-
-        while (it != st_.end() && it->value.l < r) {
-            if (it->value.r <= l) {
-                ++it;
-                continue;
+        auto &seg = it->second[i];
+        if (seg.l < l) {
+            T end = seg.r;
+            seg.r = l;
+            removed += length(l, min(end, r));
+            if (r < end) put(it, i + 1, {r, end});
+            if (end < r) consume<false>(it, i + 1, r, removed);
+        } else if (i > 0 && !(seg.r < r)) {
+            removed += length(seg.l, r);
+            if (r < seg.r) seg.l = r;
+            else {
+                auto &a = it->second;
+                a.erase(a.begin() + i);
+                --count;
+                if (a.size() < capacity / 4 && blocks.size() > 1) refresh(it);
             }
-
-            Interval cur = it->value;
-            T a = max(cur.l, l);
-            T b = min(cur.r, r);
-            removed += static_cast<SumT>(b) - static_cast<SumT>(a);
-
-            if (cur.l < l) {
-                it->value.r = l;
-                ++it;
-                if (r < cur.r) st_.insert(it, StoredInterval{{r, cur.r}});
-            } else if (r < cur.r) {
-                auto node = st_.extract(it++);
-                node.value().value.l = r;
-                st_.insert(it, move(node));
-            } else {
-                it = st_.erase(it);
-            }
-        }
-
-        total_ -= removed;
+        } else consume<false>(it, i, r, removed);
+        total -= removed;
         return removed;
     }
 
     template<class Callback>
     void for_each_interval(T l, T r, Callback callback) const {
         if (!(l < r)) return;
-        auto it = st_.upper_bound(l);
-        if (it != st_.begin() && l < prev(it)->value.r) --it;
-        for (; it != st_.end() && it->value.l < r; ++it) {
-            const Interval& seg = it->value;
-            callback(max(l, seg.l), min(r, seg.r));
+        auto [it, i] = locate<false>(blocks, l);
+        for (; it != blocks.end(); ++it, i = 0) {
+            const auto &a = it->second;
+            for (; i < int(a.size()); ++i) {
+                if (!(a[i].l < r)) return;
+                callback(max(l, a[i].l), min(r, a[i].r));
+            }
         }
     }
 
@@ -204,38 +283,34 @@ public:
 
     SumT covered_length(T l, T r) const {
         SumT res = 0;
-        for_each_interval(l, r, [&](T a, T b) {
-            res += static_cast<SumT>(b) - static_cast<SumT>(a);
-        });
+        for_each_interval(l, r, [&](T a, T b) { res += length(a, b); });
         return res;
     }
 
     T mex(T x) const {
-        auto it = find_interval_it(x);
-        if (it == st_.end()) return x;
-        return it->value.r;
+        auto [it, i] = locate<false>(blocks, x);
+        return it == blocks.end() || x < it->second[i].l ? x : it->second[i].r;
     }
 
     void clear() {
-        st_.clear();
-        total_ = 0;
+        blocks.clear();
+        total = 0;
+        count = 0;
     }
 
     Interval prev_interval(T x) const {
-        auto it = st_.upper_bound(x);
-        if (it == st_.begin()) return {-1, -1};
-        --it;
-        return it->value;
+        if (empty()) return missing();
+        auto [it, i] = locate<false>(blocks, x);
+        const_iterator pos(it, i);
+        if (pos != end() && !(x < pos->l)) return *pos;
+        if (pos == begin()) return missing();
+        return *--pos;
     }
 
     Interval next_interval(T x) const {
-        auto it = st_.upper_bound(x);
-        if (it != st_.begin()) {
-            auto before = prev(it);
-            if (x < before->value.r) return before->value;
-        }
-        if (it == st_.end()) return {-1, -1};
-        return it->value;
+        if (empty()) return missing();
+        auto [it, i] = locate<false>(blocks, x);
+        return it == blocks.end() ? missing() : it->second[i];
     }
 };
 

@@ -4,18 +4,12 @@
 
 using namespace std;
 
-#include <cstdio>
-#include <cstring>
-#include <string>
-#include <type_traits>
-
-#include <charconv>
 #include "../util/basic/fastio.cpp"
 #include "../datastructure/interval/interval_set.cpp"
 
 int main() {
-    Scanner sc;
-    Printer pr;
+    static Scanner sc;
+    static Printer pr;
 
     int n, q;
     string t;
