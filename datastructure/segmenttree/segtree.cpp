@@ -60,53 +60,13 @@ struct SegmentTree {
     template<class F>
     int search_right(int l, F cond) const {
         assert(0 <= l && l <= n);
-        if (l == n) return n;
-        T val = M::e();
-        l += sz;
-        do {
-            while (!(l & 1)) l /= 2;
-            T next = M::f(val, seg[l]);
-            if (!cond(next)) {
-                while (l < sz) {
-                    l *= 2;
-                    next = M::f(val, seg[l]);
-                    if (cond(next)) {
-                        val = move(next);
-                        l++;
-                    }
-                }
-                return l - sz;
-            }
-            val = move(next);
-            l++;
-        } while (l & (l - 1));
-        return n;
+        return segment_tree_detail::boundary<true, M>(seg, sz, n, l, cond, 0, [](int) {});
     }
 
     template<class F>
     int search_left(int r, F cond) const {
         assert(0 <= r && r <= n);
-        if (r == 0) return 0;
-        T val = M::e();
-        r += sz;
-        do {
-            r--;
-            while (r > 1 && (r & 1)) r /= 2;
-            T next = M::f(seg[r], val);
-            if (!cond(next)) {
-                while (r < sz) {
-                    r = 2 * r + 1;
-                    next = M::f(seg[r], val);
-                    if (cond(next)) {
-                        val = move(next);
-                        r--;
-                    }
-                }
-                return r + 1 - sz;
-            }
-            val = move(next);
-        } while (r & (r - 1));
-        return 0;
+        return segment_tree_detail::boundary<false, M>(seg, sz, n, r, cond, 0, [](int) {});
     }
 
     T get(int k) const {

@@ -100,56 +100,13 @@ struct LazySegmentTree {
     template<class F>
     int search_right(int l, F cond) {
         assert(0 <= l && l <= n);
-        if (l == n) return n;
-        thrust(l += sz);
-        T val = M::e();
-        do {
-            while (!(l & 1)) l /= 2;
-            T next = M::f(val, seg[l]);
-            if (!cond(next)) {
-                while (l < sz) {
-                    eval(l);
-                    l *= 2;
-                    next = M::f(val, seg[l]);
-                    if (cond(next)) {
-                        val = move(next);
-                        l++;
-                    }
-                }
-                return l - sz;
-            }
-            val = move(next);
-            l++;
-        } while (l & (l - 1));
-        return n;
+        return segment_tree_detail::boundary<true, M>(seg, sz, n, l, cond, pending_height, [&](int k) { eval(k); });
     }
 
     template<class F>
     int search_left(int r, F cond) {
         assert(0 <= r && r <= n);
-        if (r == 0) return 0;
-        r += sz;
-        thrust(r - 1);
-        T val = M::e();
-        do {
-            r--;
-            while (r > 1 && (r & 1)) r /= 2;
-            T next = M::f(seg[r], val);
-            if (!cond(next)) {
-                while (r < sz) {
-                    eval(r);
-                    r = 2 * r + 1;
-                    next = M::f(seg[r], val);
-                    if (cond(next)) {
-                        val = move(next);
-                        r--;
-                    }
-                }
-                return r + 1 - sz;
-            }
-            val = move(next);
-        } while (r & (r - 1));
-        return 0;
+        return segment_tree_detail::boundary<false, M>(seg, sz, n, r, cond, pending_height, [&](int k) { eval(k); });
     }
 };
 

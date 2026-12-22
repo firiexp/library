@@ -5,6 +5,7 @@ documentation_of: //datastructure/internal/segment_range.cpp
 
 ## 説明
 `SegmentTree`、`LazySegmentTree`、`DualSegmentTree` が使う内部部品。区間積と区間更新に使う部分木を列挙する。
+`SegmentTree` と `LazySegmentTree` は左右の境界探索に `boundary` を使う。
 
 ## 実装上の補足
 区間を左右に分け、それぞれの長さのビット列から部分木を選ぶ。

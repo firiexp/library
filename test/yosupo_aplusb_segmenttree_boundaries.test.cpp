@@ -98,7 +98,6 @@ void access_check() {
 }
 
 void exhaustive_search_check() {
-    // Includes singleton and power-of-two right boundaries.
     for (int n = 0, count = 1; n <= 7; ++n, count *= 3) {
         for (int mask = 0; mask < count; ++mask) {
             vector<int> a(n);
@@ -391,9 +390,36 @@ void xor_check() {
     }
 }
 
+void single_bit_search_check() {
+    using T = WordXor::T;
+    for (uint64_t bit : {uint64_t(1), uint64_t(1) << 63}) {
+        auto pred = [bit] {
+            return [mask = make_unique<uint64_t>(bit)](const T &x) { return !(x.value & *mask); };
+        };
+        for (int n : {0, 1, 2, 3, 15, 16, 17, 1023, 1024, 1025, 65536}) {
+            for (int k : {0, n / 2, max(0, n - 1), n}) {
+                vector<T> values(n, T(UINT64_MAX ^ bit, true));
+                if (k < n) values[k].value ^= bit;
+                const SegmentTree<WordXor> plain(values);
+                for (auto &x : values) x.value ^= bit;
+                LazySegmentTree<WordXor> lazy(values);
+                lazy.apply(0, n, WordXor::L(bit));
+                for (int end : {0, n, n / 2, k, min(k + 1, n)}) {
+                    int right = k < end ? n : k, left = k < end ? k + 1 : 0;
+                    assert(plain.search_right(end, pred()) == right);
+                    assert(plain.search_left(end, pred()) == left);
+                    assert(lazy.search_right(end, pred()) == right);
+                    assert(lazy.search_left(end, pred()) == left);
+                }
+            }
+        }
+    }
+}
+
 int main() {
     range_check();
     xor_check();
+    single_bit_search_check();
     minimal_check();
     access_check();
     exhaustive_search_check();

@@ -91,6 +91,40 @@ struct Range {
         return M::f(first, last);
     }
 };
+
+template<bool Right, class M, class F, class Eval>
+int boundary(const vector<typename M::T> &seg, unsigned sz, int n, int pos,
+             F &cond, int height, Eval eval) {
+    if (pos == (Right ? n : 0)) return pos;
+    constexpr unsigned child = Right ? 0 : 1;
+    unsigned at = sz + pos;
+    Range::Side side{Right ? at - 1 : at, Right ? sz - pos : unsigned(pos)};
+    int stop = Range::lowest(side.length);
+    for (int h = height; h > stop; --h) eval((at - child) >> h);
+    typename M::T value = M::e();
+    auto product = [&](unsigned k) {
+        if constexpr (Right) return M::f(value, seg[k]);
+        else return M::f(seg[k], value);
+    };
+    do {
+        unsigned i = Right ? side.pop() + 1 : side.pop() - 1;
+        typename M::T next = product(i);
+        if (!cond(next)) {
+            while (i < sz) {
+                if (i >= (sz >> height)) eval(i);
+                i = 2 * i + child;
+                next = product(i);
+                if (cond(next)) {
+                    value = move(next);
+                    i ^= 1;
+                }
+            }
+            return i - sz + child;
+        }
+        value = move(next);
+    } while (side.length);
+    return Right ? n : 0;
+}
 }
 
 #endif
