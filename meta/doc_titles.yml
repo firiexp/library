@@ -76,6 +76,7 @@ datastructure/range_query_2d/point_add_rectangle_sum.cpp: "点加算長方形和
 datastructure/unionfind/quickfind.cpp: "Quick Find（頂点一覧を持つ素集合）"
 datastructure/unionfind/range_parallel_unionfind.cpp: "区間を併合する Union-Find"
 string/trie/trie.cpp: "Trie 木"
+string/trie/radix_trie.cpp: "基数木による接頭辞検索"
 datastructure/range_query_2d/rectangle_add_point_get.cpp: "長方形加算点取得(Rectangle Add Point Get)"
 datastructure/range_query_2d/rectangle_add_rectangle_sum.cpp: "操作順に処理する長方形加算・長方形和"
 datastructure/range_query_2d/detail/offline_rectangle_sweep.cpp: "オフライン長方形クエリの共通処理"

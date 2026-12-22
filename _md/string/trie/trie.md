@@ -5,6 +5,7 @@ documentation_of: //string/trie/trie.cpp
 
 ## 説明
 文字列を共通の prefix ごとにまとめ、登録した単語の ID や、指定した prefix を持つ単語の範囲を求める。
+単語をまとめて登録し、prefix に対応する区間だけを調べる場合は [基数木](radix_trie.cpp.html) も使える。
 
 ## できること
 文字種数を $W$、文字変換を $O(1)$ とする。
