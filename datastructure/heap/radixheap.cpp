@@ -1,80 +1,153 @@
 #ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_HEAP_RADIXHEAP_CPP
 #define FIRIEXP_LIBRARY_DATASTRUCTURE_HEAP_RADIXHEAP_CPP
 
-template <class K, class V>
+template<class K, class V>
 class RadixHeap {
-    static constexpr int bit_length = sizeof(K)*8;
-    K last;
-    size_t sz, cnt;
-    int first = 0;
+    static_assert(is_integral_v<K> && !is_same_v<K, bool> && sizeof(K) <= 8);
+    static constexpr unsigned bits = 4, radix = 1u << bits;
+    static constexpr unsigned levels = (numeric_limits<K>::digits + bits - 1) / bits;
+    static constexpr unsigned count = levels * radix;
 
-    struct BucketMinimum {
-        size_t scanned = 0, index = 0;
+    struct Entry {
+        K key;
+        V value;
+
+        Entry(K x, const V &v) : key(x), value(v) {}
     };
-    array<BucketMinimum, bit_length> minima;
-    array<vector<pair<K, V>>, bit_length> v;
-    static inline int bsr(int x){
-        return x ? bit_length-__builtin_clz(x) : 0;
-    }
-    static inline int bsr(long long x){
-        return x ? bit_length-__builtin_clzll(x) : 0;
-    }
 
-    int first_bucket() {
-        while (v[first].empty()) ++first;
-        return first;
-    }
+    struct Bucket {
+        vector<Entry> data;
+        size_t pos = 0, scanned = 0;
 
-    size_t minimum_index(int i) {
-        const auto &bucket = v[i];
-        auto &minimum = minima[i];
-        for (size_t j = minimum.scanned; j < bucket.size(); ++j) {
-            if (bucket[j].first < bucket[minimum.index].first) minimum.index = j;
+        void scan() {
+            size_t j = pos;
+            K key = data[j].key;
+            for (size_t i = scanned; i < data.size(); ++i) {
+                if (data[i].key < key) {
+                    j = i;
+                    key = data[i].key;
+                }
+            }
+            pos = j;
+            scanned = data.size();
         }
-        minimum.scanned = bucket.size();
-        return minimum.index;
-    }
-public:
-    RadixHeap() : last(0), sz(0), cnt(0) {}
-    void emplace(K x, V val){
-        int i = bsr(x ^ last);
-        v[i].emplace_back(x, val);
-        first = min(first, i);
-        sz++;
+
+        void pop_front() {
+            if (++pos == data.size()) {
+                data.clear();
+            } else if (pos < data.size() - pos) {
+                return;
+            } else if constexpr (is_move_assignable_v<Entry>) {
+                data.erase(data.begin(), data.begin() + pos);
+            } else {
+                vector<Entry> rest;
+                rest.reserve(data.capacity());
+                for (size_t i = pos; i < data.size(); ++i) rest.push_back(data[i]);
+                data.swap(rest);
+            }
+            pos = 0;
+        }
+    };
+
+    array<vector<Bucket>, levels> groups;
+    array<unsigned, levels> active{};
+    K last = 0;
+    size_t sz = 0;
+    unsigned first = count;
+
+    static unsigned index(K x, K base) {
+        if (x == base) return 0;
+        unsigned long long diff = static_cast<unsigned long long>(x) ^ base;
+#if defined(__GNUC__) || defined(__clang__)
+        unsigned high = numeric_limits<unsigned long long>::digits - 1 - __builtin_clzll(diff);
+#else
+        unsigned high = 0;
+        while (diff >>= 1) ++high;
+#endif
+        unsigned level = high / bits;
+        return level * radix + ((static_cast<unsigned long long>(x) >> (level * bits)) % radix);
     }
 
-    pair<K, V> top() {
-        int i = first_bucket();
-        return v[i][i == 0 ? cnt : minimum_index(i)];
+    Bucket &activate(unsigned i) {
+        auto &g = groups[i / radix];
+        if (g.empty()) g.resize(radix);
+        active[i / radix] |= 1u << (i % radix);
+        auto &b = g[i % radix];
+        if (!b.data.capacity()) b.data.reserve(8);
+        return b;
+    }
+
+    void select_minimum() {
+        unsigned level = first / radix;
+        while (!active[level]) ++level;
+#if defined(__GNUC__) || defined(__clang__)
+        unsigned digit = __builtin_ctz(active[level]);
+#else
+        unsigned digit = 0;
+        while (!(active[level] >> digit & 1u)) ++digit;
+#endif
+        first = level * radix + digit;
+        if (level) groups[level][digit].scan();
+    }
+
+    void redistribute(Bucket &b) {
+        if (b.data.size() == 1) return;
+        K key = last;
+        if (first < radix || (b.pos == 0 && b.data.back().key == key &&
+            all_of(b.data.begin(), b.data.end(), [&](const Entry &x) { return x.key == key; }))) {
+            auto &front = activate(0);
+            front.data.swap(b.data);
+            front.pop_front();
+            first = 0;
+            return;
+        }
+        unsigned low = first;
+        for (size_t i = 0; i < b.data.size(); ++i) {
+            if (i == b.pos) continue;
+            unsigned j = index(b.data[i].key, key);
+            activate(j).data.push_back(b.data[i]);
+            low = min(low, j);
+        }
+        first = low;
+    }
+
+public:
+    void emplace(K x, const V &val) {
+        assert(last <= x);
+        unsigned i = index(x, last);
+        auto &b = activate(i);
+        b.data.emplace_back(x, val);
+        first = min(i, first);
+        if (i >= radix && i == first && x < b.data[b.pos].key) b.pos = b.data.size() - 1;
+        ++sz;
+    }
+
+    pair<K, V> top() const {
+        assert(sz);
+        const auto &b = groups[first / radix][first % radix];
+        const auto &e = b.data[b.pos];
+        return {e.key, e.value};
     }
 
     void pop() {
-        if (v[0].empty()) {
-            int i = first_bucket();
-            auto &bucket = v[i];
-            last = bucket[minimum_index(i)].first;
-            for (const auto &x : bucket) v[bsr(x.first ^ last)].push_back(x);
-            bucket.clear();
-            minima[i] = {};
-            first = 0;
+        assert(sz);
+        --sz;
+        if (!first) {
+            auto &front = groups[0][0];
+            front.pop_front();
+            if (!front.data.empty()) return;
+            active[0] &= ~1u;
+        } else {
+            active[first / radix] &= ~(1u << (first % radix));
+            auto &b = groups[first / radix][first % radix];
+            last = b.data[b.pos].key;
+            redistribute(b);
+            b.data.clear();
+            if (b.data.capacity() > 1024 + sz / levels) vector<Entry>().swap(b.data);
+            b.scanned = b.pos = 0;
         }
-        sz--;
-        cnt++;
-        auto &bucket = v[0];
-        if (cnt == bucket.size()) {
-            bucket.clear();
-            cnt = 0;
-        } else if (cnt >= bucket.size() - cnt) {
-            if constexpr (is_move_assignable<pair<K, V>>::value) {
-                bucket.erase(bucket.begin(), bucket.begin() + cnt);
-            } else {
-                vector<pair<K, V>> rest;
-                rest.reserve(bucket.capacity());
-                for (size_t i = cnt; i < bucket.size(); ++i) rest.push_back(bucket[i]);
-                bucket.swap(rest);
-            }
-            cnt = 0;
-        }
+        if (sz) select_minimum();
+        else first = count;
     }
 
     size_t size() const { return sz; }
