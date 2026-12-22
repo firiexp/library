@@ -76,9 +76,54 @@ void check(const Tree &g) {
     check_path(g, edge_length, edge_path);
 }
 
+struct Weight {
+    int x = 0;
+    Weight() = default;
+    explicit Weight(int x) : x(x) {}
+    Weight(const Weight &) = default;
+    Weight &operator=(const Weight &) = default;
+    bool operator<(const Weight &w) const { return x < w.x; }
+    Weight operator+(const Weight &w) const { return Weight(x + w.x); }
+};
+
+template<class T>
+void check_limit(T maximum) {
+    vector<vector<pair<int, T>>> g(5);
+    auto add = [&](int u, int v, T w) {
+        g[u].emplace_back(v, w);
+        g[v].emplace_back(u, w);
+    };
+    add(0, 1, T(maximum - 1));
+    add(1, 2, T(1));
+    add(1, 3, T(0));
+    add(3, 4, T(0));
+    auto [len, path] = tree_diameter_weighted_path(g);
+    assert(len == maximum && diameter(g) == maximum && path.size() == 3);
+    if (path.front() == 2) reverse(path.begin(), path.end());
+    assert((path == vector<int>{0, 1, 2}));
+}
+
 int main() {
     check({});
     check(Tree(1));
+    check_limit(numeric_limits<signed char>::max());
+    check_limit(numeric_limits<unsigned char>::max());
+    check_limit(numeric_limits<short>::max());
+    check_limit(numeric_limits<unsigned short>::max());
+    check_limit(INT_MAX);
+    check_limit(UINT_MAX);
+    check_limit(LLONG_MAX);
+    check_limit(ULLONG_MAX);
+#if defined(__SIZEOF_INT128__)
+    check_limit(__int128_t(~__uint128_t(0) >> 1));
+    check_limit(~__uint128_t(0));
+#endif
+    vector<vector<pair<int, Weight>>> custom = {
+        {{1, Weight(1)}, {2, Weight(2)}}, {{0, Weight(1)}},
+        {{0, Weight(2)}, {3, Weight(3)}}, {{2, Weight(3)}}
+    };
+    auto [distance, vertices] = tree_diameter_path(custom);
+    assert(distance.x == 6 && vertices.size() == 4);
     Tree star(4);
     for (int v = 1; v < 4; ++v) add_edge(star, 0, v, 0);
     check(star);
@@ -99,4 +144,11 @@ int main() {
         for (int v = 1; v < n; ++v) add_edge(g, order[v], order[rng() % v], rng() % 5);
         check(g);
     }
+    int n = 200000;
+    Tree line(n);
+    for (int v = 1; v < n; ++v) add_edge(line, v - 1, v, v % 2);
+    auto [length, path] = tree_diameter_path(line);
+    assert(length == n / 2 && int(path.size()) == n);
+    if (path.front()) reverse(path.begin(), path.end());
+    for (int i = 0; i < n; ++i) assert(path[i] == i);
 }

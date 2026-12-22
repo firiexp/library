@@ -2,35 +2,59 @@
 #define FIRIEXP_LIBRARY_TREE_STRUCTURE_DIAMETER_CPP
 
 namespace tree_diameter_detail {
-template<class F>
-void for_each_neighbor(const vector<int> &edges, F visit) {
-    for (auto it = edges.rbegin(); it != edges.rend(); ++it) visit(*it, 1);
-}
+inline int target(int e) { return e; }
+inline int cost(int) { return 1; }
 
-template<class T, class F>
-void for_each_neighbor(const vector<pair<int, T>> &edges, F visit) {
-    for (const auto &[to, cost] : edges) visit(to, cost);
-}
+template<class T>
+int target(const pair<int, T> &e) { return e.first; }
+
+template<class T>
+const T &cost(const pair<int, T> &e) { return e.second; }
 
 template<class T, class Edge>
 pair<T, pair<int, int>> endpoints(const vector<vector<Edge>> &g, vector<int> *parent) {
     if (g.empty()) return {T(), {-1, -1}};
+    assert(g.size() <= size_t(numeric_limits<int>::max()));
+    if (g.size() == 1) {
+        if (parent) (*parent)[0] = -1;
+        return {T(), {0, 0}};
+    }
     struct State {
         int v, prev;
         T dist;
     };
     vector<State> stack;
+    stack.reserve(g.size() / 2);
     auto farthest = [&](int start, vector<int> *parents) {
         pair<T, int> best{T(), start};
-        stack.push_back({start, -1, T()});
-        while (!stack.empty()) {
-            State cur = stack.back();
+        State cur{start, -1, T()};
+        for (;;) {
+            int v = cur.v;
+            if (parents) (*parents)[v] = cur.prev;
+            if (cur.prev >= 0 && g[v].size() == 2) {
+                const auto &e = g[v][target(g[v][0]) == cur.prev];
+                int u = target(e);
+                assert(0 <= u && u < int(g.size()) && u != v && !(cost(e) < T()));
+                cur = {u, v, T(cur.dist + cost(e))};
+                continue;
+            }
+            if (cur.prev >= 0 && g[v].size() == 1) {
+                if (best.first < cur.dist) best = {cur.dist, v};
+            } else {
+                for (const auto &e : g[v]) {
+                    int u = target(e);
+                    assert(0 <= u && u < int(g.size()) && u != v && !(cost(e) < T()));
+                    if (u == cur.prev) continue;
+                    T length = T(cur.dist + cost(e));
+                    if (g[u].size() == 1) {
+                        if (parents) (*parents)[u] = v;
+                        if (best.first < length) best = {length, u};
+                    } else stack.push_back({u, v, length});
+                }
+            }
+            if (stack.empty()) break;
+            cur = stack.back();
             stack.pop_back();
-            if (parents) (*parents)[cur.v] = cur.prev;
-            if (best.first < cur.dist) best = {cur.dist, cur.v};
-            for_each_neighbor(g[cur.v], [&](int to, const T &cost) {
-                if (to != cur.prev) stack.push_back({to, cur.v, T(cur.dist + cost)});
-            });
         }
         return best;
     };
@@ -41,9 +65,13 @@ pair<T, pair<int, int>> endpoints(const vector<vector<Edge>> &g, vector<int> *pa
 
 template<class T, class Edge>
 pair<T, vector<int>> path(const vector<vector<Edge>> &g) {
+    if (g.empty()) return {T(), {}};
     vector<int> parent(g.size());
     auto [length, ends] = endpoints<T>(g, &parent);
     vector<int> vertices;
+    int count = 0;
+    for (int v = ends.second; v != -1; v = parent[v]) ++count;
+    vertices.reserve(count);
     for (int v = ends.second; v != -1; v = parent[v]) vertices.push_back(v);
     return {length, std::move(vertices)};
 }
