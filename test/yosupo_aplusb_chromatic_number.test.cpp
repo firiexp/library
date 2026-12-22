@@ -54,7 +54,41 @@ ChromaticNumberBounds check_bounds(int n, const vector<pair<int, int>> &edges, i
     return result;
 }
 
+void check_exact(int n, const vector<pair<int, int>> &edges, int expected) {
+    vector<uint32_t> neighbors(n);
+    for (auto [u, v] : edges) {
+        neighbors[u] |= 1u << v;
+        neighbors[v] |= 1u << u;
+    }
+    assert(chromatic_number(n, edges) == expected);
+    assert(chromatic_number_detail::solve(n, neighbors.data(), 0) == expected);
+    assert(chromatic_number_detail::solve(n, neighbors.data(), n + 1) == expected);
+}
+
+void check_large_graphs() {
+    check_exact(15, {{1, 0}, {0, 1}}, 2);
+    check_exact(16, clique_edges(16), 16);
+    vector<pair<int, int>> edges = clique_edges(30);
+    assert(chromatic_number(30, edges) == 30);
+    edges.pop_back();
+    assert(chromatic_number(30, edges) == 29);
+    edges.assign(10000, {0, 29});
+    assert(chromatic_number(30, edges) == 2);
+    edges.clear();
+    for (int u = 0; u < 15; ++u)
+        for (int v = 15; v < 30; ++v) edges.emplace_back(u, v);
+    assert(chromatic_number(30, edges) == 2);
+    edges.emplace_back(1, 4);
+    assert(chromatic_number(30, edges) == 3);
+    edges.clear();
+    for (int u = 0; u < 30; ++u)
+        for (int v = 0; v < u; ++v)
+            if (u / 6 - v / 6 <= 1 || u / 6 - v / 6 == 4) edges.emplace_back(u, v);
+    assert(chromatic_number(30, edges) == 15);
+}
+
 int main() {
+    check_large_graphs();
     for (int n = 0; n <= 5; ++n) {
         auto pairs = clique_edges(n);
         for (int mask = 0; mask < (1 << pairs.size()); ++mask) {
@@ -63,7 +97,7 @@ int main() {
                 if (mask >> e & 1) edges.push_back(pairs[e]);
             }
             int exact = brute_chromatic_number(n, edges);
-            assert(chromatic_number(n, edges) == exact);
+            check_exact(n, edges, exact);
             auto bounds = check_bounds(n, edges, exact);
             assert(bounds.color_count == exact);
         }
@@ -78,7 +112,7 @@ int main() {
             }
         }
         int exact = brute_chromatic_number(n, edges);
-        assert(chromatic_number(n, edges) == exact);
+        check_exact(n, edges, exact);
         check_bounds(n, edges, exact, 4, trial);
     }
     vector<pair<int, int>> cycle;
