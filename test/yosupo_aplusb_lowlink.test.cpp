@@ -8,6 +8,7 @@ using namespace std;
 #include "../graph/connectivity/lowlink.cpp"
 #include "../graph/connectivity/bridge_tree.cpp"
 #include "../graph/connectivity/edge_failure_connectivity.cpp"
+#include "../graph/connectivity/block_cut_tree.cpp"
 #include "../graph/connectivity/vertex_failure_connectivity.cpp"
 
 void check_adjacency(const vector<vector<int>> &adj) {
@@ -181,7 +182,7 @@ void self_check() {
         vector<pair<int, int>> all;
         for (int u = 0; u < n; ++u)
             for (int v = u + 1; v < n; ++v) all.emplace_back(u, v);
-        for (int mask = 0; mask < (1 << all.size()); ++mask) {
+        for (unsigned mask = 0; mask < (1u << all.size()); ++mask) {
             vector<pair<int, int>> edges;
             for (int i = 0; i < (int)all.size(); ++i)
                 if (mask >> i & 1) edges.push_back(all[i]);
