@@ -9,7 +9,7 @@ documentation_of: //datastructure/segmenttree/segtree.cpp
 過去の状態を参照するなら永続版、添字の範囲が広く使う位置が少ないなら動的版が適している。
 
 ## できること
-配列長を $N$ とし、モノイド演算と述語の判定を $O(1)$ とする。
+配列長を $N$ とする。32 ビットの `int` では $N \le 2^{29}$ が必要。
 
 - `SegmentTree<M> seg(n)`
   要素数 `n`、初期値が単位元の木を作る。$O(N)$
@@ -17,30 +17,31 @@ documentation_of: //datastructure/segmenttree/segtree.cpp
   初期配列 `values`（`vector<T>`）から木を構築する。$O(N)$
 - `int size() const`
   配列の長さを返す。$O(1)$
-- `set_raw(k, x)`
+- `void set_raw(int k, const T &x)`
   葉の初期値を `x` に設定する。$O(1)$
-- `build()`
+- `void build()`
   設定した葉の値から木を構築する。$O(N)$
-- `set(k, x)`
+- `void set(int k, const T &x)`
   位置 `k` の値を `x` に置き換える。$O(\log N)$
 - `T all_query() const`
   配列全体の積を返す。$O(1)$
 - `T query(int l, int r) const`
   半開区間 $[l, r)$ の積を返す。$O(\log N)$
 - `int search_right(int l, F cond) const`
-  `cond(query(l, r))` を満たす最大の `r` を返す。$O(\log N)$
+  `cond(query(l, r))` を満たす最大の `r` を返す。`cond` の判定を除き $O(\log N)$（`cond` の呼び出しは $O(\log N)$ 回）
 - `int search_left(int r, F cond) const`
-  `cond(query(l, r))` を満たす最小の `l` を返す。$O(\log N)$
+  `cond(query(l, r))` を満たす最小の `l` を返す。`cond` の判定を除き $O(\log N)$（`cond` の呼び出しは $O(\log N)$ 回）
 - `T get(int k) const` / `seg[k]`
   位置 `k` の値を返す。$O(1)$
 
 ## 使い方
 初期値を 1 点ずつ指定するときは `set_raw` で葉に書き込み、最後に `build()` を 1 回呼ぶ。
-構築後の点代入には、親の集約値も更新する `set` を使う。
+構築後の点代入には親の集約値も更新する `set` を使う。
 空区間の `query` は単位元を返す。
 
-`M` に要素型 `T`、結合則を満たす二項演算 `f`、単位元 `e` を定義する。非可換モノイドも使える。
-境界探索の `cond` は単位元で `true` とし、区間を伸ばすと `true` から `false` への変化が高々1回になるものを使う。
+`M` に要素型 `T`、結合則を満たす二項演算 `f`、単位元を返す `e()` を定義する。非可換モノイドも使える。
+`T` にはコピー構築とコピー代入が必要。デフォルト構築や等値比較は不要。
+境界探索には単位元で `true` を返す述語 `cond` を渡す。一度 `false` になった後は、区間をさらに伸ばしても `false` のままとする。
 
 ```cpp
 struct Monoid {
@@ -54,3 +55,7 @@ const SegmentTree<Monoid> seg(values);
 long long total = seg.all_query(); // 8
 long long sum = seg.query(1, 3);   // 3
 ```
+
+## 実装上の補足
+区間の両端から、長さが 2 のべき乗の部分木をビット演算で列挙する。
+境界探索では、述語が初めて `false` を返す部分木を根から葉までたどる。左に探索するときも、積は元の配列の順に合成する。

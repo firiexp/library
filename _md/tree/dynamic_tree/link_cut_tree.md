@@ -7,10 +7,12 @@ documentation_of: //tree/dynamic_tree/link_cut_tree.cpp
 動的森に対して、辺の追加・削除、根の付け替え、パス上の集約を扱う。
 
 ## できること
-頂点数を $N$ とし、モノイド演算は $O(1)$ とする。
+頂点数を $N$ とする。使用領域は $O(N)$。
 
 - `LinkCutTree<M> lct(n)`
-  頂点数 `n` の森を作る。$O(N)$
+  頂点数 `n` の森を作り、各頂点の値を `M::e()` にする。$O(N)$
+- `LinkCutTree<> lct(n)`
+  頂点の値とパスの集約値を保存せずに、頂点数 `n` の森を作る。$O(N)$
 - `bool link(int u, int v)`
   `u` と `v` の間に辺を張る。同じ連結成分なら `false`。償却 $O(\log N)$
 - `bool cut(int u, int v)`
@@ -39,8 +41,12 @@ documentation_of: //tree/dynamic_tree/link_cut_tree.cpp
   `u` から `v` へ `k` 辺進んだ頂点を返す。非連結の場合、または `k` が負かパス長を超える場合は `-1`。償却 $O(\log N)$
 
 ## 使い方
-`LinkCutTree<M> lct(n);` を作り、`M` に `using T`、`static T f(T, T)`、`static T e()` を定義する。
-`f` は結合則を満たし、`e()` は単位元とする。頂点番号は有効な範囲とする。
+頂点番号は `0` 以上 `n` 未満とする。
+辺の変更や `jump`、`dist` など、頂点の値を使わない操作だけなら `LinkCutTree<> lct(n);` を使う。
+
+`set`、`get`、`fold`、`find_first_false` を使う場合は、モノイド `M` を指定して `LinkCutTree<M> lct(n);` を作る。
+`M` に `using T`、`static T f(T, T)`、`static T e()` を定義する。
+`f` は結合則を満たし、`e()` は単位元を返す。`T` にはコピー、代入、`swap` が必要。
 
 頂点値は `set(v, x)` で更新し、`fold(u, v)` で `u` から `v` への順序付きパス集約を取る。
 `fold` は非可換モノイドでも使える。
@@ -64,7 +70,6 @@ long long sum = lct.fold(0, 1);
 ```
 
 ### 境界探索
-
 `find_first_false(u, v, pred)` は、`u` からの順序で累積値を判定する。`pred` は次の条件を満たすものとする。
 
 - `pred(M::e())` は真。
@@ -78,18 +83,13 @@ int first = lct.find_first_false(u, v, [&](long long sum) { return sum <= limit;
 ```
 
 ### 根の変更
-
 - `cut`・`fold`・`find_first_false`・`dist` は `u` を根にする。`cut` が失敗した場合や探索結果が `-1` の場合も同じ。
 - `jump(u, v, k)` は `k >= 0` のとき、失敗時も含めて `u` を根にする。`k < 0` では状態を変更しない。
 - `link(u, v)` は `u` を根にしてから `v` 側の木につなぐ。同じ木で失敗した場合も `u` が根になる。
 - `get`・`set` は根を変更しない。
-- `connected`・`lca` は根を変更しない。同じ頂点同士では、それぞれ `true`・その頂点を返す。
+- `connected`・`lca` は根を変更しない。同じ頂点同士ではそれぞれ `true`・その頂点を返す。
 
 ## 実装上の補足
-遅延するのは左右の反転だけで、頂点値への遅延作用はない。
-`connected`・`lca` は両端を順に `expose` し、最初の頂点に親が付くかで連結を判定する。
-`lca` は2回目の `expose` の返り値を使う。`link` も `evert` 後の `expose` を接続判定と辺追加で共有する。
-`set` は対象を補助木の根へ splay して集約を更新する。
-`jump` は補助木の部分木サイズで順位を探し、得た頂点を splay する。
-`find_first_false` は反転を伝播しながら、左部分木の積・頂点値の順に累積値へ追加して1回降下する。
-不成立頂点を splay するため、降下を含めて償却 $O(\log N)$ になる。全体が成立する場合は `expose` 直後の積だけで判定する。
+補助木には splay 木を使い、回転の直前に対象の頂点から子へ反転を伝える。
+`jump` と `find_first_false` は補助木を下りながら、それぞれ部分木の大きさとパスの集約値を調べる。
+内部の `push_stack` を廃止し、`Node` の左右の子を `l`、`r` から `child[0]`、`child[1]` に変更した。

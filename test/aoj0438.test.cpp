@@ -1,5 +1,9 @@
 #define PROBLEM "http://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=0438"
+#include <cassert>
 #include <chrono>
+#include <cstdio>
+#include <string_view>
+#include <type_traits>
 #include <cstdint>
 #include <iostream>
 #include <algorithm>
@@ -32,7 +36,7 @@ int main() {
     vector<vector<int>> G(n);
     for (int i = 0; i < m; ++i) {
         int a, b;
-        scanf("%d %d", &a, &b);
+        if (scanf("%d %d", &a, &b) != 2) return 0;
         a--; b--;
         G[a].emplace_back(b);
     }

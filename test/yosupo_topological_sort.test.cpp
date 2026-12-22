@@ -1,7 +1,10 @@
 #define PROBLEM "https://onlinejudge.u-aizu.ac.jp/problems/GRL_4_B"
 
 #include <algorithm>
-#include <queue>
+#include <cassert>
+#include <limits>
+#include <memory>
+#include <numeric>
 #include <vector>
 using namespace std;
 

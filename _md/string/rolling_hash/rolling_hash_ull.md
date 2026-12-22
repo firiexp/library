@@ -13,6 +13,10 @@ mod $2^{61}-1$ で文字列や整数列の区間のハッシュを求める。
   空列のハッシュを構築する。$O(1)$
 - `RollingHashUll rh(s)`
   列 `s` の各接頭辞のハッシュを構築する。$O(|s|)$
+- `RollingHashUll::Repeat rep(n)`
+  同じ値を $n$ 回まで繰り返す列のハッシュを求めるための表を作る。時間・空間 $O(n)$
+- `ull Repeat::get(T x, int len) const`
+  64 ビット以下の整数 `x` を `len` 回繰り返した列のハッシュを返す。$0 \le \mathrm{len} \le n$ とする。$O(1)$
 - `static void reserve_powers(size_t n)`
   base の $n$ 乗までを共有の冪テーブルに用意する。拡張時は $O(n)$
 - `ull get(int l, int r) const`
@@ -30,7 +34,8 @@ mod $2^{61}-1$ で文字列や整数列の区間のハッシュを求める。
 
 ## 使い方
 `RollingHashUll rh(s);` で構築し、`get` や `lcp` で区間のハッシュや最長共通接頭辞長を求める。
-文字列と `char`・`signed char`・`unsigned char` の `vector` は符号なしバイト列として扱い、他の整数は mod $2^{61}-1$ の最小非負剰余として扱う。
+文字列と `char`・`signed char`・`unsigned char` の列は符号なしバイト列として扱い、他の整数は mod $2^{61}-1$ の最小非負剰余として扱う。
+`rep.get(x, len)` では、異なる `x` に同じ表を使える。
 `concat` には同じ base で計算したハッシュを渡す。
 
 ```cpp
@@ -40,4 +45,4 @@ int length = a.lcp(1, 6, b, 0, 6);       // 5
 ```
 
 ## 実装上の補足
-すべての `RollingHashUll` インスタンスは初回に乱択した base と冪テーブルを共有する。計算済みのハッシュや冪テーブルを使う間は base を変えない。
+すべての `RollingHashUll` インスタンスは初回に乱択した base と冪テーブルを共有する。ハッシュや冪テーブル、`Repeat` の表を使う間は base を変えない。

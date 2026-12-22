@@ -6,6 +6,18 @@ using namespace std;
 #include "../util/basic/fastio.cpp"
 #include "../graph/directed/scc.cpp"
 
+vector<vector<int>> unpack(const graph_detail::BlockList<int> &rows) {
+    vector<vector<int>> result(rows.size());
+    for (size_t i = 0; i < rows.size(); ++i) {
+        auto row = rows[i];
+        result[i].assign(row.begin(), row.end());
+        assert(row.size() == result[i].size());
+        assert(row.empty() == result[i].empty());
+        for (size_t j = 0; j < row.size(); ++j) assert(row[j] == result[i][j]);
+    }
+    return result;
+}
+
 void check(SCC &g, int n, const vector<pair<int, int>> &edges) {
     int components = g.build(false);
     auto initial_cmp = g.cmp, initial_sz = g.sz;
@@ -30,16 +42,6 @@ void check(SCC &g, int n, const vector<pair<int, int>> &edges) {
         for (int v = 0; v < n; ++v)
             assert((g[u] == g[v]) == (reachable[u][v] && reachable[v][u]));
     }
-    vector<vector<int>> adj(n);
-    for (auto [u, v] : edges) adj[u].push_back(v);
-    vector<int> visited(n), finished;
-    auto dfs = [&](auto &&self, int v) -> void {
-        visited[v] = 1;
-        for (int u : adj[v]) if (!visited[u]) self(self, u);
-        finished.push_back(v);
-    };
-    for (int v = 0; v < n; ++v) if (!visited[v]) dfs(dfs, v);
-    assert(g.vs == finished && g.used == visited);
     assert(g.sz == sizes);
     for (int size : sizes) assert(size > 0);
     vector<set<int>> dag(k);
@@ -48,16 +50,18 @@ void check(SCC &g, int n, const vector<pair<int, int>> &edges) {
         assert(g[u] < g[v]);
         dag[g[u]].insert(g[v]);
     }
+    auto output = unpack(g.G_out);
     for (int c = 0; c < k; ++c)
-        assert(g.G_out[c] == vector<int>(dag[c].begin(), dag[c].end()));
+        assert(output[c] == vector<int>(dag[c].begin(), dag[c].end()));
     auto cmp = g.cmp;
     auto out = g.G_out;
     for (bool build_dag : {false, false, true, true, false}) {
         int count = g.build(build_dag);
         assert(count == k);
         assert(g.cmp == cmp && g.sz == sizes);
-        assert(as_const(g).groups() == expected_groups);
-        if (build_dag) assert(g.G_out == out);
+        assert(unpack(as_const(g).groups()) == expected_groups);
+        assert(unpack(out) == output);
+        if (build_dag) assert(unpack(g.G_out) == output);
         else assert(g.G_out.empty());
     }
 }
@@ -93,20 +97,30 @@ void check_scc() {
         single.add_edge(v, 0);
         for (int repeat = 0; repeat < 10; ++repeat) fanout.add_edge(0, v);
     }
-    assert(fanout.build() == n);
+    int count = fanout.build();
+    assert(count == n);
     vector<int> expected(n - 1);
     iota(expected.begin(), expected.end(), 1);
-    assert(fanout[0] == 0 && fanout.G_out[0] == expected);
+    auto equals = [&](const auto &g) {
+        auto row = g.G_out[0];
+        return equal(row.begin(), row.end(), expected.begin(), expected.end());
+    };
+    assert(fanout[0] == 0 && equals(fanout));
     for (int c = 1; c < n; ++c) assert(fanout.G_out[c].empty());
-    assert(single.build() == 1 && single.sz == vector<int>{n});
-    assert(single.G_out == vector<vector<int>>(1));
+    count = single.build();
+    assert(count == 1 && single.sz == vector<int>{n});
+    assert(single.G_out.size() == 1 && single.G_out[0].empty());
     auto cmp = fanout.cmp, sizes = fanout.sz;
-    assert(fanout.build(false) == n);
+    count = fanout.build(false);
+    assert(count == n);
     assert(fanout.cmp == cmp && fanout.sz == sizes && fanout.G_out.empty());
-    assert(fanout.build() == n && fanout.G_out[0] == expected);
-    assert(single.build(false) == 1 && single.sz == vector<int>{n});
+    count = fanout.build();
+    assert(count == n && equals(fanout));
+    count = single.build(false);
+    assert(count == 1 && single.sz == vector<int>{n});
     assert(single.G_out.empty());
-    assert(single.build() == 1 && single.G_out == vector<vector<int>>(1));
+    count = single.build();
+    assert(count == 1 && single.G_out.size() == 1 && single.G_out[0].empty());
 }
 
 int main() {
@@ -117,7 +131,21 @@ int main() {
     int count = chain.build(false);
     assert(count == n && chain.G_out.empty());
     for (int v = 0; v < n; ++v) assert(chain[v] == v);
+    auto groups = chain.groups();
+    count = chain.build();
+    assert(count == n && chain.G_out.size() == size_t(n));
+    for (int v = 0; v + 1 < n; ++v) {
+        auto successors = chain.G_out[v];
+        assert(successors.size() == 1 && successors[0] == v + 1);
+    }
+    assert(chain.G_out[n - 1].empty());
     chain.add_edge(n - 1, 0);
     count = chain.build();
     assert(count == 1 && chain.sz[0] == n && chain.G_out[0].empty());
+    auto cycle = chain.groups();
+    assert(groups.size() == size_t(n) && cycle.size() == 1);
+    for (int v = 0; v < n; ++v) {
+        assert(groups[v].size() == 1 && groups[v][0] == v);
+        assert(cycle[0][v] == v);
+    }
 }

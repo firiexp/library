@@ -89,6 +89,16 @@ int main() {
     check(7, {{0, 1}, {1, 2}, {2, 0}, {1, 3}, {2, 3}, {4, 5}}, 3);
     check(5, {{0, 1}, {1, 2}, {2, 3}, {3, 0}});
     mt19937 rng(292);
+    for (int k = 1; k <= 8; ++k) {
+        vector<pair<int, int>> edges;
+        for (int i = 0; i < 12; ++i) {
+            for (int j = 0; j < min(i, k); ++j) edges.emplace_back(i, j);
+        }
+        for (int trial = 0; trial < 20; ++trial) {
+            shuffle(edges.begin(), edges.end(), rng);
+            check(12, edges, k + 1);
+        }
+    }
     for (int trial = 0; trial < 5000; ++trial) {
         int n = rng() % 13, density = rng() % 101;
         vector<pair<int, int>> edges;

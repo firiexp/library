@@ -19,10 +19,10 @@ int main() {
 
     int n;
     sc.read(n);
-    vector<long long> a(n);
+    vector<int> a(n);
     for (auto &&x : a) sc.read(x);
 
-    auto tree = cartesian_tree(a);
+    auto tree = cartesian_tree<false>(a);
     tree.parent[tree.root] = tree.root;
     pr.puts(tree.parent);
     return 0;

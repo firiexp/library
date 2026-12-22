@@ -1,6 +1,8 @@
 #define PROBLEM "https://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=2907"
 
 #include <array>
+#include <cassert>
+#include <limits>
 #include <algorithm>
 #include <string>
 #include <string_view>
@@ -14,21 +16,8 @@ using namespace std;
 
 #include <charconv>
 #include "../util/basic/fastio.cpp"
-#include "../string/trie/trie.cpp"
-
-struct Fenwick {
-    int n;
-    vector<int> bit;
-    explicit Fenwick(int n) : n(n), bit(n + 1, 0) {}
-    void add(int i, int x) {
-        for (++i; i <= n; i += i & -i) bit[i] += x;
-    }
-    int sum(int r) const {
-        int res = 0;
-        for (; r > 0; r -= r & -r) res += bit[r];
-        return res;
-    }
-};
+#include "../string/trie/radix_trie.cpp"
+#include "../datastructure/segmenttree/binaryindexedtree.cpp"
 
 int main() {
     Scanner sc;
@@ -37,73 +26,40 @@ int main() {
     int n, q;
     sc.read(n, q);
     vector<string> words(n);
-    Trie<26, 'a'> pref, suff;
+    for (auto& word : words) sc.read(word);
+    RadixTrie<> pref(words);
+    for (auto& word : words) reverse(word.begin(), word.end());
+    RadixTrie<> suff(words);
+    vector<int> suff_pos(n);
+    for (int i = 0; i < n; ++i) suff_pos[suff.order[i]] = i;
 
-    for (int i = 0; i < n; ++i) {
-        sc.read(words[i]);
-        pref.add(words[i], i);
-        reverse(words[i].begin(), words[i].end());
-        suff.add(words[i], i);
-        reverse(words[i].begin(), words[i].end());
-    }
-
-    auto pref_index = pref.prefix_intervals();
-    auto suff_index = suff.prefix_intervals();
-    vector<int> pref_pos(n), suff_pos(n);
-    for (int i = 0; i < n; ++i) {
-        pref_pos[pref_index.order[i]] = i;
-        suff_pos[suff_index.order[i]] = i;
-    }
-
-    struct Point {
-        int x, y;
+    struct Event { int l, r, id, sign, next; };
+    vector<int> head(n + 1, -1), ans(q);
+    vector<Event> events;
+    events.reserve(size_t(q) * 2);
+    auto add = [&](int x, int l, int r, int id, int sign) {
+        events.push_back({l, r, id, sign, head[x]});
+        head[x] = int(events.size()) - 1;
     };
-    vector<Point> pts(n);
-    for (int i = 0; i < n; ++i) pts[i] = {pref_pos[i], suff_pos[i]};
-    sort(pts.begin(), pts.end(), [](const Point &a, const Point &b) {
-        if (a.x != b.x) return a.x < b.x;
-        return a.y < b.y;
-    });
-
-    struct Event {
-        int x, y, id, sign;
-    };
-    vector<Event> ev;
-    ev.reserve(4 * q);
-    vector<long long> ans(q);
-
+    string p, s;
     for (int i = 0; i < q; ++i) {
-        string p, s;
         sc.read(p, s);
-        int pv = pref.find(p);
-        int sv = -1;
+        auto [lp, rp] = pref.range(p);
+        if (lp == rp) continue;
         reverse(s.begin(), s.end());
-        sv = suff.find(s);
-        if (pv == -1 || sv == -1) {
-            continue;
-        }
-        auto [lp, rp] = pref_index.range[pv];
-        auto [ls, rs] = suff_index.range[sv];
-        ev.push_back({rp, rs, i, +1});
-        ev.push_back({lp, rs, i, -1});
-        ev.push_back({rp, ls, i, -1});
-        ev.push_back({lp, ls, i, +1});
+        auto [ls, rs] = suff.range(s);
+        if (ls == rs) continue;
+        add(rp, ls, rs, i, 1);
+        add(lp, ls, rs, i, -1);
     }
 
-    sort(ev.begin(), ev.end(), [](const Event &a, const Event &b) {
-        return a.x < b.x;
-    });
-
-    Fenwick bit(n);
-    int p = 0;
-    for (const auto &e : ev) {
-        while (p < n && pts[p].x < e.x) {
-            bit.add(pts[p].y, 1);
-            ++p;
+    BIT<int> bit(n);
+    for (int i = 0; i <= n; ++i) {
+        if (i) bit.add(suff_pos[pref.order[i - 1]], 1);
+        for (int j = head[i]; j != -1; j = events[j].next) {
+            const auto& e = events[j];
+            ans[e.id] += e.sign * bit.sum(e.l, e.r);
         }
-        ans[e.id] += 1LL * e.sign * bit.sum(e.y);
     }
-
-    for (int i = 0; i < q; ++i) pr.puts(ans[i]);
-    return 0;
+    for (int x : ans) pr.puts(x);
 }

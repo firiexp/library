@@ -12,7 +12,7 @@ int main() {
     string p, cnf;
     int n, m;
     in >> p >> cnf >> n >> m;
-    TwoSAT sat(n);
+    TwoSAT sat(n, m);
     for (int i = 0; i < m; ++i) {
         int a, b, zero;
         in >> a >> b >> zero;

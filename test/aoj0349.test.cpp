@@ -1,40 +1,36 @@
 #define PROBLEM "http://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=0349"
-#include <iostream>
-#include <algorithm>
-#include <map>
-#include <set>
-#include <queue>
-#include <stack>
-#include <numeric>
-#include <bitset>
-#include <cmath>
 
-static const int MOD = 1000000007;
-using ll = long long;
-using uint = unsigned;
-using ull = unsigned long long;
+#include <algorithm>
+#include <cassert>
+#include <charconv>
+#include <cstddef>
+#include <cstdio>
+#include <cstring>
+#include <limits>
+#include <string>
+#include <type_traits>
+#include <utility>
+#include <vector>
 using namespace std;
 
-template<class T> constexpr T INF = ::numeric_limits<T>::max()/32*15+208;
-
+#include "../util/basic/fastio.cpp"
 #include "../graph/directed/scc.cpp"
 
 int main() {
+    static Scanner sc;
+    static Printer pr;
     int n;
-    cin >> n;
-    SCC G(n);
-    int ans = 0;
+    sc.read(n);
+    SCC g(n, n);
+    int answer = 0;
     for (int i = 0; i < n; ++i) {
         int x;
-        cin >> x;
-        if(x%n == 0) ans++;
-        else G.add_edge(i, (i+x)%n);
+        sc.read(x);
+        if (x % n == 0) ++answer;
+        else g.add_edge(i, (i + (long long)x) % n);
     }
-    G.build();
-
-    for (auto &&j : G.sz) {
-        if(j != 1) ans += j;
-    }
-    cout << ans << "\n";
-    return 0;
+    g.build(false);
+    for (int size : g.sz)
+        if (size > 1) answer += size;
+    pr.puts(answer);
 }

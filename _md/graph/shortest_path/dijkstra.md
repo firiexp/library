@@ -10,6 +10,7 @@ documentation_of: //graph/shortest_path/dijkstra.cpp
 頂点数を $V$、辺数を $E$、復元する経路の辺数を $L$ とする。
 
 辺重みと距離の型を `T` とする。有限の初期距離と最短距離は `T` に収まり、未到達を表す `INF<T>` より小さい必要がある。最短路が複数ある場合は、そのうちの 1 本を復元する。
+以下の計算量は既定のヒープを使う場合のもの。
 
 - `vector<T> dijkstra(s, g)`
   隣接リスト `g` 上で、始点 `s` から各頂点への最短距離を返す。時間 $O(V+E\log V)$、領域 $O(V)$
@@ -18,7 +19,7 @@ documentation_of: //graph/shortest_path/dijkstra.cpp
 - `DijkstraResult<T> dijkstra_restore(s, g)`
   隣接リスト `g` 上で、各頂点について、始点 `s` からの最短距離と最短路で直前に通る頂点を返す。時間 $O(V+E\log V)$、領域 $O(V)$
 - `DijkstraEdgeResult<T> dijkstra_restore(s, n, edges)`
-  頂点数 `n` と有向辺列 `edges` を受け取り、始点 `s` から各頂点への最短距離、直前の頂点と辺 ID を返す。時間 $O(V+E\log V)$、領域 $O(V+E)$
+  頂点数 `n` と有向辺列 `edges` を受け取り、始点 `s` から各頂点への最短距離、直前の頂点と辺 ID を返す。辺数の上限は `INT_MAX`。時間 $O(V+E\log V)$、領域 $O(V+E)$
 
 ### `DijkstraResult<T>` / `DijkstraEdgeResult<T>`
 ```cpp
@@ -43,6 +44,7 @@ struct DijkstraEdgeResult : DijkstraResult<T> {
 
 ## 使い方
 隣接リスト `g[u]` には `edge<T>(to, cost)` を並べる。
+`T` にはコピーと代入、`T(0)`、`+`、`<`、`<=`、`>=`、`==` が必要。`dijkstra_from_distances` では `!=` も使う。
 
 ```cpp
 vector<vector<edge<long long>>> g(3);
@@ -70,5 +72,11 @@ int id = route.parent_edge[1];            // 1
 vector<int> ids = route.edge_path_to(2);  // {1, 2}
 ```
 
+辺列を渡す場合は `dijkstra_restore<T, Queue>(s, n, edges)` で優先度付きキューを指定できる。
+`Queue` は既定構築で空になり、`size()` で要素数を返す型とする。
+`emplace(d, v)` で距離と頂点の組を追加し、`top()` で距離が最小の組を返し、`pop()` でその組を取り除く。
+`top()` の返り値の `first` が距離、`second` が頂点を表す。
+
 ## 実装上の補足
-距離が短くなるたびに 4 分ヒープに候補を追加する。追加直後に候補の半数以上が古ければ、最新の候補だけでヒープを作り直す。最新の候補は頂点ごとに高々 1 個なので、ヒープの領域は $O(V)$。候補が $k$ 個なら再構築に $O(k)$ かかるが、除去する候補 1 個あたりの償却時間は $O(1)$ となる。
+既定の 4 分ヒープでは、候補の半数以上が古くなると最新の候補だけでヒープを作り直す。
+独自のキューでは古い候補も残るため、同じ頂点の候補を複数保持できる型を使う。

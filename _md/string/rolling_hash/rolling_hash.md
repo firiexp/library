@@ -13,6 +13,10 @@ documentation_of: //string/rolling_hash/rolling_hash.cpp
   空列のハッシュを構築する。$O(1)$
 - `RollingHash<M> rh(s)`
   列 `s` の各接頭辞のハッシュを構築する。$O(|s|)$
+- `RollingHash<M>::Repeat rep(n)`
+  同じ値を $n$ 回まで繰り返す列のハッシュを求めるための表を作る。時間・空間 $O(n)$
+- `ll Repeat::get(T x, int len) const`
+  64 ビット以下の整数 `x` を `len` 回繰り返した列のハッシュを返す。$0 \le \mathrm{len} \le n$ とする。$O(1)$
 - `static void reserve_powers(size_t n)`
   base の $n$ 乗までを共有の冪テーブルに用意する。拡張時は $O(n)$
 - `ll get(int l, int r) const`
@@ -30,7 +34,8 @@ documentation_of: //string/rolling_hash/rolling_hash.cpp
 
 ## 使い方
 テンプレート引数 `M` には 2 より大きい `int` 値を指定し、`RollingHash<M> rh(s);` で構築する。
-文字列と `char`・`signed char`・`unsigned char` の `vector` は符号なしバイト列として扱い、他の整数は mod $M$ の最小非負剰余として扱う。
+文字列と `char`・`signed char`・`unsigned char` の列は符号なしバイト列として扱い、他の整数は mod $M$ の最小非負剰余として扱う。
+`rep.get(x, len)` では、異なる `x` に同じ表を使える。
 `concat` には同じ `M` と base で計算したハッシュを渡す。
 
 ```cpp
@@ -41,4 +46,4 @@ int length = a.lcp(1, 6, b, 0, 6);       // 5
 ```
 
 ## 実装上の補足
-同じ `M` のインスタンスは初回に乱択した base と冪テーブルを共有する。計算済みのハッシュや冪テーブルを使う間は base を変えない。
+同じ `M` のインスタンスは初回に乱択した base と冪テーブルを共有する。ハッシュや冪テーブル、`Repeat` の表を使う間は base を変えない。

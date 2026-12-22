@@ -29,12 +29,11 @@ int main() {
     vector<ll> a(n);
     for (auto &&x : a) sc.read(x);
 
-    vector<vector<int>> g(n);
+    DSUonTree dsu(n);
     for (int v = 1; v < n; ++v) {
         int p;
         sc.read(p);
-        g[p].push_back(v);
-        g[v].push_back(p);
+        dsu.add_edge(p, v);
     }
 
     vector<vector<Query>> qs(n);
@@ -53,6 +52,7 @@ int main() {
 
     BIT<ll> bit(q + 1);
     vector<pair<int, ll>> history;
+    history.reserve(q);
     ll base = 0;
 
     auto add = [&](int v) {
@@ -75,7 +75,7 @@ int main() {
         history.clear();
     };
 
-    DSUonTree dsu(g);
+    dsu.build();
     dsu.run_add_reset(add, query, reset);
 
     for (auto &&x : ans) {

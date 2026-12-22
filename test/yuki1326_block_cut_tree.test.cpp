@@ -1,6 +1,9 @@
 #define PROBLEM "https://yukicoder.me/problems/no/1326"
 
 #include <algorithm>
+#include <cassert>
+#include <cstddef>
+#include <utility>
 #include <limits>
 #include <vector>
 

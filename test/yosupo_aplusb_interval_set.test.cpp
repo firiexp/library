@@ -68,7 +68,113 @@ void update(IntervalSet<int>& st, set<int>& points, bool insert, int l, int r) {
     check(st, points);
 }
 
+template<class T>
+void extremes() {
+    using U = make_unsigned_t<T>;
+    T lo = numeric_limits<T>::min(), hi = numeric_limits<T>::max();
+    IntervalSet<T, U> st;
+    st.insert(lo, hi);
+    assert(st.total_length() == numeric_limits<U>::max());
+    assert(st.mex(lo) == hi && st.find_interval(lo).r == hi);
+    auto missing = st.next_interval(hi);
+    assert(missing.l == T(-1) && missing.r == T(-1));
+    auto removed = st.erase(T(1), T(2));
+    assert(removed == 1 && st.size() == 2 && st.mex(T(1)) == T(1));
+    assert(st.covered_length(lo, hi) == numeric_limits<U>::max() - 1);
+    st.insert(T(1), T(2));
+    removed = st.erase(lo, hi);
+    assert(removed == numeric_limits<U>::max() && st.empty());
+}
+
+struct Coordinate {
+    int x;
+    explicit Coordinate(int x) : x(x) {}
+    bool operator<(const Coordinate &other) const { return x < other.x; }
+};
+
+struct Length {
+    int x;
+    Length(int x) : x(x) {}
+    explicit Length(Coordinate c) : x(c.x) {}
+    Length operator-(Length b) const { return x - b.x; }
+    void operator+=(Length b) { x += b.x; }
+    void operator-=(Length b) { x -= b.x; }
+};
+
+void check_blocks() {
+    IntervalSet<Coordinate, Length> custom;
+    for (int i = 400; i >= 0; --i) custom.insert(Coordinate(2 * i), Coordinate(2 * i + 1));
+    assert(custom.covered_length(Coordinate(0), Coordinate(801)).x == 401);
+    custom.insert(Coordinate(1), Coordinate(800));
+    auto len = custom.erase(Coordinate(2), Coordinate(800));
+    assert(len.x == 798 && custom.total_length().x == 3);
+    assert(custom.prev_interval(Coordinate(-1)).l.x == -1);
+
+    constexpr int n = 4096;
+    IntervalSet<int> st;
+    vector<int> a(n);
+    mt19937 rng(131);
+    for (int i = 0; i < n; i += 2) {
+        st.insert(i, i + 1);
+        a[i] = 1;
+    }
+    auto copy = st;
+    for (int step = 0; step < 30000; ++step) {
+        int l = rng() % n, r = min(n, l + int(rng() % 6) + 1);
+        if (step % 1500 == 0) r = min(n, l + 512);
+        int covered = accumulate(a.begin() + l, a.begin() + r, 0);
+        assert(st.covered_length(l, r) == covered);
+        int value = rng() % 2;
+        if (value) st.insert(l, r);
+        else {
+            auto removed = st.erase(l, r);
+            assert(removed == covered);
+        }
+        fill(a.begin() + l, a.begin() + r, value);
+        int x = rng() % n, p = x, q = x;
+        while (p >= 0 && !a[p]) --p;
+        while (q < n && !a[q]) ++q;
+        auto before = st.prev_interval(x), after = st.next_interval(x);
+        assert((p < 0 ? before.l == -1 : min(before.r - 1, x) == p));
+        assert((q == n ? after.l == -1 : max(after.l, x) == q));
+        if (step % 127) continue;
+        auto list = st.intervals();
+        auto it = st.end();
+        assert(st.size() == int(list.size()));
+        for (int i = st.size() - 1; i >= 0; --i) {
+            --it;
+            assert(it->l == list[i].l && it->r == list[i].r);
+            if (i) assert(list[i - 1].r < it->l);
+        }
+        assert(it == st.begin());
+        assert(st.total_length() == accumulate(a.begin(), a.end(), 0));
+        for (int i = 0; i < n; ++i) assert(st.contains(i) == bool(a[i]));
+    }
+    assert(copy.size() == n / 2);
+    int calls = 0;
+    copy.insert(0, n, [&](int l, int r) {
+        assert(l == 2 * calls + 1 && r == l + 1 && copy.size() == n / 2);
+        ++calls;
+    });
+    assert(calls == n / 2 && copy.total_length() == n);
+    copy.clear();
+    assert(copy.empty() && copy.begin() == copy.end() && copy.total_length() == 0);
+}
+
 int main() {
+    extremes<signed char>();
+    extremes<unsigned char>();
+    extremes<short>();
+    extremes<unsigned short>();
+    extremes<int>();
+    extremes<unsigned>();
+    extremes<long long>();
+    extremes<uint64_t>();
+    IntervalSet<uint64_t> crossover;
+    uint64_t mid = uint64_t(1) << 63;
+    crossover.insert(mid - 10, mid + 10);
+    assert(crossover.total_length() == 20);
+    check_blocks();
     IntervalSet<int> st;
     set<int> points;
     const vector<tuple<bool, int, int>> fixed = {

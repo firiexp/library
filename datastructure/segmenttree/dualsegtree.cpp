@@ -1,55 +1,63 @@
 #ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_SEGMENTTREE_DUALSEGTREE_CPP
 #define FIRIEXP_LIBRARY_DATASTRUCTURE_SEGMENTTREE_DUALSEGTREE_CPP
 
-template <class M>
-struct DualSegmentTree{
-    using T = typename M::T;
-    int n, sz, height{};
-    vector<T> lazy;
-    explicit DualSegmentTree(int n) : n(n) {
-        sz = 1; while(sz < n) sz <<= 1, height++;
-        lazy.assign(2*sz, M::e());
-    }
+#include "../internal/segment_range.cpp"
 
-    void eval(int k){
-        if(lazy[k] == M::e()) return;
-        lazy[(k<<1)|0] = M::f(lazy[(k<<1)|0], lazy[k]);
-        lazy[(k<<1)|1] = M::f(lazy[(k<<1)|1], lazy[k]);
+template<class M>
+struct DualSegmentTree {
+    using T = typename M::T;
+    int n, sz, pending_height = 0;
+    vector<T> lazy;
+
+    explicit DualSegmentTree(int n)
+        : n(n), sz(segment_tree_detail::capacity(n)), lazy(2 * sz, M::e()) {}
+
+    void eval(int k) {
+        if (lazy[k] == M::e()) return;
+        lazy[2 * k] = M::f(lazy[2 * k], lazy[k]);
+        lazy[2 * k + 1] = M::f(lazy[2 * k + 1], lazy[k]);
         lazy[k] = M::e();
     }
-    void thrust(int k){ for (int i = height; i; --i) eval(k>>i); }
+
+    void thrust(int k) {
+        for (int i = pending_height; i; --i) eval(unsigned(k) >> i);
+    }
+
     int size() const { return n; }
 
     void set(int k, const T &x) {
+        assert(0 <= k && k < n);
         thrust(k += sz);
         lazy[k] = x;
     }
 
-    void apply(int a, int b, const T &x){
-        if(a == b) return;
-        a += sz; b += sz;
-        int ha = __builtin_ctz(a), hb = __builtin_ctz(b);
-        for(int i = height; i > ha; --i) eval(a >> i);
-        for(int i = height; i > hb; --i) eval((b-1) >> i);
-        for (int l = a, r = b; l < r; l >>=1, r >>= 1) {
-            if(l&1) lazy[l] = M::f(lazy[l], x), l++;
-            if(r&1) --r, lazy[r] = M::f(lazy[r], x);
+    void apply(int a, int b, const T &x) {
+        assert(0 <= a && a <= b && b <= n);
+        if (a == b) return;
+        if (b - a == sz) {
+            pending_height = segment_tree_detail::highest(sz);
+            lazy[1] = M::f(lazy[1], x);
+            return;
         }
+        if (b - a == 1) {
+            thrust(a += sz);
+            lazy[a] = M::f(lazy[a], x);
+            return;
+        }
+        a += sz;
+        b += sz;
+        segment_tree_detail::Range range(a, b);
+        range.push(pending_height, [&](int k) { eval(k); });
+        range.visit(pending_height, [&](int k) { lazy[k] = M::f(lazy[k], x); });
     }
 
     T operator[](int k) { return get(k); }
-    T get(int k){
+    T get(int k) {
+        assert(0 <= k && k < n);
         thrust(k += sz);
         return lazy[k];
     }
 };
-/*
-struct Monoid{
-    using T = ll;
-    static T f(T a, T b) { return a+b; }
-    static T e() { return 0; }
-};
-*/
 
 #endif
 

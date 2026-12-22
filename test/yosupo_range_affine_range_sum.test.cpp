@@ -1,5 +1,7 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/range_affine_range_sum"
 
+#include <limits>
+#include <utility>
 #include <cassert>
 #include <array>
 #include <vector>

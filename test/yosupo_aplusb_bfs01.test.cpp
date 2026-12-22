@@ -3,6 +3,12 @@
 #include <bits/stdc++.h>
 using namespace std;
 template<class T> constexpr T INF = numeric_limits<T>::max() / 32 * 15 + 208;
+template<> constexpr signed char INF<signed char> = SCHAR_MAX;
+template<> constexpr unsigned char INF<unsigned char> = UCHAR_MAX;
+template<> constexpr short INF<short> = SHRT_MAX;
+template<> constexpr unsigned short INF<unsigned short> = USHRT_MAX;
+template<> constexpr __int128_t INF<__int128_t> = __int128_t(~__uint128_t(0) >> 1);
+template<> constexpr __uint128_t INF<__uint128_t> = ~__uint128_t(0);
 
 #include "../util/basic/fastio.cpp"
 #include "../graph/basic/range_edge_graph.cpp"
@@ -57,7 +63,33 @@ void check_edge_scans() {
     assert(d.back() == INF<CountedDistance>);
 }
 
+template<class T>
+void check_chain(int n) {
+    vector<vector<edge<T>>> g(n + 1);
+    for (int i = 1; i < n; ++i) g[i - 1].emplace_back(i, T(1));
+    g[n - 1].emplace_back(n - 1, T(1));
+    auto dist = bfs01(0, g);
+    for (int i = 0; i < n; ++i) assert(dist[i] == T(i));
+    assert(dist[n] == INF<T>);
+}
+
 void self_check() {
+    check_chain<signed char>(SCHAR_MAX);
+    check_chain<unsigned char>(UCHAR_MAX);
+    check_chain<short>(SHRT_MAX);
+    check_chain<unsigned short>(USHRT_MAX);
+    check_chain<int>(100000);
+    check_chain<unsigned>(100000);
+    check_chain<long long>(100000);
+    check_chain<unsigned long long>(100000);
+    check_chain<__int128_t>(1000);
+    check_chain<__uint128_t>(1000);
+    int width = 100000;
+    vector<vector<edge<int>>> parallel(width);
+    for (int cost : {1, 0}) {
+        for (int v = 1; v < width; ++v) parallel[0].emplace_back(v, cost);
+    }
+    assert(bfs01(0, parallel) == vector<int>(width, 0));
     RangeEdgeGraph<int> rg(4);
     rg.add_to_range(0, 1, 3, 1);
     rg.add_edge(0, 2, 0);

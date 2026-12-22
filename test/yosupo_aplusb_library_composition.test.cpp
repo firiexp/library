@@ -111,9 +111,11 @@ void check_composed_libraries() {
     scc.add_edge(0, 1);
     scc.add_edge(1, 0);
     scc.add_edge(1, 2);
-    assert(scc.build() == 2);
+    int count = scc.build();
+    assert(count == 2);
     assert(scc[0] == scc[1] && scc[1] < scc[2]);
-    assert(scc.G_out[scc[0]] == vector<int>{scc[2]});
+    auto successors = scc.G_out[scc[0]];
+    assert(successors.size() == 1 && successors[0] == scc[2]);
     TwoSAT sat(2);
     sat.add_or(0, 0);
     sat.add_if(0, 1);

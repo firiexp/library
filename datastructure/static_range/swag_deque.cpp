@@ -4,90 +4,67 @@
 template<class G>
 class TwoStackDeque {
     using T = typename G::T;
-    vector<T> l, r, lsum, rsum;
-    void rebuild_left_sum() {
-        lsum.assign(1, G::e());
-        for (int i = 0; i < (int)l.size(); ++i) {
-            lsum.push_back(G::f(l[i], lsum.back()));
+    struct Stack {
+        vector<T> val, prod;
+        size_t size() const { return val.size(); }
+        bool empty() const { return val.empty(); }
+        typename vector<T>::const_reference product() const { return prod.back(); }
+        void pop_back() {
+            val.pop_back();
+            prod.pop_back();
         }
+    };
+    Stack left, right;
+
+    template<bool Front>
+    static T extend(const T& product, const T& value) {
+        if constexpr (Front) return G::f(value, product);
+        else return G::f(product, value);
     }
 
-    void rebuild_right_sum() {
-        rsum.assign(1, G::e());
-        for (int i = 0; i < (int)r.size(); ++i) {
-            rsum.push_back(G::f(rsum.back(), r[i]));
+    template<bool Front>
+    static void push(Stack& a, const T& x) {
+        if (a.empty()) a.prod.push_back(x);
+        else a.prod.push_back(extend<Front>(a.product(), x));
+        a.val.push_back(x);
+    }
+
+    template<bool Front>
+    static void redistribute(Stack& a, Stack& b) {
+        if (b.empty()) return;
+        size_t n = b.size(), mid = (n - 1) / 2;
+        a.val.reserve(mid);
+        a.prod.reserve(mid);
+        for (size_t i = mid; i; --i) push<Front>(a, b.val[i]);
+        for (size_t i = mid + 1, j = 0; i < n; ++i, ++j) {
+            b.val[j] = std::move(b.val[i]);
+            if (j) b.prod[j] = extend<!Front>(b.prod[j - 1], b.val[j]);
+            else b.prod[j] = b.val[j];
         }
+        b.val.erase(b.val.begin() + n / 2, b.val.end());
+        b.prod.erase(b.prod.begin() + n / 2, b.prod.end());
     }
 
-    void rebalance_from_right() {
-        int lsize = ((int)r.size() + 1) / 2;
-        int rsize = (int)r.size() - lsize;
-        l.resize(lsize);
-        for (int i = 0; i < lsize; ++i) l[i] = r[lsize - i - 1];
-        for (int i = 0; i < rsize; ++i) r[i] = r[i + lsize];
-        r.resize(rsize);
-        rebuild_left_sum();
-        rebuild_right_sum();
-    }
-
-    void rebalance_from_left() {
-        int rsize = ((int)l.size() + 1) / 2;
-        int lsize = (int)l.size() - rsize;
-        r.resize(rsize);
-        for (int i = 0; i < rsize; ++i) r[i] = l[rsize - i - 1];
-        for (int i = 0; i < lsize; ++i) l[i] = l[i + rsize];
-        l.resize(lsize);
-        rebuild_left_sum();
-        rebuild_right_sum();
-    }
 public:
-    TwoStackDeque() : l(0), r(0), lsum(1, G::e()), rsum(1, G::e()) {}
-
-    size_t size() const {
-        return l.size() + r.size();
+    size_t size() const { return left.size() + right.size(); }
+    bool empty() const { return left.empty() && right.empty(); }
+    void push_front(const T& v) { push<true>(left, v); }
+    void push_back(const T& v) { push<false>(right, v); }
+    void pop_front() {
+        if (left.empty()) redistribute<true>(left, right);
+        else left.pop_back();
+    }
+    void pop_back() {
+        if (right.empty()) redistribute<false>(right, left);
+        else right.pop_back();
     }
 
-    bool empty() const {
-        return size() == 0;
-    }
-
-    void push_front(const T& v){
-        lsum.push_back(G::f(v, lsum.back()));
-        l.push_back(v);
-    }
-
-    void push_back(const T& v){
-        rsum.push_back(G::f(rsum.back(), v));
-        r.push_back(v);
-    }
-
-    void pop_front(){
-        if(l.empty()){
-            if(r.empty()) return;
-            rebalance_from_right();
-        }
-        l.pop_back(); lsum.pop_back();
-    }
-
-    void pop_back(){
-        if(r.empty()){
-            if(l.empty()) return;
-            rebalance_from_left();
-        }
-        r.pop_back(); rsum.pop_back();
-    }
-
-    T fold(){
-        return G::f(lsum.back(), rsum.back());
+    T fold() const {
+        if (left.empty()) return right.empty() ? G::e() : right.product();
+        if (right.empty()) return left.product();
+        return G::f(left.product(), right.product());
     }
 };
-/*
-struct Monoid {
-    using T = int;
-    static T f(T a, T b) { return a+b; }
-    static T e() { return 0; }
-};
-*/
 
 #endif
 

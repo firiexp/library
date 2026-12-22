@@ -8,6 +8,7 @@ using namespace std;
 #include "../graph/connectivity/lowlink.cpp"
 #include "../graph/connectivity/bridge_tree.cpp"
 #include "../graph/connectivity/edge_failure_connectivity.cpp"
+#include "../graph/connectivity/block_cut_tree.cpp"
 #include "../graph/connectivity/vertex_failure_connectivity.cpp"
 
 void check_adjacency(const vector<vector<int>> &adj) {
@@ -34,8 +35,8 @@ void check_adjacency(const vector<vector<int>> &adj) {
         if (ids[u].size() == 1) assert(bct.id[u] == ids[u][0]);
         else assert(bct.rev[bct.id[u]] == u);
         for (int i : ids[u]) {
-            const auto &vs = bcc.component_vertices(i);
-            assert(vs == bct.component_vertices(i));
+            auto vs = bcc.component_vertices(i), members = bct.component_vertices(i);
+            assert(equal(vs.begin(), vs.end(), members.begin(), members.end()));
             assert(find(vs.begin(), vs.end(), u) != vs.end());
         }
         int loops = 0;
@@ -181,7 +182,7 @@ void self_check() {
         vector<pair<int, int>> all;
         for (int u = 0; u < n; ++u)
             for (int v = u + 1; v < n; ++v) all.emplace_back(u, v);
-        for (int mask = 0; mask < (1 << all.size()); ++mask) {
+        for (unsigned mask = 0; mask < (1u << all.size()); ++mask) {
             vector<pair<int, int>> edges;
             for (int i = 0; i < (int)all.size(); ++i)
                 if (mask >> i & 1) edges.push_back(all[i]);

@@ -1,66 +1,76 @@
 #ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_ORDERED_SET_TOP_K_SUM_CPP
 #define FIRIEXP_LIBRARY_DATASTRUCTURE_ORDERED_SET_TOP_K_SUM_CPP
 
+#include "order_statistic_tree.cpp"
+
 template<class T, class SumT = long long, bool Largest = true>
 class TopKSum {
-private:
-    multiset<T> selected_;
-    multiset<T> other_;
-    int K_ = 0;
-    int total_size_ = 0;
-    SumT total_sum_ = 0;
-    SumT selected_sum_ = 0;
+    using Compare = conditional_t<Largest, greater<T>, less<T>>;
+    using Tree = OrderStatisticTree<T, Compare, SumT>;
+    using Small = vector<T>;
+    static constexpr int limit = is_arithmetic_v<T> ? 512 : 0;
 
-    static bool selected_before(const T& a, const T& b) {
-        if constexpr (Largest) return a > b;
-        else return a < b;
-    }
+    variant<Small, Tree> data_;
+    optional<T> boundary_, saved_boundary_;
+    SumT selected_sum_ = SumT(0), total_sum_ = SumT(0);
+    int K_ = 0, saved_rank_ = -1;
 
-    typename multiset<T>::iterator selected_boundary() {
-        assert(!selected_.empty());
-        if constexpr (Largest) return selected_.begin();
-        else return prev(selected_.end());
-    }
-
-    typename multiset<T>::const_iterator selected_boundary() const {
-        assert(!selected_.empty());
-        if constexpr (Largest) return selected_.begin();
-        else return prev(selected_.end());
-    }
-
-    typename multiset<T>::iterator other_best() {
-        assert(!other_.empty());
-        if constexpr (Largest) return prev(other_.end());
-        else return other_.begin();
-    }
-
-    void move_selected_to_other() {
-        auto it = selected_boundary();
-        selected_sum_ -= (SumT)*it;
-        other_.insert(selected_.extract(it));
-    }
-
-    void move_other_to_selected() {
-        auto it = other_best();
-        selected_sum_ += (SumT)*it;
-        selected_.insert(other_.extract(it));
-    }
-
-    void rebalance() {
-        int target = min(K_, total_size_);
-        while ((int)selected_.size() > target) move_selected_to_other();
-        while ((int)selected_.size() < target) move_other_to_selected();
-        while (!selected_.empty() && !other_.empty()) {
-            auto sit = selected_boundary();
-            auto oit = other_best();
-            T s = *sit;
-            T o = *oit;
-            if (!selected_before(o, s)) break;
-            auto node = selected_.extract(sit);
-            selected_.insert(other_.extract(oit));
-            other_.insert(std::move(node));
-            selected_sum_ += (SumT)o - (SumT)s;
+    static void swap_keys(optional<T>& a, optional<T>& b) {
+        if constexpr (is_swappable_v<optional<T>>) a.swap(b);
+        else {
+            auto key = a;
+            a = b;
+            b = key;
         }
+    }
+
+    static auto lower(Small& a, const T& x) {
+        auto it = a.begin();
+        size_t n = a.size();
+        if (!n || !Compare{}(a.front(), x)) return it;
+        if (Compare{}(a.back(), x)) return a.end();
+        while (n > 16) {
+            size_t half = n / 2;
+            it += Compare{}(it[half - 1], x) * half;
+            n -= half;
+        }
+        return find_if(it, it + n, [&](const T& y) { return !Compare{}(y, x); });
+    }
+
+    void refresh_boundary() {
+        if (auto a = get_if<Small>(&data_)) boundary_.emplace((*a)[K_ - 1]);
+        else {
+            const T& key = get<Tree>(data_).find_by_order(K_ - 1);
+            boundary_.emplace(key);
+        }
+    }
+
+    void add(const T& x) {
+        if (auto a = get_if<Small>(&data_)) {
+            if constexpr (limit) {
+                if (a->size() < limit) {
+                    if (a->empty()) a->reserve(8);
+                    auto pos = lower(*a, x);
+                    a->insert(pos, x);
+                    return;
+                }
+                auto keys = std::move(*a);
+                data_.template emplace<Tree>(std::move(keys));
+            } else data_.template emplace<Tree>();
+        }
+        get<Tree>(data_).insert(x);
+    }
+
+    bool remove(const T& x) {
+        if (auto a = get_if<Small>(&data_)) {
+            if constexpr (limit) {
+                auto pos = lower(*a, x);
+                if (pos == a->end() || Compare{}(x, *pos)) return false;
+                a->erase(pos);
+                return true;
+            } else return false;
+        }
+        return get<Tree>(data_).erase_one(x);
     }
 
 public:
@@ -72,19 +82,21 @@ public:
 
     TopKSum(const TopKSum&) = default;
 
-    friend void swap(TopKSum& a, TopKSum& b) noexcept(std::is_nothrow_swappable_v<multiset<T>> &&
-                                                     std::is_nothrow_swappable_v<SumT>) {
-        using std::swap;
-        swap(a.selected_, b.selected_);
-        swap(a.other_, b.other_);
-        swap(a.K_, b.K_);
-        swap(a.total_size_, b.total_size_);
-        swap(a.total_sum_, b.total_sum_);
-        swap(a.selected_sum_, b.selected_sum_);
-    }
-
     TopKSum(TopKSum&& other) noexcept(noexcept(TopKSum()) && noexcept(swap(*this, other))) {
         swap(*this, other);
+    }
+
+    friend void swap(TopKSum& a, TopKSum& b)
+        noexcept(is_nothrow_swappable_v<decltype(data_)> && is_nothrow_swappable_v<optional<T>> &&
+                 is_nothrow_swappable_v<SumT>) {
+        using std::swap;
+        swap(a.data_, b.data_);
+        swap_keys(a.boundary_, b.boundary_);
+        swap_keys(a.saved_boundary_, b.saved_boundary_);
+        swap(a.selected_sum_, b.selected_sum_);
+        swap(a.total_sum_, b.total_sum_);
+        swap(a.K_, b.K_);
+        swap(a.saved_rank_, b.saved_rank_);
     }
 
     TopKSum& operator=(TopKSum other) noexcept(noexcept(swap(*this, other))) {
@@ -92,75 +104,79 @@ public:
         return *this;
     }
 
-    int k() const {
-        return K_;
+    int k() const { return K_; }
+
+    int size() const {
+        auto a = get_if<Small>(&data_);
+        return a ? int(a->size()) : get<Tree>(data_).size();
+    }
+
+    bool empty() const { return size() == 0; }
+    bool has_kth() const { return K_ > 0 && K_ <= size(); }
+    SumT total_sum() const { return total_sum_; }
+    SumT sum_topk() const { return selected_sum_; }
+
+    T kth() const {
+        assert(has_kth());
+        return *boundary_;
     }
 
     void set_k(int new_k) {
         assert(new_k >= 0);
+        if (new_k == K_) return;
+        int previous = K_;
         K_ = new_k;
-        rebalance();
-    }
-
-    int size() const {
-        return total_size_;
-    }
-
-    bool empty() const {
-        return total_size_ == 0;
-    }
-
-    SumT total_sum() const {
-        return total_sum_;
+        if (!has_kth()) {
+            selected_sum_ = K_ ? total_sum_ : SumT(0);
+            boundary_.reset();
+            return;
+        }
+        if (auto a = get_if<Small>(&data_)) {
+            int k = min(previous, int(a->size()));
+            while (k < K_) selected_sum_ += SumT((*a)[k++]);
+            while (k > K_) selected_sum_ -= SumT((*a)[--k]);
+            refresh_boundary();
+            return;
+        }
+        if (previous - K_ == 1 && boundary_) selected_sum_ -= SumT(*boundary_);
+        else if (K_ - previous != 1) selected_sum_ = get<Tree>(data_).sum_k(K_);
+        if (saved_rank_ == K_) swap_keys(saved_boundary_, boundary_);
+        else {
+            saved_boundary_ = boundary_;
+            refresh_boundary();
+        }
+        saved_rank_ = previous;
+        if (K_ - previous == 1) selected_sum_ += SumT(*boundary_);
     }
 
     void insert(const T& x) {
-        ++total_size_;
-        total_sum_ += (SumT)x;
-        if ((int)selected_.size() < K_) {
-            selected_.insert(x);
-            selected_sum_ += (SumT)x;
-        } else if (selected_.empty()) {
-            other_.insert(x);
-        } else {
-            T s = *selected_boundary();
-            if (selected_before(x, s)) {
-                selected_.insert(x);
-                selected_sum_ += (SumT)x;
-            } else {
-                other_.insert(x);
-            }
-        }
-        rebalance();
+        assert(size() < numeric_limits<int>::max());
+        saved_rank_ = -1;
+        add(x);
+        total_sum_ += SumT(x);
+        if (!K_) return;
+        if (K_ >= size()) selected_sum_ = total_sum_;
+        else if (Compare{}(x, *boundary_)) {
+            selected_sum_ -= SumT(*boundary_);
+            selected_sum_ += SumT(x);
+        } else return;
+        if (K_ <= size()) refresh_boundary();
     }
 
     bool erase_one(const T& x) {
-        auto it = selected_.find(x);
-        if (it != selected_.end()) {
-            selected_sum_ -= (SumT)x;
-            selected_.erase(it);
-        } else {
-            it = other_.find(x);
-            if (it == other_.end()) return false;
-            other_.erase(it);
+        if (!remove(x)) return false;
+        saved_rank_ = -1;
+        total_sum_ -= SumT(x);
+        if (!K_) return true;
+        if (K_ > size()) {
+            selected_sum_ = total_sum_;
+            boundary_.reset();
+        } else if (!Compare{}(*boundary_, x)) {
+            selected_sum_ -= SumT(x);
+            refresh_boundary();
+            selected_sum_ += SumT(*boundary_);
         }
-        --total_size_;
-        total_sum_ -= (SumT)x;
-        rebalance();
         return true;
-    }
-
-    bool has_kth() const {
-        return 1 <= K_ && K_ <= total_size_;
-    }
-
-    T kth() const {
-        assert(has_kth());
-        return *selected_boundary();
-    }
-
-    SumT sum_topk() const {
-        return selected_sum_;
     }
 };
 

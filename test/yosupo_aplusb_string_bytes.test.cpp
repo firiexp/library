@@ -131,6 +131,18 @@ void check_symbols(const vector<T>& input, const vector<__int128_t>& symbols, ul
     const Hash hash(input);
     int n = input.size();
     assert(symbols.size() == input.size());
+    const typename Hash::Repeat repeat(64), empty(0);
+    for (int i = 0; i < n; ++i) {
+        T x = input[i];
+        assert(empty.get(x, 0) == 0);
+        __int128_t expected = 0;
+        for (int len = 0; len <= 64; ++len) {
+            assert(repeat.get(x, len) == expected);
+            expected = (expected * Hash::B() + symbols[i]) % mod;
+            if (expected < 0) expected += mod;
+        }
+        assert(repeat.get(x, 64) == Hash::val(vector<T>(64, x)));
+    }
     for (int l = 0; l <= n; ++l) {
         __int128_t expected = 0;
         for (int r = l; r <= n; ++r) {
@@ -188,10 +200,20 @@ void api_check(ull mod) {
     check_symbols<Hash>(vector<signed char>{-1, -128, 0, 1}, {255, 128, 0, 1}, mod);
     check_symbols<Hash>(vector<unsigned char>{0, 128, 255}, {0, 128, 255}, mod);
     check_symbols<Hash>(vector<bool>{true, false, true}, {1, 0, 1}, mod);
-    check_symbols<Hash>(vector<short>{-1, 10}, {-1, 10}, mod);
+    check_symbols<Hash>(vector<short>{SHRT_MIN, -1, SHRT_MAX}, {SHRT_MIN, -1, SHRT_MAX}, mod);
+    check_symbols<Hash>(vector<unsigned short>{0, USHRT_MAX}, {0, USHRT_MAX}, mod);
+    check_symbols<Hash>(vector<int>{INT_MIN, INT_MAX}, {INT_MIN, INT_MAX}, mod);
+    check_symbols<Hash>(vector<unsigned>{0, UINT_MAX}, {0, UINT_MAX}, mod);
     check_symbols<Hash>(vector<ll>{LLONG_MIN, -1, ll(mod), LLONG_MAX}, {LLONG_MIN, -1, mod, LLONG_MAX}, mod);
     check_symbols<Hash>(vector<ull>{ULLONG_MAX, mod + 1, 0}, {ULLONG_MAX, mod + 1, 0}, mod);
     check_symbols<Hash>(vector<int>{}, {}, mod);
+
+    const typename Hash::Repeat repeat(65537);
+    for (int len : {0, 1, 256, 65535, 65536, 65537}) {
+        for (char c : {'a', '\0', char(255)}) {
+            assert(repeat.get(c, len) == Hash::val(string(len, c)));
+        }
+    }
 
     const string tail(500, 'z');
     Hash::p() = {1, Hash::B()};

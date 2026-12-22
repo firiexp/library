@@ -32,7 +32,7 @@ void check_subsets(const AuxTree& vt, const vector<vector<int>>& graph, int root
         assert(vt.lca(u, v) == a);
         assert(vt.distance(u, v) == depth[u] + depth[v] - 2 * depth[a]);
     }
-    for (int mask = 0; mask < (1 << n); ++mask) {
+    for (unsigned mask = 0; mask < (1u << n); ++mask) {
         vector<int> input;
         for (int v = n - 1; v >= 0; --v) if ((mask >> v) & 1) input.push_back(v);
         if (!input.empty()) input.push_back(input.front());
@@ -48,6 +48,53 @@ void check_subsets(const AuxTree& vt, const vector<vector<int>>& graph, int root
         auto result = vt.make(input);
         assert(result.vertices == vertices && result.parent == parents);
         assert(result.root == (vertices.empty() ? -1 : vertices.front()));
+    }
+}
+
+void check_binary_tree() {
+    int n = 8191;
+    AuxTree vt(n);
+    for (int v = 1; v < n; ++v) vt.add_edge((v - 1) / 2, v);
+    vt.build();
+    vector<int> order, rank(n);
+    auto dfs = [&](auto &&self, int v) -> void {
+        if (v >= n) return;
+        rank[v] = order.size();
+        order.push_back(v);
+        self(self, 2 * v + 1);
+        self(self, 2 * v + 2);
+    };
+    dfs(dfs, 0);
+
+    mt19937 rng(812);
+    for (int k : {1, 2, 3, 31, 32, 33, 64, 65, 511, 512, 4000, 20000}) {
+        vector<int> input(k), selected(n), below(n);
+        for (int &v : input) {
+            v = rng() % n;
+            selected[v] = 1;
+        }
+        for (int v = n - 1; v >= 0; --v) {
+            if (below[v] == 2) selected[v] = 1;
+            if (v && (selected[v] || below[v])) ++below[(v - 1) / 2];
+        }
+        vector<int> vertices, parents;
+        for (int v : order) if (selected[v]) {
+            int p = v;
+            while (p && !selected[(p - 1) / 2]) p = (p - 1) / 2;
+            vertices.push_back(v);
+            parents.push_back(p ? (p - 1) / 2 : -1);
+        }
+        auto check = [&]() {
+            auto tree = vt.make(input);
+            assert(tree.root == vertices[0]);
+            assert(tree.vertices == vertices);
+            assert(tree.parent == parents);
+        };
+        check();
+        sort(input.begin(), input.end(), [&](int a, int b) { return rank[a] < rank[b]; });
+        check();
+        reverse(input.begin(), input.end());
+        check();
     }
 }
 
@@ -174,5 +221,6 @@ void self_check() {
 
 int main() {
     check_all_small_trees();
+    check_binary_tree();
     self_check();
 }

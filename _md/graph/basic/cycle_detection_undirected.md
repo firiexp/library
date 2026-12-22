@@ -4,15 +4,19 @@ documentation_of: //graph/basic/cycle_detection_undirected.cpp
 ---
 
 ## 説明
-無向グラフから 1 つサイクルを見つける。
-多重辺を含んでもよい。
+無向グラフからサイクルを 1 つ見つける。
+自己ループと多重辺も扱える。
 
 ## できること
-頂点数を $N$、辺数を $M$ とする。
+頂点数を $N$ とする。
 
 - `CycleDetectionUndirectedResult cycle_detection_undirected(const vector<pair<int, int>>& edges, int n)`
-  サイクルの頂点列と辺番号列を返す。存在しなければ両方空配列を返す。$O(N+M)$
+  サイクルの頂点列と辺番号列を返す。サイクルがなければ 2 つの空配列を返す。時間・追加領域ともに $O(N)$
 
 ## 使い方
-`edges[i] = {u, v}` を渡す。
+辺番号 `i` の両端を `edges[i] = {u, v}` として渡す。
 返る `vertices` と `edge_ids` は同じ長さで、`edge_ids[i]` が `vertices[i]` と次の頂点を結ぶ。
+
+## 実装上の補足
+辺を先頭から最大 $N$ 本取り、深さ優先探索でサイクルを探す。
+自己ループは長さ $1$、同じ頂点対を結ぶ 2 本の辺は長さ $2$ のサイクルになる。

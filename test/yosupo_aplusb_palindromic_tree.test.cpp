@@ -3,8 +3,67 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../util/basic/fastio.cpp"
 #include "../string/palindrome/palindromic_tree.cpp"
+
+template<int W, int start = 'a'>
+void check_parents(const string &s) {
+    PalindromicTree<W, start> full(s);
+    PalindromicTree<W, start, true> prefix(s.substr(0, s.size() / 2));
+    auto pt = prefix;
+    pt.reserve(s.size());
+    pt.build(s.substr(s.size() / 2));
+    assert(prefix.s == s.substr(0, s.size() / 2));
+    assert(pt.s == s && pt.path == full.path && pt.last == full.last);
+    assert(pt.nodes.size() == full.nodes.size() && pt.count() == full.count());
+    auto dp = pt.min_partitions();
+    auto expected = full.min_partitions();
+    assert(dp.count == expected.count && dp.prev == expected.prev);
+    PalindromicPartition<W, start> online(s);
+    assert(online.partitions().count == expected.count);
+    assert(online.partitions().prev == expected.prev);
+    for (int v = 0; v < (int)pt.nodes.size(); ++v) {
+        const auto &a = pt.nodes[v];
+        const auto &b = full.nodes[v];
+        assert(a.link == b.link && a.len == b.len && a.first_pos == b.first_pos && a.occ == b.occ);
+        if (v < 2) {
+            assert(a.parent == -1);
+            continue;
+        }
+        int p = a.parent;
+        assert(0 <= p && p < v && pt.nodes[p].len == a.len - 2);
+        int c = static_cast<unsigned char>(s[a.first_pos]) - start;
+        assert(full.nodes[p].next[c] == v);
+    }
+}
+
+void parent_check() {
+    check_parents<1, 255>(string(1, char(255)));
+    check_parents<2, 254>(string{char(255), char(254), char(255)});
+    check_parents<4, '0'>("011003322330");
+    check_parents<5>("abcdeedcba");
+    check_parents<26>(string(30000, 'a') + "baaa");
+    for (int n = 0; n <= 10; ++n) {
+        for (unsigned mask = 0; mask < (1u << n); ++mask) {
+            string s(n, 'a');
+            for (int i = 0; i < n; ++i) s[i] += (mask >> i) & 1u;
+            check_parents<2>(s);
+            check_parents<26>(s);
+        }
+    }
+    string bytes(1100, char(255));
+    for (int i = 0; i < 256; ++i) bytes += char(i);
+    for (int i = 0; i < 1600; ++i) {
+        char a = 1 + i % 64, b = 70 + i / 64;
+        for (int c : {200, 201, 202, 203, 200, 201}) {
+            bytes += string{char(c), a, b, a, char(c), char(0)};
+        }
+    }
+    check_parents<256, 0>(bytes);
+    PalindromicTree<256, 0, true> pt(bytes);
+    pt.build(pt.s);
+    assert(pt.s == bytes + bytes);
+    assert((pt.path == PalindromicTree<256, 0>(bytes + bytes).path));
+}
 
 void verify_count(const PalindromicTree<2>& pt) {
     vector<int> expected(pt.nodes.size());
@@ -28,7 +87,7 @@ void verify_count(const PalindromicTree<2>& pt) {
 
 void self_check() {
     for (int n = 0; n <= 16; ++n) {
-        for (int mask = 0; mask < (1 << n); ++mask) {
+        for (unsigned mask = 0; mask < (1u << n); ++mask) {
             string s(n, 'a');
             for (int i = 0; i < n; ++i) s[i] += (mask >> i) & 1;
             verify_count(PalindromicTree<2>(s));
@@ -60,8 +119,8 @@ void self_check() {
     }
 }
 
-template<int W>
-void verify_partitions(const PalindromicTree<W> &pt) {
+template<int W, int start>
+void verify_partitions(const PalindromicTree<W, start> &pt) {
     const string &s = pt.s;
     int n = s.size();
     vector<vector<bool>> palindrome(n, vector<bool>(n));
@@ -76,8 +135,8 @@ void verify_partitions(const PalindromicTree<W> &pt) {
     auto counts = pt.count();
     auto dp = pt.min_partitions();
     assert(dp.count == expected);
-    PalindromicPartition<W> online;
-    PalindromicTree<W> prefixes;
+    PalindromicPartition<W, start> online;
+    PalindromicTree<W, start> prefixes;
     assert(online.count() == 0);
     assert(online.partitions().count == vector<int>{0});
     assert(online.partitions().prev == vector<int>{-1});
@@ -91,7 +150,7 @@ void verify_partitions(const PalindromicTree<W> &pt) {
     }
     assert(online.partitions().count == dp.count);
     assert(online.partitions().prev == dp.prev);
-    PalindromicPartition<W> chunks(s.substr(0, n / 2));
+    PalindromicPartition<W, start> chunks(s.substr(0, n / 2));
     auto copy = chunks;
     copy.reserve(n);
     copy.build(s.substr(n / 2));
@@ -117,7 +176,12 @@ void verify_partitions(const PalindromicTree<W> &pt) {
 }
 
 void partition_check() {
-    for (int n = 0; n <= 13; ++n) for (int mask = 0; mask < (1 << n); ++mask) {
+    verify_partitions(PalindromicTree<1, 255>(string(49, char(255))));
+    verify_partitions(PalindromicTree<2, 254>(string{char(255), char(254), char(255)}));
+    string bytes;
+    for (int i = 0; i < 256; ++i) bytes += char(i);
+    verify_partitions(PalindromicTree<256, 0>(bytes));
+    for (int n = 0; n <= 13; ++n) for (unsigned mask = 0; mask < (1u << n); ++mask) {
         string s(n, 'a');
         for (int i = 0; i < n; ++i) s[i] += (mask >> i) & 1;
         verify_partitions(PalindromicTree<2>(s));
@@ -152,6 +216,26 @@ void partition_check() {
         assert(count == 1);
         assert(online.partitions().prev.back() == 0);
     }
+    online.reserve(300001);
+    int parts = online.add('b');
+    assert(parts == 2 && online.partitions().prev.back() == 300000);
+    string middle(200000, 'a');
+    PalindromicPartition<26> ends;
+    ends.reserve(middle.size() + 2);
+    ends.add('b');
+    ends.build(middle);
+    parts = ends.add('b');
+    assert(parts == 1 && ends.partitions().prev.back() == 0);
+    string periodic;
+    periodic.reserve(200001);
+    for (int i = 0; i < 100000; ++i) periodic += "ab";
+    PalindromicPartition<3> alternating(periodic);
+    alternating.reserve(200001);
+    parts = alternating.add('c');
+    assert(parts == 3 && alternating.partitions().prev.back() == 200000);
+    auto reference = PalindromicTree<3>(periodic + 'c').min_partitions();
+    assert(alternating.partitions().count == reference.count);
+    assert(alternating.partitions().prev == reference.prev);
     PalindromicPartition<2, '0'> digits("01010");
     assert(digits.count() == 1);
     int count = digits.add('1');
@@ -159,7 +243,7 @@ void partition_check() {
 }
 
 int main() {
+    parent_check();
     self_check();
     partition_check();
-
 }

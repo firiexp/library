@@ -1,6 +1,7 @@
 #define PROBLEM "http://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=0415"
 
 #include <algorithm>
+#include <cassert>
 #include <vector>
 using ll = long long;
 using namespace std;

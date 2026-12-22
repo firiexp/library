@@ -4,6 +4,7 @@
 using namespace std;
 
 #include "../util/basic/fastio.cpp"
+#include "../graph/connectivity/block_cut_tree.cpp"
 #include "../graph/connectivity/vertex_failure_connectivity.cpp"
 
 void check(VertexFailureConnectivity &solver, int n, const vector<pair<int, int>> &edges) {
@@ -67,6 +68,37 @@ void check_large(int n, int mode) {
     }
 }
 
+void check_branches(int width, int length) {
+    int n = 2 + width * length;
+    VertexFailureConnectivity g(n);
+    g.add_edge(0, 1);
+    for (int b = 0; b < width; ++b) {
+        int start = 2 + b * length;
+        g.add_edge(1, start);
+        g.add_edge(1, start);
+        for (int v = start + 1; v < start + length; ++v) g.add_edge(v - 1, v);
+        if (b % 3 == 0) g.add_edge(start + length - 1, 0);
+    }
+    g.build();
+    assert(g.is_cut_vertex(1));
+    int outside = 1 + (width + 2) / 3 * length;
+    for (int b = 0; b < width; ++b) {
+        int start = 2 + b * length, last = start + length - 1;
+        assert(g.connected_without_vertex(start, last, 1));
+        assert(g.connected_without_vertex(last, 0, 1) == (b % 3 == 0));
+        assert(g.component_size_without_vertex(last, 1) == (b % 3 == 0 ? outside : length));
+        for (int j = 0; j < width; ++j)
+            assert(g.connected_without_vertex(last, 2 + j * length, 1) ==
+                   (j == b || (j % 3 == 0 && b % 3 == 0)));
+    }
+    for (int b = 0; b < width; ++b)
+        if (b % 3) g.add_edge(1 + (b + 1) * length, 0);
+    g.build();
+    assert(!g.is_cut_vertex(1));
+    assert(g.connected_without_vertex(n - 1, 0, 1));
+    assert(g.component_size_without_vertex(n - 1, 1) == n - 1);
+}
+
 void check_fixed(int n, const vector<pair<int, int>> &edges) {
     VertexFailureConnectivity solver(n);
     for (auto [u, v] : edges) solver.add_edge(u, v);
@@ -74,6 +106,7 @@ void check_fixed(int n, const vector<pair<int, int>> &edges) {
 }
 
 int main() {
+    for (int length : {1, 8, 9, 18, 31, 32, 127, 128, 129, 1024}) check_branches(17, length);
     BlockCutTree blocks(4);
     blocks.add_edge(0, 1);
     blocks.add_edge(1, 2);
@@ -81,13 +114,19 @@ int main() {
         int m = blocks.build();
         assert(m == (phase == 0 ? 4 : 2));
         assert(blocks.block_count == (phase == 0 ? 3 : 2));
-        vector<vector<int>> groups(blocks.nodes.begin(), blocks.nodes.begin() + blocks.block_count);
+        vector<vector<int>> groups;
+        groups.reserve(blocks.block_count);
+        for (int c = 0; c < blocks.block_count; ++c) {
+            auto row = blocks.nodes[c];
+            groups.emplace_back(row.begin(), row.end());
+        }
         for (auto &vertices : groups) sort(vertices.begin(), vertices.end());
         sort(groups.begin(), groups.end());
         if (phase == 0) {
             assert((groups == vector<vector<int>>{{0, 1}, {1, 2}, {3}}));
             assert(blocks.id[1] == blocks.block_count && blocks.rev[blocks.id[1]] == 1);
-            assert(blocks.nodes[blocks.id[1]] == vector<int>{1});
+            auto node = blocks.nodes[blocks.id[1]];
+            assert(node.size() == 1 && node[0] == 1);
             blocks.add_edge(2, 0);
         } else {
             assert((groups == vector<vector<int>>{{0, 1, 2}, {3}}));
@@ -100,7 +139,7 @@ int main() {
         vector<pair<int, int>> possible;
         for (int u = 0; u < n; ++u)
             for (int v = u + 1; v < n; ++v) possible.emplace_back(u, v);
-        for (int mask = 0; mask < (1 << possible.size()); ++mask) {
+        for (unsigned mask = 0; mask < (1u << possible.size()); ++mask) {
             VertexFailureConnectivity solver(n);
             vector<pair<int, int>> edges;
             for (int i = 0; i < (int)possible.size(); ++i) {

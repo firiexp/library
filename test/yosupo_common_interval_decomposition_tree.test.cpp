@@ -20,6 +20,6 @@ int main() {
         const auto &node = tree.nodes[v];
         pr.puts(parent, node.l, node.r - 1,
                    node.type == tree.Cut ? "prime" : "linear");
-        for (int child : node.children) order.emplace_back(child, i);
+        for (int child : tree.children(v)) order.emplace_back(child, i);
     }
 }

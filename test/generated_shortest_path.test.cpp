@@ -236,4 +236,35 @@ int main() {
         auto blocked_sources = grid_bfs_to(h, w, vector<pair<int, int>>{{h - 1, w - 1}, {h - 1, w - 1}}, 0, 0, wall);
         assert(blocked_sources.dist == INF<int> && blocked_sources.path.empty());
     }
+    vector<pair<int, int>> none;
+    auto never = [](int, int) { assert(false); return false; };
+    auto thin = grid_bfs(INT_MAX, 0, none, never);
+    assert(thin.paths.parent.empty() && thin.path_to(-1, 0).empty());
+    auto absent = grid_bfs_to(1, INT_MAX, none, 0, INT_MAX - 1, never);
+    assert(absent.dist == INF<int> && absent.path.empty());
+    auto same = grid_bfs_to(INT_MAX, 1, INT_MAX - 1, 0, INT_MAX - 1, 0,
+                            [](int, int) { return true; });
+    assert(same.dist == 0 && same.path.size() == 1 && same.path[0] == make_pair(INT_MAX - 1, 0));
+    auto blocked = grid_bfs_to(1, INT_MAX, 0, 0, 0, INT_MAX - 1, [](int, int c) { return c > 0; });
+    assert(blocked.dist == INF<int> && blocked.path.empty());
+    int calls = 0;
+    auto free_cell = [state = make_unique<int>(3), &calls](int r, int c) {
+        ++calls;
+        return r != 0 || c != *state;
+    };
+    vector<pair<int, int>> repeated(100000, {0, 0});
+    repeated.emplace_back(0, 3);
+    auto board = grid_bfs(2, 7, repeated, [&](int r, int c) { return free_cell(r, c); });
+    assert(calls <= 4 * 14 + 2);
+    calls = 0;
+    auto goal = grid_bfs_to(2, 7, repeated, 0, 6, std::move(free_cell));
+    assert(calls <= 15 && goal.dist == 8 && goal.path == board.path_to(0, 6));
+    assert(board.path_to(0, 3).empty() && board.path_to(0, INT_MIN).empty());
+    vector<pair<int, int>> reverse_path;
+    reverse_path.reserve(50000);
+    for (int c = 49999; c >= 0; --c) reverse_path.emplace_back(0, c);
+    auto row = grid_bfs(1, 50000, 0, 49999, [](int, int) { return true; });
+    assert(row.path_to(0, 0) == reverse_path);
+    auto end = grid_bfs_to(1, 50000, 0, 49999, 0, 0, [](int, int) { return true; });
+    assert(end.dist == 49999 && end.path == reverse_path);
 }

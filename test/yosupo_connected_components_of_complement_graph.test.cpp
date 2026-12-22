@@ -10,14 +10,14 @@ int main() {
     Printer pr;
     int n, m;
     sc.read(n, m);
-    vector<vector<int>> g(n);
+    vector<pair<int, int>> edges;
+    edges.reserve(m);
     for (int i = 0; i < m; ++i) {
         int u, v;
         sc.read(u, v);
-        g[u].push_back(v);
-        g[v].push_back(u);
+        edges.emplace_back(u, v);
     }
-    auto components = complement_components(g);
+    auto components = complement_components(n, edges);
     pr.puts(components.size());
     for (const auto &component : components) {
         pr.print(component.size());

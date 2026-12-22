@@ -15,7 +15,7 @@ public:
 private:
     struct Node {
         int left, right, count;
-        uint32_t key, mask;
+        unsigned key, mask;
         T forward, backward;
     };
     int n, free_head = 0;
@@ -26,6 +26,11 @@ private:
     FastSet starts;
     SegmentTree<M> outer;
     size_t allocations = 0, free_count = 0;
+
+    static int checked_size(size_t size) {
+        assert(size <= size_t(numeric_limits<int>::max() / 4) + 1);
+        return int(size);
+    }
 
     int allocate(Node node) {
         int id;
@@ -56,13 +61,12 @@ private:
         nodes[id].backward = M::f(nodes[r].backward, nodes[l].backward);
     }
 
-    int singleton(uint32_t key, const T &value) {
+    int singleton(unsigned key, const T &value) {
         return allocate({0, 0, 1, key, 0, value, value});
     }
 
     pair<int, int> split(int id, int count) {
-        if (count == 0) return {0, id};
-        if (count == nodes[id].count) return {id, 0};
+        assert(0 < count && count < nodes[id].count);
         int l = nodes[id].left, r = nodes[id].right;
         int left_count = nodes[l].count;
         if (count < left_count) {
@@ -81,14 +85,24 @@ private:
         return {id, parts.second};
     }
 
+    static unsigned top_bit(unsigned x) {
+#if defined(__GNUC__) || defined(__clang__)
+        return 1u << (numeric_limits<unsigned>::digits - 1 - __builtin_clz(x));
+#else
+        unsigned bit = 1;
+        while (x /= 2) bit *= 2;
+        return bit;
+#endif
+    }
+
     int meld(int a, int b) {
-        uint32_t mask_a = nodes[a].mask, mask_b = nodes[b].mask;
-        uint32_t key_a = nodes[a].key, key_b = nodes[b].key;
-        uint32_t diff = key_a ^ key_b;
-        uint32_t mask = max(mask_a, mask_b);
+        unsigned mask_a = nodes[a].mask, mask_b = nodes[b].mask;
+        unsigned key_a = nodes[a].key, key_b = nodes[b].key;
+        unsigned diff = key_a ^ key_b;
+        unsigned mask = max(mask_a, mask_b);
         if (diff && (diff >> 1) >= mask) {
             if (key_a > key_b) swap(a, b);
-            uint32_t branch = uint32_t(1) << (31 - __builtin_clz(diff));
+            unsigned branch = top_bit(diff);
             int id = allocate({a, b, 0, 0, branch, M::e(), M::e()});
             pull(id);
             return id;
@@ -126,9 +140,7 @@ private:
                     fold_node(second, 0, r - count, reverse));
     }
 
-    void cut(int position) {
-        if (starts.contains(position)) return;
-        int start = starts.prev(position);
+    void cut(int start, int position) {
         int offset = position - start;
         int count = descending[start] ? nodes[roots[start]].count - offset : offset;
         auto parts = split(roots[start], count);
@@ -136,33 +148,77 @@ private:
         roots[start] = parts.first;
         roots[position] = parts.second;
         descending[position] = descending[start];
-        outer.set(start, product(start));
-        outer.set(position, product(position));
         starts.insert(position);
     }
 
+    int isolate(int start, int l, int r) {
+        if (start < l) cut(start, l);
+        if (r == n || roots[r]) return r;
+        cut(l + nodes[roots[l]].count > r ? l : starts.prev(r), r);
+        return r + nodes[roots[r]].count;
+    }
+
+    void refresh(int first, int end) {
+        auto &seg = outer.seg;
+        unsigned base = outer.sz;
+        for (int p = first; p < end; ) {
+            unsigned x = base + p;
+            seg[x] = product(p);
+            p += nodes[roots[p]].count;
+            unsigned y = base + p;
+            unsigned mask = (y == base * 2 ? base : top_bit(x ^ y)) - 1;
+#if defined(__GNUC__) || defined(__clang__)
+            for (unsigned bits = y & mask; bits; bits &= bits - 1)
+                seg[(y >> __builtin_ctz(bits)) - 1] = M::e();
+            for (unsigned bits = ~x & mask; bits; bits &= bits - 1)
+                seg[(x >> __builtin_ctz(bits)) + 1] = M::e();
+#else
+            for (unsigned a = x, b = y, m = mask; m; a /= 2, b /= 2, m /= 2) {
+                if (b & 1) seg[b - 1] = M::e();
+                if (!(a & 1)) seg[a + 1] = M::e();
+            }
+#endif
+            for (; mask; mask /= 2, x /= 2)
+                seg[x / 2] = M::f(seg[x & ~1u], seg[x | 1]);
+        }
+        if (end == outer.sz) return;
+        for (unsigned i = (base + end) / 2; i; i /= 2)
+            seg[i] = M::f(seg[2 * i], seg[2 * i + 1]);
+    }
+
     void sort_range(int l, int r, bool reverse) {
-        if (l == r) return;
-        cut(r);
-        cut(l);
+        assert(0 <= l && l <= r && r <= n);
+        if (r - l <= 1) return;
+        int start = roots[l] ? l : starts.prev(l);
+        int finish = start + nodes[roots[start]].count;
+        if (finish >= r) {
+            if (descending[start] == reverse) return;
+            if (l == start && r == finish) {
+                descending[l] = reverse;
+                outer.set(l, product(l));
+                return;
+            }
+        }
+        int end = isolate(start, l, r);
         int root = roots[l];
-        for (int start = starts.next(l + 1); start < r; start = starts.next(start + 1)) {
-            root = meld(root, roots[start]);
-            roots[start] = 0;
-            outer.set(start, M::e());
-            starts.erase(start);
+        for (int i = l + nodes[root].count; i < r; ) {
+            int next = i + nodes[roots[i]].count;
+            root = meld(root, roots[i]);
+            roots[i] = 0;
+            starts.erase(i);
+            i = next;
         }
         roots[l] = root;
         descending[l] = reverse;
-        outer.set(l, product(l));
+        refresh(start, end);
     }
 
 public:
     SortableSegmentTree(const vector<int> &keys, const vector<T> &values,
                         uint64_t key_upper = uint64_t(1) << 31)
-        : n(keys.size()), upper(key_upper), roots(n), descending(n),
-          starts(vector<bool>(n + 1, true)), outer(n) {
-        assert(upper > 0);
+        : n(checked_size(keys.size())), upper(key_upper), roots(n), descending(n),
+          starts(n, [](unsigned) { return true; }), outer(n) {
+        assert(upper > 0 && keys.size() == values.size());
         nodes.reserve(n ? size_t(n) * 2 : 1);
         nodes.push_back({0, 0, 0, 0, 0, M::e(), M::e()});
         for (int i = 0; i < n; ++i) {
@@ -177,7 +233,7 @@ public:
 
     pair<int, T> get(int position) const {
         assert(0 <= position && position < n);
-        int start = starts.prev(position);
+        int start = roots[position] ? position : starts.prev(position);
         int id = roots[start], rank = position - start;
         if (descending[start]) rank = nodes[id].count - 1 - rank;
         while (nodes[id].mask) {
@@ -193,13 +249,19 @@ public:
     }
 
     void set(int position, int key, const T &value) {
+        assert(0 <= position && position < n);
         assert(key >= 0 && uint64_t(key) < upper);
-        cut(position);
-        cut(position + 1);
-        release(roots[position]);
-        roots[position] = singleton(key, value);
+        Node leaf{0, 0, 1, unsigned(key), 0, value, value};
+        if (nodes[roots[position]].count == 1) {
+            nodes[roots[position]] = move(leaf);
+            outer.set(position, value);
+            return;
+        }
+        int first = roots[position] ? position : starts.prev(position);
+        int end = isolate(first, position, position + 1);
+        nodes[roots[position]] = move(leaf);
         descending[position] = false;
-        outer.set(position, value);
+        refresh(first, end);
     }
 
     void sort_ascending(int l, int r) { sort_range(l, r, false); }
@@ -210,8 +272,9 @@ public:
     T query(int l, int r) const {
         assert(0 <= l && l <= r && r <= n);
         if (l == r) return M::e();
-        int start = starts.prev(l), end = starts.next(start + 1);
+        int start = roots[l] ? l : starts.prev(l), end = start + nodes[roots[start]].count;
         if (r <= end) return fold_node(roots[start], l - start, r - start, descending[start]);
+        if (l == start && (r == n || roots[r])) return outer.query(l, r);
         int last = starts.prev(r - 1);
         T result = l == start ? outer.query(l, last)
             : M::f(fold_node(roots[start], l - start, end - start, descending[start]),

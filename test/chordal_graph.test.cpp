@@ -117,6 +117,18 @@ int main() {
         }
     }
     mt19937 rng(142);
+    for (int k = 4; k <= 14; ++k) {
+        vector<pair<int, int>> edges{{0, 1}, {1, 2}, {2, 0}};
+        for (int i = 0; i < k; ++i) {
+            edges.emplace_back(3 + i, 3 + (i + 1) % k);
+            edges.emplace_back(3 + i, 3 + k);
+            edges.emplace_back(3 + i, 4 + k + i);
+        }
+        for (int trial = 0; trial < 30; ++trial) {
+            shuffle(edges.begin(), edges.end(), rng);
+            check_small(5 + 2 * k, edges);
+        }
+    }
     for (int trial = 0; trial < 10000; ++trial) {
         int n = rng() % 21, density = rng() % 101;
         vector<pair<int, int>> edges;
@@ -162,6 +174,11 @@ int main() {
         edges.emplace_back(b, v);
     }
     check_large(100001, edges, 1);
+    shuffle(edges.begin(), edges.end(), rng);
+    check_large(n, edges, 1);
+    for (int v = 100001; v < n; ++v) edges.emplace_back(v, v == n - 1 ? 100001 : v + 1);
+    shuffle(edges.begin(), edges.end(), rng);
+    check_large(n, edges, 0);
     set<pair<int, int>> unique;
     while ((int)unique.size() < 200000) {
         int u = rng() % n, v = rng() % n;

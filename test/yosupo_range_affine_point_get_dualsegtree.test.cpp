@@ -1,5 +1,7 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/range_affine_point_get"
 
+#include <limits>
+#include <utility>
 #include <cassert>
 #include <vector>
 using namespace std;

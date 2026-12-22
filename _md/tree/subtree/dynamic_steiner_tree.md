@@ -10,9 +10,9 @@ documentation_of: //tree/subtree/dynamic_steiner_tree.cpp
 頂点数を $N$ とする。
 
 - `DynamicSteinerTree tree(graph)`
-  木の隣接リスト `const vector<vector<int>>& graph` から構築する。初期状態は全頂点が未選択。時間・領域 $O(N\log N)$
+  木の隣接リスト `const vector<vector<int>>& graph` から構築する。初期状態は全頂点が未選択。$2N-1$ が `int` に収まる必要がある。時間・領域 $O(N)$
 - `void set_active(int v, bool selected)`
-  `selected` が `true` なら頂点 `v` を選択し、`false` なら解除する。$O(\log N)$
+  `selected` が `true` なら頂点 `v` を選択し、`false` なら解除する。状態が変われば $O(\log N)$、変わらなければ $O(1)$
 - `int edge_count() const`
   選択頂点を結ぶ最小部分木の辺数を返す。$O(1)$
 
@@ -23,10 +23,14 @@ DynamicSteinerTree tree(graph);
 tree.set_active(0, true);
 tree.set_active(2, true);
 tree.set_active(3, true);
-int before = tree.edge_count(); // 3
+int before = tree.edge_count();
 tree.set_active(2, false);
-int after = tree.edge_count();  // 2
+int after = tree.edge_count();
 ```
 
+`before` は 3、`after` は 2 になる。
+
 ## 実装上の補足
-選択頂点を DFS の行きがけ順に巡回したときの距離和が辺数の 2 倍になる性質を用い、変更頂点の前後だけで更新する。
+選択した頂点を DFS の行きがけ順に `FastSet` で管理する。
+行きがけ順の両端や更新位置の前後にある頂点を使い、`LCA` で求めた最近共通祖先の深さから辺数を更新する。
+`unsigned long long` が64ビットの環境で使える。

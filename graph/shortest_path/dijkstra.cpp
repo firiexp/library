@@ -174,10 +174,22 @@ DijkstraResult<T> dijkstra_restore(int s, const vector<vector<edge<T>>> &g) {
     return {std::move(dist), std::move(parent)};
 }
 
-template<class T>
+template<class T, class Queue = dijkstra_detail::Heap<T>>
 DijkstraEdgeResult<T> dijkstra_restore(int s, int n, const vector<edge<T>> &edges) {
+    assert(0 <= s && s < n);
+    assert(edges.size() <= size_t(numeric_limits<int>::max()));
     vector<int> start(size_t(n) + 1);
-    for (const auto &e : edges) ++start[e.from];
+    for (const auto &e : edges) {
+        assert(0 <= e.from && e.from < n && 0 <= e.to && e.to < n && e.cost >= T(0));
+        ++start[e.from];
+    }
+    if constexpr (!is_same_v<Queue, dijkstra_detail::Heap<T>>) {
+        if (!start[s]) {
+            vector<T> dist(n, INF<T>);
+            dist[s] = T(0);
+            return {{std::move(dist), vector<int>(n, -1)}, vector<int>(n, -1)};
+        }
+    }
     for (int v = 0; v < n; ++v) start[v + 1] += start[v];
     vector<int> adjacent(edges.size());
     for (int id = (int)edges.size(); id > 0;) {
@@ -195,7 +207,7 @@ DijkstraEdgeResult<T> dijkstra_restore(int s, int n, const vector<edge<T>> &edge
             }
         }
     };
-    auto dist = dijkstra_detail::from_source<T, dijkstra_detail::Heap<T>>(s, n, visit);
+    auto dist = dijkstra_detail::from_source<T, Queue>(s, n, visit);
     return {{std::move(dist), std::move(parent)}, std::move(parent_edge)};
 }
 

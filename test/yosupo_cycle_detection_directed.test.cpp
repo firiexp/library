@@ -1,6 +1,9 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/cycle_detection"
 
 #include <algorithm>
+#include <cassert>
+#include <limits>
+#include <memory>
 #include <utility>
 #include <vector>
 using namespace std;
@@ -19,13 +22,9 @@ int main() {
     Printer pr;
     int n, m;
     sc.read(n, m);
-    vector<vector<pair<int, int>>> g(n);
-    for (int i = 0; i < m; ++i) {
-        int u, v;
-        sc.read(u, v);
-        g[u].push_back({v, i});
-    }
-    auto cyc = cycle_detection_directed(g);
+    vector<pair<int, int>> edges(m);
+    for (auto& [u, v] : edges) sc.read(u, v);
+    auto cyc = cycle_detection_directed(edges, n);
     if (cyc.empty()) {
         pr.puts(-1);
         return 0;

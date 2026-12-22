@@ -100,6 +100,9 @@ void check(uint64_t upper, mt19937_64 &rng, int n = -1) {
                 }
             }
         }
+        T total = M::e();
+        for (const auto &item : expected) total = M::f(total, item.second);
+        assert(seg.all_query() == total);
         auto stats = seg.node_stats();
         assert(stats.live == stats.allocations - stats.releases);
         assert(stats.live <= stats.peak_live && stats.peak_live <= stats.slots);
@@ -107,7 +110,48 @@ void check(uint64_t upper, mt19937_64 &rng, int n = -1) {
     }
 }
 
+struct CountedSum {
+    struct T {
+        uint64_t value;
+        explicit T(uint64_t v) : value(v) {}
+    };
+    static inline int identity_merges = 0;
+    static T f(const T &a, const T &b) {
+        if (a.value == 0 || b.value == 0) ++identity_merges;
+        return T(a.value + b.value);
+    }
+    static T e() { return T(0); }
+};
+
+void check_boundaries() {
+    using T = CountedSum::T;
+    for (int n : {0, 1, 2, 3, 15, 16, 17, 4095, 4096, 4097}) {
+        vector<int> keys(n);
+        iota(keys.begin(), keys.end(), 0);
+        if (n) keys.back() = INT_MAX;
+        SortableSegmentTree<CountedSum> seg(keys, vector<T>(n, T(UINT64_MAX)));
+        CountedSum::identity_merges = 0;
+        seg.sort_descending(0, n);
+        assert(CountedSum::identity_merges <= 2 * numeric_limits<int>::digits);
+        assert(seg.all_query().value == 0 - uint64_t(n));
+        if (n < 3) continue;
+        seg.sort_ascending(1, n);
+        auto before = seg.node_stats();
+        seg.sort_ascending(2, n);
+        assert(seg.node_stats().releases == before.releases);
+        seg.set(n - 1, n, T(LLONG_MIN));
+        seg.set(0, INT_MAX, T(LLONG_MAX));
+        assert(seg.query(1, n).value == uint64_t(LLONG_MIN) - (n - 2));
+        assert(seg.query(0, n).value == uint64_t(1) - n);
+        seg.sort_ascending(0, n);
+        assert(seg.get(n - 1).first == INT_MAX);
+        assert(seg.query(n - 2, n).value == UINT64_MAX);
+        assert(seg.all_query().value == uint64_t(1) - n);
+    }
+}
+
 int main() {
+    check_boundaries();
     mt19937_64 rng(82);
     check<Affine>(1, rng, 1);
     for (uint64_t upper : {1ULL, 2ULL, 3ULL, 7ULL, 16ULL, 99ULL, 1ULL << 31}) {

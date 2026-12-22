@@ -1,6 +1,9 @@
 #define PROBLEM "https://onlinejudge.u-aizu.ac.jp/problems/GRL_5_A"
 
 #include <algorithm>
+#include <cassert>
+#include <limits>
+#include <utility>
 #include <vector>
 using namespace std;
 
@@ -23,8 +26,8 @@ struct Monoid {
 };
 
 int main() {
-    Scanner sc;
-    Printer pr;
+    static Scanner sc;
+    static Printer pr;
 
     int n;
     sc.read(n);

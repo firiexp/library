@@ -12,9 +12,7 @@ int main() {
     int n, q;
     string bits;
     in.read(n, q, bits);
-    vector<bool> present(n);
-    for (int i = 0; i < n; ++i) present[i] = bits[i] == '1';
-    FastSet s(present);
+    FastSet s(n, [&](unsigned i) { return bits[i] == '1'; });
     while (q--) {
         int type, x;
         in.read(type, x);

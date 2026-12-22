@@ -55,6 +55,49 @@ void self_check() {
     auto states = empty.classify();
     assert(states && states->empty());
     {
+        TwoSAT sat(1, 3);
+        sat.add_if(0, 0);
+        sat.add_or(0, 1);
+        check(sat, {{1, 0}, {0, 1}}, {});
+        sat.fix(0, true);
+        check(sat, {{0, 0}}, {});
+        sat.fix(0, false);
+        check(sat, {{0, 0}, {1, 1}}, {});
+    }
+    for (int k : {63, 64, 65, 255, 256, 257, 513}) {
+        TwoSAT sat(3 * k, 3 * k);
+        vector<int> expected(3 * k, -1);
+        for (int i = 0; i < k; ++i) {
+            int x = 3 * i, y = x + 1, z = x + 2;
+            int u = i % 2 ? x : sat.negate(x);
+            sat.add_if(u, y);
+            sat.add_if(u, z);
+            if (i % 3) {
+                sat.add_if(y, sat.negate(z));
+                expected[x] = 1 - i % 2;
+            }
+        }
+        auto states = sat.classify();
+        assert(states == expected);
+    }
+    {
+        int n = 12000;
+        TwoSAT sat(n);
+        vector<int> ids(n), expected(n, -1);
+        iota(ids.begin(), ids.end(), 0);
+        sat.at_most_one(ids);
+        auto free = sat.classify();
+        assert(free == expected);
+        sat.fix(n / 2, true);
+        fill(expected.begin(), expected.end(), 0);
+        expected[n / 2] = 1;
+        auto fixed = sat.classify();
+        assert(fixed == expected);
+        sat.fix(0, true);
+        auto impossible = sat.classify();
+        assert(!impossible);
+    }
+    {
         TwoSAT sat(2);
         sat.add_or(0, 1);
         check(sat, {{0, 1}}, {});

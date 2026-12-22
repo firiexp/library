@@ -1,40 +1,34 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/scc"
-#include <iostream>
-#include <algorithm>
-#include <map>
-#include <set>
-#include <queue>
-#include <stack>
-#include <numeric>
-#include <bitset>
-#include <cmath>
 
-static const int MOD = 1000000007;
-using ll = long long;
-using uint = unsigned;
-using ull = unsigned long long;
+#include <algorithm>
+#include <cassert>
+#include <charconv>
+#include <cstddef>
+#include <cstdio>
+#include <cstring>
+#include <limits>
+#include <string>
+#include <type_traits>
+#include <utility>
+#include <vector>
 using namespace std;
 
-template<class T> constexpr T INF = ::numeric_limits<T>::max()/32*15+208;
-
+#include "../util/basic/fastio.cpp"
 #include "../graph/directed/scc.cpp"
 
 int main() {
+    static Scanner sc;
+    static Printer pr;
     int n, m;
-    cin >> n >> m;
-    SCC G(n);
+    sc.read(n, m);
+    SCC g(n, m);
     for (int i = 0; i < m; ++i) {
-        int a, b;
-        scanf("%d %d", &a, &b);
-        G.add_edge(a, b);
+        int u, v;
+        sc.read(u, v);
+        g.add_edge(u, v);
     }
-    printf("%d\n", G.build(false));
-    for (const auto &group : G.groups()) {
-        printf("%zu", group.size());
-        for (int v : group) {
-            printf(" %d", v);
-        }
-        puts("");
-    }
-    return 0;
+    int count = g.build(false);
+    pr.puts(count);
+    auto groups = g.groups();
+    for (int c = 0; c < count; ++c) pr.puts(groups[c].size(), groups[c]);
 }

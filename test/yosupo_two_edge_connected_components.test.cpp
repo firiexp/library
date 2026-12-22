@@ -1,6 +1,7 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/two_edge_connected_components"
 
 #include <algorithm>
+#include <cassert>
 #include <vector>
 using namespace std;
 

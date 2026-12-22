@@ -59,6 +59,15 @@ int main() {
     }
     check(star);
     check(chain);
+    Tree arms(20001);
+    for (int i = 1; i <= 10000; ++i) {
+        add_edge(arms, i, 0);
+        add_edge(arms, i, i + 10000);
+    }
+    auto [arm_length, arm_path] = tree_diameter_path(arms);
+    assert(arm_length == 4 && arm_path.size() == 5 && arm_path[2] == 0);
+    assert(arm_path[0] == arm_path[1] + 10000 && arm_path[4] == arm_path[3] + 10000);
+    assert(arm_path[1] != arm_path[3]);
     mt19937 rng(689);
     for (int trial = 0; trial < 500; ++trial) {
         int n = 1 + rng() % 20;
