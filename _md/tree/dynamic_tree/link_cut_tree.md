@@ -10,7 +10,9 @@ documentation_of: //tree/dynamic_tree/link_cut_tree.cpp
 頂点数を $N$ とし、モノイド演算と値のコピーは $O(1)$ とする。使用領域は $O(N)$。
 
 - `LinkCutTree<M> lct(n)`
-  頂点数 `n` の森を作る。$O(N)$
+  頂点数 `n` の森を作り、各頂点の値を `M::e()` にする。$O(N)$
+- `LinkCutTree<> lct(n)`
+  頂点の値とパスの集約値を保存せずに、頂点数 `n` の森を作る。$O(N)$
 - `bool link(int u, int v)`
   `u` と `v` の間に辺を張る。同じ連結成分なら `false`。償却 $O(\log N)$
 - `bool cut(int u, int v)`
@@ -39,8 +41,12 @@ documentation_of: //tree/dynamic_tree/link_cut_tree.cpp
   `u` から `v` へ `k` 辺進んだ頂点を返す。非連結の場合、または `k` が負かパス長を超える場合は `-1`。償却 $O(\log N)$
 
 ## 使い方
-`LinkCutTree<M> lct(n);` を作り、`M` に `using T`、`static T f(T, T)`、`static T e()` を定義する。
-`f` は結合則を満たし、`e()` は単位元を返す。`T` にはコピー、代入、`swap` が必要。頂点番号は `0` 以上 `n` 未満とする。
+頂点番号は `0` 以上 `n` 未満とする。
+辺の変更や `jump`、`dist` など、頂点の値を使わない操作だけなら `LinkCutTree<> lct(n);` を使う。
+
+`set`、`get`、`fold`、`find_first_false` を使う場合は、モノイド `M` を指定して `LinkCutTree<M> lct(n);` を作る。
+`M` に `using T`、`static T f(T, T)`、`static T e()` を定義する。
+`f` は結合則を満たし、`e()` は単位元を返す。`T` にはコピー、代入、`swap` が必要。
 
 頂点値は `set(v, x)` で更新し、`fold(u, v)` で `u` から `v` への順序付きパス集約を取る。
 `fold` は非可換モノイドでも使える。

@@ -118,30 +118,39 @@ void self_check() {
     for (int tc = 0; tc < 180; ++tc) {
         int n = 1 + rng() % 24;
         LinkCutTree<Monoid> lct(n);
+        LinkCutTree<> light(n);
         Forest forest(n);
+        auto link = [&](int u, int v) {
+            bool expected = forest.link(u, v);
+            compare_edges(lct.link(u, v), expected);
+            compare_edges(light.link(u, v), expected);
+        };
         for (int v = 0; v < n; ++v) {
             forest.values[v] = string(1, 'a' + v);
             lct.set(v, forest.values[v]);
             if (v && rng() % 2) {
                 int u = rng() % v;
-                compare_edges(lct.link(u, v), forest.link(u, v));
+                link(u, v);
             }
         }
         for (int step = 0; step < 250; ++step) {
             int u = rng() % n, v = rng() % n;
             int op = rng() % 6;
             if (op == 0) {
-                compare_edges(lct.link(u, v), forest.link(u, v));
+                link(u, v);
             } else if (op == 1) {
                 vector<pair<int, int>> edges;
                 for (int a = 0; a < n; ++a) for (int b = a + 1; b < n; ++b)
                     if (forest.edge[a][b]) edges.emplace_back(a, b);
                 if (!edges.empty() && rng() % 2) tie(u, v) = edges[rng() % edges.size()];
                 if (rng() % 2) swap(u, v);
-                compare_edges(lct.cut(u, v), forest.cut(u, v));
+                bool expected = forest.cut(u, v);
+                compare_edges(lct.cut(u, v), expected);
+                compare_edges(light.cut(u, v), expected);
             } else if (op == 2) {
                 forest.evert(u);
                 lct.evert(u);
+                light.evert(u);
             } else if (op == 3) {
                 for (int x : {u, v, int(rng() % n)}) {
                     forest.values[x] = string(1, 'a' + rng() % 26);
@@ -153,11 +162,15 @@ void self_check() {
                     forest.evert(u);
                     int d = lct.dist(u, v);
                     assert(d == (int)path.size() - 1);
+                    int other = light.dist(u, v);
+                    assert(other == d);
                 }
             }
             auto path = forest.path(u, v);
             int length = (int)path.size();
             int k = step % 5 == 0 ? -1 : step % 5 == 1 ? 0 : step % 5 == 2 ? length - 1 : step % 5 == 3 ? length : rng() % (n + 1);
+            int at = light.jump(u, v, k);
+            assert(at == (0 <= k && k < length ? path[k] : -1));
             if (k < 0) {
                 auto before = lct.nodes;
                 assert(lct.jump(u, v, k) == -1);
@@ -172,11 +185,16 @@ void self_check() {
                 int actual = lct.jump(u, v, k);
                 assert(actual == expected);
             }
-            for (int x = 0; x < n; ++x) assert(lct.get_root(x) == forest.roots[x]);
+            for (int x = 0; x < n; ++x) {
+                assert(lct.get_root(x) == forest.roots[x]);
+                assert(light.get_root(x) == forest.roots[x]);
+            }
             assert(lct.connected(u, v) == !path.empty());
+            assert(light.connected(u, v) == !path.empty());
             check_get(lct, forest);
             auto root_u = forest.path(forest.roots[u], u);
-            assert(lct.parent(u) == (root_u.size() == 1 ? -1 : root_u[root_u.size() - 2]));
+            int parent = root_u.size() == 1 ? -1 : root_u[root_u.size() - 2];
+            assert(lct.parent(u) == parent && light.parent(u) == parent);
             int ancestor = -1;
             if (!path.empty()) {
                 auto root_v = forest.path(forest.roots[v], v);
@@ -184,6 +202,7 @@ void self_check() {
                     ancestor = root_u[i];
             }
             assert(lct.lca(u, v) == ancestor);
+            assert(light.lca(u, v) == ancestor);
             if (!path.empty()) {
                 string expected;
                 for (int x : path) expected += forest.values[x];
@@ -192,6 +211,7 @@ void self_check() {
                 assert(actual == expected);
                 reverse(expected.begin(), expected.end());
                 forest.evert(v);
+                light.evert(v);
                 actual = lct.fold(v, u);
                 assert(actual == expected);
             }
@@ -199,8 +219,9 @@ void self_check() {
     }
 }
 
+template <class M>
 void connection_check() {
-    LinkCutTree<Monoid> lct(6);
+    LinkCutTree<M> lct(6);
     for (auto [u, v] : vector<pair<int, int>>{{1, 0}, {2, 0}, {3, 1}, {5, 4}}) {
         bool linked = lct.link(u, v);
         assert(linked);
@@ -259,13 +280,19 @@ struct Endpoints {
 
 void chain_check() {
     LinkCutTree<Endpoints> empty(0);
+    LinkCutTree<> plain(0);
+    assert(plain.nodes.empty());
     assert(empty.nodes.empty());
     int n = 200000;
     LinkCutTree<Endpoints> lct(n);
+    LinkCutTree<> light(n);
     for (int i = 0; i < n; ++i) {
         long long value = i == 0 ? LLONG_MIN : i == n - 1 ? LLONG_MAX : i;
         lct.set(i, {value, value, 1});
-        if (i) compare_edges(lct.link(i - 1, i), true);
+        if (i) {
+            compare_edges(lct.link(i - 1, i), true);
+            compare_edges(light.link(i - 1, i), true);
+        }
     }
     auto forward = lct.fold(0, n - 1);
     auto backward = lct.fold(n - 1, 0);
@@ -275,6 +302,10 @@ void chain_check() {
         lct.evert(n - 1);
         int actual = lct.jump(0, n - 1, k);
         assert(actual == (k < 0 || n <= k ? -1 : k));
+        light.evert(n - 1);
+        int other = light.jump(0, n - 1, k);
+        assert(other == actual);
+        assert(light.get_root(n / 2) == (k < 0 ? n - 1 : 0));
         assert(lct.get_root(n / 2) == (k < 0 ? n - 1 : 0));
     }
     compare_edges(lct.cut(n - 1, 0), false);
@@ -289,7 +320,8 @@ void chain_check() {
 
 int main() {
     chain_check();
-    connection_check();
+    connection_check<Monoid>();
+    connection_check<void>();
     rotation_check();
     pending_reverse_check();
     self_check();

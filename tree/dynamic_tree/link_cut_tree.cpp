@@ -1,15 +1,28 @@
 #ifndef FIRIEXP_LIBRARY_TREE_DYNAMIC_TREE_LINK_CUT_TREE_CPP
 #define FIRIEXP_LIBRARY_TREE_DYNAMIC_TREE_LINK_CUT_TREE_CPP
 
-template <class M>
-struct LinkCutTree {
-    using T = typename M::T;
+namespace link_cut_detail {
+struct Links {
+    int child[2] = {-1, -1}, p = -1, sz = 1;
+    bool rev = false;
+};
 
-    struct Node {
-        int child[2] = {-1, -1}, p = -1, sz = 1;
-        bool rev = false;
-        T val = M::e(), sum = M::e(), rsum = M::e();
-    };
+template <class M>
+struct Node : Links {
+    using T = typename M::T;
+    T val = M::e(), sum = M::e(), rsum = M::e();
+};
+
+template <>
+struct Node<void> : Links {
+    using T = void;
+};
+}
+
+template <class M = void>
+struct LinkCutTree {
+    using Node = link_cut_detail::Node<M>;
+    using T = typename Node::T;
 
     int n;
     vector<Node> nodes;
@@ -29,7 +42,7 @@ struct LinkCutTree {
         if (x == -1) return;
         Node &nx = nodes[x];
         swap(nx.child[0], nx.child[1]);
-        swap(nx.sum, nx.rsum);
+        if constexpr (!is_void_v<M>) swap(nx.sum, nx.rsum);
         nx.rev ^= 1;
     }
 
@@ -42,20 +55,26 @@ struct LinkCutTree {
 
     void pull(int x) {
         Node &nx = nodes[x];
-        nx.sz = 1;
-        nx.sum = nx.val;
-        nx.rsum = nx.val;
-        if (nx.child[0] != -1) {
-            int y = nx.child[0];
-            nx.sz += nodes[y].sz;
-            nx.sum = M::f(nodes[y].sum, nx.sum);
-            nx.rsum = M::f(nx.rsum, nodes[y].rsum);
-        }
-        if (nx.child[1] != -1) {
-            int y = nx.child[1];
-            nx.sz += nodes[y].sz;
-            nx.sum = M::f(nx.sum, nodes[y].sum);
-            nx.rsum = M::f(nodes[y].rsum, nx.rsum);
+        if constexpr (is_void_v<M>) {
+            int size = 1;
+            for (int c : nx.child) if (c != -1) size += nodes[c].sz;
+            nx.sz = size;
+        } else {
+            nx.sz = 1;
+            nx.sum = nx.val;
+            nx.rsum = nx.val;
+            if (nx.child[0] != -1) {
+                int y = nx.child[0];
+                nx.sz += nodes[y].sz;
+                nx.sum = M::f(nodes[y].sum, nx.sum);
+                nx.rsum = M::f(nx.rsum, nodes[y].rsum);
+            }
+            if (nx.child[1] != -1) {
+                int y = nx.child[1];
+                nx.sz += nodes[y].sz;
+                nx.sum = M::f(nx.sum, nodes[y].sum);
+                nx.rsum = M::f(nodes[y].rsum, nx.rsum);
+            }
         }
     }
 
@@ -207,24 +226,28 @@ public:
         return x;
     }
 
-    void set(int x, const T &val) {
+    template <class U = M>
+    void set(int x, const typename U::T &val) {
+        assert(0 <= x && x < n);
         splay(x);
         nodes[x].val = val;
         pull(x);
     }
 
-    T get(int x) const {
+    template <class U = M>
+    typename U::T get(int x) const {
         assert(0 <= x && x < n);
         return nodes[x].val;
     }
 
-    T fold(int u, int v) {
+    template <class U = M>
+    typename U::T fold(int u, int v) {
         int top = path(u, v);
         assert(top != -1);
         return nodes[top].sum;
     }
 
-    template<class F>
+    template <class F, class U = M, class = typename U::T>
     int find_first_false(int u, int v, F pred) {
         assert(pred(M::e()));
         int x = path(u, v);
@@ -258,6 +281,7 @@ public:
     }
 
     int jump(int u, int v, int k) {
+        assert(0 <= u && u < n && 0 <= v && v < n);
         if (k < 0) return -1;
         int x = path(u, v);
         if (x == -1 || k >= nodes[x].sz) return -1;
