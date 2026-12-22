@@ -41,7 +41,7 @@ class RadixHeap {
                 data.erase(data.begin(), data.begin() + pos);
             } else {
                 vector<Entry> rest;
-                rest.reserve(data.capacity());
+                rest.reserve(max<size_t>(8, data.size() - pos));
                 for (size_t i = pos; i < data.size(); ++i) rest.push_back(data[i]);
                 data.swap(rest);
             }

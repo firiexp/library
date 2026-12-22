@@ -95,4 +95,22 @@ int main() {
     for (int i = 4000; i >= 0; --i) nested.push_back(string_view(path).substr(0, i));
     const RadixTrie<1> chain(nested);
     for (int i = 0; i <= 4000; ++i) assert(chain.range(nested[i]) == make_pair(4000 - i, 4001));
+
+    vector<string> many_empty(100000);
+    const RadixTrie<256, 0> empty_trie(many_empty);
+    assert(empty_trie.range("") == make_pair(0, 100000));
+    assert(empty_trie.range(string(1, char(0))) == make_pair(0, 0));
+
+    vector<string> many_bytes(100000);
+    for (int i = 0; i < 100000; ++i) many_bytes[i] = string(1, char(i % 256));
+    const RadixTrie<256, 0> byte_trie(many_bytes);
+    assert(byte_trie.range("") == make_pair(0, 100000));
+    int byte_total = 0;
+    for (int c = 0; c < 256; ++c) {
+        auto [l, r] = byte_trie.range(string(1, char(c)));
+        int expected = 100000 / 256 + (c < 100000 % 256);
+        assert(l == byte_total && r - l == expected);
+        byte_total = r;
+    }
+    assert(byte_total == 100000);
 }

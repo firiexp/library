@@ -29,9 +29,14 @@ protected:
     using Graph = CSR<CSRKind::undirected_edge_ids>;
     using Neighbors = CSR<CSRKind::undirected>;
 
+    static int checked_size(int n) {
+        assert(n >= 0);
+        return n;
+    }
+
     int n;
 
-    explicit LowLinkDFS(int n = 0) : n(n), ord(n, -1), low(n), par(n, -1) {}
+    explicit LowLinkDFS(int n = 0) : n(checked_size(n)), ord(n, -1), low(n), par(n, -1) {}
 
     template<class Adjacency, class Enter, class Finish, class Record = std::nullptr_t>
     void traverse(const Adjacency &g, Enter enter, Finish finish, Record record = nullptr) {

@@ -97,10 +97,17 @@ public:
     template<class Word>
     explicit RadixTrie(const vector<Word>& words) : order(words.size()) {
         assert(words.size() <= limit);
+        size_t total_len = 0, max_len = 0;
         if constexpr (W <= 4) {
             width = W + first_column;
+            for (string_view s : words) {
+                total_len += s.size();
+                max_len = max(max_len, s.size());
+            }
         } else {
             for (string_view s : words) {
+                total_len += s.size();
+                max_len = max(max_len, s.size());
                 for (char c : s) column[index(c)] = 1;
             }
             for (int& x : column) x = x ? width++ : 2;
@@ -114,8 +121,21 @@ public:
         if (alphabet > 1) {
             for (size_t m = words.size(); m >= alphabet; m /= alphabet) ++dense;
         }
-        size_t cap = min(words.size(), limit / (4 * width));
-        table.reserve(max(size_t(width), cap * 4 * width));
+        size_t node_limit = min(total_len < limit ? total_len + 1 : limit, limit / width);
+        size_t tree_nodes = 1, layer = 1;
+        for (size_t d = 0; d < max_len && tree_nodes < node_limit; ++d) {
+            if (!alphabet || layer > (node_limit - tree_nodes) / alphabet) {
+                tree_nodes = node_limit;
+                break;
+            }
+            layer *= alphabet;
+            tree_nodes += layer;
+        }
+        size_t factor = W <= 4 ? 4 : 2;
+        size_t max_reserve = max(size_t(1), (size_t(1) << 23) / width);
+        size_t by_words = words.size() <= limit / factor ? words.size() * factor : limit;
+        size_t est = min(tree_nodes, min(max_reserve, by_words));
+        table.reserve(max(size_t(width), est * width));
         make_node();
         int n = words.size();
         vector<int> next(n);

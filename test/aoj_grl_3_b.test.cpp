@@ -1,6 +1,7 @@
 #define PROBLEM "https://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=GRL_3_B"
 #include <iostream>
 #include <algorithm>
+#include <cassert>
 #include <map>
 #include <set>
 #include <queue>

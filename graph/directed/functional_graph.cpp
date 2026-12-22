@@ -12,6 +12,16 @@ class FunctionalGraph {
     static constexpr int short_levels = 4;
     int shift = short_levels + 1;
 
+    static int checked_size(int n) {
+        assert(n >= 0);
+        return n;
+    }
+
+    static int checked_size(size_t n) {
+        assert(n <= size_t(numeric_limits<int>::max()));
+        return int(n);
+    }
+
     const Node &info(int v) const {
         assert(0 <= v && v < n);
         return nodes[v];
@@ -97,9 +107,10 @@ public:
     vector<int> to;
     vector<vector<int>> cycles;
 
-    explicit FunctionalGraph(int n) : nodes(n), n(n), to(n, -1) {}
+    explicit FunctionalGraph(int n) : nodes(checked_size(n)), n(n), to(n, -1) {}
 
-    explicit FunctionalGraph(const vector<int> &to) : nodes(to.size()), n(to.size()), to(to) {
+    explicit FunctionalGraph(const vector<int> &to)
+        : nodes(checked_size(to.size())), n(int(to.size())), to(to) {
         build();
     }
 
@@ -128,7 +139,6 @@ public:
         }
 
         cycles.clear();
-        cycles.reserve(n - peeled.size());
         for (int v = 0; v < n; ++v) {
             if (remaining[v] <= 0) continue;
             int id = cycles.size();
