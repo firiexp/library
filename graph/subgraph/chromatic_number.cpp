@@ -1,6 +1,8 @@
 #ifndef FIRIEXP_LIBRARY_GRAPH_SUBGRAPH_CHROMATIC_NUMBER_CPP
 #define FIRIEXP_LIBRARY_GRAPH_SUBGRAPH_CHROMATIC_NUMBER_CPP
 
+#include "../internal/csr.cpp"
+
 namespace chromatic_number_detail {
 static_assert(numeric_limits<int>::digits >= 31);
 
@@ -142,52 +144,109 @@ struct ChromaticNumberBounds {
 ChromaticNumberBounds randomized_chromatic_bounds(int n, const vector<pair<int, int>> &edges,
                                                   int trials = 16, uint64_t seed = 0) {
     assert(n >= 0 && trials >= 1);
-    vector<vector<int>> adj(n);
-    for (auto [u, v] : edges) {
-        assert(0 <= u && u < n && 0 <= v && v < n && u != v);
-        adj[u].push_back(v);
-        adj[v].push_back(u);
+    if (!n) {
+        assert(edges.empty());
+        return {0, {}, {}};
     }
-
     mt19937_64 rng(seed);
-    ChromaticNumberBounds best{n, {}, {}};
-    for (int trial = 0; trial < trials; ++trial) {
-        vector<int> color(n, -1), clique;
-        vector<set<int>> forbidden(n);
-        vector<uint64_t> priority(n);
-        priority_queue<tuple<int, int, uint64_t, int>> queue;
-        auto enqueue = [&](int v) {
-            int degree = trial % 2 == 0 ? (int)adj[v].size() : 0;
-            queue.emplace((int)forbidden[v].size(), degree, priority[v], v);
-        };
-        for (int v = 0; v < n; ++v) {
-            priority[v] = rng();
-            enqueue(v);
-        }
-
-        int colored = 0, used = 0;
-        while (colored < n) {
-            int v = get<3>(queue.top());
-            queue.pop();
-            if (color[v] != -1) continue;
-            int c = 0;
-            for (int blocked : forbidden[v]) {
-                if (blocked != c) break;
-                ++c;
+    if (edges.empty()) {
+        int v = 0;
+        uint64_t highest = 0;
+        for (int i = 0; i < n; ++i) {
+            uint64_t priority = rng();
+            if (priority >= highest) {
+                v = i;
+                highest = priority;
             }
-            if (c == colored) clique.push_back(v);
+        }
+        return {1, vector<int>(n), {v}};
+    }
+    assert(edges.size() <= size_t(numeric_limits<int>::max() / 2));
+    assert(all_of(edges.begin(), edges.end(), [&](auto edge) {
+        auto [u, v] = edge;
+        return 0 <= u && u < n && 0 <= v && v < n && u != v;
+    }));
+    graph_detail::CSR<graph_detail::CSRKind::undirected> adj(n, edges);
+    vector<size_t> offset(size_t(n) + 1);
+    for (int v = 0; v < n; ++v)
+        offset[v + 1] = offset[v] + (adj.start[v + 1] - adj.start[v]) / 64 + 1;
+
+    ChromaticNumberBounds best{n, {}, {}};
+    vector<int> heap(size_t(n) + 1), pos(n), clique;
+    clique.reserve(n);
+    vector<tuple<int, int, uint64_t, int>> key(n);
+    vector<uint64_t> forbidden(offset[n]);
+    for (int trial = 0; trial < trials; ++trial) {
+        vector<int> color(n, -1);
+        clique.clear();
+        fill(forbidden.begin(), forbidden.end(), 0);
+        set<pair<int, int>> large;
+        int count = 0;
+        auto raise = [&](int v) {
+            int i = pos[v] ? pos[v] : ++count;
+            while (i > 1 && key[heap[i / 2]] < key[v]) {
+                heap[i] = heap[i / 2];
+                pos[heap[i]] = i;
+                i /= 2;
+            }
+            heap[i] = v;
+            pos[v] = i;
+        };
+        int first = 0;
+        for (int v = 0; v < n; ++v) {
+            int degree = trial % 2 == 0 ? adj.start[v + 1] - adj.start[v] : 0;
+            key[v] = {0, degree, rng(), v};
+            pos[v] = 0;
+            if (key[first] < key[v]) first = v;
+        }
+        raise(first);
+        int used = 0;
+        for (int left = n; left; --left) {
+            if (!count) {
+                for (int v = 0; v < n; ++v) {
+                    if (color[v] != -1) continue;
+                    if (adj.start[v] == adj.start[v + 1]) {
+                        color[v] = 0;
+                        --left;
+                    } else raise(v);
+                }
+                if (!count) break;
+            }
+            int v = heap[1], last = heap[count--], i = 1;
+            while (i <= count / 2) {
+                int j = 2 * i;
+                if (j < count && key[heap[j]] < key[heap[j + 1]]) ++j;
+                if (key[heap[j]] < key[last]) break;
+                heap[i] = heap[j];
+                pos[heap[i]] = i;
+                i = j;
+            }
+            heap[i] = last;
+            pos[last] = i;
+            int c = 0;
+            while ((forbidden[offset[v] + c / 64] >> (c % 64)) & 1) ++c;
+            if (c == n - left) clique.push_back(v);
             color[v] = c;
-            ++colored;
             used = max(used, c + 1);
-            for (int u : adj[v]) {
-                if (color[u] == -1 && forbidden[u].insert(c).second) enqueue(u);
+            if (trial && used >= best.color_count && used <= n - left) break;
+            for (int e = adj.start[v]; e < adj.start[v + 1]; ++e) {
+                int u = adj.elist[e];
+                if (color[u] != -1) continue;
+                size_t index = offset[u] + c / 64;
+                if (index < offset[u + 1]) {
+                    uint64_t bit = uint64_t(1) << (c % 64);
+                    if (forbidden[index] & bit) continue;
+                    forbidden[index] |= bit;
+                } else if (!large.emplace(u, c).second) continue;
+                ++get<0>(key[u]);
+                raise(u);
             }
         }
         if (trial == 0 || used < best.color_count) {
             best.color_count = used;
             best.color = move(color);
         }
-        if (clique.size() > best.clique.size()) best.clique = move(clique);
+        if (clique.size() > best.clique.size()) best.clique = clique;
         if ((int)best.clique.size() == best.color_count) break;
     }
     return best;

@@ -87,7 +87,81 @@ void check_large_graphs() {
     assert(chromatic_number(30, edges) == 15);
 }
 
+ChromaticNumberBounds scan_bounds(int n, const vector<pair<int, int>> &edges, int trials, uint64_t seed) {
+    mt19937_64 rng(seed);
+    vector<vector<int>> g(n);
+    for (auto [u, v] : edges) {
+        g[u].push_back(v);
+        g[v].push_back(u);
+    }
+    ChromaticNumberBounds best{n, {}, {}};
+    for (int t = 0; t < trials; ++t) {
+        vector<int> color(n, -1), clique;
+        vector<set<int>> used(n);
+        vector<uint64_t> priority(n);
+        for (auto &x : priority) x = rng();
+        auto rank = [&](int v) {
+            return make_tuple(used[v].size(), t % 2 ? 0 : g[v].size(), priority[v], v);
+        };
+        int count = 0;
+        for (int i = 0; i < n; ++i) {
+            int v = -1;
+            for (int u = 0; u < n; ++u)
+                if (color[u] < 0 && (v == -1 || rank(v) < rank(u))) v = u;
+            int c = 0;
+            while (used[v].count(c)) ++c;
+            if (c == i) clique.push_back(v);
+            color[v] = c;
+            count = max(count, c + 1);
+            for (int u : g[v]) used[u].insert(c);
+        }
+        if (!t || count < best.color_count) {
+            best.color = color;
+            best.color_count = count;
+        }
+        if (clique.size() > best.clique.size()) best.clique = clique;
+        if ((int)best.clique.size() == best.color_count) break;
+    }
+    return best;
+}
+
+void compare_bounds(int n, const vector<pair<int, int>> &edges, int trials, uint64_t seed) {
+    auto expected = scan_bounds(n, edges, trials, seed);
+    auto actual = randomized_chromatic_bounds(n, edges, trials, seed);
+    assert(actual.color_count == expected.color_count);
+    assert(actual.color == expected.color);
+    assert(actual.clique == expected.clique);
+}
+
+void check_color_sets() {
+    for (int k : {1, 2, 63, 64, 65, 66, 127, 128, 129}) {
+        auto edges = clique_edges(k);
+        for (int v = 0; v < k; ++v) {
+            edges.emplace_back(v, k + v);
+            edges.emplace_back(k + v, 2 * k);
+        }
+        compare_bounds(2 * k + 3, edges, 3, UINT64_MAX);
+        for (int v = 0; v < k; ++v) edges.emplace_back(k + v, v);
+        compare_bounds(2 * k + 3, edges, 4, 17);
+    }
+    compare_bounds(0, {}, 2, 0);
+    compare_bounds(19, {}, 2, 5);
+    compare_bounds(10, vector<pair<int, int>>(5000, {2, 7}), 3, 16);
+    mt19937_64 rng(1789);
+    for (int trial = 0; trial < 120; ++trial) {
+        int n = 2 + rng() % 35;
+        vector<pair<int, int>> edges;
+        int m = rng() % (n * n);
+        for (int i = 0; i < m; ++i) {
+            int a = rng() % n, b = rng() % (n - 1);
+            edges.emplace_back(a, b + (b >= a));
+        }
+        compare_bounds(n, edges, 5, rng());
+    }
+}
+
 int main() {
+    check_color_sets();
     check_large_graphs();
     for (int n = 0; n <= 5; ++n) {
         auto pairs = clique_edges(n);
