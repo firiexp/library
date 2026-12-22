@@ -1,5 +1,7 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/cycle_detection_undirected"
 
+#include <algorithm>
+#include <cassert>
 #include <utility>
 #include <vector>
 using namespace std;
