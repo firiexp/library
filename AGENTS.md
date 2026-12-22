@@ -66,7 +66,7 @@ source .venv/bin/activate
 python3 -m pip install -r requirements-dev.txt
 ```
 
-通常の静的検査は高速版を使う。dashboard の HTML 構造検査は高速版に含まれる。
+通常の静的検査は次を使う。
 
 ```bash
 python3 scripts/codex_self_check.py
@@ -97,7 +97,6 @@ python3 scripts/run_verify.py -j 8 test/<name>.test.cpp
 - library: include 関係を確認し、変更 API・境界値・失敗系を覆う verify を選ぶ。新規アルゴリズムには verify を追加する。
 - test のみ: fast self-check と変更した test。共通 library を触っていなければ全件は不要。
 - `scripts/` / `.scripts/`: fast self-checkに加え、変更した CLI の `--help`、list/dry-run、代表的な非破壊実行を確認する。
-- dashboard の asset / renderer / screenshot script: `python3 scripts/codex_self_check.py --full` を使う。Chromium がない環境では skip を明記する。
 - 共通基盤 (`util/basic/fastio.cpp` など)、compiler 設定、広い include graph: 影響テスト一覧を確認し、代表 verify で早く失敗を検出した後、必要なら全件へ進む。
 
 編集が一まとまりになった時点で self-check を1回通してから judge verify へ進む。途中で self-check 対象を変えていなければ、各 verify の前に繰り返す必要はない。
@@ -126,16 +125,9 @@ PR 前という理由だけでローカル全件を必須にしない。CI が�
 python3 scripts/measure_verify.py test/<name>.test.cpp
 ```
 
-- measurement は dashboard 生成物を更新するため、更新が意図した差分か確認する。通常の issue PR では明示的な依頼がない限り `.competitive-verifier/docs/static/measure-dashboard.*` をコミットしない。
 - 性能比較では `-j 1` の既定を保つ。`python3 scripts/run_verify.py -j 8` の並列 wall time を性能値として使わない。
 - 最遅ケース 1 秒以下は目標であり、judge や問題特性を無視した絶対条件ではない。既存値からの regression と明らかな定数倍改善を優先する。
 - 計測した test、最遅時間、比較対象を報告する。
-
-dashboard は次で確認できる。
-
-```bash
-python3 -m http.server -d .competitive-verifier 8000
-```
 
 ## Handoff
 

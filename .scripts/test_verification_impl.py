@@ -21,7 +21,7 @@ from competitive_verifier.models import VerificationInput
 from competitive_verifier.models.problem import TestCaseData
 from competitive_verifier.oj import problem_from_url
 from competitive_verifier.oj.problem import save_testcases
-from generate_verify_dashboard_impl import parse_verification_result
+from measure_verify_impl import format_entry_summary, parse_verification_result
 
 
 class TemplateAssertionTest(unittest.TestCase):
@@ -187,24 +187,24 @@ class VerifierIntegrationTest(unittest.TestCase):
         self.assertIn('Fixture explanation.', (self.state / '_jekyll/test/value.cpp.md').read_text())
 
     def test_measurement_exits_nonzero_for_failed_test_and_compilation(self):
-        import generate_verify_dashboard_impl as dashboard
-        self.addCleanup(dashboard.get_environment_info.cache_clear)
+        import measure_verify_impl as measure
+        self.addCleanup(measure.get_environment_info.cache_clear)
         url = 'https://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=ITP1_1_A'
         save_testcases([TestCaseData('sample', b'', b'Hello World\n')], directory=problem_from_url(url).test_directory)
         for source, phase in [('int main() { return 1; }', 'done'), ('int main() { invalid; }', 'error')]:
             with self.subTest(phase=phase):
                 (self.root / 'test/a.test.cpp').write_text(f'#define PROBLEM "{url}"\n' + source + '\n')
-                argv = ['measure', '--no-download', '--keep-going', '--json', str(self.state / 'report.json'),
-                        '--html', str(self.state / 'report.html'), 'test/a.test.cpp']
-                with patch.object(dashboard, 'ROOT', self.root), patch.object(dashboard, 'STATE', self.state), patch.object(sys, 'argv', argv):
-                    self.assertEqual(dashboard.main(), 1)
+                argv = ['measure', '--skip-self-check', '--no-download', '--json', str(self.state / 'report.json'),
+                        'test/a.test.cpp']
+                with patch.object(measure, 'ROOT', self.root), patch.object(measure, 'STATE', self.state), patch.object(sys, 'argv', argv):
+                    self.assertEqual(measure.main(), 1)
                 report = verifier.read_json(self.state / 'report.json')
                 self.assertEqual(report['tests'][0]['phase'], phase)
                 self.assertFalse(report['tests'][0]['run']['ok'])
 
     def test_measurement_disables_assertions_and_skips_standalone(self):
-        import generate_verify_dashboard_impl as dashboard
-        self.addCleanup(dashboard.get_environment_info.cache_clear)
+        import measure_verify_impl as measure
+        self.addCleanup(measure.get_environment_info.cache_clear)
         url = 'https://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=ITP1_1_A'
         save_testcases([TestCaseData('sample', b'', b'Hello World\n')], directory=problem_from_url(url).test_directory)
         (self.root / 'test/a.test.cpp').write_text(
@@ -212,16 +212,18 @@ class VerifierIntegrationTest(unittest.TestCase):
             '#ifdef LOCAL\n#error LOCAL must be disabled for measurement\n#endif\n'
             'int main() { assert(false); puts("Hello World"); }\n')
         (self.root / 'test/b.test.cpp').write_text('#define STANDALONE\nint main() { invalid; }\n')
-        argv = ['measure', '--no-download', '--json', str(self.state / 'report.json'), '--html', str(self.state / 'report.html'),
+        argv = ['measure', '--skip-self-check', '--no-download', '--cases', '--json', str(self.state / 'report.json'),
                 'test/a.test.cpp', 'test/b.test.cpp']
-        with patch.object(dashboard, 'ROOT', self.root), patch.object(dashboard, 'STATE', self.state), patch.object(sys, 'argv', argv):
-            self.assertEqual(dashboard.main(), 0)
-            self.assertEqual(dashboard.list_test_paths([]), [self.root / 'test/a.test.cpp'])
+        with patch.object(measure, 'ROOT', self.root), patch.object(measure, 'STATE', self.state), patch.object(sys, 'argv', argv):
+            self.assertEqual(measure.main(), 0)
+            self.assertEqual(measure.list_test_paths([]), [self.root / 'test/a.test.cpp'])
         report = verifier.read_json(self.state / 'report.json')
         self.assertEqual(len(report['tests']), 1)
         self.assertTrue(report['tests'][0]['run']['ok'])
         self.assertEqual(report['tests'][0]['run']['parsed']['passedCaseCount'], 1)
-        self.assertEqual(report['inventory']['currentTestCount'], 1)
+        self.assertEqual(report['summary'], {'total': 1, 'ok': 1, 'failed': 0})
+        self.assertFalse((self.state / 'measure-dashboard.json').exists())
+        self.assertFalse((self.state / 'measure-dashboard.html').exists())
 
     def test_release_dependencies_and_debug_cache_remain_separate(self):
         (self.root / 'test/debug.cpp').write_text('constexpr int expected = 1;\n')
@@ -260,7 +262,7 @@ class VerifierIntegrationTest(unittest.TestCase):
         self.assertEqual(parse_verification_result({'status': 'failure'}, result)['cases'][0]['status'], 'TLE')
 
 
-class DashboardResultTest(unittest.TestCase):
+class MeasureResultTest(unittest.TestCase):
     def test_native_case_results_preserve_failure_and_memory(self):
         parsed = parse_verification_result({'status': 'failure', 'testcases': [
             {'name': 'example', 'status': 'AC', 'elapsed': .1, 'memory': 2},
@@ -270,6 +272,16 @@ class DashboardResultTest(unittest.TestCase):
         self.assertEqual(parsed['slowestCase'], 'large')
         self.assertEqual(parsed['maxMemoryMb'], 8)
         self.assertEqual(parsed['averageSec'], .3)
+        self.assertEqual(parsed['cases'][1]['memoryMb'], 8)
+        summary = format_entry_summary({
+            'path': 'test/a.test.cpp',
+            'phase': 'done',
+            'compiler': {'wallSec': 1.25},
+            'run': {'ok': False, 'parsed': parsed},
+        })
+        self.assertIn('failed (1/2 AC)', summary)
+        self.assertIn('slowest=0.5000s (large)', summary)
+        self.assertIn('max_mem=8.000MB (large)', summary)
 
 
 class DownloadTest(unittest.TestCase):

@@ -17,7 +17,6 @@
 - 承認（`approved`）された issue ブランチは、ローカル統合ブランチ（例: `batch/YYYYMMDD`）へ `git merge --squash` により **1 issue = 1 コミット** として積み上げる。
 - 最終出荷はバッチ単位で 1 本の PR を作成し、人間の承認後に **Rebase and merge**（または **Merge commit**）でマージする。Squash merge を使うと 1 issue = 1 コミットの履歴が潰れるため、バッチ PR では使わない。
 - PR 上の CI（[verify.yml](../.github/workflows/verify.yml)）は `check` のみを実行し、judge verify と docs 公開は `master` へのマージ後に 1 回だけ走る。変更対象に対するローカル verify は各 issue の提出前に必ず通す。
-- 並列作業での競合を避けるため、`.competitive-verifier/docs/static/measure-dashboard.{html,json}` は明示的な依頼がない限りコミットしない。`measure_verify.py` を実行した場合は結果だけレビューメタデータ・PR 本文へ記載し、dashboard 生成物の差分は戻す。
 - `meta/doc_titles.yml` は変更が必要な場合のみ `python3 scripts/sync_doc_titles.py --write` で更新して含める。
 
 ## ブランチと worktree
@@ -29,7 +28,7 @@
 ## 1. 実装とローカルレビュー提出（実装エージェント）
 
 1. `AGENTS.md` の変更種別ルールに従い、`python3 scripts/codex_self_check.py`、影響範囲の verify（`verify_changed.py` / `run_verify.py`）、必要なら性能計測（`measure_verify.py`）をローカルで通す。
-2. 提出前に `git diff master...HEAD` を見直し、API の簡潔さ、不要なコメントの有無、意図しない dashboard 差分がないかを確認する。`_md/` を追加・更新した場合は [doc_example.md](doc_example.md) と照合する。
+2. 提出前に `git diff master...HEAD` を見直し、API の簡潔さ、不要なコメントの有無、意図しない差分がないかを確認する。`_md/` を追加・更新した場合は [doc_example.md](doc_example.md) と照合する。
 3. ローカルブランチへ commit し、レビューキューへ登録する（`--issue` はブランチ名 `issue/<番号>-...` から自動抽出される）。
 
 ```bash

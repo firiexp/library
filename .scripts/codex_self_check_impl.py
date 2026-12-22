@@ -5,10 +5,8 @@ from __future__ import annotations
 import argparse
 import posixpath
 import re
-import shutil
 import subprocess
 import sys
-from importlib import util as importlib_util
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -244,105 +242,9 @@ def check_script_wrappers() -> list[str]:
     return problems
 
 
-def check_measure_dashboard_html() -> list[str]:
-    problems: list[str] = []
-    module_path = ROOT / "scripts" / "generate_verify_dashboard.py"
-    spec = importlib_util.spec_from_file_location("generate_verify_dashboard", module_path)
-    if spec is None or spec.loader is None:
-        return [f"{module_path.relative_to(ROOT).as_posix()}: failed to load module spec"]
-    module = importlib_util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-
-    report = {
-        "generatedAt": "2026-03-12T00:00:00+09:00",
-        "root": str(ROOT),
-        "testCount": 1,
-        "summary": {"pending": 0, "running": 0, "done": 1, "error": 0, "ok": 1, "failed": 0},
-        "tests": [],
-    }
-    html_text = module.render_html(report, json_path=ROOT / ".competitive-verifier" / "measure-dashboard.json")
-
-    ids = re.findall(r'id="([^"]+)"', html_text)
-    duplicates = sorted({element_id for element_id in ids if ids.count(element_id) > 1})
-    for element_id in duplicates:
-        problems.append(f"measure dashboard html: duplicate id={element_id}")
-
-    required_ids = (
-        "rows",
-        "filter",
-        "status-filter",
-        "sort-key",
-        "sort-direction",
-        "summary-live",
-        "summary-failed",
-        "summary-visible",
-    )
-    for element_id in required_ids:
-        if f'id="{element_id}"' not in html_text:
-            problems.append(f"measure dashboard html: missing id={element_id}")
-
-    for column in module.SORT_COLUMNS:
-        key = column["key"]
-        label = column["label"]
-        if f'data-sort="{key}"' not in html_text:
-            problems.append(f"measure dashboard html: missing data-sort={key}")
-        if f'<option value="{key}">{label}</option>' not in html_text:
-            problems.append(f"measure dashboard html: missing mobile sort option={key}")
-
-    required_inline_tokens = (
-        'data-detail-tab="case"',
-        'data-detail-tab="raw"',
-        "data-case-filter",
-        "data-case-sort",
-    )
-    for token in required_inline_tokens:
-        if token not in html_text:
-            problems.append(f"measure dashboard html: missing token {token}")
-    return problems
-
-
-def check_measure_dashboard_screenshots() -> list[str]:
-    if not any(shutil.which(name) for name in ("google-chrome", "chromium", "chromium-browser")):
-        print("skip: measure dashboard screenshots (Chrome/Chromium not found)")
-        return []
-
-    command = [sys.executable, str(ROOT / "scripts" / "capture_measure_dashboard_screenshots.py")]
-    proc = subprocess.run(
-        command,
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-    )
-    if proc.returncode != 0:
-        detail = (proc.stderr or proc.stdout).strip()
-        if "snap-confine is packaged without necessary permissions" in detail:
-            print("skip: measure dashboard screenshots (chromium sandbox restriction)")
-            return []
-        suffix = f": {detail}" if detail else ""
-        return [f"measure dashboard screenshots: capture failed{suffix}"]
-
-    output_dir = ROOT / ".competitive-verifier" / "measure-dashboard-regression"
-    expected = (
-        output_dir / "desktop-top.png",
-        output_dir / "desktop-scroll.png",
-        output_dir / "mobile-top.png",
-        output_dir / "skeleton-top.png",
-    )
-    problems: list[str] = []
-    for path in expected:
-        if not path.exists():
-            problems.append(f"measure dashboard screenshots: missing output {path.relative_to(ROOT).as_posix()}")
-    return problems
-
-
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Run fast repository policy and generated-output checks.")
-    parser.add_argument(
-        "--full",
-        action="store_true",
-        help="also run the dashboard screenshot regression check",
-    )
-    args = parser.parse_args()
+    parser = argparse.ArgumentParser(description="Run fast repository policy and documentation checks.")
+    parser.parse_args()
 
     ok = run_sync_doc_titles()
     problems = (
@@ -350,18 +252,14 @@ def main() -> int:
         + check_markdown_files()
         + check_test_files()
         + check_script_wrappers()
-        + check_measure_dashboard_html()
     )
-    if args.full:
-        problems += check_measure_dashboard_screenshots()
     if problems:
         for problem in problems:
             print(problem, file=sys.stderr)
         ok = False
     if not ok:
         return 1
-    mode = "full" if args.full else "fast"
-    print(f"ok: codex self-check ({mode})")
+    print("ok: codex self-check")
     return 0
 
 

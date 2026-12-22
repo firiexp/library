@@ -55,11 +55,6 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--tle", type=float, default=60.0, help="test time limit")
     parser.add_argument("--no-download", action="store_true", help="require existing testcase caches")
     parser.add_argument("--skip-self-check", action="store_true", help="skip the fast repository self-check")
-    parser.add_argument(
-        "--full-self-check",
-        action="store_true",
-        help="include dashboard screenshot regression in the self-check",
-    )
     args = parser.parse_args()
     if args.paths and args.base:
         parser.error("--base cannot be combined with explicit paths")
@@ -203,8 +198,6 @@ def main() -> int:
 
     if not args.skip_self_check:
         self_check = [sys.executable, "scripts/codex_self_check.py"]
-        if args.full_self_check:
-            self_check.append("--full")
         result = run_command(self_check)
         if result != 0:
             return result
