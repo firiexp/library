@@ -8,17 +8,19 @@ documentation_of: //tree/structure/cartesian_tree.cpp
 中順走査で頂点をたどると、元の配列の添字順になる。
 
 ## できること
-配列の長さを $N$ とする。
+配列の長さを $N$ とする。要素型 `T` の `<` は狭義弱順序を定めるものとする。
 
-- `CartesianTree cartesian_tree(const vector<T>& a)`
-  配列 `a` から最小 Cartesian tree を構築して返す。$O(N)$
+- `cartesian_tree<children = true>(a)`
+  `vector<T>` 型の配列 `a` から最小 Cartesian tree を構築し、`CartesianTree` を返す。$O(N)$
 - `CartesianTree::root`
   根の添字（`int`）。空配列なら `-1`。
-- `CartesianTree::parent`、`CartesianTree::left`、`CartesianTree::right`
-  長さ $N$ の `vector<int>`。各頂点 `v` の親・左の子・右の子の添字を表し、根の親と存在しない子は `-1`。
+- `CartesianTree::parent`
+  各頂点の親の添字を格納する長さ $N$ の `vector<int>`。根の親は `-1`。
+- `CartesianTree::left`、`CartesianTree::right`
+  各頂点の左の子と右の子の添字を格納する長さ $N$ の `vector<int>`。子がなければ `-1`。`children = false` ならどちらも空になる。
 
 ## 使い方
-`<` で比較できる要素型の `vector<T>` を `cartesian_tree(a)` に渡し、返り値の `root`・`parent`・`left`・`right` を参照する。
+左右の子も使うときは `cartesian_tree(a)`、根と親だけでよいときは `cartesian_tree<false>(a)` を呼ぶ。
 
 ```cpp
 vector<int> a = {3, 1, 4, 1, 5};
@@ -30,4 +32,4 @@ int parent = tree.parent[2];   // 3
 ```
 
 ## 実装上の補足
-頂点 `i` の挿入位置を `i - 1` から `parent` をたどって探すため、補助スタックを使わずに構築する。
+頂点 `i` の挿入位置は `i - 1` から親をたどって探す。要素型を明示するときは `cartesian_tree<true, T>(a)` のように第 2 テンプレート引数に指定する。
