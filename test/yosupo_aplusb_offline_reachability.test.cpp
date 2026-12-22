@@ -31,6 +31,8 @@ void check(int n, const vector<pair<int, int>> &edges, const vector<pair<int, in
 
 int main() {
     check(0, {}, {});
+    check(1, {{0, 0}}, {{0, 0}});
+    check(3, {}, {{0, 1}, {1, 1}, {1, 0}});
     check(5, {{0, 1}, {1, 0}, {1, 2}, {2, 3}}, {});
     check(5, {{0, 1}, {1, 0}, {1, 2}, {2, 3}}, {{0, 1}, {1, 0}, {3, 0}, {4, 4}, {4, 0}});
     for (int n = 1; n <= 4; ++n) {
@@ -66,6 +68,36 @@ int main() {
         check(n, edges, queries);
         for (auto &[u, v] : edges) swap(u, v);
         for (auto &[u, v] : queries) swap(u, v);
+        check(n, edges, queries);
+    }
+    for (int k : {1, 63, 64, 65, 127, 128, 129, 255, 256, 257, 511, 512, 513, 769}) {
+        int n = 2 * k + 4;
+        vector<pair<int, int>> edges, queries;
+        for (int v = 1; v <= k + 2; ++v) edges.emplace_back(0, v);
+        for (int i = 0; i <= k; ++i) {
+            int u = k + 3 + i, v = 2 + i % k;
+            edges.emplace_back(u, 1);
+            if (i % 3) edges.emplace_back(u, v);
+            if (i < k) queries.emplace_back(u, v);
+        }
+        shuffle(queries.begin(), queries.end(), rng);
+        check(n, edges, queries);
+        queries.emplace_back(n - 1, 2);
+        check(n, edges, queries);
+    }
+    {
+        int n = 1600;
+        vector<pair<int, int>> edges, queries;
+        for (int v = 2; v < n; ++v) {
+            edges.emplace_back(v - 2, v);
+            if (v % 2 == 0) edges.emplace_back(v - 1, v);
+        }
+        for (int u = 1; u < n; u += 2) {
+            queries.emplace_back(u, u - 1);
+            queries.emplace_back(u, (u + 1) % n);
+            queries.emplace_back(u, 2 * (rng() % (n / 2)));
+        }
+        shuffle(queries.begin(), queries.end(), rng);
         check(n, edges, queries);
     }
     int n = 780;

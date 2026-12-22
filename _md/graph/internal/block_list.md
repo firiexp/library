@@ -4,7 +4,7 @@ documentation_of: //graph/internal/block_list.cpp
 ---
 
 ## 説明
-`SCC`、`BiconnectedComponents`、`BlockCutTree` が使う内部部品。
+`SCC`、`offline_reachability`、`BiconnectedComponents`、`BlockCutTree` が使う内部部品。
 `graph_detail::BlockList<T>` は複数の列の要素を1本の配列に格納する。
 
 ## できること

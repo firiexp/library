@@ -60,6 +60,50 @@ inline int decompose(const CSR &g, vector<int> &active, vector<int> &used, vecto
     for (int &c : cmp) c = count - 1 - c;
     return count;
 }
+
+inline int condense(int n, const vector<pair<int, int>> &edges, vector<int> &cmp,
+                    graph_detail::BlockList<int> &G_out) {
+    CSR g(n, edges);
+    vector<int> active, seen;
+    int k = decompose(g, active, seen, cmp);
+    if (k <= 1) {
+        G_out = {};
+        G_out.ends.resize(k);
+        return k;
+    }
+    G_out.ends.assign(k, 0);
+    auto &start = g.start;
+    fill(start.begin(), start.begin() + k + 1, 0);
+    for (auto [u, v] : edges) {
+        if (cmp[u] != cmp[v]) ++start[cmp[v]];
+    }
+    for (int i = 0; i < k; ++i) start[i + 1] += start[i];
+    for (auto [u, v] : edges) {
+        int from = cmp[u], to = cmp[v];
+        if (from != to) g.elist[--start[to]] = from;
+    }
+    int m = 0;
+    for (int to = 0; to < k; ++to) {
+        int first = start[to];
+        start[to] = m;
+        for (int i = first; i < start[to + 1]; ++i) {
+            int from = g.elist[i];
+            if (seen[from] == to) continue;
+            seen[from] = to;
+            ++G_out.ends[from];
+            g.elist[m++] = from;
+        }
+    }
+    start[k] = m;
+    G_out.allocate();
+    for (int to = 0; to < k; ++to) {
+        for (int i = start[to]; i < start[to + 1]; ++i) {
+            int from = g.elist[i];
+            G_out.data[G_out.ends[from]++] = to;
+        }
+    }
+    return k;
+}
 }
 
 class SCC {
@@ -82,47 +126,16 @@ public:
     }
 
     int build(bool build_dag = true) {
-        scc_detail::CSR g(n, edges);
-        vector<int> active, seen;
-        int k = scc_detail::decompose(g, active, seen, cmp);
+        int k;
+        if (build_dag) {
+            k = scc_detail::condense(n, edges, cmp, G_out);
+        } else {
+            G_out = {};
+            vector<int> active, seen;
+            k = scc_detail::decompose(scc_detail::CSR(n, edges), active, seen, cmp);
+        }
         sz.assign(k, 0);
         for (int c : cmp) ++sz[c];
-        if (!build_dag || k <= 1) {
-            G_out = {};
-            if (build_dag) G_out.ends.resize(k);
-            return k;
-        }
-        G_out.ends.assign(k, 0);
-        auto &start = g.start;
-        fill(start.begin(), start.begin() + k + 1, 0);
-        for (auto [u, v] : edges) {
-            if (cmp[u] != cmp[v]) ++start[cmp[v]];
-        }
-        for (int i = 0; i < k; ++i) start[i + 1] += start[i];
-        for (auto [u, v] : edges) {
-            int from = cmp[u], to = cmp[v];
-            if (from != to) g.elist[--start[to]] = from;
-        }
-        int m = 0;
-        for (int to = 0; to < k; ++to) {
-            int first = start[to];
-            start[to] = m;
-            for (int i = first; i < start[to + 1]; ++i) {
-                int from = g.elist[i];
-                if (seen[from] == to) continue;
-                seen[from] = to;
-                ++G_out.ends[from];
-                g.elist[m++] = from;
-            }
-        }
-        start[k] = m;
-        G_out.allocate();
-        for (int to = 0; to < k; ++to) {
-            for (int i = start[to]; i < start[to + 1]; ++i) {
-                int from = g.elist[i];
-                G_out.data[G_out.ends[from]++] = to;
-            }
-        }
         return k;
     }
 
