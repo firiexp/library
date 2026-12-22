@@ -3,16 +3,17 @@
 
 namespace rolling_hash_detail {
 
-template<long long Mod, class T>
+template<class Arithmetic, class T>
 long long symbol(T x) {
     static_assert(is_integral_v<T> && sizeof(T) <= 8);
     if constexpr (is_same_v<T, char> || is_same_v<T, signed char> || is_same_v<T, unsigned char>) {
         return static_cast<unsigned char>(x);
     } else if constexpr (is_signed_v<T>) {
+        constexpr long long Mod = Arithmetic::mod;
         long long r = static_cast<long long>(x) % Mod;
         return r < 0 ? r + Mod : r;
     } else {
-        return static_cast<unsigned long long>(x) % Mod;
+        return Arithmetic::reduce(x);
     }
 }
 
@@ -40,6 +41,7 @@ struct BasicRollingHash {
     explicit BasicRollingHash(const vector<T>& s) { build(s); }
 
     Value get(int l, int r) const {
+        assert(0 <= l && l <= r && size_t(r) < hash.size());
         return Arithmetic::subtract(hash[r], hash[l], p()[r - l]);
     }
 
@@ -48,12 +50,33 @@ struct BasicRollingHash {
     template<class T>
     static Value val(const vector<T>& s) { return fold<false>(s, nullptr); }
 
+    class Repeat {
+        vector<Value> unit;
+
+    public:
+        explicit Repeat(int n) {
+            assert(n >= 0);
+            unit.resize(size_t(n) + 1);
+            Value base = B();
+            for (int i = 0; i < n; ++i) unit[i + 1] = Arithmetic::append(unit[i], base, 1);
+        }
+
+        template<class T>
+        Value get(T x, int len) const {
+            assert(0 <= len && size_t(len) < unit.size());
+            return Arithmetic::append(unit[len], symbol<Arithmetic>(x), 0);
+        }
+    };
+
     static Value concat(Value h1, Value h2, int len2) {
+        assert(len2 >= 0);
         reserve_powers(len2);
         return Arithmetic::append(h1, p()[len2], h2);
     }
 
     int lcp(int l1, int r1, const BasicRollingHash& other, int l2, int r2) const {
+        assert(0 <= l1 && l1 <= r1 && size_t(r1) < hash.size());
+        assert(0 <= l2 && l2 <= r2 && size_t(r2) < other.hash.size());
         int low = 0, high = min(r1 - l1, r2 - l2);
         while (low < high) {
             int mid = high - (high - low) / 2;
@@ -77,7 +100,7 @@ private:
     static Value fold(const Sequence& s, Value* prefix) {
         Value h = 0, base = B();
         for (size_t i = 0; i < s.size(); ++i) {
-            h = Arithmetic::append(h, base, symbol<Arithmetic::mod>(s[i]));
+            h = Arithmetic::append(h, base, symbol<Arithmetic>(s[i]));
             if constexpr (Store) prefix[i + 1] = h;
         }
         return h;
