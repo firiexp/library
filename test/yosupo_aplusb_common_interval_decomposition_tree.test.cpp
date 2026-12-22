@@ -97,7 +97,25 @@ void check_wide(const vector<int> &p, Type type) {
     }
 }
 
+void check_crossings() {
+    mt19937 rng(39743);
+    for (int n : {9, 31, 63, 64, 65, 66, 127, 128, 129, 255, 256, 257, 513}) {
+        vector<int> p(n);
+        iota(p.begin(), p.end(), 0);
+        for (int i = 0; i < 6; ++i) {
+            shuffle(p.begin(), p.end(), rng);
+            check_small(p);
+        }
+        for (int i = 0; i < n; ++i) p[i] = n / 2 + (i % 2 ? -(i + 1) / 2 : i / 2);
+        swap(p[n - 3], p[n - 1]);
+        check_small(p);
+        reverse(p.begin(), p.end());
+        check_small(p);
+    }
+}
+
 int main() {
+    check_crossings();
     for (int n = 0; n <= 8; ++n) {
         vector<int> p(n);
         iota(p.begin(), p.end(), 0);

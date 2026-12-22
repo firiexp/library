@@ -11,10 +11,10 @@ documentation_of: //tree/structure/common_interval_decomposition_tree.cpp
 例えば順列 `{1, 3, 0, 2, 4, 5}` の先頭の4項は値 $0$ から $3$ を含む強共通区間である。順列全体を表す根 $[0,6)$ の子は、位置の区間 $[0,4)$、$[4,5)$、$[5,6)$ に対応する。
 
 ## できること
-順列 `p`（`vector<int>`）の長さを $N$ とする。
+順列 `p`（`vector<int>`）の長さを $N$、`unsigned` のビット数を $W$ とする。32 ビットの `int` では $N \le 2^{30}$ が必要。
 
 - `CommonIntervalDecompositionTree tree(p)`
-  $0$ から $N-1$ の整数を並べた順列 `p` から分解木を構築する。時間 $O(N \log N)$、領域 $O(N)$
+  $0$ から $N-1$ の整数を並べた順列 `p` から分解木を構築する。最上位ビットの位置を定数時間で求める場合は $O(N)$、1 ビットずつ調べる場合は $O(NW)$。領域 $O(N)$
 - `int root`
   根の頂点番号。空の順列では `-1`。
 - `nodes[v]`
@@ -41,3 +41,7 @@ for (const auto &node : tree.nodes) {
     }
 }  // count == 10
 ```
+
+## 実装上の補足
+逆順列の区間最小値と区間最大値を [StaticRangeMinimum](../../datastructure/static_range/static_range_minimum.html) で求める。
+左端の候補と、右端をさらに伸ばす必要がある位置を別々のスタックで管理する。
