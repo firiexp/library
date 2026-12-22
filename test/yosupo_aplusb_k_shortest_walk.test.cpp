@@ -41,7 +41,58 @@ void check(const vector<vector<edge<ll>>> &g, int s, int t, int k) {
     }
 }
 
+template <class T>
+void check_limits(T high) {
+    vector<vector<edge<T>>> g(4);
+    g[0].emplace_back(1, high - 1);
+    g[0].emplace_back(2, high);
+    g[0].emplace_back(3, high);
+    for (int i = 0; i <= 2; ++i) g[1].emplace_back(2, i);
+    g[2].emplace_back(2, 1);
+    g[3].emplace_back(2, high);
+    vector<T> expected{T(high - 1), high, high, high};
+    for (int k : {4, 4095, 4096}) {
+        assert(k_shortest_walk(0, 2, k, g) == expected);
+        assert(k_shortest_walk_reachable(0, 2, k, g) == expected);
+    }
+    g[0].clear();
+    g[0].emplace_back(0, high);
+    assert(k_shortest_walk(0, 0, INT_MAX, g) == vector<T>({0, high}));
+}
+
+struct Cost {
+    int value;
+    explicit Cost(int x) : value(x) {}
+    Cost operator+(Cost b) const { return Cost(value + b.value); }
+    Cost operator-(Cost b) const { return Cost(value - b.value); }
+    bool operator<(Cost b) const { return value < b.value; }
+    bool operator<=(Cost b) const { return value <= b.value; }
+    bool operator!=(Cost b) const { return value != b.value; }
+    bool operator>=(int x) const { return value >= x; }
+};
+
 void self_check() {
+    check_limits<signed char>(SCHAR_MAX);
+    check_limits<unsigned char>(UCHAR_MAX);
+    check_limits<short>(SHRT_MAX);
+    check_limits<unsigned short>(USHRT_MAX);
+    check_limits<int>(INT_MAX);
+    check_limits<unsigned>(UINT_MAX);
+    check_limits<ll>(LLONG_MAX);
+    check_limits<unsigned long long>(ULLONG_MAX);
+    check_limits<__int128_t>(~__uint128_t(0) >> 1);
+    check_limits<__uint128_t>(~__uint128_t(0));
+    vector<vector<edge<Cost>>> custom(2);
+    custom[0].emplace_back(1, Cost(3));
+    custom[1].emplace_back(0, Cost(4));
+    auto values = k_shortest_walk(0, 1, 3, custom);
+    assert(values.size() == 3 && values[0].value == 3 && values[1].value == 10 && values[2].value == 17);
+    vector<vector<edge<bool>>> binary(1);
+    binary[0].emplace_back(0, true);
+    assert(k_shortest_walk(0, 0, 3, binary) == vector<bool>({false, true}));
+    vector<vector<edge<double>>> real(1);
+    real[0].emplace_back(0, 0.25);
+    assert(k_shortest_walk(0, 0, 3, real) == vector<double>({0, 0.25, 0.5}));
     vector<vector<edge<ll>>> empty(1);
     assert(k_shortest_walk(0, 0, 0, empty).empty());
     assert(k_shortest_walk(0, 0, 1, empty) == vector<ll>{0});
@@ -111,6 +162,30 @@ void self_check() {
         check(graph, 0, 3, 1);
     }
     mt19937 rng(84);
+    for (int n : {15, 16, 17, 62, 63, 64, 1024, 1025, 8192}) {
+        vector<vector<edge<ll>>> graph(n);
+        vector<ll> expected{0};
+        for (int v = 1; v < n; ++v) {
+            graph[v].emplace_back(v - 1, 0);
+            ll cost = rng() % n;
+            graph[v].emplace_back(0, cost);
+            expected.push_back(cost);
+        }
+        sort(expected.begin(), expected.end());
+        assert(k_shortest_walk(n - 1, 0, n + 1, graph) == expected);
+    }
+    for (int degree : {15, 16, 17, 2047, 2048, 2049}) {
+        vector<vector<edge<ll>>> graph(2);
+        vector<ll> expected;
+        for (int i = 0; i < degree; ++i) {
+            graph[0].emplace_back(1, i / 3);
+            expected.push_back(i / 3);
+        }
+        assert(k_shortest_walk(0, 1, degree, graph) == expected);
+        reverse(graph[0].begin(), graph[0].end());
+        assert(k_shortest_walk(0, 1, degree, graph) == expected);
+        check(graph, 0, 1, 8);
+    }
     for (int degree : {0, 1, 30, 31, 32, 33, 64, 126, 127, 128, 129, 257}) {
         for (int mode = 0; mode < 4; ++mode) {
             vector<vector<edge<ll>>> graph(6);
