@@ -97,6 +97,25 @@ void access_check() {
     assert(CountedConcatMap::products == 0);
 }
 
+void point_action_check() {
+    for (int h = 0; h <= 10; ++h) {
+        int n = 1 << h;
+        LazySegmentTree<CountedConcatMap> lazy(vector<string>(n, "a"));
+        string expected(n, 'a');
+        for (int k : {0, n / 2, n - 1}) {
+            CountedConcatMap::products = 0;
+            lazy.apply(0, n, {1, 2, 0});
+            for (char &c : expected) c = c == 'c' ? 'a' : c + 1;
+            assert(CountedConcatMap::products == 0);
+            lazy.apply(k, k + 1, {2, 2, 2});
+            expected[k] = 'c';
+            assert(CountedConcatMap::products == h && lazy.all_query() == expected);
+            for (int i = 0; i < n; ++i) assert(lazy.query(i, i + 1) == expected.substr(i, 1));
+            assert(CountedConcatMap::products == h);
+        }
+    }
+}
+
 void exhaustive_search_check() {
     for (int n = 0, count = 1; n <= 7; ++n, count *= 3) {
         for (int mask = 0; mask < count; ++mask) {
@@ -422,6 +441,7 @@ int main() {
     single_bit_search_check();
     minimal_check();
     access_check();
+    point_action_check();
     exhaustive_search_check();
     mixed_update_check();
     noncommutative_search_check();

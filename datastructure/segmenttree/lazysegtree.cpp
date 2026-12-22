@@ -63,6 +63,16 @@ struct LazySegmentTree {
     void apply(int a, int b, const L &x) {
         assert(0 <= a && a <= b && b <= n);
         if (a == b) return;
+        if (b - a == sz) {
+            pending_height = segment_tree_detail::highest(sz);
+            apply_node(1, x);
+            return;
+        }
+        if (b - a == 1) {
+            thrust(a += sz);
+            seg[a] = M::g(seg[a], x);
+            return recalc(a);
+        }
         a += sz;
         b += sz;
         segment_tree_detail::Range range(a, b);
@@ -88,7 +98,7 @@ struct LazySegmentTree {
 
     T query(int a, int b) {
         assert(0 <= a && a <= b && b <= n);
-        if (a == b) return M::e();
+        if (b - a <= 1) return a == b ? M::e() : get(a);
         if (b - a == n) return seg[1];
         a += sz;
         b += sz;
