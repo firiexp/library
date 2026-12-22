@@ -2,15 +2,15 @@
 
 #include <cassert>
 #include <deque>
+#include <limits>
+#include <optional>
 #include <random>
 #include <string>
-#include <vector>
-#include <cstdio>
-#include <cstring>
 #include <type_traits>
-#include <charconv>
+#include <utility>
+#include <vector>
 using namespace std;
-#include "../util/basic/fastio.cpp"
+
 #include "../datastructure/static_range/swag.cpp"
 #include "../datastructure/static_range/swag_deque.cpp"
 
@@ -33,6 +33,8 @@ struct CopyOnly {
     string value;
     explicit CopyOnly(string s) : value(s) {}
     CopyOnly(const CopyOnly &) = default;
+    CopyOnly(CopyOnly &&) = delete;
+    CopyOnly &operator=(CopyOnly &&) = delete;
     CopyOnly &operator=(const CopyOnly &) = delete;
     bool operator==(const CopyOnly &other) const { return value == other.value; }
 };
@@ -138,7 +140,78 @@ void check_deque(Generator generate) {
     }
 }
 
+template<class V>
+struct Maximum {
+    using T = V;
+    static T f(T a, T b) { return a < b ? b : a; }
+    static T e() { return numeric_limits<T>::lowest(); }
+};
+
+template<class T>
+void check_extremes() {
+    T lo = numeric_limits<T>::lowest(), hi = numeric_limits<T>::max();
+    SWAG<Maximum<T>> q;
+    assert(q.fold() == lo);
+    for (int i = 0; i < 1024; ++i) q.push(lo);
+    q.push(hi);
+    for (int i = 0; i <= 1024; ++i) {
+        assert(q.fold() == hi);
+        q.pop();
+        q.push(lo);
+    }
+    assert(q.fold() == lo);
+    while (!q.empty()) q.pop();
+    assert(q.fold() == lo);
+}
+
+struct Counted : Affine {
+    inline static int operations;
+    static T f(T a, T b) {
+        ++operations;
+        return Affine::f(a, b);
+    }
+};
+
+void check_queue() {
+    for (int n = 1; n <= 64; ++n) {
+        SWAG<Counted> q;
+        Counted::operations = 0;
+        for (int i = 0; i < n; ++i) q.push({2, i});
+        while (!q.empty()) q.pop();
+        assert(Counted::operations == (n == 1 ? 0 : 2 * n - 3));
+    }
+    SWAG<Counted> q;
+    q.push({2, 1});
+    q.push({3, 2});
+    q.push({4, 3});
+    q.pop();
+    q.push({5, 4});
+    Counted::operations = 0;
+    for (int i = 0; i < 100; ++i) assert(q.fold() == Affine::T(60, 59));
+    assert(Counted::operations == 1);
+    auto copy = q;
+    q.pop();
+    assert(q.fold() == Affine::T(20, 19));
+    copy.push({1, 5});
+    assert(copy.fold() == Affine::T(60, 64));
+    auto moved = std::move(q);
+    assert(moved.fold() == Affine::T(20, 19));
+    assert(q.empty() && q.size() == 0 && q.fold() == Counted::e());
+    q.push({7, 3});
+    assert(q.fold() == Affine::T(7, 3));
+}
+
 int main() {
+    check_extremes<bool>();
+    check_extremes<signed char>();
+    check_extremes<unsigned char>();
+    check_extremes<short>();
+    check_extremes<unsigned short>();
+    check_extremes<int>();
+    check_extremes<unsigned>();
+    check_extremes<long long>();
+    check_extremes<unsigned long long>();
+    check_queue();
     check<Affine>([](mt19937 &rng) { return Affine::T{rng() % 17, rng() % 19}; });
     check<Concat>([](mt19937 &rng) { return string(1, 'a' + rng() % 26); });
     check_deque<Affine>([](mt19937 &rng) { return Affine::T{rng() % 17, rng() % 19}; });
@@ -154,5 +227,14 @@ int main() {
     assert(q.fold().value.empty());
     q.push(CopyOnly("d"));
     assert(q.fold().value == "d");
+    q.push(CopyOnly("e"));
+    q.push(CopyOnly("f"));
     q.pop();
+    assert(q.fold().value == "ef");
+    q.push(CopyOnly("g"));
+    assert(q.fold().value == "efg");
+    q.pop();
+    q.pop();
+    q.pop();
+    assert(q.empty());
 }
