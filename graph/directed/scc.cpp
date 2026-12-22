@@ -61,15 +61,12 @@ inline int decompose(const CSR &g, vector<int> &active, vector<int> &used, vecto
     return count;
 }
 
-inline int condense(int n, const vector<pair<int, int>> &edges, vector<int> &cmp,
-                    graph_detail::BlockList<int> &G_out) {
-    CSR g(n, edges);
-    vector<int> active, seen;
-    int k = decompose(g, active, seen, cmp);
+inline void build_dag(CSR &g, const vector<pair<int, int>> &edges, const vector<int> &cmp,
+                      int k, vector<int> &seen, graph_detail::BlockList<int> &G_out) {
     if (k <= 1) {
         G_out = {};
         G_out.ends.resize(k);
-        return k;
+        return;
     }
     G_out.ends.assign(k, 0);
     auto &start = g.start;
@@ -102,6 +99,14 @@ inline int condense(int n, const vector<pair<int, int>> &edges, vector<int> &cmp
             G_out.data[G_out.ends[from]++] = to;
         }
     }
+}
+
+inline int condense(int n, const vector<pair<int, int>> &edges, vector<int> &cmp,
+                    graph_detail::BlockList<int> &G_out) {
+    CSR g(n, edges);
+    vector<int> active, seen;
+    int k = decompose(g, active, seen, cmp);
+    build_dag(g, edges, cmp, k, seen, G_out);
     return k;
 }
 }
