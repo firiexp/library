@@ -4,7 +4,7 @@
 #include <cassert>
 #include <limits>
 #include <memory>
-#include <queue>
+#include <numeric>
 #include <vector>
 using namespace std;
 

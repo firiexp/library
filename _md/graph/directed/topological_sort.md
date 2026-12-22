@@ -16,6 +16,7 @@ documentation_of: //graph/directed/topological_sort.cpp
 - `vector<int> topological_sort_lexmin(const vector<vector<int>>& g)`
   頂点番号列が辞書順最小となるトポロジカル順序を返す。DAG でなければ空配列を返す。
   時間 $O(M+N\log N)$、返り値を含む追加領域 $O(N)$。
+  すべての辺が小さい番号から大きい番号に向かうときは $O(N+M)$ 時間で返す。
 
 ## 使い方
 `v` から `to` への辺は `g[v]` に `to` を追加して表す。
@@ -23,5 +24,5 @@ documentation_of: //graph/directed/topological_sort.cpp
 平行辺を扱え、自己ループは閉路と判定する。空グラフの返り値も空配列となる。
 
 ## 実装上の補足
-`topological_sort` はスタックで DFS を進める。各頂点の辺は隣接リストの順にたどる。
-`topological_sort_lexmin` は入次数が $0$ の頂点を min-heap で管理し、番号が最小の頂点から取り出す。
+`topological_sort` はスタックを使い、隣接リストの順に DFS を進める。
+`topological_sort_lexmin` は入次数が $0$ の頂点を min-heap で管理する。各頂点の入次数が `int` に収まるときに使う。

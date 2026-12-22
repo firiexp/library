@@ -59,7 +59,54 @@ void path_check() {
     }
 }
 
+vector<int> ordered_by_set(const vector<vector<int>> &g) {
+    int n = g.size();
+    vector<int> degree(n), order;
+    for (const auto &edges : g)
+        for (int to : edges) ++degree[to];
+    set<int> ready;
+    for (int v = 0; v < n; ++v)
+        if (degree[v] == 0) ready.insert(v);
+    while (!ready.empty()) {
+        int v = *ready.begin();
+        ready.erase(ready.begin());
+        order.push_back(v);
+        for (int to : g[v])
+            if (--degree[to] == 0) ready.insert(to);
+    }
+    if ((int)order.size() != n) return {};
+    return order;
+}
+
+void check_frontier() {
+    mt19937 rng(712);
+    for (int n : {2, 3, 31, 32, 33, 63, 64, 65, 127, 128, 129, 4097, 20000}) {
+        vector<int> ids(n);
+        iota(ids.begin(), ids.end(), 0);
+        vector<vector<int>> g(n);
+        for (int i = 1; i < n; ++i) g[n - 1].push_back(n - 1 - i);
+        assert(topological_sort_lexmin(g) == ordered_by_set(g));
+        g.assign(n, {});
+        for (int i = 1; i < n; ++i) g[i].push_back(0);
+        assert(topological_sort_lexmin(g) == ordered_by_set(g));
+        for (int width : {1, 2, 3, 8, 63, 64, 65, 1999}) {
+            if (width >= n) break;
+            shuffle(ids.begin(), ids.end(), rng);
+            g.assign(n, {});
+            for (int i = width; i < n; ++i) {
+                g[ids[i - width]].push_back(ids[i]);
+                if (rng() % 3 == 0) g[ids[i - width]].push_back(ids[i]);
+                if (rng() % 2) g[ids[rng() % i]].push_back(ids[i]);
+            }
+            assert(topological_sort_lexmin(g) == ordered_by_set(g));
+            g[ids[width]].push_back(ids[0]);
+            assert(topological_sort_lexmin(g).empty());
+        }
+    }
+}
+
 int main() {
+    check_frontier();
     path_check();
     for (int n = 0; n <= 4; ++n) {
         for (unsigned mask = 0; mask < (1u << (n * n)); ++mask) {
