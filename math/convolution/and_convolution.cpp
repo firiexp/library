@@ -1,32 +1,20 @@
 #ifndef FIRIEXP_LIBRARY_MATH_CONVOLUTION_AND_CONVOLUTION_CPP
 #define FIRIEXP_LIBRARY_MATH_CONVOLUTION_AND_CONVOLUTION_CPP
 
+#include "../internal/bitwise_transform.cpp"
+
 template<class T>
-void superset_zeta_transform(vector<T> &v){
-    int n = 1;
-    while (n < (int)v.size()) n <<= 1;
-    v.resize(n);
-    for (int i = 1; i < n; i <<= 1) {
-        for (int block = 0; block < n; block += 2 * i) {
-            for (int j = 0; j < i; ++j) v[block + j] += v[block + i + j];
-        }
-    }
+void superset_zeta_transform(vector<T> &v) {
+    bitwise_transform_detail::transform<false, true>(v);
 }
 
 template<class T>
-void superset_mobius_transform(vector<T> &v){
-    int n = 1;
-    while (n < (int)v.size()) n <<= 1;
-    v.resize(n);
-    for (int i = 1; i < n; i <<= 1) {
-        for (int block = 0; block < n; block += 2 * i) {
-            for (int j = 0; j < i; ++j) v[block + j] -= v[block + i + j];
-        }
-    }
+void superset_mobius_transform(vector<T> &v) {
+    bitwise_transform_detail::transform<true, true>(v);
 }
 
 template<class T>
-vector<T> and_convolution(vector<T> a, vector<T> b){
+vector<T> and_convolution(vector<T> a, vector<T> b) {
     int n = 1;
     while (n < (int)a.size() || n < (int)b.size()) n <<= 1;
     a.resize(n);

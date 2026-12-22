@@ -243,6 +243,7 @@ math/multiplicative/totient_mobius_sum.cpp: "オイラーのφ関数とメビウ
 math/prime/miller_rabin.cpp: "Miller-Rabin素数判定"
 math/convolution/min_plus_convolution_argmin.cpp: "添字取得付きmin-plus畳み込み"
 math/convolution/min_plus_convolution.cpp: "min-plus畳み込み(Min-Plus Convolution)"
+math/internal/bitwise_transform.cpp: "部分集合と上位集合のゼータ変換・メビウス変換"
 math/internal/fixed_mod_dot_product.cpp: "固定 mod の行列積に使う内積"
 math/internal/ntt_radix4.cpp: "NTT の基数 4 バタフライ"
 math/linear_algebra/inverse_matrix.cpp: "逆行列(Inverse Matrix)"

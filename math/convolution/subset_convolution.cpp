@@ -1,14 +1,9 @@
 #ifndef FIRIEXP_LIBRARY_MATH_CONVOLUTION_SUBSET_CONVOLUTION_CPP
 #define FIRIEXP_LIBRARY_MATH_CONVOLUTION_SUBSET_CONVOLUTION_CPP
 
-#include "../../util/internal/simd.cpp"
-#if FIRIEXP_HAS_X86_SIMD
-#include <immintrin.h>
-#endif
+#include "../internal/bitwise_transform.cpp"
 
 namespace subset_convolution_detail {
-template<class T>
-constexpr unsigned firiexp_canonical_modulus(const T *) { return 0; }
 
 constexpr int batch_size(unsigned mod) {
     constexpr unsigned long long max_terms = numeric_limits<unsigned>::digits;
@@ -17,33 +12,7 @@ constexpr int batch_size(unsigned mod) {
 }
 
 #if FIRIEXP_HAS_X86_SIMD
-template<bool Inverse>
-__attribute__((target("avx2"))) inline __m256i combine(__m256i x, __m256i y, __m256i m) {
-    auto z = Inverse ? _mm256_sub_epi32(x, y) : _mm256_add_epi32(x, y);
-    auto alt = Inverse ? _mm256_add_epi32(z, m) : _mm256_sub_epi32(z, m);
-    return _mm256_min_epu32(z, alt);
-}
-
-template<bool Inverse>
-__attribute__((target("avx2"))) void transform(unsigned *a, int n, unsigned mod) {
-    const __m256i m = _mm256_set1_epi32(mod);
-    for (int end = 8; end <= n; end += 8) {
-        auto p = (__m256i *)(a + end - 8);
-        auto x = _mm256_loadu_si256(p);
-        x = combine<Inverse>(x, _mm256_slli_epi64(x, 32), m);
-        x = combine<Inverse>(x, _mm256_slli_si256(x, 8), m);
-        x = combine<Inverse>(x, _mm256_permute2x128_si256(x, x, 0x08), m);
-        _mm256_storeu_si256(p, x);
-        for (int step = 8; step < (end & -end); step *= 2) {
-            for (int i = end - step; i < end; i += 8) {
-                auto dst = (__m256i *)(a + i);
-                auto src = (const __m256i *)(a + i - step);
-                auto z = combine<Inverse>(_mm256_loadu_si256(dst), _mm256_loadu_si256(src), m);
-                _mm256_storeu_si256(dst, z);
-            }
-        }
-    }
-}
+using bitwise_transform_detail::transform_avx2;
 
 template<unsigned Mod>
 __attribute__((target("avx2"))) void multiply(unsigned *a, const unsigned *b, int n, int lg) {
@@ -92,11 +61,11 @@ vector<T> convolution(const vector<T> &a, const vector<T> &b, int lg) {
         fb[i] = b[s].val;
     }
     for (int i = 0; i < lg - 1; ++i) {
-        transform<false>(fa.data() + i * stride, n, Mod);
-        transform<false>(fb.data() + i * stride, n, Mod);
+        transform_avx2<false>(fa.data() + i * stride, n, Mod);
+        transform_avx2<false>(fb.data() + i * stride, n, Mod);
     }
     multiply<Mod>(fa.data(), fb.data(), n, lg);
-    for (int i = 1; i < lg - 1; ++i) transform<true>(fa.data() + i * stride, n, Mod);
+    for (int i = 1; i < lg - 1; ++i) transform_avx2<true>(fa.data() + i * stride, n, Mod);
     vector<T> c(n);
     c[0] = a[0] * b[0];
     for (int s = 1; s < n - 1; ++s) {
@@ -113,7 +82,7 @@ vector<T> convolution(const vector<T> &a, const vector<T> &b, int lg) {
 
 template<class T>
 vector<T> subset_convolution(vector<T> a, vector<T> b){
-    using subset_convolution_detail::firiexp_canonical_modulus;
+    using bitwise_transform_detail::firiexp_canonical_modulus;
     constexpr unsigned mod = firiexp_canonical_modulus(static_cast<const T *>(nullptr));
     constexpr bool fixed_mod = mod > 0 && mod <= (1U << 31);
     int n = 1;

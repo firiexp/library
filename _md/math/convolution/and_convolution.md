@@ -4,19 +4,26 @@ documentation_of: //math/convolution/and_convolution.cpp
 ---
 
 ## 説明
-bitwise AND 畳み込みを計算する。
-`c[S] = Σ_{A & B = S} a[A] b[B]` を返す。
+集合をビットマスクで表し、各集合 $S$ について AND 畳み込み
+$$
+c[S] = \sum_{A \land B = S} a[A] b[B]
+$$
+を求める。
 
 ## できること
-$N$ を2冪に拡張した後の配列長とする。
+入力の最大長以上の最小の 2 冪を $N$ とし、長さ $N$ まで 0 で補う。
 
 - `void superset_zeta_transform(vector<T>& v)`
-  superset zeta transform をその場適用する。$O(N\log N)$
+  各 `v[S]` を $S$ の上位集合に対応する要素の総和で置き換える。$O(N\log N)$
 - `void superset_mobius_transform(vector<T>& v)`
-  superset zeta transform の逆変換をその場適用する。$O(N\log N)$
+  `v` に `superset_zeta_transform` の逆変換を適用する。$O(N\log N)$
 - `vector<T> and_convolution(vector<T> a, vector<T> b)`
-  AND 畳み込みを返す。長さは大きい方に合わせて 2 冪へ拡張する。両方の入力が空なら `{0}` を返す。$O(N\log N)$
+  長さ $N$ の AND 畳み込みを返す。両方の入力が空なら `{0}` を返す。$O(N\log N)$
 
 ## 使い方
-`T` には `+`, `-`, `*`, `+=`, `-=`, `*=` が必要。
-AND 畳み込み以外にも superset zeta / mobius transform を単体で使える。
+`T{}` を加法の単位元とし、ゼータ変換には `+=`、逆変換には `-=` を使う。
+畳み込みにはさらに `*=` が必要。加法は可換群をなし、乗法は加法に対して分配的であること。
+
+## 実装上の補足
+`modint<M>` で $1 \le M \le 2^{31}$ のとき、AVX2 対応の環境では変換を並列化する。
+`FIRIEXP_DISABLE_SIMD` を定義するとスカラー実装を使う。
