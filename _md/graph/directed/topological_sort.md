@@ -11,14 +11,17 @@ documentation_of: //graph/directed/topological_sort.cpp
 頂点数を $N$、辺数を $M$ とする。
 
 - `vector<int> topological_sort(const vector<vector<int>>& g)`
-  `g` のトポロジカル順序を返す。DAG でなければ空配列を返す。$O(N+M)$
+  DFS の帰りがけ順を反転したトポロジカル順序を返す。DAG でなければ空配列を返す。
+  時間 $O(N+M)$、返り値を含む追加領域 $O(N)$。
 - `vector<int> topological_sort_lexmin(const vector<vector<int>>& g)`
   頂点番号列が辞書順最小となるトポロジカル順序を返す。DAG でなければ空配列を返す。
   時間 $O(M+N\log N)$、返り値を含む追加領域 $O(N)$。
 
 ## 使い方
-`g[v]` に `v -> to` を入れて使う。
-`topological_sort` の順序は DFS の帰りがけ順を反転したものになる。
+`v` から `to` への辺は `g[v]` に `to` を追加して表す。
 辞書順最小の順序が必要なら `topological_sort_lexmin(g)` を使う。
-入次数が 0 の頂点を min-heap で管理し、その時点で選べる最小の頂点を順に取り出す。
-平行辺を扱え、自己ループは閉路として判定する。空グラフの返り値も空配列となる。
+平行辺を扱え、自己ループは閉路と判定する。空グラフの返り値も空配列となる。
+
+## 実装上の補足
+`topological_sort` はスタックで DFS を進める。各頂点の辺は隣接リストの順にたどる。
+`topological_sort_lexmin` は入次数が $0$ の頂点を min-heap で管理し、番号が最小の頂点から取り出す。

@@ -2,21 +2,49 @@
 #define FIRIEXP_LIBRARY_GRAPH_DIRECTED_TOPOLOGICAL_SORT_CPP
 
 vector<int> topological_sort(const vector<vector<int>> &g) {
+    assert(g.size() <= size_t(numeric_limits<int>::max()));
     int n = g.size();
-    vector<int> state(n), ord;
-    ord.reserve(n);
-    auto dfs = [&](auto &&self, int v) -> bool {
-        state[v] = 1;
-        for (auto &&to : g[v]) {
-            if (state[to] == 1) return false;
-            if (state[to] == 0 && !self(self, to)) return false;
-        }
-        state[v] = 2;
-        ord.emplace_back(v);
-        return true;
+    if (!n) return {};
+    enum : unsigned char { unseen, active, done };
+    vector<unsigned char> state(n);
+    struct Frame {
+        int vertex;
+        const int *next;
     };
-    for (int i = 0; i < n; ++i) {
-        if (state[i] == 0 && !dfs(dfs, i)) return {};
+    constexpr int limit = 32;
+    Frame local[limit];
+    unique_ptr<Frame[]> large(n > limit ? new Frame[n] : nullptr);
+    Frame *path = large ? large.get() : local;
+    int depth = 0;
+    vector<int> ord;
+    ord.reserve(n);
+    for (int root = 0; root < n; ++root) {
+        if (state[root] != unseen) continue;
+        int v = root;
+        auto next = g[v].data();
+        state[v] = active;
+        while (true) {
+            auto end = g[v].data() + g[v].size();
+            while (next != end) {
+                assert(0 <= *next && *next < n);
+                if (state[*next] != done) break;
+                ++next;
+            }
+            if (next == end) {
+                state[v] = done;
+                ord.push_back(v);
+                if (!depth) break;
+                v = path[--depth].vertex;
+                next = path[depth].next;
+            } else {
+                int to = *next;
+                if (state[to] == active) return {};
+                path[depth++] = {v, next + 1};
+                v = to;
+                next = g[v].data();
+                state[v] = active;
+            }
+        }
     }
     reverse(ord.begin(), ord.end());
     return ord;
