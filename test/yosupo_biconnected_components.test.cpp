@@ -1,42 +1,36 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/biconnected_components"
-#include <iostream>
-#include <algorithm>
-#include <map>
-#include <set>
-#include <queue>
-#include <stack>
-#include <numeric>
-#include <bitset>
-#include <cmath>
 
-static const int MOD = 1000000007;
-using ll = long long;
-using uint = unsigned;
-using ull = unsigned long long;
+#include <algorithm>
+#include <cassert>
+#include <charconv>
+#include <cstddef>
+#include <cstdio>
+#include <cstring>
+#include <limits>
+#include <string>
+#include <type_traits>
+#include <utility>
+#include <vector>
 using namespace std;
 
-template<class T> constexpr T INF = ::numeric_limits<T>::max()/32*15+208;
-
+#include "../util/basic/fastio.cpp"
 #include "../graph/connectivity/biconnected_components.cpp"
 
 int main() {
+    Scanner sc;
+    Printer pr;
     int n, m;
-    cin >> n >> m;
-    BiconnectedComponents G(n);
+    sc.read(n, m);
+    BiconnectedComponents g(n);
     for (int i = 0; i < m; ++i) {
-        int a, b;
-        scanf("%d %d", &a, &b);
-        G.add_edge(a, b);
+        int u, v;
+        sc.read(u, v);
+        g.add_edge(u, v);
     }
-    G.build(false);
-    auto res = G.bcc_vertices;
-    for (auto &&v : res) sort(v.begin(), v.end());
-    sort(res.begin(), res.end());
-    cout << res.size() << "\n";
-    for (auto &&v : res) {
-        cout << v.size();
-        for (auto &&x : v) cout << " " << x;
-        cout << "\n";
+    int count = g.build(false);
+    pr.puts(count);
+    for (int i = 0; i < count; ++i) {
+        const auto &vertices = g.component_vertices(i);
+        pr.puts(vertices.size(), vertices);
     }
-    return 0;
 }

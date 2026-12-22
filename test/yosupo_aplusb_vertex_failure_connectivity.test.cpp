@@ -114,13 +114,19 @@ int main() {
         int m = blocks.build();
         assert(m == (phase == 0 ? 4 : 2));
         assert(blocks.block_count == (phase == 0 ? 3 : 2));
-        vector<vector<int>> groups(blocks.nodes.begin(), blocks.nodes.begin() + blocks.block_count);
+        vector<vector<int>> groups;
+        groups.reserve(blocks.block_count);
+        for (int c = 0; c < blocks.block_count; ++c) {
+            auto row = blocks.nodes[c];
+            groups.emplace_back(row.begin(), row.end());
+        }
         for (auto &vertices : groups) sort(vertices.begin(), vertices.end());
         sort(groups.begin(), groups.end());
         if (phase == 0) {
             assert((groups == vector<vector<int>>{{0, 1}, {1, 2}, {3}}));
             assert(blocks.id[1] == blocks.block_count && blocks.rev[blocks.id[1]] == 1);
-            assert(blocks.nodes[blocks.id[1]] == vector<int>{1});
+            auto node = blocks.nodes[blocks.id[1]];
+            assert(node.size() == 1 && node[0] == 1);
             blocks.add_edge(2, 0);
         } else {
             assert((groups == vector<vector<int>>{{0, 1, 2}, {3}}));

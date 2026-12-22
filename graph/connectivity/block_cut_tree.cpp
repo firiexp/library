@@ -6,7 +6,8 @@
 struct BlockCutTree {
     int n, block_count;
     BiconnectedComponents bcc;
-    vector<vector<int>> tree, nodes;
+    vector<vector<int>> tree;
+    graph_detail::BlockList<int> nodes;
     vector<int> id, rev;
     vector<char> is_articulation;
 
@@ -16,8 +17,11 @@ struct BlockCutTree {
         graph_detail::build_undirected(*this, adj);
     }
 
-    const vector<int> &component_vertices(int c) const { return nodes[c]; }
-    bool is_cut_vertex(int v) const { return is_articulation[v]; }
+    auto component_vertices(int c) const { return nodes[c]; }
+    bool is_cut_vertex(int v) const {
+        assert(0 <= v && v < n);
+        return is_articulation[v];
+    }
 
     vector<vector<int>> component_ids() const {
         return graph_detail::block_ids(n, block_count, nodes);
@@ -30,15 +34,14 @@ struct BlockCutTree {
     int build() {
         block_count = bcc.build(false);
         vector<int> cnt(n);
-        for (auto &&vs : bcc.bcc_vertices) {
-            for (auto &&v : vs) ++cnt[v];
-        }
+        for (int v : bcc.bcc_vertices.data) ++cnt[v];
 
         int m = block_count;
         id.assign(n, -1);
         is_articulation.assign(n, 0);
         for (int v = 0; v < n; ++v) {
             if (cnt[v] > 1) {
+                assert(m < numeric_limits<int>::max());
                 is_articulation[v] = 1;
                 id[v] = m++;
             }
@@ -46,22 +49,27 @@ struct BlockCutTree {
 
         tree.assign(m, {});
         nodes = std::move(bcc.bcc_vertices);
-        nodes.resize(m);
+        nodes.data.reserve(nodes.data.size() + (m - block_count));
+        nodes.ends.reserve(m);
         rev.assign(m, -1);
+        for (int v = 0; v < n; ++v) {
+            if (is_articulation[v]) {
+                tree[id[v]].reserve(cnt[v]);
+                nodes.data.push_back(v);
+                nodes.finish();
+                rev[id[v]] = v;
+            }
+        }
         for (int i = 0; i < block_count; ++i) {
-            for (auto &&v : nodes[i]) {
+            auto vertices = nodes[i];
+            if (m != block_count) tree[i].reserve(vertices.size());
+            for (int v : vertices) {
                 if (cnt[v] > 1) {
                     tree[i].push_back(id[v]);
                     tree[id[v]].push_back(i);
                 } else {
                     id[v] = i;
                 }
-            }
-        }
-        for (int v = 0; v < n; ++v) {
-            if (is_articulation[v]) {
-                nodes[id[v]].push_back(v);
-                rev[id[v]] = v;
             }
         }
         return m;

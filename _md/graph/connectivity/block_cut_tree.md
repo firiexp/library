@@ -7,7 +7,7 @@ documentation_of: //graph/connectivity/block_cut_tree.cpp
 無向グラフの二重連結成分と関節点から block-cut tree を作る。成分ノードと関節点ノードの二部森になる。
 
 ## できること
-元グラフの頂点数を $V$、辺数を $E$ とする。
+元グラフの頂点数を $V$、辺数を $E$ とする。自己ループを除いた辺数の 2 倍と、構築後の全ノード数がそれぞれ `int` に収まる必要がある。
 
 - `BlockCutTree g(n)`
   頂点数 `n` のグラフを作る。$O(V)$
@@ -17,8 +17,8 @@ documentation_of: //graph/connectivity/block_cut_tree.cpp
   無向辺を追加する。自己ループは無視する。償却 $O(1)$
 - `int build()`
   block-cut tree を構築し、ノード数を返す。$O(V+E)$
-- `const vector<int>& component_vertices(int c) const`
-  成分 `c` の頂点列を参照する。$O(1)$
+- `auto component_vertices(int c) const`
+  成分 `c` の頂点列を読み取り専用の範囲として返す。$O(1)$
 - `vector<vector<int>> component_ids() const`
   各頂点が属する二重連結成分の番号を頂点ごとに昇順で返す。関節点には複数の番号が対応する。$O(V+E)$
 - `bool is_cut_vertex(int v) const`
@@ -37,3 +37,8 @@ documentation_of: //graph/connectivity/block_cut_tree.cpp
   `k` が関節点ノードなら元頂点番号、成分ノードなら `-1`
 - `is_articulation[v]`
   `v` が関節点なら `true`
+
+`nodes` の型を二次元の `vector` から変更した。
+`nodes[k]` と `component_vertices(k)` は `auto` で受け取る。
+各範囲は `begin()`、`end()`、`size()`、`empty()`、`operator[]` を備える。
+`build` を呼び直すと以前の範囲は無効になる。

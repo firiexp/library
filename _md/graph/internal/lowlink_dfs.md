@@ -9,4 +9,4 @@ documentation_of: //graph/internal/lowlink_dfs.cpp
 
 ## 実装上の補足
 `LowLink`、`TwoEdgeConnectedComponents`、`VertexFailureConnectivity` は CSR に辺番号を格納し、親から来た辺を番号で区別する。
-`BiconnectedComponents` は隣接頂点を直接格納し、親に戻る辺を 1 本だけ読み飛ばす。
+`BiconnectedComponents` は CSR に隣接頂点を格納し、親に戻る辺を 1 本だけ読み飛ばす。
