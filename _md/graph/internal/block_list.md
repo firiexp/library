@@ -4,7 +4,7 @@ documentation_of: //graph/internal/block_list.cpp
 ---
 
 ## 説明
-`SCC`、`offline_reachability`、`TwoSAT`、`BiconnectedComponents`、`BlockCutTree`、`GomoryHuTree` が使う内部部品。
+`SCC`、`offline_reachability`、`TwoSAT`、`BiconnectedComponents`、`BlockCutTree`、`GomoryHuTree`、`three_edge_connected_components` が使う内部部品。
 `graph_detail::BlockList<T>` は複数の列の要素を1本の配列に格納する。
 `CommonIntervalDecompositionTree` は子の頂点番号の列を返すときに `BlockList<int>::Row` を使う。
 
@@ -19,6 +19,8 @@ documentation_of: //graph/internal/block_list.cpp
   `ends` に指定した各列の長さに合わせて `data` を確保し、各列の先頭位置を `ends` に書き戻す。`T` のデフォルト構築が必要。$O(K+N)$
 - `rows.size()`、`rows.empty()`
   `size()` は列数を返す。`empty()` は列が1つもなければ `true` を返す。$O(1)$
+- `rows.begin()`、`rows.end()`
+  範囲 `for` で各列を先頭から順に読み取るためのイテレータを返す。$O(1)$
 - `rows[i]`
   $i$ 番目の列を読み取り専用の範囲として返す。`size()`、`empty()`、`begin()`、`end()`、`[]` を使える。$O(1)$
 

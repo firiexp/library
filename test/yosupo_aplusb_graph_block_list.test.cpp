@@ -29,6 +29,12 @@ void check(T lo, T hi) {
     assert(copy.size() == 5 && copy[0].empty() && copy[2].empty() && copy[4].empty());
     assert(copy[1].size() == 2 && copy[1][0] == lo && copy[1][1] == hi);
     assert(copy[3].size() == 1 && *copy[3].begin() == hi);
+    std::size_t index = 0;
+    for (auto row : copy) {
+        assert(row.begin() == copy[index].begin() && row.end() == copy[index].end());
+        ++index;
+    }
+    assert(index == copy.size());
 }
 
 int main() {
@@ -43,4 +49,9 @@ int main() {
     items.data.emplace_back(42);
     items.finish();
     assert(items[0].empty() && items[1][0].value == 42);
+    int sum = 0;
+    for (auto row : items) {
+        for (const auto& x : row) sum += x.value;
+    }
+    assert(sum == 42);
 }

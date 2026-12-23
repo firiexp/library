@@ -17,6 +17,18 @@ struct BlockList {
         }
     };
 
+    struct Iterator {
+        const BlockList* rows;
+        std::size_t index;
+
+        Row operator*() const { return (*rows)[index]; }
+        Iterator& operator++() {
+            ++index;
+            return *this;
+        }
+        bool operator!=(const Iterator& rhs) const { return rows != rhs.rows || index != rhs.index; }
+    };
+
     std::vector<T> data;
     std::vector<std::size_t> ends;
 
@@ -30,6 +42,8 @@ struct BlockList {
 
     std::size_t size() const { return ends.size(); }
     bool empty() const { return ends.empty(); }
+    Iterator begin() const { return {this, 0}; }
+    Iterator end() const { return {this, size()}; }
 
     Row operator[](std::size_t i) const {
         assert(i < size());
