@@ -36,6 +36,11 @@ void check(int n, const vector<pair<int, int>> &edges) {
                         q.push(u);
                     }
                 }
+                auto [a, b] = edges[removed];
+                if (start == a || start == b) {
+                    assert(view.is_bridge(a, b) == !(seen[a] && seen[b]));
+                    assert(view.is_bridge(b, a) == view.is_bridge(a, b));
+                }
                 assert(view.component_size_without_edge(start, removed) == count(seen.begin(), seen.end(), true));
                 for (int v = 0; v < n; ++v) {
                     assert(view.connected_without_edge(start, v, removed) == bool(seen[v]));
@@ -108,5 +113,19 @@ int main() {
         assert(rebuilt.connected_without_edge(0, 2, id));
         assert(rebuilt.component_size_without_edge(2, id) == 3);
     }
+    EdgeFailureConnectivity mixed({{0, 0, 1, 1}, {0, 0}, {3, 3}, {2, 2}});
+    assert(mixed.connected_without_edge(0, 1, 1));
+    assert(!mixed.connected_without_edge(1, 2, 4));
+    assert(mixed.component_size_without_edge(2, 0) == 2);
+    int joining = mixed.add_edge(2, 0);
+    mixed.build();
+    assert(joining == 5 && mixed.is_bridge(2, 0));
+    assert(!mixed.connected_without_edge(1, 3, joining));
+    assert(mixed.component_size_without_edge(0, joining) == 2);
+    mixed.add_edge(1, 3);
+    mixed.build();
+    assert(!mixed.is_bridge(2, 0));
+    assert(mixed.connected_without_edge(1, 3, joining));
+    assert(mixed.component_size_without_edge(1, joining) == 4);
     for (int shape = 0; shape < 4; ++shape) large(shape);
 }

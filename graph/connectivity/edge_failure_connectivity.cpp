@@ -1,66 +1,80 @@
 #ifndef FIRIEXP_LIBRARY_GRAPH_CONNECTIVITY_EDGE_FAILURE_CONNECTIVITY_CPP
 #define FIRIEXP_LIBRARY_GRAPH_CONNECTIVITY_EDGE_FAILURE_CONNECTIVITY_CPP
 
-#include "twoedgeconnectedcomponents.cpp"
+#include "../internal/lowlink_dfs.cpp"
 
-class EdgeFailureConnectivity {
-    TwoEdgeConnectedComponents tecc;
-    vector<int> child, component;
-    bool built = false;
+class EdgeFailureConnectivity : private graph_detail::LowLinkDFS {
+    vector<int> child, component, subtree;
+    bool built = false, single_component = false;
+
+    static int vertex_count(size_t size) {
+        assert(size <= size_t(numeric_limits<int>::max()));
+        return int(size);
+    }
 
     bool in_subtree(int root, int v) const {
-        return tecc.ord[root] <= tecc.ord[v] && tecc.ord[v] < tecc.ord[root] + tecc.size[root];
+        return unsigned(ord[v]) - unsigned(ord[root]) < unsigned(subtree[root]);
     }
 
 public:
-    explicit EdgeFailureConnectivity(int n) : tecc(n), component(n) {}
+    explicit EdgeFailureConnectivity(int n) : LowLinkDFS(n), component(n), subtree(n) {}
 
-    explicit EdgeFailureConnectivity(const vector<vector<int>> &adj) : EdgeFailureConnectivity(int(adj.size())) {
+    explicit EdgeFailureConnectivity(const vector<vector<int>> &adj) : EdgeFailureConnectivity(vertex_count(adj.size())) {
         graph_detail::build_undirected(*this, adj);
     }
 
-    bool is_bridge(int u, int v) const { return tecc.is_bridge(u, v); }
+    bool is_bridge(int u, int v) const {
+        assert(built && 0 <= u && u < n && 0 <= v && v < n);
+        return LowLinkDFS::is_bridge(u, v);
+    }
 
     int add_edge(int u, int v) {
-        assert(0 <= u && u < (int)component.size());
-        assert(0 <= v && v < (int)component.size());
+        assert(0 <= u && u < n && 0 <= v && v < n);
         built = false;
-        return tecc.add_edge(u, v);
+        assert(edges.size() < size_t(numeric_limits<int>::max()) / 2);
+        edges.emplace_back(u, v);
+        return int(edges.size()) - 1;
     }
 
     void build() {
-        tecc.build();
-        int n = component.size();
-        vector<int> order(n);
-        for (int v = 0; v < n; ++v) order[tecc.ord[v]] = v;
-        for (int v : order) component[v] = tecc.par[v] < 0 ? v : component[tecc.par[v]];
-        child.assign(tecc.edges.size(), -1);
-        for (int e = 0; e < (int)child.size(); ++e) {
-            if (!tecc.is_bridge_edge(e)) continue;
-            auto [u, v] = tecc.edges[e];
-            child[e] = tecc.ord[u] < tecc.ord[v] ? v : u;
+        assert(edges.size() <= size_t(numeric_limits<int>::max() / 2));
+        bool has_bridge = false;
+        traverse(Neighbors(n, edges), [&](int v, int p) {
+            component[v] = p < 0 ? v : component[p];
+            subtree[v] = 1;
+        }, [&](int p, int v) {
+            subtree[p] += subtree[v];
+            has_bridge |= ord[p] < low[v];
+        });
+        single_component = n == 0 || subtree[component[0]] == n;
+        child.clear();
+        if (has_bridge) {
+            child.reserve(edges.size());
+            for (auto [u, v] : edges) {
+                if (ord[u] > ord[v]) swap(u, v);
+                child.push_back(ord[u] < low[v] ? v : -1);
+            }
         }
         built = true;
     }
 
     bool connected_without_edge(int u, int v, int edge_id) const {
-        assert(built);
-        assert(0 <= u && u < (int)component.size());
-        assert(0 <= v && v < (int)component.size());
-        assert(0 <= edge_id && edge_id < (int)child.size());
-        if (component[u] != component[v]) return false;
+        assert(built && 0 <= u && u < n && 0 <= v && v < n);
+        assert(0 <= edge_id && edge_id < int(edges.size()));
+        if (!single_component && component[u] != component[v]) return false;
+        if (child.empty()) return true;
         int c = child[edge_id];
-        if (c < 0) return true;
-        return in_subtree(c, u) == in_subtree(c, v);
+        return c < 0 || in_subtree(c, u) == in_subtree(c, v);
     }
 
     int component_size_without_edge(int u, int edge_id) const {
-        assert(built);
-        assert(0 <= u && u < (int)component.size());
-        assert(0 <= edge_id && edge_id < (int)child.size());
-        int root = component[u], c = child[edge_id];
-        if (c < 0 || component[c] != root) return tecc.size[root];
-        return in_subtree(c, u) ? tecc.size[c] : tecc.size[root] - tecc.size[c];
+        assert(built && 0 <= u && u < n);
+        assert(0 <= edge_id && edge_id < int(edges.size()));
+        int total = single_component ? n : subtree[component[u]];
+        if (child.empty()) return total;
+        int c = child[edge_id];
+        if (c < 0 || (!single_component && component[c] != component[u])) return total;
+        return in_subtree(c, u) ? subtree[c] : total - subtree[c];
     }
 };
 
