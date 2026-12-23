@@ -203,6 +203,11 @@ void mincost_check() {
     }
 }
 
+template<class T, class U>
+void check_scaled_flow(T actual, U expected) {
+    assert(actual == T(expected));
+}
+
 template<bool Directed>
 void scaling_width_check() {
     Dinic<long long, Directed> empty(4);
@@ -221,6 +226,23 @@ void scaling_width_check() {
         assert(g.flow_scaling(3, 0) == (Directed ? cap : 2 * cap));
         check_residual(g.G, initial);
     }
+    Dinic<long long, Directed> gap(50);
+    long long total = 0;
+    for (int i = 1; i <= 40; ++i) {
+        long long cap = (1LL << (i % 3 == 0 ? 51 : i)) - (i & 1);
+        gap.add_edge(0, i, 1LL << 55);
+        gap.add_edge(i, 47, cap);
+        gap.add_edge(i, i, 1LL << 60);
+        total += cap;
+    }
+    gap.add_edge(47, 48, total);
+    gap.add_edge(48, 49, total);
+    gap.add_edge(0, 49, 3);
+    check_scaled_flow(gap.flow_scaling(0, 49, total - 1), total - 1);
+    check_scaled_flow(gap.flow_scaling(0, 49), 4);
+    check_scaled_flow(gap.flow_scaling(0, 49), 0);
+    gap.reset_flow();
+    check_scaled_flow(gap.flow_scaling(0, 49), total + 3);
     Dinic<long long, Directed> changed(2);
     changed.add_edge(0, 1, 1);
     changed.G[0][0].cap = 1LL << 40;
@@ -333,6 +355,19 @@ int main() {
     maxflow_check<false>();
     maxflow_check<true>(true);
     maxflow_check<false>(true);
+    Dinic<unsigned long long, true> high(3);
+    high.add_edge(0, 1, ULLONG_MAX);
+    high.add_edge(1, 2, (1ULL << 63) + 7);
+    check_scaled_flow(high.flow_scaling(0, 2, ULLONG_MAX), (1ULL << 63) + 7);
+    check_scaled_flow(high.flow_scaling(0, 2, ULLONG_MAX), 0);
+    Dinic<__int128, false> wide(3);
+    __int128 top = numeric_limits<__int128>::max();
+    wide.add_edge(0, 1, top);
+    wide.add_edge(1, 2, top);
+    check_scaled_flow(wide.flow_scaling(0, 2, top), top);
+    check_scaled_flow(wide.flow_scaling(2, 0, top), top);
+    check_scaled_flow(wide.flow_scaling(2, 0, top), top);
+    check_scaled_flow(wide.flow_scaling(2, 0, top), 0);
     scaling_width_check<true>();
     scaling_width_check<false>();
     for(bool scaled : {false, true}) {
