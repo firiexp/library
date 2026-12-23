@@ -11,9 +11,9 @@ struct BitsetAccess {
 
 constexpr int block_size = 8;
 
-inline bool use_tables(const vector<DynamicBitset> &a, int columns) {
+inline bool use_tables(const vector<DynamicBitset> &a, int columns, int min_rows = 512) {
     int n = (int)a.size();
-    if (n < 512 || columns < 128 || a[0].size() < 128) return false;
+    if (n < min_rows || columns < 128 || a[0].size() < 128) return false;
     int sample = 0;
     for (int i = 0; i < 8; ++i) sample += a[(long long)n * i / 8].count();
     return sample >= 2LL * a[0].size();
@@ -65,7 +65,7 @@ inline int rank_scalar(vector<DynamicBitset> &a, int m, int start, int rank) {
     return rank;
 }
 
-template<bool reduced = false>
+template<bool reduced = false, bool require_full_rank = false>
 inline int rank_tables(vector<DynamicBitset> &a, int m) {
     int n = (int)a.size();
     int rank = 0;
@@ -81,7 +81,10 @@ inline int rank_tables(vector<DynamicBitset> &a, int m) {
                 if ((key ^ block_bits(table[key & pivots], start)) & mask) break;
                 ++pivot;
             }
-            if (pivot == n) continue;
+            if (pivot == n) {
+                if constexpr (require_full_rank) return rank;
+                continue;
+            }
             swap(a[pivot], a[rank]);
             a[rank].xor_from_word(table[block_bits(a[rank], start) & pivots], word);
             for (int subset = pivots; ; subset = (subset - 1) & pivots) {
