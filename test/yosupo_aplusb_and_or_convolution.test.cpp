@@ -3,14 +3,17 @@
 #include <bits/stdc++.h>
 using namespace std;
 using ll = long long;
-#include "../util/basic/fastio.cpp"
+using uint = unsigned;
+using ull = unsigned long long;
+#include "../math/modular/modint_base.cpp"
 #include "../math/convolution/and_convolution.cpp"
 #include "../math/convolution/or_convolution.cpp"
 
-void check(const vector<ll> &a, const vector<ll> &b) {
+template<class T>
+void check(const vector<T> &a, const vector<T> &b) {
     int n = 1;
     while (n < (int)max(a.size(), b.size())) n *= 2;
-    vector<ll> expected_and(n), expected_or(n);
+    vector<T> expected_and(n), expected_or(n);
     for (int i = 0; i < (int)a.size(); ++i) {
         for (int j = 0; j < (int)b.size(); ++j) {
             expected_and[i & j] += a[i] * b[j];
@@ -21,10 +24,11 @@ void check(const vector<ll> &a, const vector<ll> &b) {
     assert(or_convolution(a, b) == expected_or);
 }
 
-void check_transforms(const vector<ll> &a) {
+template<class T>
+void check_transforms(const vector<T> &a) {
     int n = 1;
     while (n < (int)a.size()) n *= 2;
-    vector<ll> subset(n), superset(n), padded = a;
+    vector<T> subset(n), superset(n), padded = a;
     padded.resize(n);
     for (int i = 0; i < n; ++i) {
         for (int j = 0; j < (int)a.size(); ++j) {
@@ -48,8 +52,26 @@ void check_transforms(const vector<ll> &a) {
     assert(actual_subset == padded && actual_superset == padded);
 }
 
+template<unsigned Mod>
+void check_mod(mt19937 &rng) {
+    using T = modint<Mod>;
+    for (int n : {1, 4, 7, 8, 9, 15, 16, 32, 63, 64, 129, 256}) {
+        vector<T> a(n, T(Mod - 1)), b(n / 2 + 1, T(Mod - 1));
+        check(a, b);
+        check_transforms(a);
+        for (auto &x : a) x = T(rng());
+        for (auto &x : b) x = T(rng());
+        check(a, b);
+        check_transforms(a);
+    }
+}
+
 int main() {
     mt19937 rng(180);
+    check_mod<1>(rng);
+    check_mod<17>(rng);
+    check_mod<998244353>(rng);
+    check_mod<1U << 31>(rng);
     for (int n = 0; n <= 40; ++n) {
         for (int m = 0; m <= 40; ++m) {
             vector<ll> a(n), b(m);

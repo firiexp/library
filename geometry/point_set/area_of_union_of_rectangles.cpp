@@ -1,30 +1,23 @@
 #ifndef FIRIEXP_LIBRARY_GEOMETRY_POINT_SET_AREA_OF_UNION_OF_RECTANGLES_CPP
 #define FIRIEXP_LIBRARY_GEOMETRY_POINT_SET_AREA_OF_UNION_OF_RECTANGLES_CPP
 
+#include "../internal/rectangle_sweep.cpp"
+
 template<class Coord = long long, class Area = long long>
 struct AreaOfUnionOfRectangles {
     struct Rectangle {
         Coord l, d, r, u;
     };
 
-    struct Event {
-        Coord x;
-        int from, to;
-
-        bool operator<(const Event &other) const {
-            return x < other.x;
-        }
-    };
-
 private:
-    template<class Length>
+    template<class Length, class Y>
     struct SweepTree {
-        vector<Coord> ys;
+        vector<Y> ys;
         int sz = 1;
         vector<int> cover;
         vector<Length> length;
 
-        explicit SweepTree(vector<Coord> coordinates) : ys(std::move(coordinates)) {
+        explicit SweepTree(vector<Y> coordinates) : ys(std::move(coordinates)) {
             while (sz < (int)ys.size() - 1) sz <<= 1;
             cover.resize(2 * sz);
             length.assign(2 * sz, Area(0));
@@ -54,22 +47,7 @@ private:
         }
 
         void update(int l, int r, int delta) {
-            l += sz;
-            r += sz;
-            bool pull_left = false, pull_right = false;
-            for (int width = 1; l < r; l >>= 1, r >>= 1, width <<= 1) {
-                if (pull_left) pull_left = pull(l - 1);
-                if (pull_right) pull_right = pull(r);
-                if (l & 1) pull_left |= apply(l++, width, delta);
-                if (r & 1) pull_right |= apply(--r, width, delta);
-            }
-            int left = pull_left ? l - 1 : 0;
-            int right = pull_right ? r : 0;
-            while (left != right) {
-                if (left) left = pull(left) ? left / 2 : 0;
-                if (right) right = pull(right) ? right / 2 : 0;
-            }
-            while (left && pull(left)) left /= 2;
+            rectangle_sweep_detail::update(*this, l, r, delta);
         }
 
         Area covered_length() const {
@@ -78,7 +56,7 @@ private:
     };
 
 public:
-    using SegmentTree = SweepTree<Area>;
+    using SegmentTree = SweepTree<Area, Coord>;
 
     vector<Rectangle> rects;
 
@@ -87,66 +65,28 @@ public:
         rects.push_back({l, d, r, u});
     }
 
-private:
-    vector<Event> make_events(vector<Coord> &ys) const {
-        int n = (int)rects.size();
-        vector<int> rank(2 * n);
-        {
-            struct Endpoint {
-                Coord y;
-                int id;
-            };
-            vector<Endpoint> endpoints;
-            endpoints.reserve(2 * n);
-            for (int i = 0; i < n; ++i) {
-                endpoints.push_back({rects[i].d, 2 * i});
-                endpoints.push_back({rects[i].u, 2 * i + 1});
-            }
-            sort(endpoints.begin(), endpoints.end(), [](const Endpoint &a, const Endpoint &b) {
-                return a.y < b.y;
-            });
-            ys.reserve(2 * n);
-            for (const auto &end : endpoints) {
-                if (ys.empty() || ys.back() < end.y) ys.push_back(end.y);
-                rank[end.id] = (int)ys.size() - 1;
-            }
-        }
-        vector<Event> events;
-        events.reserve(2 * n);
-        for (int i = 0; i < n; ++i) {
-            int d = rank[2 * i], u = rank[2 * i + 1];
-            events.push_back({rects[i].l, d, u});
-            events.push_back({rects[i].r, u, d});
-        }
-        return events;
-    }
-
-public:
     Area solve() const {
-        if (rects.empty()) return 0;
-        vector<Coord> ys;
-        auto events = make_events(ys);
-        sort(events.begin(), events.end());
-
-        if constexpr (is_integral_v<Coord> && !is_same_v<Coord, bool> &&
-                      is_integral_v<Area> &&
-                      sizeof(Area) > sizeof(uint32_t)) {
-            using U = make_unsigned_t<Coord>;
-            U span = U(U(ys.back()) - U(ys.front()));
-            if (span <= uint32_t(-1)) return sweep<uint32_t>(events, std::move(ys));
-        }
-        return sweep<Area>(events, std::move(ys));
+        return rectangle_sweep_detail::run<false, Area>(rects, [](const auto &events, auto ys) {
+            using Y = typename decltype(ys)::value_type;
+            if constexpr (is_integral_v<Y> && !is_same_v<Y, bool> &&
+                          is_integral_v<Area> && sizeof(Area) > sizeof(uint32_t)) {
+                using U = make_unsigned_t<Y>;
+                if (U(U(ys.back()) - U(ys.front())) <= uint32_t(-1))
+                    return sweep<uint32_t>(events, std::move(ys));
+            }
+            return sweep<Area>(events, std::move(ys));
+        });
     }
 
 private:
-    template<class Length>
-    static Area sweep(const vector<Event> &events, vector<Coord> &&ys) {
-        SweepTree<Length> seg(std::move(ys));
+    template<class Length, class Y>
+    static Area sweep(const vector<rectangle_sweep_detail::Event<Y>> &events, vector<Y> &&ys) {
+        SweepTree<Length, Y> seg(std::move(ys));
         Area ans = 0;
-        Coord prev_x = events[0].x;
+        Y prev_x = events[0].x;
         int i = 0;
         while (i < (int)events.size()) {
-            Coord x = events[i].x;
+            Y x = events[i].x;
             ans += seg.covered_length() * (Area(x) - Area(prev_x));
             while (i < (int)events.size() && events[i].x == x) {
                 const auto &e = events[i++];

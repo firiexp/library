@@ -107,4 +107,24 @@ int main() {
             g.push_back(1);
         }
     }
+    for (int n : {511, 512, 513, 1024, 1025}) {
+        Coeffs f = random_poly(n), g = random_poly(n - 1);
+        check(f, g);
+        check(g, f);
+        Coeffs factor = random_poly(n / 3), a, b;
+        add_product(a, f, factor);
+        add_product(b, g, factor);
+        check(a, b);
+        for (int i = 0; i < n; ++i) {
+            if (i % 16) f[i] = 0;
+            if (i % 17 && i < n - 1) g[i] = 0;
+        }
+        check(f, g);
+    }
+    for (int len : {1, 15, 16, 17, 64, 129}) {
+        Coeffs g = random_poly(512), f = random_poly(256);
+        add_product(f, g, random_poly(len));
+        check(f, g);
+    }
+    check(random_poly(2048), random_poly(37));
 }

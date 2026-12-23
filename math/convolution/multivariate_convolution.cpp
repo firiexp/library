@@ -16,40 +16,58 @@ vector<mint> multivariate_convolution(const vector<int>& shape, const vector<min
     assert(a.size() == size_t(n) && b.size() == size_t(n));
     if (n == 1) return {a[0] * b[0]};
 
-    int dimensions = strides.size();
-    vector<int> rank(n);
-    for (int stride : strides) {
-        for (int i = stride; i < n; i += stride) ++rank[i];
+    if (strides.size() == 1) {
+        poly result(a);
+        result *= poly(b);
+        result.cut(n);
+        return std::move(result.v);
     }
-    for (int i = 1; i < n; ++i) rank[i] = (rank[i - 1] + rank[i]) % dimensions;
 
+    strides.pop_back();
     int length = 1;
-    while (length < 2 * n - 1) length *= 2;
-    vector<vector<mint>> left(dimensions, vector<mint>(length));
-    vector<vector<mint>> right(dimensions, vector<mint>(length));
-    for (int i = 0; i < n; ++i) {
-        left[rank[i]][i] = a[i];
-        right[rank[i]][i] = b[i];
-    }
-    for (int r = 0; r < dimensions; ++r) {
-        ntt.transform(left[r], 0);
-        ntt.transform(right[r], 0);
+    while (length < n) length *= 2;
+    int shift = 1, samples = (int)strides.size() + 2;
+    for (int s : strides) {
+        shift += (length + s - 1) / s;
+        samples += length % s != 0;
     }
 
-    vector<mint> column(dimensions), product(2 * dimensions);
-    for (int i = 0; i < length; ++i) {
-        for (int r = 0; r < dimensions; ++r) column[r] = right[r][i];
-        fill(product.begin(), product.end(), mint(0));
-        for (int r = 0; r < dimensions; ++r) {
-            mint x = left[r][i];
-            for (int s = 0; s < dimensions; ++s) product[r + s] += x * column[s];
+    auto powers = [&](mint base) {
+        mint step = base.pow(shift), carry = base.pow(length).inv();
+        vector<mint> p(n, step);
+        p[0] = 1;
+        for (int s : strides) {
+            for (int i = s; i < n; i += s) p[i] *= carry;
         }
-        for (int r = 0; r < dimensions; ++r) left[r][i] = product[r] + product[r + dimensions];
+        for (int i = 1; i < n; ++i) p[i] *= p[i - 1];
+        return p;
+    };
+    auto ratio = powers(ntt_root);
+    auto scale = powers(mint(ntt_root).pow(samples - 1).inv());
+    mint step = mint(ntt_root).pow(length);
+    vector<mint> points(samples, mint(1));
+    for (int i = 1; i < samples; ++i) points[i] = points[i - 1] * step;
+    vector<mint> result(n), left(length), right(length);
+    for (int r = 0; r < samples; ++r) {
+        mint numerator = ntt_inv_size(length), denominator = 1;
+        for (int j = 0; j < samples; ++j) if (r != j) {
+            numerator *= points[j];
+            denominator *= points[j] - points[r];
+        }
+        mint weight = numerator / denominator;
+        for (int i = 0; i < n; ++i) {
+            left[i] = a[i] * scale[i];
+            right[i] = b[i] * scale[i];
+            scale[i] *= ratio[i];
+        }
+        fill(left.begin() + n, left.end(), mint(0));
+        fill(right.begin() + n, right.end(), mint(0));
+        ntt.transform(left, 0);
+        ntt.transform(right, 0);
+        for (int i = 0; i < length; ++i) left[i] *= right[i];
+        ntt.transform(left, 1);
+        for (int i = 0; i < n; ++i) result[i] = result[i] * ratio[i] + left[i] * weight;
     }
-
-    for (auto& row : left) ntt_ifft(row);
-    vector<mint> result(n);
-    for (int i = 0; i < n; ++i) result[i] = left[rank[i]][i];
     return result;
 }
 

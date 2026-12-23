@@ -6,84 +6,154 @@ namespace bipartite_edge_coloring_detail {
 struct RegularGraph {
     int n;
     vector<pair<int, int>> edges;
-    vector<int> color;
+    vector<int> color, pending, extra;
+    vector<pair<int, int>> mate;
+    vector<char> side;
 
-    template<class Include>
-    vector<char> euler_split(const vector<int> &ids, Include include) const {
-        vector<int> head(2 * n, -1);
-        vector<pair<int, int>> next(ids.size());
-        for (int i = 0; i < int(ids.size()); ++i) {
-            if (!include(i)) continue;
-            auto [u, v] = edges[ids[i]];
-            next[i] = {head[u], head[n + v]};
-            head[u] = head[n + v] = i;
-        }
-        vector<char> side(ids.size(), 2);
-        for (int start = 0; start < n; ++start) {
-            int v = start;
-            while (head[v] != -1) {
-                int i = head[v];
-                bool from_right = v >= n;
-                head[v] = from_right ? next[i].second : next[i].first;
-                if (side[i] != 2) continue;
-                side[i] = from_right;
-                auto [left, right] = edges[ids[i]];
-                v = from_right ? left : n + right;
-            }
-        }
-        return side;
+    explicit RegularGraph(int n) : n(n), pending(2 * n, -1), extra(n) {
+        iota(extra.begin(), extra.end(), 0);
     }
 
-    vector<int> remove_matching(vector<int> ids, int degree, int match_color) {
-        int m = ids.size();
+    void split(const int *ids, int m, int offset = 0, int count = 0) {
+        mate.resize(m + count);
+        side.assign(m + count, 2);
+        auto add = [&](int i, int u, int v) {
+            int &a = pending[u], &b = pending[n + v];
+            if (a < 0) a = i;
+            else {
+                mate[a].first = i;
+                mate[i].first = a;
+                a = -1;
+            }
+            if (b < 0) b = i;
+            else {
+                mate[b].second = i;
+                mate[i].second = b;
+                b = -1;
+            }
+        };
+        for (int i = 0; i < m; ++i) {
+            auto [u, v] = edges[ids[i]];
+            add(i, u, v);
+        }
+        for (int i = 0; i < count; ++i) add(m + i, extra[offset + i], extra[offset + i]);
+        for (int i = 0; i < m + count; ++i) {
+            if (side[i] != 2) continue;
+            int j = i;
+            do {
+                side[j] = 0;
+                j = mate[j].first;
+                side[j] = 1;
+                j = mate[j].second;
+            } while (j != i);
+        }
+    }
+
+    static int partition_edges(int *ids, int m, const char *side, int keep) {
+        int cut = 0;
+        for (int i = 0; i < m; ++i) {
+            if (side[i] != keep) swap(ids[cut++], ids[i]);
+        }
+        return cut;
+    }
+
+    void remove_matching(int *ids, int degree, int match_color) {
+        int m = n * degree;
         long long power = 1;
         while (power < m) power *= 2;
-        vector<long long> weight(m, power / degree);
-        for (int v = 0; v < n; ++v) ids.push_back(int(color.size()) + v);
-        weight.resize(ids.size(), power % degree);
+        long long q = power / degree, r = power % degree;
+        int cut = m, dummy_cut = n;
         while (power > 1) {
-            auto side = euler_split(ids, [&](int i) { return weight[i] % 2; });
-            int extra[2] = {};
-            for (int i = m; i < int(ids.size()); ++i) {
-                if (side[i] != 2) ++extra[int(side[i])];
+            int a = q % 2 ? 0 : cut, len = q % 2 ? cut : m - cut;
+            int b = r % 2 ? 0 : dummy_cut, count = r % 2 ? dummy_cut : n - dummy_cut;
+            if (len || count) {
+                split(ids + a, len, b, count);
+                int ones = 0;
+                for (int i = 0; i < count; ++i) ones += side[len + i];
+                int keep = ones < count - ones;
+                cut = a + partition_edges(ids + a, len, side.data(), keep);
+                dummy_cut = b + partition_edges(extra.data() + b, count, side.data() + len, keep);
             }
-            int keep = extra[0] <= extra[1] ? 0 : 1;
-            for (int i = 0; i < int(ids.size()); ++i) {
-                weight[i] = weight[i] / 2 + (side[i] == keep);
-            }
+            q /= 2;
+            r /= 2;
             power /= 2;
         }
-        vector<int> rest;
-        for (int i = 0; i < m; ++i) {
-            if (weight[i]) color[ids[i]] = match_color;
-            else rest.push_back(ids[i]);
-        }
-        return rest;
+        for (int i = cut; i < m; ++i) color[ids[i]] = match_color;
     }
 
-    void paint(const vector<int> &ids, int degree, int first) {
-        if (degree == 1) {
-            for (int id : ids) color[id] = first;
-            return;
+    void paint_parallel(int degree) {
+        vector<int> head(n * n, -1), count(n * n);
+        for (int i = 0; i < int(edges.size()); ++i) {
+            auto [u, v] = edges[i];
+            int k = u * n + v;
+            color[i] = head[k];
+            head[k] = i;
+            ++count[k];
         }
+        vector<int> match(n, -1), open(n);
+        iota(open.begin(), open.end(), 0);
+        vector<char> seen(n);
+        auto augment = [&](auto &&self, int u) -> bool {
+            if (seen[u]) return false;
+            seen[u] = true;
+            for (int v = 0; v < n; ++v) {
+                if (!count[u * n + v]) continue;
+                if (match[v] < 0 || self(self, match[v])) {
+                    match[v] = u;
+                    return true;
+                }
+            }
+            return false;
+        };
+        for (int first = 0; first < degree;) {
+            for (int u : open) {
+                fill(seen.begin(), seen.end(), false);
+                [[maybe_unused]] bool found = augment(augment, u);
+                assert(found);
+            }
+            open.clear();
+            int width = degree - first;
+            for (int v = 0; v < n; ++v) width = min(width, count[match[v] * n + v]);
+            for (int v = 0; v < n; ++v) {
+                int k = match[v] * n + v;
+                for (int i = 0; i < width; ++i) {
+                    int id = head[k];
+                    head[k] = color[id];
+                    color[id] = first + i;
+                }
+                count[k] -= width;
+                if (!count[k]) {
+                    open.push_back(match[v]);
+                    match[v] = -1;
+                }
+            }
+            first += width;
+        }
+    }
+
+    void paint(int *ids, int degree, int first) {
         if (degree % 2) {
-            auto rest = remove_matching(ids, degree, first + degree - 1);
-            paint(rest, degree - 1, first);
+            remove_matching(ids, degree, first + degree - 1);
+            --degree;
+        }
+        int m = degree * n;
+        split(ids, m);
+        if (degree == 2) {
+            for (int i = 0; i < m; ++i) color[ids[i]] = first + side[i];
             return;
         }
-        auto side = euler_split(ids, [](int) { return true; });
-        vector<int> half[2];
-        for (int i = 0; i < int(ids.size()); ++i) half[int(side[i])].push_back(ids[i]);
-        paint(half[0], degree / 2, first);
+        partition_edges(ids, m, side.data(), 1);
+        paint(ids, degree / 2, first);
         int power = 1;
         while (power < degree / 2) power *= 2;
         int middle = first + degree - power;
         if (power > degree / 2) {
-            for (int id : half[0]) {
-                if (color[id] >= middle) half[1].push_back(id);
+            int cut = 0;
+            for (int i = 0; i < m / 2; ++i) {
+                if (color[ids[i]] < middle) swap(ids[cut++], ids[i]);
             }
         }
-        paint(half[1], power, middle);
+        paint(ids + n * (degree - power), power, middle);
     }
 };
 
@@ -96,6 +166,12 @@ pair<int, vector<int>> bipartite_edge_coloring(int l, int r, const vector<pair<i
     for (auto [u, v] : edges) {
         delta = max(delta, ++left[u]);
         delta = max(delta, ++right[v]);
+    }
+    if (delta == 1) return {1, vector<int>(edges.size())};
+    if (delta == int(edges.size())) {
+        vector<int> color(delta);
+        iota(color.begin(), color.end(), 0);
+        return {delta, std::move(color)};
     }
     auto pack = [&](vector<int> &group) {
         vector<int> load;
@@ -112,7 +188,8 @@ pair<int, vector<int>> bipartite_edge_coloring(int l, int r, const vector<pair<i
     int n = max(left_load.size(), right_load.size());
     left_load.resize(n);
     right_load.resize(n);
-    bipartite_edge_coloring_detail::RegularGraph graph{n, {}, {}};
+    bipartite_edge_coloring_detail::RegularGraph graph(n);
+    graph.edges.reserve(size_t(n) * delta);
     for (auto [u, v] : edges) graph.edges.emplace_back(left[u], right[v]);
     for (int u = 0, v = 0; u < n && v < n;) {
         if (left_load[u] == delta) ++u;
@@ -124,12 +201,15 @@ pair<int, vector<int>> bipartite_edge_coloring(int l, int r, const vector<pair<i
         }
     }
     graph.color.resize(graph.edges.size());
-    vector<int> ids(graph.edges.size());
-    iota(ids.begin(), ids.end(), 0);
-    for (int v = 0; v < n; ++v) graph.edges.emplace_back(v, v);
-    graph.paint(ids, delta, 0);
+    if (n <= delta / n / n) {
+        graph.paint_parallel(delta);
+    } else {
+        vector<int> ids(graph.edges.size());
+        iota(ids.begin(), ids.end(), 0);
+        graph.paint(ids.data(), delta, 0);
+    }
     graph.color.resize(edges.size());
-    return {delta, move(graph.color)};
+    return {delta, std::move(graph.color)};
 }
 
 #endif

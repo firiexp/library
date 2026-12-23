@@ -6,7 +6,7 @@
 
 vector<Polygon> voronoi_diagram(const vector<IntPoint>& sites, const Polygon& boundary) {
     assert(boundary.size() >= 3);
-    auto mesh = delaunay_triangulation(sites);
+    auto mesh = delaunay_triangulation(sites, false);
     vector<int> offset(sites.size() + 1);
     for (auto [a, b] : mesh.edges) {
         ++offset[a];

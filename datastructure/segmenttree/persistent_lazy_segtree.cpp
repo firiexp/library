@@ -8,24 +8,28 @@ struct PersistentLazySegmentTree {
 
     struct Node {
         T val;
-        L lazy;
-        int left;
-        unsigned right : 31;
-        bool has_lazy : 1;
+        int left, right;
+    };
+
+    struct Pending {
+        int base;
+        L op;
     };
 
     int n;
     vector<Node> node;
     vector<int> root;
+    vector<vector<Pending>> pending;
+    int pending_count = 0;
 
     explicit PersistentLazySegmentTree(int n) : n(n) {
         assert(0 <= n);
-        if (n) node.push_back({M::e(), M::l(), 0, 0, false});
+        if (n) node.push_back({M::e(), 0, 0});
         root.push_back(n ? 0 : -1);
     }
 
     explicit PersistentLazySegmentTree(const vector<T> &values, size_t node_count = 0) : n(values.size()) {
-        node.reserve(max(node_count, n ? 2 * (size_t)n - 1 : 0));
+        reserve(max(node_count, n ? 2 * (size_t)n - 1 : 0));
         root.push_back(n ? build(0, n, values) : -1);
     }
 
@@ -38,7 +42,7 @@ struct PersistentLazySegmentTree {
 
     int set(int t, int k, const T &x) {
         assert(0 <= t && t < versions() && 0 <= k && k < n);
-        root.push_back(update_node<true>(root[t], k, k + 1, 0, n, x, M::l(), false));
+        root.push_back(update_node<true>(root[t], k, k + 1, 0, n, x, {}));
         return latest_version();
     }
 
@@ -47,7 +51,7 @@ struct PersistentLazySegmentTree {
     int apply(int t, int l, int r, const L &op) {
         assert(0 <= t && t < versions() && 0 <= l && l <= r && r <= n);
         int id = root[t];
-        if (l < r) id = update_node(id, l, r, 0, n, op, M::l(), false);
+        if (l < r) id = update_node(id, l, r, 0, n, op, {});
         root.push_back(id);
         return latest_version();
     }
@@ -59,7 +63,7 @@ struct PersistentLazySegmentTree {
         assert(0 <= l && l <= r && r <= n);
         int id = root[dst];
         if (l < r && root[dst] != root[src]) {
-            id = copy_node(root[dst], root[src], l, r, 0, n, M::l(), false, M::l(), false);
+            id = copy_node(root[dst], root[src], l, r, 0, n, {}, {});
         }
         root.push_back(id);
         return latest_version();
@@ -70,14 +74,14 @@ struct PersistentLazySegmentTree {
     T query(int t, int l, int r) const {
         assert(0 <= t && t < versions() && 0 <= l && l <= r && r <= n);
         if (l == r) return M::e();
-        return query_node(root[t], l, r, 0, n, M::l(), false);
+        return query_node(root[t], l, r, 0, n, {});
     }
 
     T query(int l, int r) const { return query(latest_version(), l, r); }
 
     T all_query(int t) const {
         assert(0 <= t && t < versions());
-        return n ? node[root[t]].val : M::e();
+        return n ? value(root[t]) : M::e();
     }
     T all_query() const { return all_query(latest_version()); }
 
@@ -94,7 +98,7 @@ struct PersistentLazySegmentTree {
         assert(0 <= t && t < versions() && 0 <= l && l <= n);
         if (l == n) return n;
         T acc = M::e();
-        return search_right_node(root[t], l, 0, n, acc, cond, M::l(), false);
+        return search_node<true>(root[t], l, 0, n, acc, cond, {});
     }
 
     template<class F>
@@ -107,7 +111,7 @@ struct PersistentLazySegmentTree {
         assert(0 <= t && t < versions() && 0 <= r && r <= n);
         if (r == 0) return 0;
         T acc = M::e();
-        return search_left_node(root[t], r, 0, n, acc, cond, M::l(), false);
+        return search_node<false>(root[t], r, 0, n, acc, cond, {});
     }
 
     template<class F>
@@ -116,52 +120,65 @@ struct PersistentLazySegmentTree {
     }
 
 private:
-    template<class F>
-    int search_right_node(int id, int a, int l, int r, T &acc, F &cond,
-                          const L &carry, bool has_carry) const {
-        if (r <= a) return n;
-        if (a <= l) {
-            T next = M::f(acc, has_carry ? M::g(node[id].val, carry) : node[id].val);
-            if (cond(next)) {
-                acc = std::move(next);
-                return n;
-            }
-            if (r - l == 1) return l;
-        }
-        auto [next, has_next] = descend(id, carry, has_carry);
-        int mid = l + (r - l) / 2;
-        int result = search_right_node(node[id].left, a, l, mid, acc, cond, next, has_next);
-        if (result != n) return result;
-        return search_right_node(node[id].right, a, mid, r, acc, cond, next, has_next);
-    }
+    static constexpr int block = 2048;
 
-    template<class F>
-    int search_left_node(int id, int a, int l, int r, T &acc, F &cond,
-                         const L &carry, bool has_carry) const {
-        if (a <= l) return 0;
-        if (r <= a) {
-            T next = M::f(has_carry ? M::g(node[id].val, carry) : node[id].val, acc);
-            if (cond(next)) {
-                acc = std::move(next);
-                return 0;
+    struct Action {
+        L op = M::l();
+        bool active = false;
+    };
+
+    template<bool Right, class F>
+    int search_node(int id, int a, int l, int r, T& acc, F& cond, Action carry) const {
+        id = descend(id, carry);
+        int limit = Right ? n : 0;
+        if (Right ? l < a : a < r) {
+            int mid = l + (r - l) / 2;
+            if (Right ? a < mid : mid < a) {
+                int first = Right ? node[id].left : node[id].right;
+                int result = search_node<Right>(first, a, Right ? l : mid, Right ? mid : r, acc, cond, carry);
+                if (result != limit) return result;
             }
-            if (r - l == 1) return r;
+            int second = Right ? node[id].right : node[id].left;
+            return search_node<Right>(second, a, Right ? mid : l, Right ? r : mid, acc, cond, carry);
         }
-        auto [next, has_next] = descend(id, carry, has_carry);
-        int mid = l + (r - l) / 2;
-        int result = search_left_node(node[id].right, a, mid, r, acc, cond, next, has_next);
-        if (result != 0) return result;
-        return search_left_node(node[id].left, a, l, mid, acc, cond, next, has_next);
+        auto accept = [&](const T& value) {
+            T next = Right ? M::f(acc, value) : M::f(value, acc);
+            if (!cond(next)) return false;
+            acc = std::move(next);
+            return true;
+        };
+        auto extend = [&](int v, const Action& action) {
+            const T& value = node[v].val;
+            return action.active ? accept(M::g(value, action.op)) : accept(value);
+        };
+        if (extend(id, carry)) return limit;
+        while (r - l > 1) {
+            int mid = l + (r - l) / 2;
+            Action next = carry;
+            int first = descend(Right ? node[id].left : node[id].right, next);
+            if (extend(first, next)) {
+                id = descend(Right ? node[id].right : node[id].left, carry);
+                if constexpr (Right) l = mid;
+                else r = mid;
+            } else {
+                id = first;
+                carry = std::move(next);
+                if constexpr (Right) r = mid;
+                else l = mid;
+            }
+        }
+        return Right ? l : r;
     }
 
     int make_parent(int left, int right) {
-        node.push_back({M::f(node[left].val, node[right].val), M::l(), left, unsigned(right), false});
+        if (left >= 0 && right >= 0) node.push_back({M::f(node[left].val, node[right].val), left, right});
+        else node.push_back({M::f(value(left), value(right)), left, right});
         return node.size() - 1;
     }
 
     int build(int l, int r, const vector<T> &values) {
         if (r - l == 1) {
-            node.push_back({values[l], M::l(), -1, 0, false});
+            node.push_back({values[l], 0, 0});
             return node.size() - 1;
         }
         int mid = l + (r - l) / 2;
@@ -169,58 +186,88 @@ private:
         return make_parent(left, right);
     }
 
-    int apply_copy(int id, const L &op) {
-        Node copy = node[id];
-        copy.val = M::g(copy.val, op);
-        copy.lazy = copy.has_lazy ? M::h(copy.lazy, op) : op;
-        copy.has_lazy = true;
-        node.push_back(std::move(copy));
-        return node.size() - 1;
+    const Pending& deferred(int id) const {
+        int i = -id - 1;
+        return pending[i / block][i % block];
     }
 
-    pair<L, bool> descend(int id, const L &carry, bool has_carry) const {
-        if (!has_carry) return {node[id].lazy, node[id].has_lazy};
-        return {node[id].has_lazy ? M::h(node[id].lazy, carry) : carry, true};
+    T value(int id) const {
+        if (id >= 0) return node[id].val;
+        const auto& x = deferred(id);
+        return M::g(node[x.base].val, x.op);
+    }
+
+    int apply_copy(int id, const L& op) {
+        if (pending_count % block == 0) {
+            pending.emplace_back();
+            if (pending_count) pending.back().reserve(block);
+        }
+        if (id >= 0) {
+            pending.back().push_back({id, op});
+        } else {
+            const auto& x = deferred(id);
+            pending.back().push_back({x.base, M::h(x.op, op)});
+        }
+        ++pending_count;
+        return -pending_count;
+    }
+
+    int descend(int id, Action& carry) const {
+        if (id >= 0) return id;
+        const auto& x = deferred(id);
+        carry.op = carry.active ? M::h(x.op, carry.op) : x.op;
+        carry.active = true;
+        return x.base;
+    }
+
+    int attach(int id, const Action& carry) {
+        return carry.active ? apply_copy(id, carry.op) : id;
     }
 
     template<bool point = false, class X>
-    int update_node(int id, int a, int b, int l, int r, const X &op, const L &carry, bool has_carry) {
-        if (b <= l || r <= a) return has_carry ? apply_copy(id, carry) : id;
+    int update_node(int id, int a, int b, int l, int r, const X& op, Action carry) {
         if (a <= l && r <= b) {
             if constexpr (point) {
-                node.push_back({op, M::l(), -1, 0, false});
+                node.push_back({op, 0, 0});
                 return node.size() - 1;
-            } else return apply_copy(id, has_carry ? M::h(carry, op) : op);
+            } else return apply_copy(id, carry.active ? M::h(carry.op, op) : op);
         }
-        auto [next, has_next] = descend(id, carry, has_carry);
+        id = descend(id, carry);
         int left = node[id].left, right = node[id].right, mid = l + (r - l) / 2;
-        left = update_node<point>(left, a, b, l, mid, op, next, has_next);
-        right = update_node<point>(right, a, b, mid, r, op, next, has_next);
+        left = a < mid ? update_node<point>(left, a, b, l, mid, op, carry) : attach(left, carry);
+        right = mid < b ? update_node<point>(right, a, b, mid, r, op, carry) : attach(right, carry);
         return make_parent(left, right);
     }
 
-    int copy_node(int dst, int src, int a, int b, int l, int r,
-                  const L &dst_carry, bool has_dst, const L &src_carry, bool has_src) {
-        if (dst == src && !has_dst && !has_src) return dst;
-        if (b <= l || r <= a) return has_dst ? apply_copy(dst, dst_carry) : dst;
-        if (a <= l && r <= b) return has_src ? apply_copy(src, src_carry) : src;
-        auto [dst_next, dst_has_next] = descend(dst, dst_carry, has_dst);
-        auto [src_next, src_has_next] = descend(src, src_carry, has_src);
-        int dl = node[dst].left, dr = node[dst].right;
-        int sl = node[src].left, sr = node[src].right, mid = l + (r - l) / 2;
-        int left = copy_node(dl, sl, a, b, l, mid, dst_next, dst_has_next, src_next, src_has_next);
-        int right = copy_node(dr, sr, a, b, mid, r, dst_next, dst_has_next, src_next, src_has_next);
-        if (!has_dst && !node[dst].has_lazy && left == dl && right == dr) return dst;
+    int copy_node(int dst, int src, int a, int b, int l, int r, Action d, Action s) {
+        if (dst == src && !d.active && !s.active) return dst;
+        if (a <= l && r <= b) return attach(src, s);
+        dst = descend(dst, d);
+        src = descend(src, s);
+        int dl = node[dst].left, dr = node[dst].right, mid = l + (r - l) / 2;
+        int sl = node[src].left, sr = node[src].right;
+        int left = a < mid ? copy_node(dl, sl, a, b, l, mid, d, s) : attach(dl, d);
+        int right = mid < b ? copy_node(dr, sr, a, b, mid, r, d, s) : attach(dr, d);
+        if (!d.active && left == dl && right == dr) return dst;
         return make_parent(left, right);
     }
 
-    T query_node(int id, int a, int b, int l, int r, const L &carry, bool has_carry) const {
-        if (b <= l || r <= a) return M::e();
-        if (a <= l && r <= b) return has_carry ? M::g(node[id].val, carry) : node[id].val;
-        auto [next, has_next] = descend(id, carry, has_carry);
-        int mid = l + (r - l) / 2;
-        return M::f(query_node(node[id].left, a, b, l, mid, next, has_next),
-                    query_node(node[id].right, a, b, mid, r, next, has_next));
+    T query_node(int id, int a, int b, int l, int r, Action carry) const {
+        for (;;) {
+            id = descend(id, carry);
+            if (a <= l && r <= b) return carry.active ? M::g(node[id].val, carry.op) : node[id].val;
+            int mid = l + (r - l) / 2;
+            if (b <= mid) {
+                id = node[id].left;
+                r = mid;
+            } else if (mid <= a) {
+                id = node[id].right;
+                l = mid;
+            } else {
+                return M::f(query_node(node[id].left, a, b, l, mid, carry),
+                            query_node(node[id].right, a, b, mid, r, carry));
+            }
+        }
     }
 };
 

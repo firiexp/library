@@ -50,6 +50,30 @@ int main() {
     check(4, {{0, 1, 10}, {2, 3, 10}, {1, 2, 1}, {2, 1, 2}}, 3);
     check(4, {{0, 1, 3}, {2, 3, 4}}, 0);
 
+    for (int mask = 0; mask < (1 << 10); ++mask) {
+        vector<Edge> edges;
+        int index = 0;
+        for (int u = 1; u < 5; ++u) for (int v = 0; v < u; ++v) {
+            if (mask >> index & 1) edges.push_back({u, v, 1});
+            ++index;
+        }
+        check(5, edges, exhaustive_cut(5, edges));
+    }
+    for (int n : {7, 32, 101}) {
+        vector<Edge> clique, cycle, path;
+        for (int u = 0; u < n; ++u) {
+            for (int v = 0; v < u; ++v) clique.push_back({u, v, 5});
+            cycle.push_back({u, (u + 1) % n, 7});
+            if (u) path.push_back({u - 1, u, 3});
+        }
+        check(n, clique, 5 * (n - 1));
+        check(n, cycle, 14);
+        check(n, path, 3);
+    }
+    auto large = stoer_wagner<unsigned>({{0, UINT_MAX, 0}, {UINT_MAX, 0, 0}, {0, 0, UINT_MAX}});
+    assert(large.first == 0 && !large.second.empty() && large.second.size() < 3);
+    auto fractional = stoer_wagner<double>({{0, 1.5, 0.5}, {1.5, 0, 1.25}, {0.5, 1.25, 0}});
+    assert(fractional.first == 1.75);
     mt19937 rng(572);
     for (int trial = 0; trial < 600; ++trial) {
         int n = 2 + rng() % 8;

@@ -22,7 +22,7 @@ bool invertible_by_enumeration(const vector<DynamicBitset> &a) {
 void check_product(const vector<DynamicBitset> &a, const vector<DynamicBitset> &b) {
     int n = a.size();
     assert((int)b.size() == n);
-    for (const auto &row : b) assert(row.size() == n);
+    for ([[maybe_unused]] const auto &row : b) assert(row.size() == n);
     for (int i = 0; i < n; ++i) for (int j = 0; j < n; ++j) {
         bool value = false;
         for (int k = 0; k < n; ++k) value ^= a[i].test(k) && b[k].test(j);
@@ -54,8 +54,46 @@ int main() {
             }
         }
     }
+    for (int n : {255, 256, 257, 511, 512, 513, 1023, 1024, 1025}) {
+        vector<DynamicBitset> a(n, DynamicBitset(n));
+        for (int i = 0; i < n; ++i) a[i].set(n - 1 - i);
+        auto inverse = inverse_matrix_mod2(a);
+        assert((int)inverse.size() == n);
+        for (int i = 0; i < n; ++i) assert((inverse[i] ^ a[i]).none());
+        for (int i = 0; i < n; ++i) a[i].set(n - 1 - i, n);
+        auto zero_row = a;
+        zero_row.back() = DynamicBitset(n);
+        assert(inverse_matrix_mod2(std::move(zero_row)).empty());
+        for (int col : {0, 7, 8, 63, 64, n - 1}) {
+            auto singular = a;
+            for (auto &row : singular) {
+                row.reset(col);
+                if (row.none()) row.set((col + 1) % n);
+            }
+            assert(inverse_matrix_mod2(std::move(singular)).empty());
+        }
+    }
+    mt19937 shuffle_rng(719);
+    for (int n : {63, 64, 65, 127, 128, 129, 193, 255, 256, 257, 511, 512, 513, 1023}) {
+        vector<int> p(n);
+        iota(p.begin(), p.end(), 0);
+        shuffle(p.begin(), p.end(), shuffle_rng);
+        vector<DynamicBitset> a(n, DynamicBitset(n));
+        for (int i = 0; i < n; ++i) {
+            a[i].set(p[i]);
+            if (i % 2) a[i].set(p[i - 1]);
+        }
+        auto inverse = inverse_matrix_mod2(std::move(a));
+        assert((int)inverse.size() == n);
+        for (int i = 0; i < n; ++i) {
+            DynamicBitset expected(n);
+            expected.set(i);
+            if (i % 2) expected.set(i - 1);
+            assert((inverse[p[i]] ^ expected).none());
+        }
+    }
     mt19937 rng(401);
-    for (int n : {1, 2, 7, 63, 64, 65, 127, 128, 129, 511, 512, 513}) {
+    for (int n : {1, 2, 7, 63, 64, 65, 127, 128, 129, 255, 256, 257, 511, 512, 513}) {
         for (int trial = 0; trial < 3; ++trial) {
             vector<DynamicBitset> a(n, DynamicBitset(n));
             for (int i = 0; i < n; ++i) a[i].set(n - 1 - i);

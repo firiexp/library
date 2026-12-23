@@ -105,6 +105,21 @@ void self_check() {
             }
         }
     }
+    for (int m : {1, 2, 3, 7, 9, 10, 11, 13, 20, 29, 1000, 10007}) {
+        auto value = digit_value_mod(m, m - 1);
+        auto sum = digit_sum_mod(m, m - 1);
+        auto exact = digit_sum_exact(m - 1);
+        for (int v = 0; v < m; ++v) {
+            assert(value.accept[v] == (v == m - 1));
+            assert(sum.accept[v] == (v == m - 1));
+            assert(exact.accept[v] == (v == m - 1));
+            for (int d = 0; d < 10; ++d) {
+                assert(value.next[v][d] == (10 * v + d) % m);
+                assert(sum.next[v][d] == (v + d) % m);
+                assert(exact.next[v][d] == (v + d < m ? v + d : -1));
+            }
+        }
+    }
     for (int k = 0; k <= 30; ++k) {
         auto exact = digit_sum_exact(k);
         for (int x = 0; x <= 2000; ++x) {

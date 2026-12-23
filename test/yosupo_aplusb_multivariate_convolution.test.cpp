@@ -63,7 +63,22 @@ int main() {
     check({});
     check({1, 1, 1});
     check({13});
+    check({1, 129, 1});
+    check({3, 5, 7});
+    check({4, 3, 4, 5});
+    check({5, 4, 3, 4});
+    check({2, 2, 2, 2, 2, 2, 2, 2});
     check({1, 3, 1, 5, 1});
+    {
+        vector<int> shape(15, 2);
+        int n = 1 << shape.size();
+        vector<mint> a(n, -1);
+        auto product = multivariate_convolution(shape, a, a);
+        assert(product[0] == mint(1));
+        for (int i = 1; i < n; ++i) {
+            assert(product[i] == product[i & (i - 1)] * mint(2));
+        }
+    }
     for (int trial = 0; trial < 200; ++trial) {
         vector<int> shape(rng() % 5);
         for (int& radix : shape) radix = 1 + rng() % 4;

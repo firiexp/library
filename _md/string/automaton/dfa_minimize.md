@@ -8,10 +8,11 @@ documentation_of: //string/automaton/dfa_minimize.cpp
 到達不能状態を除き、後ろに付けるどの文字列に対しても受理結果が同じ状態をまとめる。
 
 ## できること
-入力状態数を $S$、文字種数を $W$ とする。
+入力の状態数を $S$、文字種数を $W$、初期状態から到達できる状態数を $R$ とする。
+到達できる状態からの遷移のうち、遷移先が `-1` でないものを $E$ 本とする。
 
 - `DFA<W> minimize(const DFA<W>& a)`
-  最小化した DFA を返す。全拒否なら空の表と `initial == -1`、それ以外は `initial == 0`。時間 $O(WS\log S)$、領域 $O(WS)$
+  最小化した DFA を返す。全拒否なら空の表と `initial == -1`、それ以外は `initial == 0`。時間 $O(S+WR+E\log R)$、返り値を除く領域 $O(S+W+E)$
 
 ## 使い方
 ```cpp
@@ -26,4 +27,5 @@ DFA の構築関数や DP は自動では最小化しない。
 状態番号は振り直される。受理状態へ到達できない状態は削除され、その状態への遷移は `-1` になる。
 
 ## 実装上の補足
-[Hopcroft の分割法](https://www.cs.cmu.edu/~cdm/resources/Hopcroft1971.pdf)を使い、分割で小さくなった側を次の処理対象に追加する。
+[Hopcroft の分割法](https://www.cs.cmu.edu/~cdm/resources/Hopcroft1971.pdf)を使う。
+遷移先が `-1` の箇所が半数を超えるときは、受理状態から遷移を逆にたどり、受理状態に到達できる状態だけを分割に使う。

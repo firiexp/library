@@ -8,17 +8,17 @@ documentation_of: //datastructure/segmenttree/persistent_lazy_segtree.cpp
 更新前の列を保持し、任意のバージョンの区間積を求められる。
 
 ## できること
-要素数を $N$、モノイドの各演算と述語の判定を $O(1)$ とする。
+要素数を $N$、保存済みの集約値のノード数を $P$ とする。
 バージョン番号 `t` を省くと最新のバージョンを使う。`copy_range` で省けるのはコピー先の `dst`。
 
 - `PersistentLazySegmentTree<M> seg(n)`
   各要素が `M::e()` の長さ `n` の配列をバージョン `0` とする。時間・領域ともに $O(1)$
 - `PersistentLazySegmentTree<M> seg(values, node_count = 0)`
-  配列からバージョン `0` を作る。`node_count` を指定すると、初期構築分を含めてノード領域を事前確保する。$O(N)$
+  配列からバージョン `0` を作る。`node_count` を指定すると、初期構築分を含めて集約値のノードを事前確保する。$O(N)$
 - `int size() const`
   配列の長さを返す。$O(1)$
 - `void reserve(size_t node_count)`
-  ノード配列を `node_count` 個分以上事前確保する。
+  集約値のノードを `node_count` 個分以上事前確保する。再確保が必要なら $O(P)$、それ以外は $O(1)$
 - `int set(k, x)` / `int set(t, k, x)`
   バージョン `t` の位置 `k` に `x` を代入した新しいバージョンを作り、その番号を返す。償却 $O(\log N)$
 - `int apply(l, r, op)` / `int apply(t, l, r, op)`
@@ -30,16 +30,16 @@ documentation_of: //datastructure/segmenttree/persistent_lazy_segtree.cpp
 - `T all_query() const` / `T all_query(t) const`
   配列全体の集約値を返す。$O(1)$
 - `T get(k) const` / `T get(t, k) const`
-  位置 `k` の値を返す。$O(\log N)$
+  位置 `k` の値を返す。配列長が $0$ なら単位元を返す。$O(\log N)$
 - `int search_right(l, cond) const` / `int search_right(t, l, cond) const`
-  `cond(query(t, l, r))` を満たす最大の `r` を返す。末尾まで成立すれば `n`。$O(\log N)$
+  `cond(query(t, l, r))` を満たす最大の `r` を返す。末尾まで成立すれば `n`。`cond` の判定を除き $O(\log N)$（`cond` の呼び出しは $O(\log N)$ 回）
 - `int search_left(r, cond) const` / `int search_left(t, r, cond) const`
-  `cond(query(t, l, r))` を満たす最小の `l` を返す。先頭まで成立すれば `0`。$O(\log N)$
+  `cond(query(t, l, r))` を満たす最小の `l` を返す。先頭まで成立すれば `0`。`cond` の判定を除き $O(\log N)$（`cond` の呼び出しは $O(\log N)$ 回）
 - `int versions() const` / `int latest_version() const`
   バージョン数 / 最新のバージョン番号を返す。$O(1)$
 
 ## 使い方
-`M` には遅延セグメント木と同じ演算を定義する。
+`M` には遅延セグメント木と同じ演算を定義する。`T` と `L` はコピーと代入ができる型とする。
 
 - `T` / `L`：集約値 / 作用素の型
 - `f(a, b)` / `e()`：集約値の結合 / 単位元
@@ -74,8 +74,10 @@ long long sum = seg.all_query().sum; // 14
 long long old = seg.get(a, 1).sum;   // 7
 ```
 
-配列から構築して区間更新とコピーを合わせて $Q$ 回行う場合、ノード数は最大 $2N - 1 + Q(4\lceil\log_2 N\rceil + 1)$ 個（$N \ge 1$）になる。構築時の `node_count` や `reserve` に渡すと再確保を避けられる。
+$N \ge 2$ の配列から構築し、代入・区間更新・コピーを合わせて $Q$ 回行う場合、集約値のノードは最大 $2N - 1 + 2Q\lceil\log_2 N\rceil$ 個になる。
+この上限を `node_count` や `reserve` に渡すと集約値のノードの再確保を避けられる。作用素の領域は必要に応じて別に確保する。
 
 ## 実装上の補足
-更新・コピーの追加ノード数は $O(\log N)$ で、変更が必要なノードだけを複製して残りは過去バージョンと共有する。
-クエリ・境界探索では遅延作用を引数で引き継ぐため、ノードの複製は行わない。値や作用素の等値比較も不要。
+経路コピーで部分木を共有し、同じ部分木への遅延作用は合成して保存する。
+作用素は `Node` から分離し、作用を適用する前のノード番号と組にして `Pending` に保存する。
+`root` と子の番号は作用素を指す負の値も取るため、集約値の取得には `query` や `all_query` を使う。

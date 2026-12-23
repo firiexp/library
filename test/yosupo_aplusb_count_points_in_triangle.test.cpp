@@ -46,4 +46,19 @@ int main() {
         for (auto &p : points) p = point();
         check(vertices, points);
     }
+    vector<IntPoint> many;
+    for (int t = 0; t < 300; ++t) {
+        many.push_back(a[t % a.size()]);
+        many.push_back(point());
+    }
+    check(a, many);
+    check({{1, 0}, {0, 0}, {3, 0}, {0, 0}, {2, 0}}, many);
+    check({{0, 0}, {1, 1}, {1, 1}}, many);
+    check({{0, 0}, {0, 4}, {4, 0}}, {{-1, 1}, {0, 0}, {4, 0}, {5, 1}});
+    vector<IntPoint> repeated(100000, {0, 0});
+    repeated[3] = {0, 4};
+    repeated[7] = {4, 0};
+    CountPointsInTriangle triangles(repeated, {{1, 1}, {1, 1}, {0, 0}, {2, 2}});
+    assert(triangles.count(99999, 3, 7) == 2);
+    assert(triangles.count(0, 7, 99999) == 0);
 }

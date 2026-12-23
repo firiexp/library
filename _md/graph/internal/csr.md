@@ -7,7 +7,7 @@ documentation_of: //graph/internal/csr.cpp
 各頂点の隣接先や辺 ID を連続した区間に格納する内部部品。次のライブラリで使う。
 
 - 有向グラフは `SCC`、`offline_reachability`、`TwoSAT`、`DominatorTree`、`cycle_detection_directed`
-- 無向グラフは `randomized_chromatic_bounds`、`LowLink`、`TwoEdgeConnectedComponents`、`BiconnectedComponents`、`BlockCutTree`、`VertexFailureConnectivity`、`recognize_chordal`、`chordal_coloring`、`chordal_independent_set`
+- 無向グラフは `randomized_chromatic_bounds`、`LowLink`、`TwoEdgeConnectedComponents`、`three_edge_connected_components`、`BiconnectedComponents`、`BlockCutTree`、`VertexFailureConnectivity`、`recognize_chordal`、`chordal_coloring`、`chordal_independent_set`
 - 木は `HeavyLightDecomposition`、`LCA`、`SchieberVishkinLCA`、`subtree_ranges`、`ReRooting`、`RangeContourSum`、`RangeContourAdd`
 
 ## 実装上の補足

@@ -48,4 +48,13 @@ int main() {
     check_mod<17>();
     check_mod<998244353>();
     check_mod<1000000007>();
+    check_mod<2147483647>();
+    for (int n : {1, 2, 511, 512, 8191, 8192}) {
+        auto f = [n](mint x) { return x.pow(n - 1) - 7; };
+        vector<mint> ys(n);
+        for (int i = 0; i < n; ++i) ys[i] = f(i);
+        for (int x : {0, n - 1, n, n + 1, MOD - 2, MOD - 1}) {
+            assert(sample_point_eval(ys, mint(x)) == f(x));
+        }
+    }
 }

@@ -121,8 +121,26 @@ void sum_check() {
         PersistentSegmentTree<Sum> seg(n);
         int last = n - 1;
         int first = seg.set(last, 7);
+        auto saved = seg.root_cursor(first);
+        assert(seg.node.size() <= 33);
         int second = seg.add(first, last - 1, 3);
+        assert(seg.node.size() <= 65);
         int branch = seg.set(0, last, 11);
+        int third = seg.add(second, 0, 1);
+        int fourth = seg.add(third, last, 4);
+        int middle = seg.set(fourth, n / 2, 6);
+        auto at_most = [](long long x) { return x <= 6; };
+        assert(seg.search_right(middle, 1, at_most) == last - 1);
+        assert(seg.search_left(middle, last, at_most) == n / 2 + 1);
+        assert(seg.get(middle, last) == 11 && seg.get(second, last) == 7);
+        while (!saved.is_leaf()) {
+            auto [l, r] = saved.range();
+            auto children = seg.split(saved);
+            assert(children.low.range() == make_pair(l, l + (r - l) / 2));
+            assert(children.low.all_query() == 0 && children.high.all_query() == 7);
+            saved = children.high;
+        }
+        assert(saved.index() == last);
         assert(seg.query(0, last - 1, n) == 0);
         assert(seg.get(first, last) == 7 && seg.get(first, last - 1) == 0);
         assert(seg.query(second, last - 1, n) == 10 && seg.query(second, 0, last) == 3);
@@ -150,6 +168,48 @@ void sum_check() {
     }
 }
 
+struct Affine {
+    struct T {
+        unsigned a, b;
+        bool operator==(const T& y) const { return a == y.a && b == y.b; }
+    };
+    static T e() { return {1, 0}; }
+    static T f(T x, T y) { return {x.a * y.a, x.b * y.a + y.b}; }
+};
+
+void affine_check() {
+    mt19937 rng(725);
+    for (int n : {1, 2, 3, 8, 11, 32, 65, 129}) {
+        vector<Affine::T> initial(n, Affine::e());
+        PersistentSegmentTree<Affine> dense(initial), sparse(n);
+        vector<vector<Affine::T>> versions{initial};
+        for (int i = 0; i < 300; ++i) {
+            int t = rng() % versions.size(), k = rng() % n;
+            Affine::T x{unsigned(rng()), unsigned(rng())};
+            auto next = versions[t];
+            if (i % 2) {
+                next[k] = Affine::f(next[k], x);
+                dense.add(t, k, x);
+                sparse.add(t, k, x);
+            } else {
+                next[k] = x;
+                dense.set(t, k, x);
+                sparse.set(t, k, x);
+            }
+            versions.push_back(next);
+            assert(dense.get(k) == next[k] && sparse.get(k) == next[k]);
+            for (int j = 0; j < 10; ++j) {
+                int v = j == 0 ? i + 1 : rng() % versions.size();
+                int l = rng() % (n + 1), r = rng() % (n + 1);
+                if (l > r) swap(l, r);
+                auto expected = Affine::e();
+                for (int h = l; h < r; ++h) expected = Affine::f(expected, versions[v][h]);
+                assert(dense.query(v, l, r) == expected && sparse.query(v, l, r) == expected);
+            }
+        }
+    }
+}
+
 void reserve_check() {
     PersistentSegmentTree<Sum> seg(vector<long long>{2, 3, 5}, 12);
     auto cur = seg.root_cursor();
@@ -163,10 +223,15 @@ void reserve_check() {
     assert(seg.query(a, 0, 3) == 15 && seg.query(b, 0, 3) == 14);
     int c = seg.add(a, 0, 1);
     assert(seg.query(c, 0, 3) == 16 && seg.query(0, 0, 3) == 10);
+    PersistentSegmentTree<Sum> unreserved(65536);
+    for (int i = 0; i < 64; ++i) unreserved.add(i * 1023, i + 1);
+    size_t cap = unreserved.node.capacity();
+    assert((cap & (cap - 1)) == 0);
 }
 
 int main() {
     reserve_check();
+    affine_check();
     self_check();
     sum_check();
 }

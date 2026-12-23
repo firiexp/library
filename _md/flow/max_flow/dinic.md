@@ -7,12 +7,12 @@ documentation_of: //flow/max_flow/dinic.cpp
 Dinic 法で有向グラフまたは無向グラフの最大流を求める。
 
 ## できること
-頂点数を $V$、辺数を $E$ とする。
+頂点数を $V$、辺数を $E$、最大容量を $U$ とする。
 
 - `Dinic<T, directed> mf(n)` : 頂点数 `n` のグラフを作る。`directed=false` なら無向辺を扱う。$O(V)$
 - `int add_edge(int from, int to, T cap)` : 容量 `cap`（非負）の辺を追加し、追加順の ID を返す。償却 $O(1)$
 - `T flow(int s, int t, T lim = INF<T>)` : 残余グラフで `s` から `t` へ最大 `lim` だけ流し、今回増えた流量を返す。$O(EV^2)$
-- `T flow_scaling(int s, int t, T lim = INF<T>)` : 容量スケーリングで `s` から `t` へ最大 `lim` だけ流し、今回増えた流量を返す。`T` は整数型に限る。最大容量を $U$ とすると $O(VE \log U)$
+- `T flow_scaling(int s, int t, T lim = INF<T>)` : 容量スケーリングで `s` から `t` へ最大 `lim` だけ流し、今回増えた流量を返す。`T` は整数型に限る。$O(VE \log U)$
 - `Edge get_edge(int id) const` : `Edge{from, to, capacity, flow}` を返す。`flow` は登録方向への流量。$O(1)$
 - `void change_edge(int id, T capacity, T flow)` : 指定した辺の容量と流量を変更する。有向辺では `0 <= flow <= capacity`、無向辺では `-capacity <= flow <= capacity` とする。$O(1)$
 - `void reset_flow()` : 容量を保ったまま全辺の流量を 0 に戻す。$O(E)$
@@ -37,3 +37,7 @@ if (!sides.empty()) {
     bool either = sides[v] == 2;
 }
 ```
+
+## 実装上の補足
+`flow_scaling` は始点から出る辺の残余容量と `lim` から最初のしきい値を決める。
+終点に届かなかったときは、探索中に容量が足りなかった辺の残余容量を使い、増加路が存在しないしきい値を飛ばす。

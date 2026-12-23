@@ -48,6 +48,27 @@ int main() {
         }
         check(rects);
     }
+    for (int n : {1023, 1024, 1025, 8192}) {
+        PerimeterOfUnionOfRectangles<long long> aligned, nested;
+        for (int i = n - 1; i >= 0; --i) {
+            long long x = LLONG_MIN + 3LL * i;
+            aligned.add_rectangle(x, LLONG_MAX - 7, x + 3, LLONG_MAX);
+            nested.add_rectangle(-i - 1, -i - 1, i + 1, i + 1);
+        }
+        assert(aligned.solve() == 6LL * n + 14);
+        assert(nested.solve() == 8LL * n);
+    }
+    for (int trial = 0; trial < 12; ++trial) {
+        vector<Rect> rects;
+        PerimeterOfUnionOfRectangles<int> solver;
+        for (int i = 0; i < 1200; ++i) {
+            int x = rng() % 40, y = rng() % 40;
+            int r = x + 1 + rng() % 4, u = y + 1 + rng() % 4;
+            rects.push_back({x, y, r, u});
+            solver.add_rectangle(x, y, r, u);
+        }
+        assert(solver.solve() == brute(rects));
+    }
     PerimeterOfUnionOfRectangles<long long, __int128> wide;
     wide.add_rectangle(LLONG_MIN, LLONG_MIN, LLONG_MAX, LLONG_MAX);
     assert(wide.solve() == 4 * (__int128(LLONG_MAX) - LLONG_MIN));

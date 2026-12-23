@@ -5,16 +5,16 @@ documentation_of: //fps/evaluation/multipoint_evaluation_geometric.cpp
 
 ## 説明
 多項式 $f$ を等比数列 $a,ar,\ldots,ar^{M-1}$ 上で評価する。
-Chirp Z 変換により1回の畳み込みへ帰着する。
 
 ## できること
+$N$ を `f.size()`、$M$ を `m`、$K=\min(N,M)$ とする。
+
 - `vector<mint> multipoint_evaluation_geometric(const poly& f, mint a, mint r, int m)`
-  `f(a * r^i)` を `i = 0..m-1` の順に返す。係数数を $N$ として時間 $O((N+M)\log(N+M))$、領域 $O(N+M)$
+  $M \ge 0$ とし、$f(ar^i)$ を $i=0,\ldots,M-1$ の順に返す。$a=0$ なら時間 $O(M)$、$r\in\{0,1,-1\}$ なら時間 $O(N+M)$ で作業領域 $O(1)$。それ以外は $K\leq 2^{22}$ が必要で、時間 $O((N+M)\log K)$、作業領域 $O(K)$
 
 ## 使い方
-`fps/evaluation/multipoint_evaluation_geometric.cpp` を読み込み、法 `998244353` の `poly` と初項・公比・評価点数を渡す。
-`m >= 0` を前提とする。
-`a = 0`、`r = 0, 1` や評価点の重複も扱う。
+mod $998244353$ の `poly` と初項 `a`、公比 `r`、評価点数 `m` を渡す。
+$r=0$ のときも最初の評価点は $a$ とする。
 
 ```cpp
 poly f(vector<mint>{1, 2, 3});
@@ -24,6 +24,5 @@ auto values = multipoint_evaluation_geometric(f, mint(2), mint(3), 3);
 返り値は `f(2), f(6), f(18)`。
 
 ## 実装上の補足
-$ij=\binom{i+j}{2}-\binom{i}{2}-\binom{j}{2}$ を用いて係数を重み付けする。
-三角数乗は乗算で順に生成し、小さい片側には Horner 法を使う。
-NTT を使う場合は $N+M-1\le 2^{23}$ が必要。中間積で $N-1$ 次から $N+M-2$ 次までの係数を求める。
+Chirp Z 変換で係数列と評価点列の長い方を分割し、各区間に共通する NTT の結果を再利用する。
+変換長を短くできるときは循環畳み込みで折り返す項を別の畳み込みで補正する。

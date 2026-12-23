@@ -53,6 +53,22 @@ int main() {
         shuffle(edges.begin(), edges.end(), rng);
         check(97, 97, edges);
     }
+    for (int n : {2, 3, 4, 5, 9, 12}) {
+        int limit = n * n * n;
+        for (int d : {limit - 1, limit, limit + 1}) {
+            vector<pair<int, int>> edges;
+            vector<int> perm(n);
+            iota(perm.begin(), perm.end(), 0);
+            for (int i = 0; i < d; ++i) {
+                if (i % 3 != 0) shuffle(perm.begin(), perm.end(), rng);
+                for (int u = 0; u < n; ++u) edges.emplace_back(u, perm[u]);
+            }
+            shuffle(edges.begin(), edges.end(), rng);
+            check(n, n, edges);
+            edges.resize(edges.size() * 4 / 5);
+            check(n, n + 2, edges);
+        }
+    }
     for (int tc = 0; tc < 500; ++tc) {
         int l = 1 + rng() % 25, r = 1 + rng() % 25;
         vector<pair<int, int>> edges(rng() % 100);

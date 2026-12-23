@@ -21,7 +21,37 @@ void check(const vector<ll> &f, const vector<ll> &exponential, const vector<ll> 
     assert(set_power_series_exp(log) == input);
 }
 
+template<unsigned Mod>
+void check_ranked() {
+    using M = modint<Mod>;
+    mt19937 rng(Mod);
+    for (int bits : {6, 7, 8, 9, 12}) {
+        int n = 1 << bits;
+        vector<M> f(n), exp(n), log(n);
+        exp[0] = 1;
+        for (int s = 1; s < n; ++s) {
+            f[s] = bits == 9 ? M(-1) : M(rng());
+            int rest = s & (s - 1);
+            exp[s] = log[s] = f[s];
+            for (int t = rest; t; t = (t - 1) & rest) {
+                exp[s] += f[s ^ t] * exp[t];
+                log[s] -= log[s ^ t] * f[t];
+            }
+        }
+        assert(set_power_series_exp(f) == exp);
+        assert(set_power_series_log(exp) == f);
+        f[0] = 1;
+        assert(set_power_series_log(f) == log);
+        assert(set_power_series_exp(log) == f);
+    }
+}
+
 int main() {
+    check_ranked<1>();
+    check_ranked<6>();
+    check_ranked<998244353>();
+    check_ranked<1000000007>();
+    check_ranked<1U << 31>();
     mt19937 rng(566);
     for (int n = 0; n <= 7; ++n) {
         int size = 1 << n;

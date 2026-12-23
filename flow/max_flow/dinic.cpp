@@ -19,7 +19,7 @@ class Dinic {
     vector<input_edge> positions;
     vector<int> bfs_queue;
 
-    template<class Usable>
+    template<bool Scaling = false, class Usable>
     void bfs(int s, int t, Usable usable){
         fill(level.begin(),level.end(), -1);
         bfs_queue.clear();
@@ -28,7 +28,12 @@ class Dinic {
         for(size_t head = 0; head < bfs_queue.size(); ++head){
             int v = bfs_queue[head];
             for (auto &&e : G[v]){
-                if(usable(e.cap) && level[e.to] < 0){
+                if constexpr (Scaling) {
+                    if (!usable(e.cap * Residual(level[e.to] < 0))) continue;
+                    level[e.to] = level[v] + 1;
+                    if(e.to == t) return;
+                    bfs_queue.push_back(e.to);
+                } else if(usable(e.cap) && level[e.to] < 0){
                     level[e.to] = level[v] + 1;
                     if(e.to == t) return;
                     bfs_queue.push_back(e.to);
@@ -190,19 +195,31 @@ public:
 
     template<class U = T, enable_if_t<is_same_v<U, T> && numeric_limits<U>::is_integer, int> = 0>
     T flow_scaling(int s, int t, T lim = INF<T>){
-        if(lim == 0) return 0;
+        if(lim <= 0) return 0;
         Residual upper = 0;
-        for(const auto &adj : G)
-            for(const auto &e : adj) upper = max(upper, e.cap);
+        for (const auto &e : G[s]) upper = max(upper, e.cap);
         upper = min(upper, residual(lim));
         if(upper == 0) return 0;
         T ret = 0;
         Residual threshold = 1;
         while(threshold <= upper / 2) threshold <<= 1;
-        while(threshold && ret < lim) {
-            bfs(s, t, [threshold](const Residual &cap) { return cap >= threshold; });
-            if(level[t] < 0){
-                threshold >>= 1;
+        while (threshold && ret < lim) {
+            Residual next = 0;
+            bfs<true>(s, t, [&](Residual cap) {
+                if (cap >= threshold) return true;
+                next |= cap;
+                return false;
+            });
+            if (level[t] < 0) {
+                while (threshold > next) threshold >>= 1;
+                if (threshold && G[t].size() <= bfs_queue.size()) {
+                    Residual incoming = 0;
+                    for (const auto &e : G[t]) {
+                        incoming |= G[e.to][e.rev].cap;
+                        if (incoming >= threshold) break;
+                    }
+                    while (threshold > incoming) threshold >>= 1;
+                }
                 continue;
             }
             fill(iter.begin(),iter.end(), 0);
