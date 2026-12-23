@@ -88,6 +88,38 @@ int main() {
     check(multi, -1, 0, false);
     check(multi, 1, 3, false);
 
+    mt19937 rng(110012);
+    for (int tc = 0; tc < 1200; ++tc) {
+        int n = 2 + rng() % 24;
+        Graph g(n);
+        int m = rng() % (4 * n);
+        for (int i = 0; i < m; ++i) {
+            int u = rng() % n, v = rng() % n;
+            add_edge(g, u, v);
+        }
+        int s = rng() % n, t = (s + 1 + rng() % (n - 1)) % n;
+        check(g, s, t, exists(g, s, t));
+    }
+    for (int n : {255, 256, 257, 511, 512, 513}) {
+        Graph g(n + 2);
+        for (int i = 1; i <= n; ++i) {
+            add_edge(g, 0, i);
+            add_edge(g, i, n + 1);
+        }
+        check(g, 0, n + 1, true);
+    }
+    for (int n : {255, 256, 257, 777}) {
+        Graph g(n);
+        vector<int> p(n);
+        iota(p.begin(), p.end(), 0);
+        shuffle(p.begin(), p.end(), rng);
+        for (int i = 0; i < n; ++i) add_edge(g, p[i], p[(i + 1) % n]);
+        check(g, p[3], p[n / 2], true);
+        g.emplace_back();
+        add_edge(g, n, n);
+        check(g, p[3], p[n / 2], false);
+    }
+
     int n = 200000;
     Graph path(n);
     for (int v = 1; v < n; ++v) add_edge(path, v - 1, v);
