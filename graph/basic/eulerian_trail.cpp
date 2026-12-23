@@ -20,6 +20,8 @@ struct EulerianTrail {
     explicit EulerianTrail(int n) : n(n), g(n) {}
 
     int add_edge(int from, int to) {
+        constexpr unsigned max_edges = ~0u >> 1;
+        if (edges.size() >= max_edges) std::abort();
         int id = (int)edges.size();
         edges.push_back({from, to});
         g[from].push_back({to, id});
@@ -38,24 +40,21 @@ struct EulerianTrail {
 
 private:
     Result solve_impl(int requested_start) const {
-        int m = edges.size();
+        size_t m = edges.size();
         if (m == 0) {
             return {true, {requested_start < 0 ? 0 : requested_start}, {}};
         }
         if (requested_start >= 0 && g[requested_start].empty()) return {false, {}, {}};
 
-        vector<int> deg(n);
-        for (const auto &e : edges) {
-            ++deg[e.from];
-            if constexpr (directed) --deg[e.to];
-            else ++deg[e.to];
-        }
-
+        vector<unsigned> ptr;
         int start = -1;
         if constexpr (directed) {
+            ptr.assign(n, 0);
+            for (const auto &e : edges) ++ptr[e.to];
             int plus = 0, minus = 0;
             for (int v = 0; v < n; ++v) {
-                int diff = deg[v];
+                int diff = int(g[v].size()) - int(ptr[v]);
+                ptr[v] = 0;
                 if (diff == 1) {
                     start = v;
                     ++plus;
@@ -72,13 +71,13 @@ private:
         } else {
             int odd = 0;
             for (int v = 0; v < n; ++v) {
-                if (deg[v] & 1) {
+                if (g[v].size() & 1) {
                     start = v;
                     ++odd;
                 }
             }
             if (!(odd == 0 || odd == 2)) return {false, {}, {}};
-            if (requested_start >= 0 && odd == 2 && !(deg[requested_start] & 1)) return {false, {}, {}};
+            if (requested_start >= 0 && odd == 2 && !(g[requested_start].size() & 1)) return {false, {}, {}};
         }
         if (requested_start >= 0) {
             start = requested_start;
@@ -91,38 +90,46 @@ private:
             }
         }
 
-        vector<int> ptr(n), used;
-        if constexpr (!directed) used.assign(m, 0);
-        vector<int> st_v, st_e, vs, es;
-        st_v.reserve((size_t)m + 1);
-        st_e.reserve((size_t)m + 1);
-        vs.reserve((size_t)m + 1);
-        es.reserve(m);
-        st_v.push_back(start);
-        st_e.push_back(-1);
-        while (!st_v.empty()) {
-            int v = st_v.back();
-            if constexpr (!directed) {
-                while (ptr[v] < (int)g[v].size() && used[g[v][ptr[v]].second]) ++ptr[v];
-            }
-            if (ptr[v] == (int)g[v].size()) {
-                vs.push_back(v);
-                st_v.pop_back();
-                int id = st_e.back();
-                st_e.pop_back();
-                if (id != -1) es.push_back(id);
-                continue;
-            }
-            auto [to, id] = g[v][ptr[v]++];
-            if constexpr (!directed) used[id] = 1;
-            st_v.push_back(to);
-            st_e.push_back(id);
+        vector<unsigned char> used;
+        if constexpr (!directed) {
+            ptr.assign(n, 0);
+            used.assign(m, 0);
         }
+        size_t top = 0, right = min<size_t>(m, 4096);
+        vector<int> vertices(right + 1), edge_ids(right);
+        vertices[0] = start;
+        while (true) {
+            while (top < right) {
+                int v = vertices[top];
+                if constexpr (!directed) {
+                    while (ptr[v] < g[v].size() && used[g[v][ptr[v]].second]) ++ptr[v];
+                }
+                if (ptr[v] == g[v].size()) {
+                    if (top == 0) return {false, {}, {}};
+                    vertices[right--] = v;
+                    edge_ids[right] = edge_ids[--top];
+                } else {
+                    auto [to, id] = g[v][ptr[v]++];
+                    if constexpr (!directed) used[id] = 1;
+                    edge_ids[top] = id;
+                    vertices[++top] = to;
+                }
+            }
 
-        if ((int)es.size() != m) return {false, {}, {}};
-        reverse(vs.begin(), vs.end());
-        reverse(es.begin(), es.end());
-        return {true, move(vs), move(es)};
+            size_t filled = edge_ids.size();
+            if (filled == m) break;
+            size_t extra = min(filled, m - filled);
+            vertices.reserve(m + 1);
+            edge_ids.reserve(m);
+            vertices.resize(filled + extra + 1);
+            edge_ids.resize(filled + extra);
+            if (top < filled) {
+                std::move_backward(vertices.begin() + top + 1, vertices.begin() + filled + 1, vertices.end());
+                std::move_backward(edge_ids.begin() + top, edge_ids.begin() + filled, edge_ids.end());
+            }
+            right = top + extra;
+        }
+        return {true, std::move(vertices), std::move(edge_ids)};
     }
 };
 

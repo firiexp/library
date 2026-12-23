@@ -40,9 +40,10 @@ EulerianTrail<true> g(3);
 int e0 = g.add_edge(0, 1);
 int e1 = g.add_edge(1, 2);
 auto res = g.solve(0);
-// res.exists == true, res.vertices == {0, 1, 2}, res.edge_ids == {e0, e1}
 ```
 
+`res.exists` は `true` で、頂点列は `{0, 1, 2}`、辺番号列は `{e0, e1}` となる。
+
 ## 実装上の補足
-Hierholzer 法で構成する。
-有向辺は隣接表に 1 回だけ現れるため、走査位置だけで管理する。無向辺では使用済み配列も使う。
+Hierholzer 法で構成する。頂点列と辺番号列の先頭側を探索用のスタックに使い、確定した経路を末尾から埋める。
+無向グラフでは各辺を使ったかどうかも記録する。
