@@ -26,6 +26,29 @@ void check_products(mt19937 &rng) {
     }
 }
 
+void check_blocks(mt19937 &rng) {
+    int n = (1 << 15) + 33;
+    OnlineConvolution online;
+    SemiOnlineConvolution semi(vector<mint>(4097, -1));
+    for (int i = 1; i <= n; ++i) {
+        mint full = online.next(-1, -1);
+        mint fixed = semi.next(-1);
+        assert(full == mint(i));
+        assert(fixed == mint(min(i, 4097)));
+    }
+    poly a(n), b(n);
+    for (auto &x : a.v) x = rng();
+    for (auto &x : b.v) x = rng();
+    auto expected = a * b;
+    OnlineConvolution both;
+    SemiOnlineConvolution one(b.v);
+    for (int i = 0; i < n; ++i) {
+        mint full = both.next(a[i], b[i]);
+        mint fixed = one.next(a[i]);
+        assert(full == expected[i] && fixed == expected[i]);
+    }
+}
+
 void check_nonlinear_dp() {
     const int n = 1500;
     vector<mint> dp(n + 1);
@@ -81,6 +104,7 @@ void check_fps(mt19937 &rng) {
 int main() {
     mt19937 rng(565);
     check_products(rng);
+    check_blocks(rng);
     check_nonlinear_dp();
     check_catalan();
     check_fps(rng);
