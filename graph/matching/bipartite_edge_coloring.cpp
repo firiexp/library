@@ -209,7 +209,7 @@ pair<int, vector<int>> bipartite_edge_coloring(int l, int r, const vector<pair<i
         graph.paint(ids.data(), delta, 0);
     }
     graph.color.resize(edges.size());
-    return {delta, move(graph.color)};
+    return {delta, std::move(graph.color)};
 }
 
 #endif

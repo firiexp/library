@@ -169,6 +169,11 @@ int main() {
     check(repeated);
     sort(repeated.begin(), repeated.end());
     check_triangulation(repeated);
+    vector<IntPoint> beyond = {{-B - 5, -B - 5}, {B + 5, -B - 5}, {B + 5, B + 5}, {-B - 5, B + 5}};
+    while (beyond.size() < 1100) beyond.emplace_back(0, int(beyond.size()) - 550);
+    shuffle(beyond.begin(), beyond.end(), rng);
+    auto wide = delaunay_triangulation(beyond, false);
+    assert(wide.representative.size() == beyond.size() && wide.edges.size() >= beyond.size() - 1);
     uniform_int_distribution<int> large(-B, B);
     for (int trial = 0; trial < 1200; ++trial) {
         vector<IntPoint> p(3 + rng() % 22);

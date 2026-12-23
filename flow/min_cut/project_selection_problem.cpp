@@ -3,6 +3,9 @@
 
 template<class T>
 class ProjectSelectionProblem {
+    static_assert(numeric_limits<T>::is_integer && numeric_limits<T>::is_signed,
+                  "ProjectSelectionProblem requires a signed integer type");
+
     int n;
     T base_score{};
     vector<T> weight;

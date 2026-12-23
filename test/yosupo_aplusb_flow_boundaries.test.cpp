@@ -220,6 +220,7 @@ void scaling_width_check() {
         g.add_edge(0, 1, cap);
         g.add_edge(1, 3, cap);
         auto initial = g.G;
+        assert(g.flow_scaling(0, 3, -1) == 0);
         assert(g.flow_scaling(0, 3, 0) == 0);
         assert(g.flow_scaling(0, 3, cap / 2) == cap / 2);
         assert(g.flow_scaling(0, 3) == cap - cap / 2);

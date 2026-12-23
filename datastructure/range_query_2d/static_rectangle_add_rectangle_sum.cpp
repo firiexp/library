@@ -105,6 +105,15 @@ public:
                 Coefficients c;
                 c.w = id & 1 ? -p.w : p.w;
                 c.xw = T(id & 1 ? p.r : p.l) * c.w;
+                if (d == u) {
+                    T dy = T(p.d) - T(p.u);
+                    c.yw = dy * c.w;
+                    c.xyw = dy * c.xw;
+                    c.w = T(0);
+                    c.xw = T(0);
+                    bit.add(d, c);
+                    continue;
+                }
                 c.yw = T(p.d) * c.w;
                 c.xyw = T(p.d) * c.xw;
                 bit.add(d, c);
@@ -117,11 +126,17 @@ public:
             } else {
                 const auto& q = queries[id / 2];
                 T x(id & 1 ? q.r : q.l);
-                auto sum = [&](int pos, T y) {
-                    auto c = bit.sum(pos);
-                    return y * (x * c.w - c.xw) - (x * c.yw - c.xyw);
-                };
-                T value = sum(u, T(q.u)) - sum(d, T(q.d));
+                T value;
+                if (d == u) {
+                    auto c = bit.sum(d);
+                    value = (T(q.u) - T(q.d)) * (x * c.w - c.xw);
+                } else {
+                    auto sum = [&](int pos, T y) {
+                        auto c = bit.sum(pos);
+                        return y * (x * c.w - c.xw) - (x * c.yw - c.xyw);
+                    };
+                    value = sum(u, T(q.u)) - sum(d, T(q.d));
+                }
                 if (id & 1) ans[q.id] += value;
                 else ans[q.id] -= value;
             }

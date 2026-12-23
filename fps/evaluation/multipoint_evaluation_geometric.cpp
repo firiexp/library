@@ -98,6 +98,7 @@ vector<mint> multipoint_evaluation_geometric(const poly& f, mint a, mint r, int 
         }
         for (int start = (n - 1) / width * width; start >= 0; start -= width) {
             int count = min(width, n - start);
+            fill(work.begin(), work.begin() + width - count, mint(0));
             fill(work.begin() + width, work.end(), mint(0));
             for (int i = 0; i < count; ++i) work[width - 1 - i] = f[start + i] * weight[i];
             multiply();

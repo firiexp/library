@@ -14,7 +14,7 @@ constexpr int block_size = 8;
 inline bool use_tables(const vector<DynamicBitset> &a, int columns, int min_rows = 512) {
     int n = (int)a.size();
     if (n < min_rows || columns < 128 || a[0].size() < 128) return false;
-    int sample = 0;
+    long long sample = 0;
     for (int i = 0; i < 8; ++i) sample += a[(long long)n * i / 8].count();
     return sample >= 2LL * a[0].size();
 }

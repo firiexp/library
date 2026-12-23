@@ -30,10 +30,14 @@ class Dinic {
             for (auto &&e : G[v]){
                 if constexpr (Scaling) {
                     if (!usable(e.cap * Residual(level[e.to] < 0))) continue;
-                } else if (!usable(e.cap) || level[e.to] >= 0) continue;
-                level[e.to] = level[v] + 1;
-                if(e.to == t) return;
-                bfs_queue.push_back(e.to);
+                    level[e.to] = level[v] + 1;
+                    if(e.to == t) return;
+                    bfs_queue.push_back(e.to);
+                } else if(usable(e.cap) && level[e.to] < 0){
+                    level[e.to] = level[v] + 1;
+                    if(e.to == t) return;
+                    bfs_queue.push_back(e.to);
+                }
             }
         }
     }
@@ -191,7 +195,7 @@ public:
 
     template<class U = T, enable_if_t<is_same_v<U, T> && numeric_limits<U>::is_integer, int> = 0>
     T flow_scaling(int s, int t, T lim = INF<T>){
-        if(lim == 0) return 0;
+        if(lim <= 0) return 0;
         Residual upper = 0;
         for (const auto &e : G[s]) upper = max(upper, e.cap);
         upper = min(upper, residual(lim));

@@ -33,13 +33,16 @@ class Builder {
     int next_left(int e) const { return edges[e ^ 1].prev; }
 
     long long turn(int a, int b, int c) const {
-        long long x = sites[b].x - sites[a].x, y = sites[b].y - sites[a].y;
-        return x * (sites[c].y - sites[a].y) - y * (sites[c].x - sites[a].x);
+        long long x = (long long)sites[b].x - sites[a].x;
+        long long y = (long long)sites[b].y - sites[a].y;
+        return x * ((long long)sites[c].y - sites[a].y) - y * ((long long)sites[c].x - sites[a].x);
     }
 
     Angle angle(int a, int b, int c) const {
-        long long x = sites[c].x - sites[a].x, y = sites[c].y - sites[a].y;
-        long long u = sites[c].x - sites[b].x, v = sites[c].y - sites[b].y;
+        long long x = (long long)sites[c].x - sites[a].x;
+        long long y = (long long)sites[c].y - sites[a].y;
+        long long u = (long long)sites[c].x - sites[b].x;
+        long long v = (long long)sites[c].y - sites[b].y;
         return {x * v - y * u, x * u + y * v};
     }
 
@@ -163,7 +166,7 @@ public:
         } else {
             vector<uint64_t> order(points.size()), buf;
             auto key = [](long long x, unsigned id) {
-                return (uint64_t(x + 1000000000) << 32) | id;
+                return (uint64_t(uint32_t(int(x)) ^ (1u << 31)) << 32) | id;
             };
             for (int i = 0; i < (int)points.size(); ++i) order[i] = key(points[i].y, i);
             packed_radix_detail::sort_by_high_word(order, buf);

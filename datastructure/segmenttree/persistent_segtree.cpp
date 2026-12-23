@@ -33,11 +33,11 @@ struct PersistentSegmentTree{
         int l, r;
     };
 
-    int n{};
+    int n{}, empty_id = -1;
     vector<Node> node;
     vector<int> root;
 
-    explicit PersistentSegmentTree(int n): n(n){
+    explicit PersistentSegmentTree(int n): n(n), empty_id(0){
         node.push_back({M::e(), 0, 0});
         root.push_back(0);
     }
@@ -112,7 +112,7 @@ struct PersistentSegmentTree{
     }
     template<class F>
     int search_right(int l, F cond) const {
-        return search_right(latest_version(), l, move(cond));
+        return search_right(latest_version(), l, std::move(cond));
     }
 
     template<class F>
@@ -122,7 +122,7 @@ struct PersistentSegmentTree{
     }
     template<class F>
     int search_left(int r, F cond) const {
-        return search_left(latest_version(), r, move(cond));
+        return search_left(latest_version(), r, std::move(cond));
     }
 
 private:
@@ -132,7 +132,7 @@ private:
         if(a <= l){
             T next = M::f(acc, node[id].val);
             if(cond(next)){
-                acc = move(next);
+                acc = std::move(next);
                 return n;
             }
             if(r-l == 1) return l;
@@ -149,7 +149,7 @@ private:
         if(r <= a){
             T next = M::f(node[id].val, acc);
             if(cond(next)){
-                acc = move(next);
+                acc = std::move(next);
                 return 0;
             }
             if(r-l == 1) return r;
@@ -193,7 +193,13 @@ private:
         }
         T next = Add ? M::f(node[id].val, x) : x;
         id = node.size();
-        node.resize(node.size() + depth + 1);
+        size_t need = node.size() + depth + 1;
+        if (need > node.capacity()) {
+            size_t cap = max<size_t>(1, node.capacity());
+            while (cap < need) cap <<= 1;
+            node.reserve(cap);
+        }
+        node.resize(need);
         node[id] = {next, -1, -1};
         while (depth) {
             auto [y, other, right] = path[--depth];
@@ -249,7 +255,7 @@ private:
     T query_(int id, int a, int b) const {
         int l = 0, r = n;
         for (;;) {
-            if (!id || (a <= l && r <= b)) return node[id].val;
+            if (id == empty_id || (a <= l && r <= b)) return node[id].val;
             int m = l + ((r - l) >> 1);
             if (b <= m) {
                 id = node[id].l;
@@ -261,25 +267,17 @@ private:
                 int i = node[id].l, j = node[id].r;
                 int u = m, v = m;
                 T x = M::e(), y = M::e();
-                while (i && j && l < a && b < r) {
+                while (i != empty_id && j != empty_id && l < a && b < r) {
                     advance_boundary<true>(i, a, l, u, x);
                     advance_boundary<false>(j, b, v, r, y);
                 }
-                while (i && l < a) advance_boundary<true>(i, a, l, u, x);
-                while (j && b < r) advance_boundary<false>(j, b, v, r, y);
+                while (i != empty_id && l < a) advance_boundary<true>(i, a, l, u, x);
+                while (j != empty_id && b < r) advance_boundary<false>(j, b, v, r, y);
                 return M::f(M::f(node[i].val, x), M::f(y, node[j].val));
             }
         }
     }
 };
-
-/*
-struct Monoid{
-    using T = long long;
-    static T f(T a, T b) { return a + b; }
-    static T e() { return 0; }
-};
-*/
 
 #endif
 

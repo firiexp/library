@@ -223,6 +223,10 @@ void reserve_check() {
     assert(seg.query(a, 0, 3) == 15 && seg.query(b, 0, 3) == 14);
     int c = seg.add(a, 0, 1);
     assert(seg.query(c, 0, 3) == 16 && seg.query(0, 0, 3) == 10);
+    PersistentSegmentTree<Sum> unreserved(65536);
+    for (int i = 0; i < 64; ++i) unreserved.add(i * 1023, i + 1);
+    size_t cap = unreserved.node.capacity();
+    assert((cap & (cap - 1)) == 0);
 }
 
 int main() {

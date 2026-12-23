@@ -21,4 +21,11 @@ int main() {
             assert(keys == expected);
         }
     }
+    vector<uint64_t> high_sorted;
+    for (uint32_t hi = 0; hi < 32; ++hi) {
+        for (uint32_t lo = 64; lo > 0; --lo) high_sorted.push_back((uint64_t(hi) << 32) | lo);
+    }
+    auto keep = high_sorted;
+    packed_radix_detail::sort_by_high_word(high_sorted, buf);
+    assert(high_sorted == keep);
 }

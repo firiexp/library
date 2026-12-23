@@ -3,7 +3,9 @@
 
 namespace packed_radix_detail {
     inline void sort_by_high_word(vector<uint64_t> &keys, vector<uint64_t> &buf) {
-        if (is_sorted(keys.begin(), keys.end())) return;
+        if (is_sorted(keys.begin(), keys.end(), [](uint64_t a, uint64_t b) {
+            return (a >> 32) < (b >> 32);
+        })) return;
         int hist[3][2048] = {};
         for (uint64_t v : keys) {
             ++hist[0][(v >> 32) & 2047];
