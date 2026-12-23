@@ -73,29 +73,14 @@ struct PersistentSegmentTree{
         };
     }
 
-    int set(int t, int k, const T &x){
-        if(n == 0){
-            root.push_back(root[t]);
-            return latest_version();
-        }
-        root.push_back(update_(root[t], k, x, 0, n));
-        return latest_version();
-    }
-    int set(int k, const T &x){ return set(latest_version(), k, x); }
-
-    int add(int t, int k, const T &x){
-        if(n == 0){
-            root.push_back(root[t]);
-            return latest_version();
-        }
-        root.push_back(add_(root[t], k, x, 0, n));
-        return latest_version();
-    }
-    int add(int k, const T &x){ return add(latest_version(), k, x); }
+    int set(int t, int k, const T& x) { return change<false>(t, k, x); }
+    int set(int k, const T& x) { return set(latest_version(), k, x); }
+    int add(int t, int k, const T& x) { return change<true>(t, k, x); }
+    int add(int k, const T& x) { return add(latest_version(), k, x); }
 
     T query(int t, int a, int b) const {
-        if(n == 0 || b <= a) return M::e();
-        return query_(root[t], a, b, 0, n);
+        if (n == 0 || b <= a || b <= 0 || n <= a) return M::e();
+        return query_(root[t], a, b);
     }
     T query(int a, int b) const { return query(latest_version(), a, b); }
 
@@ -187,29 +172,104 @@ private:
         return make_node(M::f(node[ll].val, node[rr].val), ll, rr);
     }
 
-    int update_(int id, int k, const T &x, int l, int r){
-        if(l+1 == r) return make_node(x, -1, -1);
-        int m = l + ((r - l) >> 1);
-        int ll = node[id].l, rr = node[id].r;
-        if(k < m) ll = update_(ll, k, x, l, m);
-        else rr = update_(rr, k, x, m, r);
-        return make_node(M::f(node[ll].val, node[rr].val), ll, rr);
+    template<bool Add>
+    int append_path(int id, int k, const T& x) {
+        struct Step {
+            T val;
+            int other;
+            bool right;
+        };
+        Step path[numeric_limits<int>::digits];
+        int l = 0, r = n, depth = 0;
+        while (r - l > 1) {
+            int m = l + ((r - l) >> 1);
+            int a = node[id].l, b = node[id].r;
+            bool right = k >= m;
+            int other = right ? a : b;
+            path[depth++] = {node[other].val, other, right};
+            id = right ? b : a;
+            if (right) l = m;
+            else r = m;
+        }
+        T next = Add ? M::f(node[id].val, x) : x;
+        id = node.size();
+        node.resize(node.size() + depth + 1);
+        node[id] = {next, -1, -1};
+        while (depth) {
+            auto [y, other, right] = path[--depth];
+            next = right ? M::f(y, next) : M::f(next, y);
+            node[id + 1] = {next, right ? other : id, right ? id : other};
+            ++id;
+        }
+        return id;
     }
 
-    int add_(int id, int k, const T &x, int l, int r){
-        if(l+1 == r) return make_node(M::f(node[id].val, x), -1, -1);
-        int m = l + ((r - l) >> 1);
-        int ll = node[id].l, rr = node[id].r;
-        if(k < m) ll = add_(ll, k, x, l, m);
-        else rr = add_(rr, k, x, m, r);
-        return make_node(M::f(node[ll].val, node[rr].val), ll, rr);
+    template<bool Add>
+    int change(int t, int k, const T& x) {
+        int id = root[t];
+        if (n) {
+            if constexpr (is_trivial_v<T> && is_default_constructible_v<T> &&
+                          is_copy_assignable_v<T> && sizeof(T) <= 16) {
+                id = append_path<Add>(id, k, x);
+            } else {
+                id = update_<Add>(id, k, x, 0, n);
+            }
+        }
+        root.push_back(id);
+        return latest_version();
     }
 
-    T query_(int id, int a, int b, int l, int r) const {
-        if(r <= a || b <= l) return M::e();
-        if(a <= l && r <= b) return node[id].val;
+    template<bool Add>
+    int update_(int id, int k, const T& x, int l, int r) {
+        if (l + 1 == r) {
+            if constexpr (Add) return make_node(M::f(node[id].val, x), -1, -1);
+            else return make_node(x, -1, -1);
+        }
         int m = l + ((r - l) >> 1);
-        return M::f(query_(node[id].l, a, b, l, m), query_(node[id].r, a, b, m, r));
+        int a = node[id].l, b = node[id].r;
+        if (k < m) a = update_<Add>(a, k, x, l, m);
+        else b = update_<Add>(b, k, x, m, r);
+        return make_node(M::f(node[a].val, node[b].val), a, b);
+    }
+
+    template<bool Suffix>
+    void advance_boundary(int& id, int end, int& l, int& r, T& acc) const {
+        int m = l + ((r - l) >> 1);
+        if (Suffix ? end < m : end <= m) {
+            if constexpr (Suffix) acc = M::f(node[node[id].r].val, acc);
+            id = node[id].l;
+            r = m;
+        } else {
+            if constexpr (!Suffix) acc = M::f(acc, node[node[id].l].val);
+            id = node[id].r;
+            l = m;
+        }
+    }
+
+    T query_(int id, int a, int b) const {
+        int l = 0, r = n;
+        for (;;) {
+            if (!id || (a <= l && r <= b)) return node[id].val;
+            int m = l + ((r - l) >> 1);
+            if (b <= m) {
+                id = node[id].l;
+                r = m;
+            } else if (m <= a) {
+                id = node[id].r;
+                l = m;
+            } else {
+                int i = node[id].l, j = node[id].r;
+                int u = m, v = m;
+                T x = M::e(), y = M::e();
+                while (i && j && l < a && b < r) {
+                    advance_boundary<true>(i, a, l, u, x);
+                    advance_boundary<false>(j, b, v, r, y);
+                }
+                while (i && l < a) advance_boundary<true>(i, a, l, u, x);
+                while (j && b < r) advance_boundary<false>(j, b, v, r, y);
+                return M::f(M::f(node[i].val, x), M::f(y, node[j].val));
+            }
+        }
     }
 };
 
