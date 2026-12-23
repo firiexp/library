@@ -50,6 +50,13 @@ void compare_dense() {
             for (int i = l; i < r; ++i) {
                 model[i] = 'a' + ((model[i] - 'a') * op[0] + op[1]) % 7;
             }
+            if (n && step % 4 == 2) {
+                int k = rng() % n;
+                string value(1, 'a' + rng() % 7);
+                sparse.set(k, value);
+                dense.set(k, value);
+                model[k] = value[0];
+            }
             int a = rng() % (n + 1), b = rng() % (n + 1);
             if (a > b) swap(a, b);
             assert(sparse.query(a, b) == dense.query(a, b));
@@ -91,7 +98,7 @@ void check_large_range() {
     auto update = [&](long long l, long long r, long long x) {
         AddSum::initial_calls = 0;
         seg.apply(l, r, x);
-        assert(AddSum::initial_calls <= 4 * 60);
+        assert(AddSum::initial_calls <= 4);
     };
     auto check = [&](long long l, long long r, long long sum) {
         AddSum::T expected{sum, r - l};
@@ -119,7 +126,52 @@ void check_large_range() {
     check(0, n, 3 * n + 20);
 }
 
+struct Count {
+    using T = array<long long, 2>;
+    using L = int;
+    static T initial(long long n) { return {0, n}; }
+    static T e() { return {}; }
+    static L l() { return 2; }
+    static T f(T a, T b) { return {a[0] + b[0], a[1] + b[1]}; }
+    static T g(T a, L x) { return {(x & 1) * (a[1] - a[0]) + (x >> 1) * a[0], a[1]}; }
+    static L h(L a, L b) { return (b >> (a & 1) & 1) | (b >> (a >> 1) & 1) << 1; }
+};
+
+void check_boundaries(long long n, long long offset) {
+    DynamicLazySegmentTree<Count> tree(n);
+    const auto &view = tree;
+    mt19937 rng(9173);
+    vector<int> values(128);
+    for (int step = 0; step < 2000; ++step) {
+        int l = rng() % 128, r = rng() % 128;
+        if (l > r) swap(l, r);
+        ++r;
+        if (step % 3 == 0) {
+            values[l] = rng() % 2;
+            tree.set(offset + l, {values[l], 1});
+        } else {
+            int op = rng() % 4;
+            tree.apply(offset + l, offset + r, op);
+            for (int i = l; i < r; ++i) values[i] = op >> values[i] & 1;
+        }
+        int k = rng() % 129, limit = rng() % 60;
+        auto cond = [&](Count::T v) { return v[0] <= limit; };
+        int left = k, right = k, sum = 0;
+        while (left && (sum += values[left - 1]) <= limit) --left;
+        sum = 0;
+        while (right < 128 && (sum += values[right]) <= limit) ++right;
+        assert(view.search_right(offset + k, cond) == (right == 128 ? n : offset + right));
+        assert(view.search_left(offset + k, cond) == (left ? offset + left : 0));
+        assert(view.query(offset + l, offset + r)[0] == accumulate(values.begin() + l, values.begin() + r, 0));
+        assert(view.all_query()[0] == accumulate(values.begin(), values.end(), 0));
+    }
+}
+
 int main() {
+    check_boundaries(128, 0);
+    check_boundaries(LLONG_MAX, 0);
+    check_boundaries(LLONG_MAX, (1LL << 62) - 63);
+    check_boundaries(LLONG_MAX, LLONG_MAX - 128);
     check_affine_order();
     compare_dense();
     check_large_range();
