@@ -1,76 +1,66 @@
 #ifndef FIRIEXP_LIBRARY_GEOMETRY_POINT_SET_PERIMETER_OF_UNION_OF_RECTANGLES_CPP
 #define FIRIEXP_LIBRARY_GEOMETRY_POINT_SET_PERIMETER_OF_UNION_OF_RECTANGLES_CPP
 
+#include "../internal/rectangle_sweep.cpp"
+
 template<class Coord = long long, class Length = long long>
 struct PerimeterOfUnionOfRectangles {
     struct Rectangle {
         Coord l, d, r, u;
     };
 
-    struct Event {
-        Coord x;
-        int yl, yr, delta;
-
-        bool operator<(const Event &other) const {
-            if (x != other.x) return x < other.x;
-            return delta > other.delta;
-        }
-    };
-
-    struct SegmentTree {
+private:
+    template<class Y>
+    struct SweepTree {
         struct Node {
+            conditional_t<is_same_v<Y, uint32_t> && is_integral_v<Length>, uint32_t, Length> length = 0;
             int cover = 0, parts = 0;
-            Length length = 0, total = 0;
             bool left = false, right = false;
         };
 
+        vector<Y> ys;
         int sz = 1;
         vector<Node> nodes;
 
-        explicit SegmentTree(const vector<Coord> &ys) {
-            int n = int(ys.size()) - 1;
-            while (sz < n) sz <<= 1;
-            nodes.resize(sz << 1);
-            for (int i = 0; i < n; ++i) nodes[sz + i].total = Length(ys[i + 1]) - Length(ys[i]);
-            for (int k = sz - 1; k > 0; --k) nodes[k].total = nodes[k << 1].total + nodes[k << 1 | 1].total;
+        explicit SweepTree(vector<Y> coordinates) : ys(std::move(coordinates)) {
+            while (sz < int(ys.size()) - 1) sz <<= 1;
+            nodes.resize(2 * sz);
         }
 
-        void pull(int k) {
+        bool pull(int k) {
             auto &node = nodes[k];
-            if (node.cover > 0) {
-                node.length = node.total;
-                node.parts = 1;
-                node.left = node.right = true;
-            } else if (k < sz) {
-                const auto &a = nodes[k << 1], &b = nodes[k << 1 | 1];
+            if (node.cover) return false;
+            if (k >= sz) {
+                node = {};
+            } else {
+                const auto &a = nodes[2 * k], &b = nodes[2 * k + 1];
                 node.length = a.length + b.length;
                 node.parts = a.parts + b.parts - (a.right && b.left);
                 node.left = a.left;
                 node.right = b.right;
-            } else {
-                node.length = 0;
-                node.parts = 0;
-                node.left = node.right = false;
             }
+            return true;
         }
 
-        void apply(int k, int delta) {
-            nodes[k].cover += delta;
-            pull(k);
+        bool apply(int k, int width, int delta) {
+            auto &node = nodes[k];
+            node.cover += delta;
+            if (node.cover == 0) return pull(k);
+            if (node.cover != 1 || delta < 0) return false;
+            int start = k * width - sz;
+            node.length = Length(ys[start + width]) - Length(ys[start]);
+            node.parts = 1;
+            node.left = node.right = true;
+            return true;
         }
 
         void update(int l, int r, int delta) {
-            l += sz;
-            r += sz;
-            int left = l, right = r - 1;
-            for (; l < r; l >>= 1, r >>= 1) {
-                if (l & 1) apply(l++, delta);
-                if (r & 1) apply(--r, delta);
-            }
-            while (left >>= 1) pull(left);
-            while (right >>= 1) pull(right);
+            rectangle_sweep_detail::update(*this, l, r, delta);
         }
     };
+
+public:
+    using SegmentTree = SweepTree<Coord>;
 
     vector<Rectangle> rects;
 
@@ -79,36 +69,22 @@ struct PerimeterOfUnionOfRectangles {
     }
 
     Length solve() const {
-        if (rects.empty()) return 0;
-        vector<Coord> ys;
-        ys.reserve(rects.size() * 2);
-        for (const auto &rect : rects) {
-            ys.push_back(rect.d);
-            ys.push_back(rect.u);
-        }
-        sort(ys.begin(), ys.end());
-        ys.erase(unique(ys.begin(), ys.end()), ys.end());
-        vector<Event> events;
-        events.reserve(rects.size() * 2);
-        for (const auto &rect : rects) {
-            int d = lower_bound(ys.begin(), ys.end(), rect.d) - ys.begin();
-            int u = lower_bound(ys.begin(), ys.end(), rect.u) - ys.begin();
-            events.push_back({rect.l, d, u, 1});
-            events.push_back({rect.r, d, u, -1});
-        }
-        sort(events.begin(), events.end());
-        SegmentTree seg(ys);
-        Length answer = 0;
-        Coord previous_x = events.front().x;
-        for (const auto &event : events) {
-            answer += Length(2) * seg.nodes[1].parts * (Length(event.x) - Length(previous_x));
-            Length before = seg.nodes[1].length;
-            seg.update(event.yl, event.yr, event.delta);
-            Length after = seg.nodes[1].length;
-            answer += after < before ? before - after : after - before;
-            previous_x = event.x;
-        }
-        return answer;
+        return rectangle_sweep_detail::run<true, Length>(rects, [](const auto &events, auto ys) {
+            using Y = typename decltype(ys)::value_type;
+            SweepTree<Y> seg(std::move(ys));
+            Length answer = 0;
+            Y previous_x = events.front().x;
+            for (auto [x, from, to] : events) {
+                answer += Length(2) * seg.nodes[1].parts * (Length(x) - Length(previous_x));
+                Length before = seg.nodes[1].length;
+                if (from < to) seg.update(from, to, 1);
+                else seg.update(to, from, -1);
+                Length after = seg.nodes[1].length;
+                answer += after < before ? before - after : after - before;
+                previous_x = x;
+            }
+            return answer;
+        });
     }
 };
 

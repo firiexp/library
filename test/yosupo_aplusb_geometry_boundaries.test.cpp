@@ -533,6 +533,21 @@ void rectangle_sort_and_storage_check() {
         repeated.push_back({x, y, x + int(rng() % 3) + 1, y + int(rng() % 3) + 1});
     }
     check_rectangle_area<int, long long>(repeated);
+    for (int n : {1023, 1024, 1025, 8192}) {
+        AreaOfUnionOfRectangles<long long> aligned, nested;
+        for (int i = n - 1; i >= 0; --i) {
+            long long x = LLONG_MIN + 5LL * i, y = LLONG_MAX - 5LL * i;
+            aligned.add_rectangle(x, y - 4, x + 5, y);
+            nested.add_rectangle(-i - 1, -i - 1, i + 1, i + 1);
+        }
+        assert(aligned.solve() == 20LL * n);
+        assert(nested.solve() == 4LL * n * n);
+    }
+    for (long long width : {4294967295LL, 4294967296LL}) {
+        AreaOfUnionOfRectangles<long long> solver;
+        for (int i = 0; i < 2000; ++i) solver.add_rectangle(LLONG_MIN, i, LLONG_MIN + width, i + 1);
+        assert(solver.solve() == width * 2000);
+    }
 
     AreaOfUnionOfRectangles<long long, __int128_t> strips;
     constexpr int n = 250000;
