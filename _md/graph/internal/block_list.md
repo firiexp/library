@@ -4,7 +4,7 @@ documentation_of: //graph/internal/block_list.cpp
 ---
 
 ## 説明
-`SCC`、`offline_reachability`、`TwoSAT`、`BiconnectedComponents`、`BlockCutTree` が使う内部部品。
+`SCC`、`offline_reachability`、`TwoSAT`、`BiconnectedComponents`、`BlockCutTree`、`GomoryHuTree` が使う内部部品。
 `graph_detail::BlockList<T>` は複数の列の要素を1本の配列に格納する。
 `CommonIntervalDecompositionTree` は子の頂点番号の列を返すときに `BlockList<int>::Row` を使う。
 
