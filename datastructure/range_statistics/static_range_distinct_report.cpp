@@ -1,49 +1,92 @@
 #ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_RANGE_STATISTICS_STATIC_RANGE_DISTINCT_REPORT_CPP
 #define FIRIEXP_LIBRARY_DATASTRUCTURE_RANGE_STATISTICS_STATIC_RANGE_DISTINCT_REPORT_CPP
 
-#include "../static_range/sparsetable.cpp"
+#include "offline_range_distinct.cpp"
+#include "../static_range/static_range_minimum.cpp"
 
 template<class Value>
 class StaticRangeDistinctReport {
-    struct Minimum {
-        using T = pair<int, int>;
-        static T f(T a, T b) { return min(a, b); }
-    };
-    SparseTable<Minimum> rmq;
+    static constexpr int block = 16;
+    static_assert(block <= numeric_limits<unsigned>::digits);
+    vector<int> prev, next_block;
+    StaticRangeMinimum<pair<int, int>> rmq;
+    int kinds, n;
 
 public:
     explicit StaticRangeDistinctReport(const vector<Value>& values) {
-        int n = values.size();
-        vector<int> order(n);
-        iota(order.begin(), order.end(), 0);
-        sort(order.begin(), order.end(), [&](int a, int b) {
-            if (values[a] < values[b]) return true;
-            if (values[b] < values[a]) return false;
-            return a < b;
-        });
-        vector<pair<int, int>> previous(n);
-        for (int i = 0; i < n; ++i) {
-            int j = order[i];
-            int prev = i && !(values[order[i - 1]] < values[j]) ? order[i - 1] : -1;
-            previous[j] = {prev, j};
+        assert(values.size() <= size_t(numeric_limits<int>::max()));
+        n = values.size();
+        kinds = offline_range_distinct_detail::previous(values, prev);
+        if (kinds == n || kinds == 1) {
+            vector<int>().swap(prev);
+            return;
         }
-        rmq.build(previous);
+        int count = n / block;
+        vector<pair<int, int>> minima(count);
+        for (int i = 0; i < count; ++i) {
+            auto first = prev.begin() + i * block;
+            minima[i] = {*min_element(first, first + block), i};
+        }
+        next_block.resize(count);
+        for (int i = count - 1; i >= 0; --i) {
+            int j = i + 1;
+            while (j < count && minima[j].first >= i * block) j = next_block[j];
+            next_block[i] = j;
+        }
+        rmq.build(std::move(minima));
     }
 
     template<class F>
     void enumerate(int l, int r, F&& visit) const {
         if (l == r) return;
+        if (kinds == n) {
+            for (int i = l; i < r; ++i) visit(i);
+            return;
+        }
+        if (kinds == 1) {
+            visit(l);
+            return;
+        }
+        auto partial = [&](int a, int b) {
+            for (int j = a; j < b; ++j)
+                if (prev[j] < l) visit(j);
+        };
+        auto whole = [&](int i) {
+            int start = i * block;
+            unsigned positions = 0;
+            for (int j = 0; j < block; ++j)
+                positions |= unsigned(prev[start + j] < l) << j;
+            while (positions) {
+                visit(start + __builtin_ctz(positions));
+                positions &= positions - 1;
+            }
+        };
+        int begin = (unsigned(l) + block - 1) / block, end = r / block;
+        if (begin >= end) {
+            partial(l, r);
+            return;
+        }
+        partial(l, begin * block);
+        partial(end * block, r);
         array<pair<int, int>, numeric_limits<int>::digits> stack;
         int size = 0;
-        stack[size++] = {l, r};
+        stack[size++] = {begin, end};
         while (size) {
             auto [a, b] = stack[--size];
-            auto [prev, i] = rmq.query(a, b);
-            if (prev >= l) continue;
-            visit(i);
+            while (a < b) {
+                int i = a;
+                a = next_block[i];
+                if (rmq[i].first >= l) break;
+                whole(i);
+            }
+            if (a >= b) continue;
+            auto [p, i] = rmq.query(a, b);
+            if (p >= l) continue;
+            whole(i);
+            int j = next_block[i];
             if (a < i) stack[size++] = {a, i};
-            if (i + 1 < b) stack[size++] = {i + 1, b};
-            if (a < i && i + 1 < b && i - a < b - i - 1)
+            if (j < b) stack[size++] = {j, b};
+            if (a < i && j < b && i - a < b - j)
                 swap(stack[size - 2], stack[size - 1]);
         }
     }
