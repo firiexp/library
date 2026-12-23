@@ -97,6 +97,30 @@ int main() {
         check(segments);
     }
 
+    for (int count : {511, 512, 513, 1025}) {
+        for (long long span : {(1LL << 32) - 1, 1LL << 32, (1LL << 32) + 1, 2 * m - 10}) {
+            vector<Segment> segments;
+            for (int i = 0; i < count; ++i) {
+                long long x = -m + (long long)(__int128(i) * span / (count - 1));
+                segments.push_back({{x + 2, i * 2 + 1}, {x, i * 2}});
+            }
+            shuffle(segments.begin(), segments.end(), rng);
+            check(segments);
+            segments[0] = {{-m, -10}, {m, -6}};
+            segments[count / 2] = {{m, -10}, {-m, -6}};
+            check(segments);
+        }
+    }
+    vector<Segment> barriers;
+    for (int i = 0; i < 1024; ++i) barriers.push_back({{0, i + 1}, {100, i + 1}});
+    barriers[0] = {{0, 0}, {m, 2000}};
+    barriers[512] = {{1, 2000}, {m, 0}};
+    check(barriers);
+    for (auto &[a, b] : barriers) {
+        swap(a.x, a.y);
+        swap(b.x, b.y);
+    }
+    check(barriers);
     const int n = 200000;
     vector<Segment> disjoint;
     for (int i = 0; i < n; ++i) {
