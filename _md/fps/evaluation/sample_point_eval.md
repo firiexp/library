@@ -4,16 +4,17 @@ documentation_of: //fps/evaluation/sample_point_eval.cpp
 ---
 
 ## 説明
-次数 $N$ 未満の多項式の値 $f(0),\ldots,f(N-1)$ から、任意の1点 $f(x)$ を Lagrange 補間で求める。
+次数 $N$ 未満の多項式の値 $f(0),\ldots,f(N-1)$ から、任意の1点での値 $f(x)$ を Lagrange 補間で求める。
 
 ## できること
+$N$ を `ys.size()`、$P$ を $2^{31}$ 未満の固定の素数 mod とする。
+
 - `Mint sample_point_eval(const vector<Mint>& ys, Mint x)`
-  `ys[i] = f(i)` として `f(x)` を返す。時間・作業領域は $O(N)$、既知点への評価は $O(1)$
+  $N \leq P$ とする。`ys[i] = f(i)` として $f(x)$ を返す。`ys` が空なら $0$ を返す。作業領域は $O(1)$。時間は既知点なら $O(1)$、それ以外は $O(N+\log P)$
 
 ## 使い方
 `fps/evaluation/sample_point_eval.cpp` を読み込み、値列と評価点を同じ `modint<P>` 型で渡す。
-`P` は $2^{31}$ 未満の固定素数、$N\leq P$ を前提とする。
-法 `998244353` と `1000000007` のどちらも使える。
+$P$ には $998244353$ と $1000000007$ のどちらも使える。
 
 ```cpp
 vector<mint> ys = {1, 4, 9};
@@ -21,4 +22,6 @@ mint value = sample_point_eval(ys, mint(5));
 ```
 
 この例の返り値は `36`。
-階乗逆元は `Factorial<Mint>` の共有キャッシュを内部で用意して再利用する。
+
+## 実装上の補足
+隣り合う補間係数の比を使い、分母をまとめて最後に割る。`Factorial<Mint>` の共有キャッシュは使わない。
