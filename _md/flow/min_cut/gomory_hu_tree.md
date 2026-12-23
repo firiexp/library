@@ -15,7 +15,7 @@ documentation_of: //flow/min_cut/gomory_hu_tree.cpp
 以下では1語のビット数を $\Theta(\log N)$ とする。
 
 - `GomoryHuTree<T>::Edge{u, v, capacity}`
-  頂点 `u` と `v` を結ぶ容量 `capacity` の無向辺を作る。容量は非負とする。$O(1)$
+  頂点 `u` と `v` を結ぶ容量 `capacity` の無向辺を作る。容量は非負とする。
 - `GomoryHuTree<T> tree(n, edges)`
   無向辺の列 `edges` から木を構築する。$N \ge 1$ とし、木の辺数と分解対象の辺数はそれぞれ2倍しても `int` に収まる必要がある。最悪時間 $O(N\log N+M+\sum_i E_i V_i^3)$、作業領域 $O(N+M)$、構築後の保持領域 $O(N)$
 - `const vector<Edge>& edges() const`

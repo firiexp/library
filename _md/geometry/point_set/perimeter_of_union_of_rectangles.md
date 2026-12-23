@@ -23,10 +23,6 @@ documentation_of: //geometry/point_set/perimeter_of_union_of_rectangles.cpp
 座標型 `Coord` には大小と等値を比較できる型を使う。集計型 `Length` には `Coord` からの変換、加減算、乗算、大小比較が必要。
 両軸の座標幅を $W,H$ とすると、`Length` には入力座標と $2N(W+H)$ を表せる型を選べばよい。
 
-区間木の節点 `SegmentTree::Node` から `total` を削除した。
-`apply(k, width, delta)` の `width` には節点 `k` が担当する葉の数を渡す。`apply` と `pull` は親の再計算が必要かどうかを返す。
-
 ## 実装上の補足
 走査線法を使い、区間木で被覆長と被覆区間数を管理する。
 同じ $x$ 座標では追加を削除より先に処理し、共有辺を周長から除く。
-走査イベントの型 `Event` は面積の計算と共通の内部部品に移した。

@@ -8,7 +8,6 @@ documentation_of: //datastructure/segmenttree/dynamic_lazy_segtree.cpp
 
 ## できること
 配列長を $N$ とする。$0,N$、点代入した位置 $k$ と $k+1$、区間更新の両端を合わせた異なる座標の個数を $K$ とする。
-モノイドの各演算と述語の判定を $O(1)$ とする。
 
 - `DynamicLazySegmentTree<M> seg(n)`
   長さ `n` の配列を作る。長さ `len` の区間の初期集約値は `M::initial(len)`。更新後の総領域は $O(K)$。構築は時間・領域ともに $O(1)$
@@ -25,9 +24,9 @@ documentation_of: //datastructure/segmenttree/dynamic_lazy_segtree.cpp
 - `T get(long long k) const`
   位置 `k` の値を返す。配列長が $0$ なら `M::e()` を返す。$O(\log N)$
 - `long long search_right(long long l, F cond) const`
-  `cond(query(l, r))` を満たす最大の `r` を返す。末尾まで成立すれば `n`。$O(\log N)$
+  `cond(query(l, r))` を満たす最大の `r` を返す。末尾まで成立すれば `n`。`cond` の判定を除き $O(\log N)$（`cond` の呼び出しは $O(\log N)$ 回）
 - `long long search_left(long long r, F cond) const`
-  `cond(query(l, r))` を満たす最小の `l` を返す。先頭まで成立すれば `0`。$O(\log N)$
+  `cond(query(l, r))` を満たす最小の `l` を返す。先頭まで成立すれば `0`。`cond` の判定を除き $O(\log N)$（`cond` の呼び出しは $O(\log N)$ 回）
 
 ## 使い方
 `M` には `LazySegmentTree` と同じ形式で集約と作用を定義する。`T` と `L` はコピーと代入ができる型とする。

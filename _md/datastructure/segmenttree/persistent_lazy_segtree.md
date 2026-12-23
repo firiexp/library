@@ -8,7 +8,7 @@ documentation_of: //datastructure/segmenttree/persistent_lazy_segtree.cpp
 更新前の列を保持し、任意のバージョンの区間積を求められる。
 
 ## できること
-要素数を $N$、保存済みの集約値のノード数を $P$ とする。モノイドの各演算と述語の判定を $O(1)$ とする。
+要素数を $N$、保存済みの集約値のノード数を $P$ とする。
 バージョン番号 `t` を省くと最新のバージョンを使う。`copy_range` で省けるのはコピー先の `dst`。
 
 - `PersistentLazySegmentTree<M> seg(n)`
@@ -32,9 +32,9 @@ documentation_of: //datastructure/segmenttree/persistent_lazy_segtree.cpp
 - `T get(k) const` / `T get(t, k) const`
   位置 `k` の値を返す。配列長が $0$ なら単位元を返す。$O(\log N)$
 - `int search_right(l, cond) const` / `int search_right(t, l, cond) const`
-  `cond(query(t, l, r))` を満たす最大の `r` を返す。末尾まで成立すれば `n`。$O(\log N)$
+  `cond(query(t, l, r))` を満たす最大の `r` を返す。末尾まで成立すれば `n`。`cond` の判定を除き $O(\log N)$（`cond` の呼び出しは $O(\log N)$ 回）
 - `int search_left(r, cond) const` / `int search_left(t, r, cond) const`
-  `cond(query(t, l, r))` を満たす最小の `l` を返す。先頭まで成立すれば `0`。$O(\log N)$
+  `cond(query(t, l, r))` を満たす最小の `l` を返す。先頭まで成立すれば `0`。`cond` の判定を除き $O(\log N)$（`cond` の呼び出しは $O(\log N)$ 回）
 - `int versions() const` / `int latest_version() const`
   バージョン数 / 最新のバージョン番号を返す。$O(1)$
 

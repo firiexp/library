@@ -26,5 +26,4 @@ mint value = sample_point_eval(ys, mint(5));
 この例の返り値は `36`。
 
 ## 実装上の補足
-隣り合う補間係数の比を使い、分母をまとめて最後に割る。`Factorial<Mint>` の共有キャッシュは使わない。
-`Factorial` も使う場合は `math/combinatorics/factorial.cpp` を別に読み込む。
+隣り合う補間係数の比を使い、分母をまとめて最後に割る。

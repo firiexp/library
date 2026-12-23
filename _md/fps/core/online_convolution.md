@@ -16,7 +16,7 @@ $N$ を `next` の呼び出し回数、$M$ を既知の係数列 `b` の長さ�
 - `SemiOnlineConvolution conv(b)`
   `vector<mint> b` を既知の係数列として使う。$j \ge M$ では $b_j = 0$ とする。$O(M)$
 - `mint SemiOnlineConvolution::next(mint a)`
-  $a_k$ を追加して $c_k$ を返す。$M > 4194305$ のときは $N \le 2^{23}$ とする。合計時間は $M \le 32$ なら $O(N)$、それ以外は $O(N \log^2 \min(N,M))$。領域 $O(M)$
+  $a_k$ を追加して $c_k$ を返す。$M > 2^{22} + 1$ のときは $N \le 2^{23}$ とする。合計時間 $O(N \log^2 \min(N, M))$、領域 $O(M)$
 
 ## 使い方
 Catalan 数は $C_0 = 1$ と $C_{k+1} = \sum_{j=0}^k C_j C_{k-j}$ で求まる。両方の入力に $C_k$ を渡すと、返り値が $C_{k+1}$ になる。

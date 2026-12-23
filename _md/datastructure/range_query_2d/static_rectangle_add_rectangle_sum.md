@@ -18,10 +18,7 @@ documentation_of: //datastructure/range_query_2d/static_rectangle_add_rectangle_
 - `void add_query(Coord l, Coord d, Coord r, Coord u)`
   半開長方形 $[l,r)\times[d,u)$ の総和を求めるクエリを登録する。面積が $0$ なら答えは `0`。償却 $O(1)$
 - `vector<T> solve() const`
-  すべての更新を反映し、クエリの登録順に答えを返す。追加領域 $O(N+Q)$
-  - 更新とクエリのどちらかに面積が正の長方形がなければ $O(Q)$
-  - 両方にあり、面積が正の長方形が合計1024個以上で `Coord` が32ビット以下の整数型なら $O((N+Q)\log\min(N,Q))$
-  - その他の場合は $O((N+Q)\log(N+Q))$
+  すべての更新を反映し、クエリの登録順に答えを返す。`Coord` が32ビット以下の整数型なら時間 $O((N+Q)\log\min(N,Q))$、それ以外は $O((N+Q)\log(N+Q))$。追加領域 $O(N+Q)$
 
 ## 使い方
 座標型 `Coord` の既定は `int`。大小と等値を比較できる型を使う。`long long` を指定すれば、64 ビット整数の端点をそのまま渡せる。

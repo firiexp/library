@@ -10,14 +10,10 @@ documentation_of: //fps/evaluation/multipoint_evaluation_geometric.cpp
 $N$ を `f.size()`、$M$ を `m`、$K=\min(N,M)$ とする。
 
 - `vector<mint> multipoint_evaluation_geometric(const poly& f, mint a, mint r, int m)`
-  $f(ar^i)$ を $i=0,\ldots,M-1$ の順に返す。
-  直接評価の作業領域は $O(1)$。時間は $a=0$ なら $O(M)$、それ以外は $O(N+M)$。
-  NTT を使うときは時間 $O((N+M)\log K)$、返り値を除く作業領域 $O(K)$
+  $M \ge 0$ とし、$f(ar^i)$ を $i=0,\ldots,M-1$ の順に返す。$a=0$ なら時間 $O(M)$、$r\in\{0,1,-1\}$ なら時間 $O(N+M)$ で作業領域 $O(1)$。それ以外は $K\leq 2^{22}$ が必要で、時間 $O((N+M)\log K)$、作業領域 $O(K)$
 
 ## 使い方
-法 $998244353$ の `poly` と初項 `a`、公比 `r`、評価点数 `m` を渡す。$M\geq 0$ とする。
-$N\leq 6$、$M\leq 4$、$NM\leq 768$、$a=0$、$r\in\{0,1,-1\}$ のいずれかを満たすときは直接評価する。
-それ以外では NTT を使い、$K\leq 2^{22}$ が必要。
+mod $998244353$ の `poly` と初項 `a`、公比 `r`、評価点数 `m` を渡す。
 $r=0$ のときも最初の評価点は $a$ とする。
 
 ```cpp

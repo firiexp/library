@@ -12,7 +12,7 @@ Cursor はあるバージョンのセグメント木で、現在見ているノ�
 複数のバージョンを同時にたどり、区間積の差などを見て探索する用途に使う。
 
 ## できること
-要素数を $N$、モノイドの演算と述語の判定を $O(1)$ とする。
+要素数を $N$ とする。
 
 - `PersistentSegmentTree<M> seg(n)`
   全要素が単位元の列を初期バージョン `0` として作る。時間・領域ともに $O(1)$
@@ -33,9 +33,9 @@ Cursor はあるバージョンのセグメント木で、現在見ているノ�
 - `T get(int t, int k) const`
   バージョン `t` の位置 `k` の値を返す。配列長が $0$ なら単位元を返す。$O(\log N)$
 - `int search_right(int t, int l, F cond) const`
-  バージョン `t` で `cond(query(t, l, r))` を満たす最大の `r` を返す。$O(\log N)$
+  バージョン `t` で `cond(query(t, l, r))` を満たす最大の `r` を返す。`cond` の判定を除き $O(\log N)$（`cond` の呼び出しは $O(\log N)$ 回）
 - `int search_left(int t, int r, F cond) const`
-  バージョン `t` で `cond(query(t, l, r))` を満たす最小の `l` を返す。$O(\log N)$
+  バージョン `t` で `cond(query(t, l, r))` を満たす最小の `l` を返す。`cond` の判定を除き $O(\log N)$（`cond` の呼び出しは $O(\log N)$ 回）
 - `int latest_version() const` / `int versions() const`
   最新のバージョン番号 / 保持しているバージョン数を返す。$O(1)$
 - `Cursor root_cursor(int t) const`

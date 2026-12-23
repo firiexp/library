@@ -11,7 +11,7 @@ documentation_of: //geometry/point_set/delaunay_triangulation.cpp
 点が2個以上あるとき、半辺の本数は全点が共線なら $2(U-1)$、共線でなければ最大 $6U-12$ で、`int` に収まる必要がある。
 
 - `DelaunayTriangulation delaunay_triangulation(const vector<IntPoint> &points, bool with_triangles = true)`
-  同じ座標の点をまとめてドロネー三角形分割を求める。共円点によって分割が一意に定まらない場合は、そのうちの1つを返す。`with_triangles = false` なら三角形の列挙を省く。領域は $O(N)$。時間は $N < 1024$ なら $O(N \log N)$、それ以外は $O(N + U \log U)$
+  同じ座標の点をまとめてドロネー三角形分割を求める。共円点によって分割が一意に定まらない場合は、そのうちの1つを返す。`with_triangles = false` なら三角形の列挙を省く。時間 $O(N + U \log U)$、領域 $O(N)$
 
 返り値の頂点番号は `points` の 0 始まりの添字を表す。
 
