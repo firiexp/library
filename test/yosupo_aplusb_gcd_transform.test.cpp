@@ -46,6 +46,15 @@ void check(const vector<T> &a, const vector<T> &b) {
     assert(gcd_convolution(move(original_a), move(original_b)) == expected);
 }
 
+struct Matrix {
+    ll x, y;
+    Matrix(ll x = 0, ll y = 0) : x(x), y(y) {}
+    void operator+=(const Matrix& b) { x += b.x; y += b.y; }
+    void operator-=(const Matrix& b) { x -= b.x; y -= b.y; }
+    void operator*=(const Matrix& b) { y = x * b.y; x *= b.x; }
+    bool operator==(const Matrix& b) const { return x == b.x && y == b.y; }
+};
+
 int main() {
     for (int n = 0; n <= 3; ++n) {
         for (int m = 0; m <= 3; ++m) {
@@ -53,7 +62,20 @@ int main() {
             check(vector<mint>(n, 7), vector<mint>(m, -3));
         }
     }
+    vector<Matrix> left{{}, {2, 3}, {4, 1}}, right{{}, {1, 2}, {7, 4}, {3, 2}};
+    assert(gcd_convolution(left, right) == vector<Matrix>({{}, {38, 32}, {28, 16}, {}}));
+    assert(gcd_convolution(right, left) == vector<Matrix>({{}, {38, 37}, {28, 7}, {}}));
     mt19937 rng(269);
+    for (int n : {127, 128, 129, 130, 143, 145, 256, 257, 960, 961, 962, 4097}) {
+        vector<ll> a(n), b(17);
+        for (auto& x : a) x = int(rng() % 201) - 100;
+        for (auto& x : b) x = int(rng() % 201) - 100;
+        check(a, b);
+        check(vector<mint>(a.begin(), a.end()), vector<mint>(b.begin(), b.end()));
+        using M = modint<1U << 31>;
+        check(vector<M>(a.begin(), a.end()), vector<M>(b.begin(), b.end()));
+    }
+    check(vector<modint<1>>(513, 1), vector<modint<1>>(400, 2));
     for (int trial = 0; trial < 600; ++trial) {
         int n = trial < 100 ? trial : rng() % 100;
         int m = trial % 3 == 0 ? n : rng() % 100;
