@@ -89,7 +89,11 @@ int main() {
          {-1000000000, 1000000000}, {1000000000, -1000000000}, {0, 0}},
         {{-1000000000, 0}, {1000000000, 0}, {0, 1000000000}, {0, 999999999}},
         {{-1000000000, 0}, {1000000000, 0}, {1, 1000000000}, {0, 999999999}},
-        {{-1000000000, -1000000000}, {999999999, 999999998}, {1000000000, 999999999}}
+        {{-1000000000, -1000000000}, {999999999, 999999998}, {1000000000, 999999999}},
+        {{164615048, 986357880}, {-178643111, -983913931}, {983531620, -180736087},
+         {867814227, 496888774}, {-872018956, 489472090}, {492850754, -870113855},
+         {943778388, -330578797}, {-972643699, -232302005}, {-190088739, 981766906},
+         {-992811127, 119691490}, {596111434, 802901703}}
     };
     for (auto &points : cases) check(points, rng());
     for (int mask = 0; mask < 512; ++mask) {
@@ -113,6 +117,26 @@ int main() {
         if (tc % 7 == 0) sort(points.begin(), points.end());
         if (tc % 11 == 0) for (auto &p : points) p.y = p.x;
         check(points, rng());
+    }
+    for (int tc = 0; tc < 50; ++tc) {
+        vector<IntPoint> points(4096);
+        for (auto &p : points) {
+            long double t = rng() * (2 * acosl(-1) / rng.max());
+            long double r = 999999990 + rng() % 10;
+            p = {llroundl(r * cosl(t)), llroundl(r * sinl(t))};
+        }
+        auto result = minimum_enclosing_circle(points, rng());
+        vector<int> order(points.size());
+        iota(order.begin(), order.end(), 0);
+        shuffle(order.begin(), order.end(), rng);
+        auto disk = minimum_enclosing_circle_detail::enclose(points, order.data(), points.size());
+        vector<int> boundary;
+        for (int i = 0; i < (int)points.size(); ++i) {
+            auto value = disk.side(points[i]);
+            assert(value <= 0);
+            if (!value) boundary.push_back(i);
+        }
+        assert(result && result->boundary_indices == boundary);
     }
     for (int tc = 0; tc < 30000; ++tc) {
         array<IntPoint, 4> points;
