@@ -9,7 +9,7 @@ documentation_of: //util/internal/simd.cpp
 ## 利用先
 - bitset の集計とシフト、Wavelet Matrix の順位計算
 - Floyd–Warshall 法、ビット列を使う LCS
-- OR・AND 畳み込み、部分集合畳み込み、XOR 畳み込み、NTT
+- OR・AND 畳み込み、部分集合畳み込み、集合冪級数の指数と対数、XOR 畳み込み、NTT
 - 固定 mod の行列積と内積
 
 ## 実装上の補足

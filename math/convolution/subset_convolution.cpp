@@ -14,19 +14,19 @@ constexpr int batch_size(unsigned mod) {
 #if FIRIEXP_HAS_X86_SIMD
 using bitwise_transform_detail::transform_avx2;
 
-template<unsigned Mod>
-__attribute__((target("avx2"))) void multiply(unsigned *a, const unsigned *b, int n, int lg) {
+template<unsigned Mod, bool Accumulate = false, bool Ascending = false>
+__attribute__((target("avx2"))) void multiply(unsigned *a, const unsigned *b, int n, int lg, size_t stride) {
     constexpr int batch = batch_size(Mod);
     constexpr int block = 512;
-    size_t stride = n + 16;
     for (int start = 0; start < n; start += block) {
-        for (int k = lg - 1; k >= 2; --k) {
+        for (int step = 2; step < lg; ++step) {
+            int k = Ascending ? step : lg + 1 - step;
             for (int first = 1; first < k; first += batch) {
                 int end = min(k, first + batch);
                 for (int s = start; s < min(n, start + block); s += 8) {
                     unsigned *dst = a + (k - 1) * stride + s;
                     auto even = _mm256_setzero_si256(), odd = even;
-                    if (first > 1) {
+                    if (Accumulate || first > 1) {
                         auto prev = _mm256_loadu_si256((const __m256i *)dst);
                         even = _mm256_blend_epi32(prev, even, 0xaa);
                         odd = _mm256_srli_epi64(prev, 32);
@@ -64,7 +64,7 @@ vector<T> convolution(const vector<T> &a, const vector<T> &b, int lg) {
         transform_avx2<false>(fa.data() + i * stride, n, Mod);
         transform_avx2<false>(fb.data() + i * stride, n, Mod);
     }
-    multiply<Mod>(fa.data(), fb.data(), n, lg);
+    multiply<Mod>(fa.data(), fb.data(), n, lg, stride);
     for (int i = 1; i < lg - 1; ++i) transform_avx2<true>(fa.data() + i * stride, n, Mod);
     vector<T> c(n);
     c[0] = a[0] * b[0];
