@@ -42,6 +42,29 @@ void check_prime_powers() {
             assert(binom.factorial(n) == make_pair(unit, exponent));
         }
     }
+    for (auto [p, q] : vector<pair<ll, int>>{{2, 2}, {2, 3}, {2, 7}, {2, 19}, {3, 2}, {3, 12},
+                                           {5, 8}, {7, 4}, {997, 2}, {32749, 1}, {32771, 1}}) {
+        const BinomModPrimePower binom(p, q);
+        ll m = binom.modulus();
+        for (int tc = 0; tc < 2000; ++tc) {
+            ll n = tc < 100 ? LLONG_MAX : random() & LLONG_MAX;
+            ll k = random() % (ull(n) + 1);
+            if (tc < 10) k = m + tc - 4;
+            auto [a, ea] = binom.factorial(n);
+            auto [b, eb] = binom.factorial(k);
+            auto [c, ec] = binom.factorial(n - k);
+            ll e = ea - eb - ec;
+            ll expected = e >= q ? 0 : a * mod_inv(b * c % m, m) % m * binom.ppow[e] % m;
+            assert(binom.C(n, k) == expected);
+            assert(binom.C(n, n - k) == expected);
+        }
+    }
+    for (ull d : {2, 3, 17, 32768, 32769, 999983, INT_MAX}) {
+        binom_prime_power_detail::Divisor divisor(d);
+        ull last = LLONG_MAX / d * d;
+        for (ull n : {0ULL, 1ULL, d - 1, d, d + 1, last - 1, last, ull(LLONG_MAX)})
+            assert(divisor.divmod(n) == make_pair(n / d, n % d));
+    }
     const BinomModPrimePower binary(2, 1);
     for (int tc = 0; tc < 1000; ++tc) {
         ll k = random() & LLONG_MAX;
