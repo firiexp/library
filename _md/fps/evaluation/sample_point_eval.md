@@ -15,6 +15,8 @@ $N$ を `ys.size()`、$P$ を $2^{31}$ 未満の固定の素数 mod とする。
 ## 使い方
 `fps/evaluation/sample_point_eval.cpp` を読み込み、値列と評価点を同じ `modint<P>` 型で渡す。
 $P$ には $998244353$ と $1000000007$ のどちらも使える。
+補間には `Mint::raw`、`Mint::get_mod`、メンバー `val` と減算、乗算、除算を使う。
+`fps/core/ntt.cpp` を先に読み込むと、`MOD` の定義を省いて mod $998244353$ の `mint` を使える。
 
 ```cpp
 vector<mint> ys = {1, 4, 9};
@@ -25,3 +27,4 @@ mint value = sample_point_eval(ys, mint(5));
 
 ## 実装上の補足
 隣り合う補間係数の比を使い、分母をまとめて最後に割る。`Factorial<Mint>` の共有キャッシュは使わない。
+`Factorial` も使う場合は `math/combinatorics/factorial.cpp` を別に読み込む。

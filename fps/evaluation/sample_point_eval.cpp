@@ -1,7 +1,9 @@
 #ifndef FIRIEXP_LIBRARY_FPS_EVALUATION_SAMPLE_POINT_EVAL_CPP
 #define FIRIEXP_LIBRARY_FPS_EVALUATION_SAMPLE_POINT_EVAL_CPP
 
+#ifndef FIRIEXP_LIBRARY_MINT_ALIAS_DEFINED
 #include "../../math/modular/modint.cpp"
+#endif
 
 template <class Mint>
 Mint sample_point_eval(const vector<Mint>& ys, Mint x) {
