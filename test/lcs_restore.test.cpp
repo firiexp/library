@@ -70,11 +70,24 @@ int main() {
         check(a, b);
         check(b, a);
     }
-    for (int n : {129, 257}) {
+    for (int m : {1, 2, 63, 64, 65, 129}) {
+        string x(3000, 0), y(m, 0);
+        for (char &c : x) c = rng() % 7;
+        for (char &c : y) c = rng() % 7;
+        y[m / 2] = char(255);
+        check(x, y);
+        check(y, x);
+    }
+    for (int n : {31, 63, 64, 65, 129, 257}) {
         string zeros(n, '\0'), high(n, '\xff');
         auto tied = lcs_restore(zeros + high, high + zeros);
         assert((int)tied.size() == n);
         for (int i = 0; i < n; ++i) assert(tied[i] == make_pair(n + i, i));
+    }
+    {
+        string x = "abbacabcbabacX", y = "bac";
+        auto positions = lcs_restore(x, y);
+        assert((positions == vector<pair<int, int>>{{10, 0}, {11, 1}, {12, 2}}));
     }
     string a(20000, 'a');
     a[123] = 'b';
