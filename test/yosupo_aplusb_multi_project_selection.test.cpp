@@ -124,7 +124,7 @@ void check_random() {
                 }
             }
             problem.add_pair_cost(u, v, table);
-            pairs.emplace_back(u, v, move(table));
+            pairs.emplace_back(u, v, std::move(table));
         }
         int weight = rng() % 5;
         problem.add_abs_diff(0, n - 1, weight);
@@ -152,7 +152,45 @@ void check_random() {
     }
 }
 
+void check_independent() {
+    MultiProjectSelection<> empty({});
+    auto first = empty.solve();
+    assert(first && first->cost == 0 && first->labels.empty());
+    MultiProjectSelection<> problem({3, 1, 4});
+    problem.add_unary_cost(0, {5, 0, -10});
+    problem.add_unary_cost(1, {-8});
+    problem.add_unary_cost(2, {3, 4, 2, 8});
+    for (int i = 0; i < 500; ++i) problem.forbid(0, 2);
+    problem.forbid(2, 2);
+    problem.add_abs_diff(0, 0);
+    problem.add_leq(0, 0);
+    problem.add_leq(2, 1, INT_MAX);
+    auto result = problem.solve();
+    assert(result && result->cost == -5 && result->labels == vector<int>({1, 0, 0}));
+    problem.add_leq(0, 1);
+    result = problem.solve();
+    assert(result && result->cost == 0 && result->labels == vector<int>({0, 0, 0}));
+    problem.add_leq(0, 0, INT_MIN);
+    assert(!problem.solve());
+}
+
+void check_capacity_width() {
+    for (Wide cost : {Wide(INT_MAX) - 1, Wide(INT_MAX), Wide(LLONG_MAX) - 1, Wide(LLONG_MAX),
+                      numeric_limits<Wide>::max() - 1}) {
+        MultiProjectSelection<Wide> forced({2, 2});
+        forced.add_unary_cost(1, {0, cost});
+        forced.add_leq(0, 1);
+        forced.forbid(0, 0);
+        auto result = forced.solve();
+        assert(result && result->cost == cost && result->labels == vector<int>({1, 1}));
+        forced.forbid(1, 1);
+        assert(!forced.solve());
+    }
+}
+
 int main() {
+    check_independent();
+    check_capacity_width();
     check_rectangular_table();
     check_constraints();
     static_assert(is_same_v<decltype(MultiProjectSelection({2}).solve()->cost), long long>);
