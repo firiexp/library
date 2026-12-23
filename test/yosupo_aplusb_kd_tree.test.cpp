@@ -42,6 +42,15 @@ void check(const vector<Point>& points, long long x, long long y, Distance radiu
     assert(tree.sum(l, d, r, u) == expected_sum);
 }
 
+struct Weight {
+    long long value = 0;
+
+    Weight& operator+=(const Weight& other) {
+        value += other.value;
+        return *this;
+    }
+};
+
 int main() {
     constexpr long long low = -(1LL << 62), high = (1LL << 62) - 1;
     Distance span = Distance(high) - low;
@@ -67,6 +76,27 @@ int main() {
         check(grid, x, y, 0, lo, lo, hi, hi);
         check(grid, x, y, numeric_limits<Distance>::max(), lo, lo, hi, hi);
     }
+
+    for (int n : {31, 32, 33, 63, 64, 65, 127, 128, 129, 4097}) {
+        vector<Point> points;
+        vector<KDTree<Weight>::Point> weighted;
+        long long expected = 0;
+        for (int i = 0; i < n; ++i) {
+            long long x = values[i % values.size()];
+            long long y = values[(i / values.size()) % values.size()];
+            int w = i % 9 - 4;
+            points.push_back({x, y, w});
+            weighted.push_back({x, y, {w}});
+            if (lo <= x && x < hi && -1 <= y && y < hi) expected += w;
+        }
+        check(points, hi, lo, numeric_limits<Distance>::max(), lo, -1, hi, hi);
+        check(points, 0, 0, 1, -1, lo, hi, hi);
+        check(points, 0, 0, 0, lo, lo, 0, 1);
+        KDTree<Weight> tree(weighted);
+        assert(tree.sum(lo, -1, hi, hi).value == expected);
+    }
+    check(vector<Point>(4097, {hi, lo, 2}), lo, hi, 0, lo, lo, hi, hi);
+    check(vector<Point>(4097, {lo, 0, 1}), lo, 0, 0, lo, lo, lo + 1, hi);
 
     mt19937_64 wide(771);
     uniform_int_distribution<long long> coord(lo, hi);
