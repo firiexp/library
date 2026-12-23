@@ -3,32 +3,49 @@
 
 #include "../string/automaton/dfa.cpp"
 
+namespace digit_dfa_detail {
+    int consecutive(array<int, 10>& row, int x, int m) {
+        if (m - x >= 10) {
+            iota(row.begin(), row.end(), x);
+            return x + 10 == m ? 0 : x + 10;
+        }
+        for (int& to : row) {
+            to = x;
+            if (++x == m) x = 0;
+        }
+        return x;
+    }
+}
+
 DFA<10> digit_value_mod(int m, int r = 0) {
     assert(m > 0 && 0 <= r && r < m);
-    DFA<10> a{vector<array<int, 10>>(m), vector<char>(m), 0};
+    DFA<10> a{{}, vector<char>(m), 0};
+    a.next.reserve(m);
     a.accept[r] = true;
-    for (int v = 0; v < m; ++v) {
-        for (int d = 0; d < 10; ++d) a.next[v][d] = (10LL * v + d) % m;
-    }
+    int x = 0;
+    for (int v = 0; v < m; ++v) x = digit_dfa_detail::consecutive(a.next.emplace_back(), x, m);
     return a;
 }
 
 DFA<10> digit_sum_mod(int m, int r = 0) {
     assert(m > 0 && 0 <= r && r < m);
-    DFA<10> a{vector<array<int, 10>>(m), vector<char>(m), 0};
+    DFA<10> a{{}, vector<char>(m), 0};
+    a.next.reserve(m);
     a.accept[r] = true;
-    for (int v = 0; v < m; ++v) {
-        for (int d = 0; d < 10; ++d) a.next[v][d] = (v + (long long)d) % m;
-    }
+    for (int v = 0; v < m; ++v) digit_dfa_detail::consecutive(a.next.emplace_back(), v, m);
     return a;
 }
 
 DFA<10> digit_sum_exact(int k) {
     assert(0 <= k && k < numeric_limits<int>::max());
-    DFA<10> a{vector<array<int, 10>>(k + 1), vector<char>(k + 1), 0};
+    DFA<10> a{{}, vector<char>(k + 1), 0};
+    a.next.reserve(k + 1);
     a.accept[k] = true;
     for (int v = 0; v <= k; ++v) {
-        for (int d = 0; d < 10; ++d) a.next[v][d] = d <= k - v ? v + d : -1;
+        auto& row = a.next.emplace_back();
+        int len = min(10, k - v + 1);
+        iota(row.begin(), row.begin() + len, v);
+        fill(row.begin() + len, row.end(), -1);
     }
     return a;
 }
