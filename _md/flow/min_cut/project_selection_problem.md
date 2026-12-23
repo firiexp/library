@@ -4,24 +4,26 @@ documentation_of: //flow/min_cut/project_selection_problem.cpp
 ---
 
 ## 説明
-二値変数 $x_i \in \{0, 1\}$ に対する project selection problem を最大流で解く。
-扱えるのは次の形の利益の和の最大化。
+二値変数 $x_i \in \{0, 1\}$ の値を選び、次の利益の合計から罰金を引いた値を最大化する。
 
 - `x_i = 1` のとき得る利益
 - `x_i = 0` のとき得る利益
 - `x_u = 1, x_v = 0` のとき払う罰金
 
-`x_u = 1 -> x_v = 1` の依存制約もこの特別ケースとして表せる。
+`x_u = 1 -> x_v = 1` という依存制約や、変数の値を固定する制約も扱える。
 
 ## できること
-補助変数を含む変数数を $N$、登録した罰金・依存制約の数を $M$ とする。
+補助変数を含む変数の個数を $N$、変数間の罰金と依存制約の本数を $M$ とする。
+$M$ はペア利益や複数の変数に対する利益を変換した後に数え、自己ループと罰金 $0$ の辺は除く。`int` が32ビットのとき $M<2^{30}$ とする。
+罰金と依存制約を有向辺で表した制約グラフから、葉と入辺・出辺が 1 本ずつの頂点を順に取り除く。
+残った辺の本数を $E$、その端点となる頂点の個数を $V$ とする。
 
 - `ProjectSelectionProblem<T> psp(n)`
-  変数数 `n` で初期化する。$O(N)$
+  `n` 個の変数で初期化する。$O(N)$
 - `int add_vertex()`
   補助変数を1つ追加して番号を返す。償却 $O(1)$
 - `int size() const`
-  補助変数を含む現在の変数数を返す。$O(1)$
+  補助変数を含む現在の変数の個数を返す。$O(1)$
 - `void add_true_profit(int v, T x)`
   `x_v = 1` のとき利益 `x` を足す。$O(1)$
 - `void add_false_profit(int v, T x)`
@@ -41,13 +43,19 @@ documentation_of: //flow/min_cut/project_selection_problem.cpp
 - `void force_false(int v)`
   `x_v = 0` を強制する。$O(1)$
 - `T solve()`
-  制約を満たす割当があれば最大利益を返し、矛盾すれば `-INF<T>` を返す。$O(N^2(N+M))$
+  最大利益を返す。制約が矛盾するか、最小損失が `INF<T>` 以上なら `-INF<T>` を返す。
+  作業領域は $O(N+M)$。時間は制約グラフが森なら $O(N+M)$、一般には $O(N+M+V^2E)$
 - `const vector<int>& get_selected() const`
-  直前の `solve()` の最適解を各 $x_i$ に対して `0` または `1` で返す。矛盾時は空配列を返す。$O(1)$
+  直前の `solve()` の割り当てを補助変数も含めて返す。すべての最適解で $1$ になる変数だけが `1`、ほかは `0`。失敗時は空配列を返す。$O(1)$
 
 ## 使い方
 `ProjectSelectionProblem<long long> psp(n);` を作り、各利益と制約を追加してから `solve()` を呼ぶ。
 費用を最小化する場合は、各費用の符号を反転して利益として渡す。
+`T` には、利益や罰金の加減算とペア利益の変換の途中結果が収まる符号付き整数型を使う。
+
+ペア利益を変数ごとの利益と罰金に分けた後、罰金と制約を無視した最大利益からの減少分を損失とする。
+実行可能な割り当てのうち最小の損失より大きくなるように `INF<T>` を定める。
+最大利益自体が `-INF<T>` になる場合も、変数があれば `get_selected()` が空かどうかで失敗と区別できる。
 
 ```cpp
 ProjectSelectionProblem<long long> psp(2);
@@ -63,5 +71,5 @@ if (best != -INF<long long>) {
 費用最小化やペア制約・二部グラフ反転などの応用例は[Project Selection Problem のモデリング例](../../guides/project_selection_modeling.html)を参照。
 
 ## 実装上の補足
-正の利益を始点側、負の利益を終点側に張り、`x=1, y=0` の罰金を `x -> y` の辺に乗せる最大重み閉包として解く。
-`add_all_true_profit`・`add_all_false_profit` は内部で補助頂点を追加することがあり、`get_selected()` にはその補助頂点も含まれる。
+葉の除去と直列の辺の縮約を繰り返し、残ったグラフに Dinic 法を使う。
+`add_all_true_profit` と `add_all_false_profit` は `vs.size() > 1` かつ `profit > 0` なら補助変数を 1 つ追加する。

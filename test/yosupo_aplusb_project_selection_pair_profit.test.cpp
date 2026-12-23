@@ -10,16 +10,76 @@ template<class T> constexpr T INF = numeric_limits<T>::max() / 32 * 15 + 208;
 template<class Score>
 void check(ProjectSelectionProblem<ll> &psp, int n, Score score, int fixed = -1) {
     ll best = LLONG_MIN;
-    for (int mask = 0; mask < (1 << n); ++mask)
-        if (fixed == -1 || mask == fixed) best = max(best, score(mask));
+    int smallest = (1 << n) - 1;
+    for (int mask = 0; mask < (1 << n); ++mask) {
+        if (fixed != -1 && mask != fixed) continue;
+        ll value = score(mask);
+        if (value > best) smallest = mask;
+        if (value == best) smallest &= mask;
+        best = max(best, value);
+    }
     for (int repeat = 0; repeat < 2; ++repeat) {
         auto value = psp.solve();
         assert(value == best);
         const auto &selected = psp.get_selected();
         int mask = 0;
         for (int i = 0; i < n; ++i) mask |= selected[i] << i;
-        assert(fixed == -1 || mask == fixed);
+        assert(mask == smallest);
         assert(score(mask) == best);
+    }
+}
+
+void check_paths() {
+    for (int a = 1; a <= 4; ++a) for (int b = 1; b <= 4; ++b) {
+        for (int x = -5; x <= 5; ++x) for (int endpoints = 0; endpoints < 4; ++endpoints) {
+            int left = endpoints >> 1, right = endpoints & 1;
+            ProjectSelectionProblem<int> p(3);
+            p.add_true_profit(0, x);
+            p.add_penalty(1, 0, a);
+            p.add_penalty(0, 2, b);
+            if (left) p.force_true(1);
+            else p.force_false(1);
+            if (right) p.force_true(2);
+            else p.force_false(2);
+            int off = -a * left, on = x - b * (1 - right);
+            int result = p.solve();
+            assert(result == max(off, on));
+            assert(p.get_selected() == vector<int>({on > off, left, right}));
+        }
+    }
+
+    int n = 100000;
+    ProjectSelectionProblem<ll> path(n);
+    path.add_true_profit(0, 12);
+    path.add_true_profit(n - 1, -8);
+    for (int i = 1; i < n; ++i) {
+        path.add_penalty(i - 1, i, 3);
+        path.add_penalty(i - 1, i, 7);
+    }
+    ll result = path.solve();
+    assert(result == 4 && path.get_selected() == vector<int>(n, 1));
+    path.force_false(n - 1);
+    result = path.solve();
+    vector<int> expected(n);
+    expected[0] = 1;
+    assert(result == 2 && path.get_selected() == expected);
+}
+
+void check_rerouting() {
+    const int cost[3][3] = {{6, 6, 1}, {6, 1, 1}, {1, 1, 6}};
+    for (int x : {2, 5, 6, 7, 17, 18, 19}) {
+        ProjectSelectionProblem<ll> psp(6);
+        array<ll, 6> weight{x, 6, 6, -6, -6, -6};
+        for (int v = 0; v < 6; ++v) psp.add_true_profit(v, weight[v]);
+        for (int i = 0; i < 3; ++i) for (int j = 0; j < 3; ++j)
+            psp.add_penalty(i, j + 3, cost[i][j]);
+        check(psp, 6, [&](int mask) {
+            ll score = 0;
+            for (int v = 0; v < 6; ++v) if (mask >> v & 1) score += weight[v];
+            for (int i = 0; i < 3; ++i) for (int j = 0; j < 3; ++j)
+                if ((mask >> i & 1) && !(mask >> (j + 3) & 1)) score -= cost[i][j];
+            return score;
+        });
     }
 }
 
@@ -73,6 +133,17 @@ void self_check() {
     large_cut.add_true_profit(0, 1 - INF<ll>);
     large_cut.force_true(0);
     check(large_cut, 1, [](int mask) { return mask ? 1 - INF<ll> : 0LL; }, 1);
+
+    ProjectSelectionProblem<ll> extreme(3);
+    extreme.add_true_profit(0, 7);
+    extreme.add_true_profit(2, LLONG_MIN);
+    extreme.add_penalty(0, 1, LLONG_MAX);
+    extreme.add_penalty(1, 2, LLONG_MAX);
+    value = extreme.solve();
+    assert(value == 0 && extreme.get_selected() == vector<int>(3, 0));
+    extreme.force_true(0);
+    value = extreme.solve();
+    assert(value == -INF<ll> && extreme.get_selected().empty());
 
     mt19937 rng(66), group_rng(540);
     for (int tc = 0; tc < 10000; ++tc) {
@@ -132,8 +203,15 @@ void self_check() {
             }
         }
         optional<ll> best;
-        for (int mask = 0; mask < (1 << n); ++mask)
-            if (valid[mask] && (!best || score(mask) > *best)) best = score(mask);
+        int smallest = (1 << n) - 1;
+        for (int mask = 0; mask < (1 << n); ++mask) {
+            if (!valid[mask]) continue;
+            ll current = score(mask);
+            if (!best || current > *best) {
+                best = current;
+                smallest = mask;
+            } else if (current == *best) smallest &= mask;
+        }
         auto result = mixed.solve();
         assert(result == best.value_or(-INF<ll>));
         const auto &selected = mixed.get_selected();
@@ -143,6 +221,7 @@ void self_check() {
             assert(int(selected.size()) == mixed.size());
             int mask = 0;
             for (int i = 0; i < n; ++i) mask |= selected[i] << i;
+            assert(mask == smallest);
             assert(valid[mask] && score(mask) == *best);
         }
         if (tc >= 100) continue;
@@ -158,5 +237,7 @@ void self_check() {
 }
 
 int main() {
+    check_paths();
+    check_rerouting();
     self_check();
 }
