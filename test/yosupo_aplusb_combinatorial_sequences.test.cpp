@@ -10,7 +10,25 @@ using ull = unsigned long long;
 #include "../math/combinatorics/bernoulli_numbers.cpp"
 #include "../math/combinatorics/bell_numbers.cpp"
 
+void check_bernoulli(int n) {
+    auto b = bernoulli_numbers(n);
+    assert(int(b.size()) == n + 1);
+    Factorial<> f(n + 1);
+    poly left(n + 1), right(n + 1);
+    for (int i = 0; i <= n; ++i) {
+        if (i > 1 && (i & 1)) assert(b[i] == mint(0));
+        left[i] = b[i] * f.inv_fact(i);
+        right[i] = f.inv_fact(i + 1);
+    }
+    auto product = left * right;
+    assert(product[0] == mint(1));
+    for (int i = 1; i <= n; ++i) assert(product[i] == mint(0));
+}
+
 int main() {
+    for (int bound : {2, 3, 33, 34, 35, 255, 256, 257, 4096, 4097, 32767, 32768}) {
+        check_bernoulli(bound);
+    }
     constexpr int n = 192;
     vector<vector<mint>> first(n + 1, vector<mint>(n + 1));
     auto second = first;
