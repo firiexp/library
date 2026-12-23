@@ -56,6 +56,41 @@ int main() {
     check(vector<int>{5, 4, 3, 2, 1, 0}, rng);
     check(vector<int>{0, 0, 0, 0}, rng);
     check(vector<long long>{LLONG_MIN, 0, LLONG_MAX, 1, -1}, rng);
+    for (int width : {1, 2, 3, 31, 32, 33, 63, 64, 65, 127, 128, 129, 252, 255, 256, 257, 511, 512}) {
+        int left = 7, end = left + width;
+        vector<long long> v(end + 3, LLONG_MIN);
+        iota(v.begin() + left, v.begin() + end, 0LL);
+        shuffle(v.begin() + left, v.begin() + end, rng);
+        vector<pair<int, int>> qs;
+        for (int i = left; i <= end; ++i) qs.emplace_back(left, i);
+        vector<int> prefix;
+        int mex = 0;
+        vector<char> seen(width + 1);
+        for (int r = left; r <= end; ++r) {
+            if (r > left) seen[v[r - 1]] = true;
+            while (seen[mex]) ++mex;
+            prefix.push_back(mex);
+        }
+        assert(static_range_mex(v, qs) == prefix);
+        reverse(qs.begin(), qs.end());
+        reverse(prefix.begin(), prefix.end());
+        assert(static_range_mex(v, qs) == prefix);
+        qs.emplace_back(left + 1, end);
+        qs.emplace_back(0, end);
+        qs.emplace_back(end, end);
+        prefix.push_back(v[left]);
+        prefix.push_back(width);
+        prefix.push_back(0);
+        assert(static_range_mex(v, qs) == prefix);
+        vector<pair<int, int>> sparse{{left, end}, {left, end - 1}, {left, left}};
+        assert(static_range_mex(v, sparse) == vector<int>({width, int(v[end - 1]), 0}));
+    }
+    check(vector<unsigned long long>{ULLONG_MAX, 0, 1, 2, ULLONG_MAX - 1}, rng);
+    vector<signed char> small(128);
+    iota(small.begin(), small.end(), 0);
+    assert(static_range_mex(small, {{0, 128}, {1, 128}, {0, 127}}) == vector<int>({128, 0, 127}));
+    vector<__int128_t> wide{0, __int128_t(1) << 90, 2, 1, -(__int128_t(1) << 90)};
+    assert(static_range_mex(wide, {{0, 5}, {2, 3}, {0, 2}}) == vector<int>({3, 0, 1}));
     vector<int> alphabet{-1, 0, 1, 2, 100};
     for (int n = 0, count = 1; n <= 6; ++n, count *= (int)alphabet.size()) {
         for (int mask = 0; mask < count; ++mask) {
