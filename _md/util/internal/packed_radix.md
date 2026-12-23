@@ -4,7 +4,7 @@ documentation_of: //util/internal/packed_radix.cpp
 ---
 
 ## 説明
-長方形の和集合の走査線処理と `StaticRectangleAddRectangleSum` で使う内部部品。`uint64_t` の上位32ビットにキー、下位32ビットに要素番号を格納する。
+長方形の和集合の走査線処理、`StaticRectangleAddRectangleSum`、整数点群のドロネー三角形分割で使う内部部品。`uint64_t` の上位32ビットにキー、下位32ビットに要素番号を格納する。
 
 ## できること
 `keys` の要素数を $N$ とする。

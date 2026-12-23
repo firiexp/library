@@ -5,7 +5,7 @@
 #include "../../graph/spanning_tree/kruskal.cpp"
 
 inline vector<pair<int, int>> euclidean_mst(const vector<IntPoint> &points) {
-    auto mesh = delaunay_triangulation(points);
+    auto mesh = delaunay_triangulation(points, false);
     for (int i = 0; i < (int)points.size(); ++i) {
         int rep = mesh.representative[i];
         if (i != rep) mesh.edges.emplace_back(rep, i);

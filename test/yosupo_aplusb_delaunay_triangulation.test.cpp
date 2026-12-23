@@ -17,6 +17,10 @@ bool strictly_inside_circle(IntPoint a, IntPoint b, IntPoint c, IntPoint p) {
 
 void check_triangulation(const vector<IntPoint> &p) {
     auto mesh = delaunay_triangulation(p);
+    auto graph = delaunay_triangulation(p, false);
+    assert(graph.representative == mesh.representative);
+    assert(graph.edges == mesh.edges);
+    assert(graph.triangles.empty());
     vector<int> ids;
     int n = p.size();
     assert((int)mesh.representative.size() == n);
@@ -143,12 +147,28 @@ int main() {
     check({{-B, -B}, {B, B}, {-B, B}, {B, -B}});
     check({{B, 1}, {-1, B}, {-B, -1}, {1, -B}, {0, -B}});
     check({{-B, -B}, {B, B - 1}, {B - 1, B - 2}, {B - 2, B - 3}, {-B + 1, -B + 1}});
+    vector<IntPoint> line;
+    for (int i = 0; i < 32768; ++i) line.emplace_back(17 * i, -23 * i);
+    shuffle(line.begin(), line.end(), rng);
+    auto path = delaunay_triangulation(line);
+    assert(path.edges.size() == line.size() - 1 && path.triangles.empty());
+    for ([[maybe_unused]] auto [i, j] : path.edges) assert(abs(line[i].x - line[j].x) == 17);
     vector<IntPoint> circle;
     for (int x = -5; x <= 5; ++x) for (int y = -5; y <= 5; ++y) {
         if (x * x + y * y == 25) circle.emplace_back(x * (B / 5), y * (B / 5));
     }
     shuffle(circle.begin(), circle.end(), rng);
     check(circle);
+    vector<IntPoint> repeated;
+    for (int x : {-B, -B + 1, -2048, -1, 0, 1, 2048, B - 1, B}) {
+        for (int y : {-B, -4194304, 0, 4194304, B}) {
+            for (int i = 0; i < 30; ++i) repeated.emplace_back(x, y);
+        }
+    }
+    shuffle(repeated.begin(), repeated.end(), rng);
+    check(repeated);
+    sort(repeated.begin(), repeated.end());
+    check_triangulation(repeated);
     uniform_int_distribution<int> large(-B, B);
     for (int trial = 0; trial < 1200; ++trial) {
         vector<IntPoint> p(3 + rng() % 22);

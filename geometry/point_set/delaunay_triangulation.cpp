@@ -2,6 +2,7 @@
 #define FIRIEXP_LIBRARY_GEOMETRY_POINT_SET_DELAUNAY_TRIANGULATION_CPP
 
 #include "../basic/int_point.cpp"
+#include "../../util/internal/packed_radix.cpp"
 
 struct DelaunayTriangulation {
     vector<pair<int, int>> edges;
@@ -12,39 +13,45 @@ struct DelaunayTriangulation {
 namespace delaunay_detail {
 class Builder {
     struct Site {
-        IntPoint point;
-        long long lift;
-        int id;
+        int x, y, id;
+    };
+    struct Angle {
+        long long area, dot;
+        bool contains(const Angle &p) const {
+            return __int128(dot) * p.area > __int128(p.dot) * area;
+        }
     };
     struct HalfEdge {
         int from, next, prev;
     };
     vector<Site> sites;
     vector<HalfEdge> edges;
-    vector<int> free_edges;
+    int first_free = -1, active = 0;
 
     int from(int e) const { return edges[e].from; }
     int to(int e) const { return from(e ^ 1); }
     int next_left(int e) const { return edges[e ^ 1].prev; }
 
     long long turn(int a, int b, int c) const {
-        return cross_ll(sites[a].point, sites[b].point, sites[c].point);
+        long long x = sites[b].x - sites[a].x, y = sites[b].y - sites[a].y;
+        return x * (sites[c].y - sites[a].y) - y * (sites[c].x - sites[a].x);
     }
 
-    bool inside_circle(int a, int b, int c, int d) const {
-        auto height = [&](int i) { return __int128(sites[i].lift - sites[d].lift); };
-        return height(a) * turn(d, b, c) + height(b) * turn(d, c, a)
-             + height(c) * turn(d, a, b) > 0;
+    Angle angle(int a, int b, int c) const {
+        long long x = sites[c].x - sites[a].x, y = sites[c].y - sites[a].y;
+        long long u = sites[c].x - sites[b].x, v = sites[c].y - sites[b].y;
+        return {x * v - y * u, x * u + y * v};
     }
 
     int make_edge(int a, int b) {
         int e;
-        if (free_edges.empty()) {
+        ++active;
+        if (first_free == -1) {
             e = edges.size();
             edges.resize(e + 2);
         } else {
-            e = free_edges.back();
-            free_edges.pop_back();
+            e = first_free;
+            first_free = edges[e].next;
         }
         edges[e] = {a, e, e};
         edges[e ^ 1] = {b, e ^ 1, e ^ 1};
@@ -70,7 +77,10 @@ class Builder {
             edges[edges[i].next].prev = edges[i].prev;
             edges[i].from = -1;
         }
-        free_edges.push_back(e & ~1);
+        --active;
+        e &= ~1;
+        edges[e].next = first_free;
+        first_free = e;
     }
 
     pair<int, int> triangulate(int l, int r) {
@@ -97,27 +107,31 @@ class Builder {
         if (from(left) == from(left_outer)) left_outer = base ^ 1;
         if (from(right) == from(right_outer)) right_outer = base;
         while (true) {
-            auto above = [&](int e) { return turn(to(base), from(base), to(e)) > 0; };
+            int a = to(base), b = from(base);
             int lc = edges[base ^ 1].next, rc = edges[base].prev;
-            if (above(lc)) {
-                int next = edges[lc].next;
-                while (inside_circle(to(base), from(base), to(lc), to(next))) {
+            auto u = angle(a, b, to(lc)), v = angle(a, b, to(rc));
+            if (u.area > 0) {
+                while (true) {
+                    int next = edges[lc].next;
+                    auto w = angle(a, b, to(next));
+                    if (!u.contains(w)) break;
                     erase_edge(lc);
                     lc = next;
-                    next = edges[lc].next;
+                    u = w;
                 }
             }
-            if (above(rc)) {
-                int prev = edges[rc].prev;
-                while (inside_circle(to(base), from(base), to(rc), to(prev))) {
+            if (v.area > 0) {
+                while (true) {
+                    int prev = edges[rc].prev;
+                    auto w = angle(a, b, to(prev));
+                    if (!v.contains(w)) break;
                     erase_edge(rc);
                     rc = prev;
-                    prev = edges[rc].prev;
+                    v = w;
                 }
             }
-            bool left_valid = above(lc), right_valid = above(rc);
-            if (!left_valid && !right_valid) break;
-            if (!left_valid || (right_valid && inside_circle(to(lc), from(lc), from(rc), to(rc)))) {
+            if (u.area <= 0 && v.area <= 0) break;
+            if (u.area <= 0 || (v.area > 0 && u.contains(v))) {
                 base = connect(rc, base ^ 1);
             } else {
                 base = connect(base ^ 1, lc ^ 1);
@@ -127,29 +141,52 @@ class Builder {
     }
 
 public:
-    DelaunayTriangulation run(const vector<IntPoint> &points) {
+    DelaunayTriangulation run(const vector<IntPoint> &points, bool with_triangles) {
         DelaunayTriangulation result;
-        vector<int> order(points.size());
-        iota(order.begin(), order.end(), 0);
-        sort(order.begin(), order.end(), [&](int a, int b) {
-            return points[a] == points[b] ? a < b : points[a] < points[b];
-        });
         result.representative.resize(points.size());
-        for (int id : order) {
+        auto add = [&](int id) {
             auto p = points[id];
-            if (sites.empty() || sites.back().point != p) {
-                sites.push_back({p, p.x * p.x + p.y * p.y, id});
+            if (sites.empty() || sites.back().x != p.x || sites.back().y != p.y) {
+                sites.push_back({int(p.x), int(p.y), id});
             }
             result.representative[id] = sites.back().id;
+        };
+        if (is_sorted(points.begin(), points.end())) {
+            for (int i = 0; i < (int)points.size(); ++i) add(i);
+        } else if (points.size() < 1024) {
+            vector<int> order(points.size());
+            iota(order.begin(), order.end(), 0);
+            sort(order.begin(), order.end(), [&](int a, int b) {
+                return points[a] == points[b] ? a < b : points[a] < points[b];
+            });
+            for (int id : order) add(id);
+        } else {
+            vector<uint64_t> order(points.size()), buf;
+            auto key = [](long long x, unsigned id) {
+                return (uint64_t(x + 1000000000) << 32) | id;
+            };
+            for (int i = 0; i < (int)points.size(); ++i) order[i] = key(points[i].y, i);
+            packed_radix_detail::sort_by_high_word(order, buf);
+            for (auto &v : order) v = key(points[unsigned(v)].x, unsigned(v));
+            packed_radix_detail::sort_by_high_word(order, buf);
+            for (auto v : order) add(unsigned(v));
         }
         if (sites.size() < 2) return result;
-        triangulate(0, sites.size());
-        for (int e = 0; e < (int)edges.size(); ++e) {
+        int n = sites.size(), k = 2;
+        while (k < n && turn(0, 1, k) == 0) ++k;
+        edges.reserve(k == n ? 2 * (sites.size() - 1) : 6 * sites.size());
+        triangulate(0, n);
+        result.edges.reserve(active);
+        if (with_triangles) result.triangles.reserve(active + 1 - sites.size());
+        for (int e = 0; e < (int)edges.size(); e += 2) {
             if (from(e) < 0) continue;
             int a = from(e), b = to(e);
-            if (e % 2 == 0) result.edges.push_back(minmax(sites[a].id, sites[b].id));
-            int next = next_left(e), c = to(next);
-            if (a < b && a < c && next_left(next_left(next)) == e && turn(a, b, c) > 0) {
+            result.edges.push_back(minmax(sites[a].id, sites[b].id));
+            if (!with_triangles) continue;
+            int side = e + (a > b);
+            if (a > b) swap(a, b);
+            int next = next_left(side), c = to(next);
+            if (a < c && next_left(next_left(next)) == side && turn(a, b, c) > 0) {
                 result.triangles.push_back({sites[a].id, sites[b].id, sites[c].id});
             }
         }
@@ -158,8 +195,8 @@ public:
 };
 }
 
-inline DelaunayTriangulation delaunay_triangulation(const vector<IntPoint> &points) {
-    return delaunay_detail::Builder().run(points);
+inline DelaunayTriangulation delaunay_triangulation(const vector<IntPoint> &points, bool with_triangles = true) {
+    return delaunay_detail::Builder().run(points, with_triangles);
 }
 
 #endif
