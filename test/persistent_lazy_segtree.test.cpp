@@ -40,12 +40,13 @@ void exercise(vector<typename M::T> initial, Operation operation, mt19937 &rng) 
     PersistentLazySegmentTree<M> seg(initial);
     assert(seg.versions() == 1 && seg.latest_version() == 0);
     assert(seg.node.size() == (n ? 2 * (size_t)n - 1 : 0));
+    auto allocated = [&] { return seg.node.size() + seg.pending_count; };
     vector<vector<T>> model{initial};
     auto check = [&](int t, int l, int r) {
         T expected = M::e();
         for (int i = l; i < r; ++i) expected = M::f(expected, model[t][i]);
         const auto &immutable = seg;
-        size_t size = seg.node.size(), capacity = seg.node.capacity();
+        size_t size = allocated(), capacity = seg.node.capacity();
         assert(immutable.query(t, l, r) == expected);
         if (l == 0 && r == n) assert(immutable.all_query(t) == expected);
         if (r - l == 1) assert(immutable.get(t, l) == expected);
@@ -54,29 +55,29 @@ void exercise(vector<typename M::T> initial, Operation operation, mt19937 &rng) 
             if (l == 0 && r == n) assert(immutable.all_query() == expected);
             if (r - l == 1) assert(immutable.get(l) == expected);
         }
-        assert(seg.node.size() == size && seg.node.capacity() == capacity);
+        assert(allocated() == size && seg.node.capacity() == capacity);
         assert(seg.versions() == (int)model.size());
     };
     auto update = [&](int t, int l, int r, const typename M::L &op) {
         auto values = model[t];
         for (int i = l; i < r; ++i) values[i] = M::g(values[i], op);
-        size_t before = seg.node.size();
+        size_t before = allocated();
         int id = t == seg.latest_version() ? seg.apply(l, r, op) : seg.apply(t, l, r, op);
         assert(id == (int)model.size());
         model.push_back(std::move(values));
-        assert(seg.node.size() - before <= (size_t)(8 * height + 1));
-        if (l == r) assert(seg.node.size() == before);
+        assert(allocated() - before <= (size_t)(4 * height + 1));
+        if (l == r) assert(allocated() == before);
         return id;
     };
     auto copy = [&](int dst, int src, int l, int r) {
         auto values = model[dst];
         for (int i = l; i < r; ++i) values[i] = model[src][i];
-        size_t before = seg.node.size();
+        size_t before = allocated();
         int id = dst == seg.latest_version() ? seg.copy_range(src, l, r) : seg.copy_range(dst, src, l, r);
         assert(id == (int)model.size());
         model.push_back(std::move(values));
-        assert(seg.node.size() - before <= (size_t)(8 * height + 1));
-        if (l == r || dst == src || (l == 0 && r == n)) assert(seg.node.size() == before);
+        assert(allocated() - before <= (size_t)(4 * height + 1));
+        if (l == r || dst == src || (l == 0 && r == n)) assert(allocated() == before);
         return id;
     };
     int a = update(0, 0, n, operation()), b = update(a, 0, n, operation());
@@ -112,8 +113,9 @@ void shared_copy_check() {
     int a = seg.apply(0, 0, 1, {2, 3});
     auto unchanged = [&](int dst, int src, int l, int r) {
         size_t before = seg.node.size();
-        int version = seg.versions();
-        assert(seg.copy_range(dst, src, l, r) == version);
+        int version = seg.versions(), ops = seg.pending_count;
+        int result = seg.copy_range(dst, src, l, r);
+        assert(result == version && seg.pending_count == ops);
         assert(seg.versions() == version + 1);
         assert(seg.node.size() == before && seg.root[version] == seg.root[dst]);
     };
@@ -125,14 +127,48 @@ void shared_copy_check() {
     int c = seg.apply(b, 16, 17, {0, 10});
     unchanged(b, c, 2, 6);
     unchanged(c, b, 2, 6);
+    size_t before = seg.node.size();
+    int ops = seg.pending_count;
     int d = seg.apply(0, 0, 17, {2, 1});
     int e = seg.apply(0, 0, 17, {3, 2});
-    assert(seg.node[seg.root[d]].left == seg.node[seg.root[e]].left);
+    assert(seg.node.size() == before && seg.pending_count == ops + 2);
+    assert(seg.root[d] != seg.root[e]);
     int f = seg.copy_range(d, e, 3, 14);
     for (int k = 0; k < 17; ++k) {
         assert(seg.query(d, k, k + 1)[0] == 3);
         assert(seg.query(e, k, k + 1)[0] == 5);
         assert(seg.query(f, k, k + 1)[0] == (3 <= k && k < 14 ? 5 : 3));
+    }
+}
+
+void full_range_check() {
+    using M = AffineSum;
+    vector<M::T> values(19, {1, 1}), expected{{1, 1}};
+    PersistentLazySegmentTree<M> seg(values);
+    for (int i = 1; i <= 5000; ++i) {
+        M::L op{i % 7, i};
+        seg.apply(0, 19, op);
+        expected.push_back(M::g(expected.back(), op));
+        assert(seg.get(i % 19) == expected.back());
+    }
+    assert(seg.node.size() == 37 && seg.pending_count == 5000);
+    for (int t : {1, 2047, 2048, 2049, 4096, 5000}) {
+        int u = seg.copy_range(5000, t, 3, 16);
+        int v = seg.set(u, 4, {3, 1});
+        int w = seg.apply(v, 2, 10, {5, 7});
+        size_t before = seg.node.size();
+        int ops = seg.pending_count;
+        for (int k = 0; k < 19; ++k) {
+            auto x = expected[3 <= k && k < 16 ? t : 5000];
+            assert(seg.get(u, k) == x);
+            if (k == 4) x = {3, 1};
+            if (2 <= k && k < 10) x = M::g(x, {5, 7});
+            assert(seg.get(w, k) == x && seg.get(t, k) == expected[t]);
+            auto short_enough = [&](M::T sum) { return sum[1] <= k; };
+            assert(seg.search_right(w, 0, short_enough) == k);
+            assert(seg.search_left(w, 19, short_enough) == 19 - k);
+        }
+        assert(seg.pending_count == ops && seg.node.size() == before);
     }
 }
 
@@ -178,10 +214,29 @@ void reserve_check() {
     assert(seg.all_query(b)[0] == 13 && seg.all_query(c)[0] == 63);
 }
 
+void search_descent_check() {
+    constexpr int n = 1024;
+    PersistentLazySegmentTree<AffineSum> tree(vector<AffineSum::T>(n, {1, 1}));
+    int t = tree.apply(0, n, {1, 2});
+    int calls = 0;
+    auto cond = [&](AffineSum::T v) {
+        ++calls;
+        return v[0] <= 3 * (n - 1);
+    };
+    [[maybe_unused]] int r = tree.search_right(t, 0, cond);
+    assert(r == n - 1 && calls <= 11);
+    calls = 0;
+    [[maybe_unused]] int l = tree.search_left(t, n, cond);
+    assert(l == 1 && calls <= 11);
+    assert(tree.all_query(0)[0] == n);
+}
+
 int main() {
+    search_descent_check();
     reserve_check();
     size_constructor_check();
     shared_copy_check();
+    full_range_check();
     for (unsigned seed : {39u, 2026u, 998244353u}) {
         mt19937 rng(seed);
         for (int trial = 0; trial < 40; ++trial) {
