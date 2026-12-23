@@ -78,6 +78,32 @@ void self_check() {
         }
         check(a);
     }
+    for (int tc = 0; tc < 800; ++tc) {
+        int n = 1 + rng() % 32;
+        DFA<8> a{vector<array<int, 8>>(n), vector<char>(n), int(rng() % n)};
+        for (int v = 0; v < n; ++v) {
+            a.accept[v] = tc % 5 == 0 || rng() % 6 == 0;
+            a.next[v].fill(-1);
+            a.next[v][0] = (v + 1) % n;
+            for (int c = 1; c <= tc % 8; ++c) a.next[v][c] = rng() % n;
+            shuffle(a.next[v].begin(), a.next[v].end(), rng);
+        }
+        check(a);
+    }
+    DFA<64> sparse{vector<array<int, 64>>(4096), vector<char>(4096), 0};
+    for (int v = 0; v < 4096; ++v) {
+        sparse.next[v].fill(-1);
+        sparse.next[v][v % 64] = (v + 1) % 4096;
+    }
+    sparse.accept.back() = true;
+    auto reduced = minimize(sparse);
+    assert(reduced.next.size() == sparse.next.size());
+    equivalent(sparse, reduced);
+    sparse.next[0][1] = 4096;
+    sparse.next.push_back({});
+    sparse.next.back().fill(4096);
+    sparse.accept.push_back(false);
+    assert(minimize(sparse).next == reduced.next);
     check(DFA<2>{});
     check(avoid_patterns<2, 'a'>({}));
     check(avoid_patterns<2, 'a'>({""}));
