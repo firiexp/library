@@ -38,6 +38,27 @@ void self_check() {
         assert(LCS_bit(b, a) == dp.back().back());
         assert(a == original_a && b == original_b);
     }
+    lcs_bit_detail::Rows rows;
+    for (int width : {2049, 64, 1, 65, 448, 449, 511, 512, 513, 127, 31, 1025}) {
+        string pattern(width, '\xff'), text(1027, '\0');
+        for (int j = 0; j < width; j += 63) pattern[j] = char(j % 7);
+        for (int i = 0; i < int(text.size()); i += 3) text[i] = char(i % 11);
+        rows.compute(text.rbegin(), text.rend(), pattern.rbegin(), width);
+        vector<int> lengths(width + 1);
+        for (auto it = text.rbegin(); it != text.rend(); ++it) {
+            int prev = 0;
+            for (int j = 0; j < width; ++j) {
+                int old = lengths[j + 1];
+                lengths[j + 1] = *it == pattern[width - 1 - j] ? prev + 1 : max(old, lengths[j]);
+                prev = old;
+            }
+        }
+        vector<ull> expected((width + 63) / 64);
+        for (int j = 0; j < width; ++j) {
+            if (lengths[j] < lengths[j + 1]) expected[j / 64] |= 1ULL << (j % 64);
+        }
+        assert(rows.dp == expected);
+    }
     mt19937_64 words(162);
     for (int size = 1; size <= 33; ++size) {
         for (int tc = 0; tc < 1000; ++tc) {
@@ -45,6 +66,12 @@ void self_check() {
             for (int i = 0; i < size; ++i) {
                 dp[i] = tc % 5 == 0 ? 0 : tc % 5 == 1 ? ~0ULL : words();
                 p[i] = tc % 3 == 0 ? 0 : tc % 3 == 1 ? ~0ULL : words();
+            }
+            if (tc < size) {
+                fill(p.begin(), p.end(), 0);
+                fill(dp.begin(), dp.end(), 0);
+                p[tc] = 1;
+                dp.back() = 1ULL << 63;
             }
             auto expected = dp;
             ull shift = 1, borrow = 0;
