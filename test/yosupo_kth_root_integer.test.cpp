@@ -1,5 +1,7 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/kth_root_integer"
 
+#include <cassert>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <string>
