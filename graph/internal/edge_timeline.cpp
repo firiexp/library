@@ -2,6 +2,7 @@
 #define FIRIEXP_LIBRARY_GRAPH_INTERNAL_EDGE_TIMELINE_CPP
 
 #include "../../datastructure/container/hash_map.cpp"
+#include "../../util/internal/packed_radix.cpp"
 
 namespace graph_detail {
 struct EdgeTimeline {
@@ -19,14 +20,15 @@ struct EdgeTimeline {
 
 private:
     using EdgeKey = unsigned long long;
-    struct Lifetime {
-        int count = 0, start = 0;
-        size_t index = 0;
+    struct OpenEdge {
+        EdgeKey key;
+        int start, count;
     };
-    HashMap<EdgeKey, Lifetime> active;
-    vector<EdgeKey> active_keys;
+    HashMap<EdgeKey, size_t> index;
+    vector<OpenEdge> active;
 
     static EdgeKey key(int a, int b) {
+        assert(0 <= a && 0 <= b);
         auto [u, v] = minmax(a, b);
         return (EdgeKey(u) << 32) | unsigned(v);
     }
@@ -37,53 +39,72 @@ private:
 
 public:
     explicit EdgeTimeline(int q) : q(q) {
+        assert(q >= 0);
         sz = 1;
         while (sz < q) sz <<= 1;
     }
 
     void insert(int t, int a, int b) {
+        assert(0 <= t && t <= q);
         EdgeKey k = key(a, b);
-        auto &state = active[k];
-        if (state.count++ == 0) {
-            state.start = t;
-            state.index = active_keys.size();
-            active_keys.push_back(k);
-        }
+        auto &pos = index[k];
+        if (!pos) {
+            active.push_back({k, t, 1});
+            pos = active.size();
+        } else ++active[pos - 1].count;
     }
 
     void erase(int t, int a, int b) {
+        assert(0 <= t && t <= q);
         EdgeKey k = key(a, b);
-        auto it = active.find(k);
-        if (--it->count == 0) {
-            pend.emplace_back(make_pair(it->start, t), endpoints(k));
-            if (it->index + 1 != active_keys.size()) {
-                EdgeKey last = active_keys.back();
-                active_keys[it->index] = last;
-                active.find(last)->index = it->index;
-            }
-            active_keys.pop_back();
-            active.erase(k);
+        auto it = index.find(k);
+        assert(it);
+        size_t pos = *it;
+        auto &e = active[pos - 1];
+        if (--e.count) return;
+        pend.emplace_back(make_pair(e.start, t), endpoints(k));
+        if (pos != active.size()) {
+            e = active.back();
+            *index.find(e.key) = pos;
         }
+        active.pop_back();
+        index.erase(k);
     }
 
     void build(bool ordered) {
-        vector<pair<EdgeKey, int>> open_edges;
-        open_edges.reserve(active_keys.size());
-        for (EdgeKey k : active_keys) open_edges.emplace_back(k, active.find(k)->start);
-        if (ordered && !is_sorted(open_edges.begin(), open_edges.end()))
-            sort(open_edges.begin(), open_edges.end());
+        vector<uint64_t> order;
+        auto less = [](const OpenEdge &a, const OpenEdge &b) { return a.key < b.key; };
+        if (ordered && !is_sorted(active.begin(), active.end(), less)) {
+            vector<uint64_t> tmp;
+            order.resize(active.size());
+            for (size_t i = 0; i < active.size(); ++i) order[i] = (active[i].key << 32) | i;
+            packed_radix_detail::sort_by_high_word(order, tmp);
+            for (auto &k : order) {
+                uint32_t i = k;
+                k = (active[i].key & ~uint64_t(UINT32_MAX)) | i;
+            }
+            packed_radix_detail::sort_by_high_word(order, tmp);
+        }
 
         auto enumerate = [&](auto visit) {
             auto add = [&](int l, int r, const pair<int, int> &e) {
-                for (l += sz, r += sz; l < r; l >>= 1, r >>= 1) {
-                    if (l & 1) visit(l++, e);
-                    if (r & 1) visit(--r, e);
+                unsigned u = unsigned(sz) + l, v = unsigned(sz) + r;
+                while (u < v && u + (u & -u) <= v) {
+                    visit(u >> __builtin_ctz(u), e);
+                    u += u & -u;
+                }
+                while (u < v) {
+                    visit((v >> __builtin_ctz(v)) - 1, e);
+                    v &= v - 1;
                 }
             };
             for (auto &&[range, e] : pend) add(range.first, range.second, e);
-            for (auto [k, start] : open_edges) add(start, q, endpoints(k));
+            for (size_t i = 0; i < active.size(); ++i) {
+                const auto &e = active[order.empty() ? i : uint32_t(order[i])];
+                add(e.start, q, endpoints(e.key));
+            }
         };
-        offset.assign(2 * sz + 2, 0);
+        offset.assign(2 * size_t(sz) + 2, 0);
         enumerate([&](int k, const auto &) { ++offset[k + 2]; });
         for (size_t i = 1; i < offset.size(); ++i) offset[i] += offset[i - 1];
         events.resize(offset.back());
@@ -92,15 +113,28 @@ public:
 
     template <class Enter, class Leave, class Leaf>
     void dfs(const Enter &enter, const Leave &leave, const Leaf &leaf, int k = 1) {
-        EdgeRange edges{events.cbegin() + offset[k], events.cbegin() + offset[k + 1]};
-        enter(k, edges);
-        if (k < sz) {
-            dfs(enter, leave, leaf, k << 1);
-            dfs(enter, leave, leaf, k << 1 | 1);
-        } else if (k - sz < q) {
-            leaf(k - sz);
+        assert(1 <= k && size_t(k) < 2 * size_t(sz) && !offset.empty());
+        auto edges = [&](int v) {
+            return EdgeRange{events.cbegin() + offset[v], events.cbegin() + offset[v + 1]};
+        };
+        int v = k;
+        for (;;) {
+            auto range = edges(v);
+            enter(v, range);
+            if (v < sz) {
+                v <<= 1;
+                continue;
+            }
+            if (v - sz < q) leaf(v - sz);
+            for (;;) {
+                leave(v, range);
+                if (v == k) return;
+                if (!(v & 1)) break;
+                v >>= 1;
+                range = edges(v);
+            }
+            ++v;
         }
-        leave(k, edges);
     }
 };
 }

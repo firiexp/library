@@ -103,7 +103,46 @@ void check_history() {
     assert(uf.get_state() == 0 && uf.count() == n);
 }
 
+void check_open_edges() {
+    graph_detail::EdgeTimeline timeline(33);
+    vector<pair<int, int>> edges;
+    mt19937 rng(165);
+    for (int i = 0; i < 4096; ++i) {
+        int u = i / 128 * (1 << 24), v = INT_MAX - (i % 128) * 19;
+        edges.emplace_back(u, v);
+    }
+    edges.emplace_back(0, 0);
+    edges.emplace_back(INT_MAX, INT_MAX);
+    shuffle(edges.begin(), edges.end(), rng);
+    for (auto [u, v] : edges) {
+        timeline.insert(0, v, u);
+        timeline.insert(0, u, v);
+        timeline.erase(1, u, v);
+    }
+    auto sorted = edges;
+    sort(sorted.begin(), sorted.end());
+    for (bool ordered : {true, false, true}) {
+        timeline.build(ordered);
+        int visited = 0;
+        timeline.dfs([&](int k, const auto &range) {
+            if (k == 2 || k == 96) {
+                auto actual = vector<pair<int, int>>(range.begin(), range.end());
+                assert(actual == (ordered ? sorted : edges));
+                ++visited;
+            } else assert(range.size() == 0);
+        }, [](int, const auto &) {}, [](int) {});
+        assert(visited == 2);
+        int time = 0;
+        timeline.dfs([](int, const auto &) {}, [](int, const auto &) {}, [&](int t) {
+            assert(t == time);
+            ++time;
+        }, 2);
+        assert(time == 32);
+    }
+}
+
 int main() {
+    check_open_edges();
     check_history();
     UndoableUnionFind uf(4);
     uf.unite(0, 1);
