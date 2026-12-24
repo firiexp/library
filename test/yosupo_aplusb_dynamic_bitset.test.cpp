@@ -253,7 +253,10 @@ void shift_or_check() {
                 for (bool left : {false, true}) {
                     DynamicBitset bs(n);
                     vector<int> a(n);
-                    for (int i = 0; i < n; ++i) bs.assign(i, a[i] = (mask >> i) & 1);
+                    for (int i = 0; i < n; ++i) {
+                        a[i] = (mask >> i) & 1;
+                        bs.assign(i, a[i]);
+                    }
                     check_shift_or(bs, a, s, left);
                 }
             }
@@ -264,7 +267,10 @@ void shift_or_check() {
         for (int rep = 0; rep < 100; ++rep) {
             DynamicBitset bs(n);
             vector<int> a(n);
-            for (int i = 0; i < n; ++i) bs.assign(i, a[i] = (rng() % 7 == 0));
+            for (int i = 0; i < n; ++i) {
+                a[i] = (rng() % 7 == 0);
+                bs.assign(i, a[i]);
+            }
             for (int s : {-1, 0, 1, 63, 64, 65, n - 1, n, n + 1}) {
                 for (bool left : {false, true}) {
                     auto copy = bs;
@@ -274,7 +280,10 @@ void shift_or_check() {
             }
             for (int step = 0; step < 100; ++step) {
                 if (step % 7 == 0) {
-                    for (int i = 0; i < n; ++i) bs.assign(i, a[i] = (rng() % 17 == 0));
+                    for (int i = 0; i < n; ++i) {
+                        a[i] = (rng() % 17 == 0);
+                        bs.assign(i, a[i]);
+                    }
                 }
                 check_shift_or(bs, a, (int)(rng() % (n + 3)) - 1, step & 1);
             }
@@ -294,7 +303,47 @@ void shift_or_check() {
     }
 }
 
+void check_wide_shift() {
+    mt19937_64 rng(7361);
+    for (int words : {15, 16, 17, 23, 24, 25, 31, 32, 33, 63, 64, 65,
+                      127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138}) {
+        for (int pad : {0, 1, 37}) {
+            int n = 64 * words - pad;
+            DynamicBitset bits(n);
+            for (int i = 0; i < n; ++i) bits.assign(i, rng() & 1);
+            for (int block : {0, 1, 3, 8}) {
+                for (int rem = 1; rem < 64; ++rem) {
+                    int s = 64 * block + rem;
+                    for (bool left : {false, true}) {
+                        DynamicBitset shifted = bits, joined = bits, parity = bits;
+                        if (left) {
+                            shifted <<= s;
+                            joined.or_shift_left(s);
+                            parity.xor_shift_left(s);
+                        } else {
+                            shifted >>= s;
+                            joined.or_shift_right(s);
+                            parity.xor_shift_right(s);
+                        }
+                        int count = 0;
+                        for (int i = 0; i < n; ++i) {
+                            int j = left ? i - s : i + s;
+                            bool value = 0 <= j && j < n && bits.test(j);
+                            count += value;
+                            assert(shifted.test(i) == value);
+                            assert(joined.test(i) == (value || bits.test(i)));
+                            assert(parity.test(i) == (value != bits.test(i)));
+                        }
+                        assert(shifted.count() == count);
+                    }
+                }
+            }
+        }
+    }
+}
+
 int main() {
+    check_wide_shift();
     static_assert(dynamic_bitset_detail::word_count(0) == 0);
     static_assert(dynamic_bitset_detail::word_count(63) == 1);
     static_assert(dynamic_bitset_detail::word_count(64) == 1);

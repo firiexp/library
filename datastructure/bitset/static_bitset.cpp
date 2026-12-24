@@ -337,7 +337,7 @@ public:
             return *this;
         }
 #if FIRIEXP_HAS_X86_SIMD
-        if ((s & 63) && M - (s >> 6) >= bitset_shift_detail::threshold_words &&
+        if ((s & 63) && M - (s >> 6) >= bitset_shift_detail::assign_threshold_words &&
             static_bitset_detail::has_avx2()) {
             bitset_shift_detail::shift<true, bitset_shift_detail::Operation::Assign>(
                 a, M, s >> 6, s & 63);
@@ -376,7 +376,7 @@ public:
             return *this;
         }
 #if FIRIEXP_HAS_X86_SIMD
-        if ((s & 63) && M - (s >> 6) >= bitset_shift_detail::threshold_words &&
+        if ((s & 63) && M - (s >> 6) >= bitset_shift_detail::assign_threshold_words &&
             static_bitset_detail::has_avx2()) {
             bitset_shift_detail::shift<false, bitset_shift_detail::Operation::Assign>(
                 a, M, s >> 6, s & 63);
@@ -401,7 +401,7 @@ public:
             for (int i = 0; i < last; ++i) {
                 a[i] = (a[i + block] >> rem) | (a[i + block + 1] << (B - rem));
             }
-            a[last] = a[M - 1] >> rem;
+            if constexpr (M > 0) a[last] = a[M - 1] >> rem;
         }
         fill(a + (M - block), a + M, 0);
         normalize();
@@ -453,7 +453,7 @@ public:
             for (int i = 0; i < last; ++i) {
                 a[i] |= (a[i + block] >> rem) | (a[i + block + 1] << (B - rem));
             }
-            a[last] |= a[M - 1] >> rem;
+            if constexpr (M > 0) a[last] |= a[M - 1] >> rem;
         }
         return *this;
     }
@@ -511,7 +511,7 @@ public:
             for (int i = 0; i < last; ++i) {
                 a[i] ^= (a[i + block] >> rem) | (a[i + block + 1] << (B - rem));
             }
-            a[last] ^= a[M - 1] >> rem;
+            if constexpr (M > 0) a[last] ^= a[M - 1] >> rem;
         }
         return *this;
     }
