@@ -20,17 +20,14 @@ struct MersenneArithmetic {
         return x >= mod ? x - mod : x;
     }
 
-    static Value product(Value x, Value y) {
-        __uint128_t z = (__uint128_t)x * y;
-        return (Value(z) & mod) + Value(z >> 61);
-    }
-
     static Value append(Value a, Value b, Value c) {
-        return reduce(product(a, b) + c);
+        __uint128_t z = (__uint128_t)a * b + c;
+        Value t = (Value(z) & mod) + Value(z >> 61);
+        return t >= mod ? t - mod : t;
     }
 
     static Value subtract(Value a, Value b, Value power) {
-        return reduce(a + 2 * mod - product(b, power));
+        return append(mod - b, power, a);
     }
 };
 }
