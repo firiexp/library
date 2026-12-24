@@ -4,8 +4,7 @@ documentation_of: //datastructure/wavelet_matrix/dynamic_weighted_wavelet_matrix
 ---
 
 ## 説明
-固定長配列に対して、点ごとの値・重みの変更と、位置区間・値区間に含まれる要素数と重み和を扱う。
-値の更新候補を構築前に登録し、候補ごとの有効状態を動的に管理する。
+固定長配列の値と重みを更新しながら、位置と値の両方が指定範囲に入る要素の個数と重み和を求める。
 
 ## できること
 $N$ は配列長、$M$ は初期値を含む候補の登録数、$\sigma$ は候補値の種類数とする。
@@ -24,7 +23,7 @@ $N$ は配列長、$M$ は初期値を含む候補の登録数、$\sigma$ は候
 - `add_value_candidate(k, x)`
   位置 `k` に代入する可能性がある値 `x` を登録する。構築後には呼べない。償却 $O(1)$
 - `build(v, w)`
-  初期値 `v` と初期重み `w` から構築する。初期値は候補へ自動で追加される。時間 $O(M \log M + M \log \sigma)$、領域 $O(M \log \sigma)$
+  初期値 `v` を候補に加え、初期重み `w` で構築する。時間 $O(M \log M)$、領域 $O(M \log \sigma)$
 - `bool set_value(k, x)`
   位置 `k` の値を `x` に変更する。登録候補になければ変更せず `false`。$O(\log \sigma \log M)$
 - `set_weight(k, w)`
