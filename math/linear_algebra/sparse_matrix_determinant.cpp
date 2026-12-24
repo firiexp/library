@@ -2,39 +2,9 @@
 #define FIRIEXP_LIBRARY_MATH_LINEAR_ALGEBRA_SPARSE_MATRIX_DETERMINANT_CPP
 
 #include "../../fps/recurrence/berlekamp_massey.cpp"
-
-template<class T>
-using SparseMatrix = vector<vector<pair<int, T>>>;
+#include "sparse_matrix.cpp"
 
 namespace wiedemann_detail {
-template<class T>
-constexpr unsigned firiexp_canonical_modulus(const T *) { return 0; }
-
-template<class T, class Terms>
-T dot(size_t n, Terms terms) {
-    constexpr unsigned mod = firiexp_canonical_modulus(static_cast<const T *>(nullptr));
-    if constexpr (mod && mod <= (1U << 31)) {
-        constexpr int batch = mod <= (1U << 30) ? 16 : 4;
-        unsigned long long sum = 0;
-        for (size_t i = 0; i < n;) {
-            size_t end = min(n, i + batch);
-            for (; i < end; ++i) {
-                auto [x, y] = terms(i);
-                sum += 1ULL * x.val * y.val;
-            }
-            sum %= mod;
-        }
-        return T::raw(sum);
-    } else {
-        T sum(0);
-        for (size_t i = 0; i < n; ++i) {
-            auto [x, y] = terms(i);
-            sum += x * y;
-        }
-        return sum;
-    }
-}
-
 template<class T, class Index>
 vector<T> project(const SparseMatrix<T>& a, const vector<T>& diagonal, mt19937_64& rng, int n, Index index) {
     uniform_int_distribution<unsigned> sample(0, T::get_mod() - 1);
