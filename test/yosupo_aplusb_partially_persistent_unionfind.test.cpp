@@ -14,7 +14,7 @@ void check(int n, const vector<pair<int, int>>& updates) {
             auto labels = snapshots.back();
             int from = labels[v], to = labels[u];
             replace(labels.begin(), labels.end(), from, to);
-            snapshots.push_back(move(labels));
+            snapshots.push_back(std::move(labels));
             int next = uf.unite(u, v);
             assert(next == t);
         }
@@ -47,6 +47,30 @@ int main() {
     check(6, {{0, 1}, {2, 3}, {2, 4}, {2, 3}, {1, 4}, {0, 5}});
     check(9, {{0, 1}, {2, 3}, {1, 0}, {3, 1}, {4, 5}, {6, 7}, {4, 6}, {0, 7}});
 
+    {
+        constexpr int n = 1 << 15;
+        PartiallyPersistentUnionFind uf(n);
+        vector<int> times{0};
+        for (int d = 1; d < n; d *= 2) {
+            int last = 0;
+            for (int i = 0; i < n; i += 2 * d) {
+                last = uf.unite(i, i + d);
+                assert(uf.size(last - 1, i + d) == d);
+                assert(uf.size(last, i) == 2 * d);
+                assert(uf.same_time(i, i + d) == last);
+                last = uf.unite(i + d, i);
+            }
+            times.push_back(last);
+        }
+        int size = 1;
+        for (int t : times) {
+            for (int v = 0; v < n; ++v) {
+                assert(uf.size(t, v) == size);
+                assert(uf.root(t, v) == v - v % size);
+            }
+            size *= 2;
+        }
+    }
     mt19937 rng(738);
     for (int trial = 0; trial < 200; ++trial) {
         int n = 1 + rng() % 16;
