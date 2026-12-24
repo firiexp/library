@@ -1,6 +1,8 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/eulerian_trail_undirected"
 
 #include <algorithm>
+#include <cassert>
+#include <limits>
 #include <vector>
 using namespace std;
 

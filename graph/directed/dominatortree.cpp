@@ -116,8 +116,8 @@ public:
     vector<int> bucket_head, bucket_next;
 
     void add_edge(int a, int b) {
-        constexpr unsigned max_edges = ~0u >> 1;
-        if (edges.size() >= max_edges) std::abort();
+        assert(0 <= a && a < n && 0 <= b && b < n);
+        assert(edges.size() < size_t(numeric_limits<int>::max()));
         edges.emplace_back(a, b);
     }
 
@@ -142,6 +142,7 @@ public:
 
     void build(int root) {
         if (n == 0) return;
+        assert(0 <= root && root < n);
         iota(uf_par.begin(), uf_par.end(), 0);
         iota(m.begin(), m.end(), 0);
         fill(semi.begin(), semi.end(), -1);

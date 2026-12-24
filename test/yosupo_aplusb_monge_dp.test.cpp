@@ -69,6 +69,8 @@ int main() {
         }
     }
     for (int h : {1, 2, 7, 8, 9, 15, 16, 17, 4096, 65537}) {
+        int levels = 0;
+        for (int len = h; len; len /= 2) ++levels;
         for (int w : {1, 2, 3, 127, 4096}) {
             for (int col : {0, w / 2, w - 1}) {
                 long long calls = 0;
@@ -78,7 +80,7 @@ int main() {
                     return abs(candidate - col) < abs(best - col);
                 });
                 assert(result == vector<int>(h, col));
-                assert(calls <= 4LL * (w - 1));
+                assert(calls <= 1LL * levels * (w - 1));
             }
             vector<int> columns(h);
             for (int& x : columns) x = rng() % w;
@@ -91,9 +93,7 @@ int main() {
                 return max(0, abs(candidate - target) - 1) < max(0, abs(best - target) - 1);
             });
             for (int i = 0; i < h; ++i) assert(result[i] == max(0, columns[i] - 1));
-            int levels = 0;
-            for (int len = h; len; len /= 2) ++levels;
-            assert(calls <= 1LL * (levels + 2) * (w - 1));
+            assert(calls <= 1LL * levels * (w - 1));
         }
     }
     for (int n : {0, 1, 2, 3, 4, 5, 7, 8, 9, 15, 16, 17, 31, 32, 33, 63, 64, 65, 255, 256, 257, 1024}) {

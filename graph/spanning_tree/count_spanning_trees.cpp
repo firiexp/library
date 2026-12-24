@@ -53,6 +53,7 @@ inline mint reduce(const vector<SpanningTreeEdge> &edges, vector<int> &degree,
     int pending = live - k;
     if (!pending) return factor;
     UnionFind forced(k);
+    vector<mint> splits;
     for (int id = 0; pending && id < int(edges.size()); ++id) {
         auto [u, v, weight] = edges[id];
         if (u == v || !degree[u] || !degree[v]) continue;
@@ -71,17 +72,30 @@ inline mint reduce(const vector<SpanningTreeEdge> &edges, vector<int> &degree,
             v ^= e.u ^ e.v;
         }
         if (split == mint(0)) {
-            if (!forced.unite(index[u], index[v])) return 0;
+            if (joined == mint(0) || !forced.unite(index[u], index[v])) return 0;
             factor *= joined;
         } else {
             factor *= split;
             if (u != v && joined != mint(0)) {
-                mint inverse = split.pow(mint::get_mod() - 2);
-                paths.push_back({u, v, joined * inverse});
+                paths.push_back({u, v, joined});
+                splits.push_back(split);
             }
         }
     }
     if (pending || factor == mint(0)) return 0;
+    if (!paths.empty()) {
+        vector<mint> prefix(paths.size());
+        mint prod = 1;
+        for (size_t i = 0; i < paths.size(); ++i) {
+            prefix[i] = prod;
+            prod *= splits[i];
+        }
+        mint inv = prod.pow(mint::get_mod() - 2);
+        for (size_t i = paths.size(); i-- > 0;) {
+            paths[i].weight *= inv * prefix[i];
+            inv *= splits[i];
+        }
+    }
     if (forced.count() < k) {
         vector<int> label(k, -1);
         k = 0;

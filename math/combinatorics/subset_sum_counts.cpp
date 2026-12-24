@@ -4,8 +4,8 @@
 #include "../../fps/core/ntt.cpp"
 
 namespace subset_sum_counts_detail {
-constexpr int small = 5;
-constexpr size_t sparse = 128;
+inline constexpr int small = 5;
+inline constexpr size_t sparse = 128;
 
 inline vector<mint> small_weights(vector<mint> counts, int last) {
     constexpr int capacity = small * (small + 1) / 2 + 1;

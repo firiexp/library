@@ -24,7 +24,7 @@ inline void update_scalar(Word *dp, const Word *p, int size) {
 }
 
 #if FIRIEXP_HAS_X86_SIMD
-__attribute__((target("avx2,popcnt"))) inline void update_avx2(Word *dp, const Word *p, int size) {
+__attribute__((target("avx2"))) inline void update_avx2(Word *dp, const Word *p, int size) {
     const __m256i sign = _mm256_set1_epi64x(numeric_limits<long long>::min());
     const __m256i bits = _mm256_setr_epi64x(1, 2, 4, 8);
     Word borrow = 0;
@@ -46,7 +46,7 @@ __attribute__((target("avx2,popcnt"))) inline void update_avx2(Word *dp, const W
     update_scalar_tail(dp + j, p + j, size - j, borrow);
 }
 
-__attribute__((target("avx2,popcnt,avx512f"))) inline void update_avx512(Word *dp, const Word *p, int size) {
+__attribute__((target("avx2,avx512f"))) inline void update_avx512(Word *dp, const Word *p, int size) {
     const __m512i one = _mm512_set1_epi64(1);
     Word borrow = 0;
     int j = 0;
@@ -68,7 +68,7 @@ __attribute__((target("avx2,popcnt,avx512f"))) inline void update_avx512(Word *d
 
 inline int backend() {
     static const int result = [] {
-        if (!FIRIEXP_SIMD_HAS_AVX2() || !FIRIEXP_SIMD_HAS_POPCNT()) return 0;
+        if (!FIRIEXP_SIMD_HAS_AVX2()) return 0;
         return FIRIEXP_SIMD_HAS_AVX512F() ? 2 : 1;
     }();
     return result;

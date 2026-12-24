@@ -4,7 +4,6 @@
 using namespace std;
 
 #include "../math/gf2/range_xor_max.cpp"
-#include "../math/gf2/range_xor_max.cpp"
 #include "../math/gf2/xor_basis.cpp"
 
 template<class T>
@@ -81,6 +80,24 @@ int main() {
     check<uint8_t>({0, 3, 3, 2, 1, 0, 255}, rng);
     uint64_t high = uint64_t(1) << 63;
     check<uint64_t>({high, high + 1, 0, high, 1, UINT64_MAX}, rng);
+    using u128 = __uint128_t;
+    u128 high128 = u128(1) << 127;
+    check<u128>({high128, high128 + 1, 0, u128(1) << 64, 1, ~u128(0)}, rng);
+    {
+        vector<u128> a128(300);
+        for (int i = 0; i < 300; ++i) a128[i] = u128(1) << (i % 128);
+        vector<tuple<int, int, u128>> q128;
+        vector<u128> exp128;
+        for (int i = 0; i < 200; ++i) {
+            int l = rng() % 301, r = rng() % 301;
+            if (l > r) swap(l, r);
+            u128 x = (u128(rng()) << 64) | rng();
+            q128.emplace_back(l, r, x);
+            for (int j = l; j < r; ++j) x |= a128[j];
+            exp128.push_back(x);
+        }
+        assert(range_xor_max(a128, q128) == exp128);
+    }
     assert(range_xor_max<unsigned>({1}, {}).empty());
 
     int n = 200000;

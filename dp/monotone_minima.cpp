@@ -21,24 +21,6 @@ vector<int> monotone_minima(int height, int width, F select) {
             int row = top + (bottom - top) / 2;
             int best = minimum(row, left, right);
             argmin[row] = best;
-            if (bottom - top >= 8) {
-                if (bottom == height && best == left) {
-                    fill(argmin.begin() + top, argmin.begin() + row, left);
-                    top = row + 1;
-                    --bottom;
-                    right = minimum(bottom, left, right);
-                    argmin[bottom] = right;
-                    continue;
-                }
-                if (top == 0 && best == right) {
-                    fill(argmin.begin() + row + 1, argmin.begin() + bottom, right);
-                    bottom = row;
-                    left = minimum(top, left, right);
-                    argmin[top] = left;
-                    ++top;
-                    continue;
-                }
-            }
             if (top < row) self(self, top, row, left, best);
             top = row + 1;
             left = best;

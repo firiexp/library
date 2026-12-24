@@ -4,7 +4,7 @@
 #include "../../fps/core/ntt.cpp"
 
 inline vector<mint> bernoulli_numbers(int n) {
-    assert(0 <= n && n < (1 << 23) && n + 1 < ntt_mod);
+    assert(0 <= n && n / 2 < (1 << (NTT::max_base - 1)) && n + 1 < ntt_mod);
     int m = n / 2;
     if (n == 0) return {1};
     mint fact = 1;

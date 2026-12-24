@@ -8,14 +8,14 @@ documentation_of: //string/automaton/kth_word.cpp
 
 ## できること
 状態数を $S$、復元する文字列の長さを $n$、文字種数を $W$ とする。順位は 0 始まりで、`ULLONG_MAX` まで指定できる。
-受理語数は `kth_word` では $k+1$、`DFAKthWord` では `max_rank` より 1 大きい値で打ち切る。
+受理語数は `kth_word` では $k+1$、`DFAKthWord` では `max_rank` より 1 大きい値で打ち切り、長さごとに並べた受理語数の組の種類数を $D$ とする。
 
 - `optional<vector<int>> kth_word(a, n, k)`
-  長さ `n` の受理語のうち `k` 番目の文字番号列を返す。存在しなければ `nullopt`。時間 $O(nSW)$、領域 $O(nS)$
+  長さ `n` の受理語のうち `k` 番目の文字番号列を返す。存在しなければ `nullopt`。時間 $O(DSW + nW)$、領域 $O(DS)$
 - `optional<string> kth_word(a, n, k, alphabet)`
-  同じ受理語の文字番号 `c` を `alphabet[c]` に置き換えて返す。時間 $O(nSW)$、領域 $O(nS)$
+  同じ受理語の文字番号 `c` を `alphabet[c]` に置き換えて返す。時間 $O(DSW + nW)$、領域 $O(DS)$
 - `DFAKthWord index(a, max_length, max_rank = ULLONG_MAX)`
-  長さ 0 から `max_length` まで、各状態からの受理語数を前計算する。長さごとに並べた受理語数の組が $D$ 種類なら、時間 $O(DSW)$、領域 $O(S(D+W))$
+  長さ 0 から `max_length` まで、各状態からの受理語数を前計算する。時間 $O(DSW)$、領域 $O(S(D+W))$
 - `index.kth(n, k)`、`index.kth(n, k, alphabet)`
   前計算を使い、`kth_word` と同じ文字番号列または文字列を返す。`0 <= n <= max_length`、`k <= max_rank` とする。時間 $O(nW)$
 

@@ -20,8 +20,8 @@ struct EulerianTrail {
     explicit EulerianTrail(int n) : n(n), g(n) {}
 
     int add_edge(int from, int to) {
-        constexpr unsigned max_edges = ~0u >> 1;
-        if (edges.size() >= max_edges) std::abort();
+        assert(0 <= from && from < n && 0 <= to && to < n);
+        assert(edges.size() < size_t(numeric_limits<int>::max()));
         int id = (int)edges.size();
         edges.push_back({from, to});
         g[from].push_back({to, id});

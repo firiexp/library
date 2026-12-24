@@ -38,6 +38,7 @@ public:
 
     template<class F>
     void enumerate(int l, int r, F&& visit) const {
+        assert(0 <= l && l <= r && r <= n);
         if (l == r) return;
         if (kinds == n) {
             for (int i = l; i < r; ++i) visit(i);

@@ -3,7 +3,7 @@
 
 template<class T>
 vector<T> range_xor_max(const vector<T> &a, const vector<tuple<int, int, T>> &queries) {
-    static_assert(is_integral_v<T> && is_unsigned_v<T> && !is_same_v<T, bool>);
+    static_assert(numeric_limits<T>::is_integer && !numeric_limits<T>::is_signed && !is_same_v<T, bool>);
     static_assert(numeric_limits<unsigned long long>::digits == 64);
     constexpr int B = numeric_limits<T>::digits;
     static_assert(B <= 128);
