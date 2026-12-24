@@ -8,8 +8,18 @@
 
 template<class Poly>
 class FastKitamasa {
-    Poly modulus, reversed_inverse;
+    Poly modulus;
     int degree;
+    struct Inverse {
+        std::once_flag flag;
+        Poly value;
+    };
+    std::shared_ptr<Inverse> cache;
+
+    const Poly &inverse_reversed() const {
+        std::call_once(cache->flag, [&] { cache->value = modulus.rev().inv(degree - 1); });
+        return cache->value;
+    }
 
     template<class P>
     static constexpr auto supports_ntt(int) -> decltype(firiexp_ntt(std::declval<P &>(), false), true) {
@@ -19,22 +29,111 @@ class FastKitamasa {
     static constexpr bool supports_ntt(...) { return false; }
     static constexpr bool has_ntt = supports_ntt<Poly>(0);
 
-    Poly square_mod(const Poly &a, const Poly &inverse, const Poly &factor) const {
-        Poly product = a * a;
-        Poly high(inverse.size());
-        for (int i = 0; i < degree - 1; ++i) high[i] = product[2 * degree - 2 - i];
-        firiexp_ntt(high, false);
-        for (int i = 0; i < inverse.size(); ++i) high[i] *= inverse[i];
-        firiexp_ntt(high, true);
-        Poly quotient(factor.size());
-        for (int i = 0; i < degree - 1; ++i) quotient[i] = high[degree - 2 - i];
-        firiexp_ntt(quotient, false);
-        for (int i = 0; i < factor.size(); ++i) quotient[i] *= factor[i];
-        firiexp_ntt(quotient, true);
-        for (int i = 0; i < degree; ++i) product[i] -= quotient[i];
-        for (int i = factor.size(); i < product.size(); ++i) product[i - factor.size()] += product[i];
-        product.v.resize(degree);
-        return product;
+    Poly monomial(int power) const {
+        Poly value(degree);
+        if (power < degree) value[power] = 1;
+        else {
+            Poly removed = modulus * inverse_reversed().rev(power - degree + 1);
+            for (int i = 0; i < degree; ++i) value[i] = -removed[i];
+        }
+        return value;
+    }
+
+    void square_small(Poly &a) const {
+        a.v.resize(2 * degree - 1);
+        for (int i = degree - 1; i >= 0; --i) {
+            auto x = a[i];
+            a[i] = 0;
+            a[2 * i] += x * x;
+            x += x;
+            for (int j = 0; j < i; ++j) a[i + j] += x * a[j];
+        }
+        for (int i = degree - 2; i >= 0; --i)
+            for (int j = 0; j < degree; ++j) a[i + j] -= a[i + degree] * modulus[j];
+        a.v.resize(degree);
+    }
+
+    void square_mod(Poly &a, const Poly &inverse, const Poly &factor, Poly &work) const {
+        a *= a;
+        work.v.assign(a.v.begin() + degree, a.v.end());
+        for (auto f : {&inverse, &factor}) {
+            work.v.resize(f->size());
+            firiexp_ntt(work, false);
+            for (int i = 0; i < f->size(); ++i) work[i] *= (*f)[i];
+            firiexp_ntt(work, true);
+        }
+        for (int i = 0; i < degree; ++i) a[i] -= work[i];
+        for (int i = factor.size(); i < a.size(); ++i) a[i - factor.size()] += a[i];
+        a.v.resize(degree);
+    }
+
+    void shift(Poly &result) const {
+        auto leading = result[degree - 1];
+        for (int i = degree - 1; i > 0; --i) result[i] = result[i - 1] - leading * modulus[i];
+        result[0] = -leading * modulus[0];
+    }
+
+    Poly reduce(Poly prod) const {
+        int terms = prod.size() - degree;
+        if (terms <= 0) {
+            prod.v.resize(degree);
+            return prod;
+        }
+        const Poly &inv_rev = inverse_reversed();
+        Poly high(terms);
+        for (int i = 0; i < terms; ++i) high[i] = prod[prod.size() - 1 - i];
+        high *= inv_rev;
+        high.v.resize(terms);
+        for (int i = 0; i < terms / 2; ++i) std::swap(high[i], high[terms - 1 - i]);
+        high *= modulus;
+        prod.v.resize(degree);
+        for (int i = 0; i < degree; ++i) prod[i] -= high[i];
+        return prod;
+    }
+
+    Poly scaled_power(Poly &factor, long long n, int bits) const {
+        int len = factor.size() / 2;
+        Poly even(len);
+        even[0] = factor[len];
+        for (int i = 1; i < len; ++i) even[i] = even[i - 1] * factor[len + i];
+        if (even[len - 1] == 0) return {};
+        auto inverse = even[len - 1].inv();
+        for (int i = len - 1; i > 0; --i) {
+            auto x = factor[len + i];
+            factor[len + i] = inverse * even[i - 1];
+            inverse *= x;
+        }
+        factor[len] = inverse;
+        Poly twist(2 * len);
+        twist[len] = len;
+        firiexp_ntt(twist, true);
+        int k = n >> bits;
+        Poly value;
+        if (len + k <= 2 * degree - 2) value = monomial(len + k);
+        else {
+            value = monomial(len);
+            value.v.insert(value.v.begin(), k, 0);
+            value = reduce(std::move(value));
+        }
+        value[k] += 1;
+        for (;;) {
+            value.v.resize(2 * len);
+            firiexp_ntt(value, false);
+            if (bits) for (auto &x : value.v) x *= x;
+            for (int i = 0; i < len; ++i) {
+                even[i] = value[i] * twist[0];
+                value[i] = value[len + i] * factor[len + i];
+            }
+            value.v.resize(len);
+            firiexp_ntt(value, true);
+            for (int i = 0; i < len; ++i) value[i] *= twist[i];
+            firiexp_ntt(value, false);
+            for (int i = 0; i < len; ++i) value[i] = even[i] - value[i] * factor[i];
+            firiexp_ntt(value, true);
+            value.v.resize(degree);
+            if (!bits) return value;
+            if ((n >> --bits) & 1) shift(value);
+        }
     }
 
 public:
@@ -44,65 +143,60 @@ public:
             auto scale = modulus[degree].inv();
             for (auto &x : modulus.v) x *= scale;
         }
-        if (degree > 1) reversed_inverse = modulus.rev().inv(degree - 1);
+        if (degree > 1) cache = std::make_shared<Inverse>();
     }
 
     Poly multiply_mod(const Poly &a, const Poly &b) const {
         assert(a.size() <= degree && b.size() <= degree);
-        Poly product = a * b;
-        int terms = product.size() - degree;
-        if (terms <= 0) {
-            product.v.resize(degree);
-            return product;
-        }
-        Poly high(terms);
-        for (int i = 0; i < terms; ++i) high[i] = product[product.size() - 1 - i];
-        Poly quotient = (high * reversed_inverse).rev(terms);
-        Poly removed = modulus * quotient;
-        Poly result(degree);
-        for (int i = 0; i < degree; ++i) result[i] = product[i] - removed[i];
-        return result;
+        return reduce(a * b);
     }
 
     Poly kitamasa(long long n) const {
         assert(n >= 0);
-        Poly result(degree);
+        if (n < degree) return monomial(n);
         if (degree == 1) {
+            Poly result(1);
             result[0] = (-modulus[0]).pow(n);
             return result;
         }
         int bits = 0;
         while ((n >> bits) >= degree) ++bits;
-        result[n >> bits] = 1;
-        if (bits == 0) return result;
         Poly inverse, factor;
         if constexpr (has_ntt) {
-            if (degree >= 64 && bits > 1) {
-                int length = 1;
-                while (length < degree) length <<= 1;
-                inverse = reversed_inverse.pre(2 * length);
-                factor = modulus.pre(length);
-                if (length == degree) factor[0] += 1;
-                firiexp_ntt(inverse, false);
+            if (degree >= 64 && bits > 2) {
+                int len = 1;
+                while (len < degree) len <<= 1;
+                factor = modulus.pre(2 * len);
                 firiexp_ntt(factor, false);
+                if (bits >= 8) {
+                    Poly value = scaled_power(factor, n, bits);
+                    if (value.size()) return value;
+                }
+                inverse = Poly(2 * len);
+                const Poly &inv_rev = inverse_reversed();
+                inverse[0] = inv_rev[0];
+                for (int i = 1; i < degree - 1; ++i) inverse[2 * len - i] = inv_rev[i];
+                firiexp_ntt(inverse, false);
+                factor.v.resize(len);
             }
         }
-        auto square = [&](const Poly &a) {
+        Poly work;
+        Poly result = monomial(2 * (n >> bits));
+        for (;;) {
+            if ((n >> --bits) & 1) shift(result);
+            if (!bits) return result;
             if constexpr (has_ntt) {
-                if (inverse.size()) return square_mod(a, inverse, factor);
+                if (inverse.size()) {
+                    square_mod(result, inverse, factor, work);
+                    continue;
+                }
             }
-            return multiply_mod(a, a);
-        };
-        while (bits > 0) {
-            --bits;
-            result = square(result);
-            if ((n >> bits) & 1) {
-                auto leading = result[degree - 1];
-                for (int i = degree - 1; i > 0; --i) result[i] = result[i - 1] - leading * modulus[i];
-                result[0] = -leading * modulus[0];
+            if (degree <= (has_ntt ? 49 : 128)) square_small(result);
+            else {
+                result *= result;
+                result = reduce(std::move(result));
             }
         }
-        return result;
     }
 };
 

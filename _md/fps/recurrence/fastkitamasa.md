@@ -10,14 +10,15 @@ documentation_of: //fps/recurrence/fastkitamasa.cpp
 $N \ge 1$ を $f$ の次数とする。`Poly` は入力多項式の型を表す。
 
 - `FastKitamasa solver(f)`
-  多項式 `f` による剰余の計算を準備する。最高次係数は非零かつ mod と互いに素とする。$O(N\log N)$
+  多項式 `f` による剰余の計算を準備する。最高次係数は非零かつ mod と互いに素とする。$O(N)$
 - `Poly kitamasa(long long k) const`
-  非負整数 `k` に対し $x^k \bmod f(x)$ を長さ $N$ で返す。$O(N\log N\log k)$
+  非負整数 `k` に対し $x^k \bmod f(x)$ を長さ $N$ で返す。時間 $O(N\log N\log k)$、追加領域 $O(N)$。$k<N$ なら時間 $O(N)$
 - `Poly multiply_mod(const Poly& a, const Poly& b) const`
   $ab \bmod f(x)$ を長さ $N$ で返す。両入力の長さは $N$ 以下とする。$O(N\log N)$
 
 ## 使い方
 `fps/recurrence/fastkitamasa.cpp` と多項式の定義を読み込む。mod が `998244353` なら `fps/core/ntt.cpp` の `poly` を使う。別の mod では `MOD` を指定し、`fps/core/fft.cpp` の `ArbitraryModPoly` を使う。
+$N$ 以上で最小の $2$ の冪を $L$ とする。多項式の型は長さ $2L$ の変換を扱える必要がある。
 
 ```cpp
 poly f(vector<mint>{-1, -1, 1});
@@ -29,5 +30,6 @@ $f(x) = x^2 - x - 1$ に対し、結果は $34 + 55x$、係数列は `{34, 55}` 
 線形漸化式の値だけが必要なら `fps/recurrence/linear_recurrence.cpp` を使い、剰余の全係数を再利用する場合はこのクラスを使う。
 
 ## 実装上の補足
-反転した $f$ の逆多項式を前計算し、積の高次部分から商を求めて剰余を計算する。
-定数項が $0$ の多項式や非モニック多項式にも対応する。
+最高次係数で割って $f$ をモニックにする。定数項が $0$ でもよい。
+積の高次部分から商を求めるときに、$f$ の係数を逆順にした冪級数の逆元を使う。逆元は初めて必要になったときに `std::call_once` で一度だけ計算する。`solver` のコピーもこの逆元を共有する。
+`kitamasa` は指数を上位ビットから処理する。`poly` で次数と指数が大きく、$f$ と $x^L+1$ が互いに素なら、途中の剰余に $x^L+1$ を掛けた形で二乗を繰り返し、最後にこの因子を取り除く。

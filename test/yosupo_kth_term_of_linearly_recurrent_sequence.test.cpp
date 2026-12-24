@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cassert>
 #include <iostream>
+#include <memory>
+#include <mutex>
 #include <utility>
 #include <vector>
 
