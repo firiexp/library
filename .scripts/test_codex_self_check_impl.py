@@ -120,6 +120,47 @@ class MarkdownLiquidTest(unittest.TestCase):
             self.assertTrue(any("sample_guide.md:3: unsafe Liquid opener '{{'" in p for p in problems))
 
 
+class LibraryFileCheckTest(unittest.TestCase):
+    def check_library(self, text: str) -> list[str]:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            path = root / "math" / "sample.cpp"
+            path.parent.mkdir(parents=True)
+            path.write_text(text)
+            with patch.object(self_check, "ROOT", root):
+                return self_check.check_library_files()
+
+    def test_conditional_local_include_is_rejected(self):
+        good = (
+            "#ifndef SAMPLE_CPP\n"
+            "#define SAMPLE_CPP\n"
+            '#include "other.cpp"\n'
+            "#endif\n"
+        )
+        self.assertEqual(self.check_library(good), [])
+
+        bad = (
+            "#ifndef SAMPLE_CPP\n"
+            "#define SAMPLE_CPP\n"
+            "#ifndef OTHER_DEFINED\n"
+            '#include "other.cpp"\n'
+            "#endif\n"
+            "#endif\n"
+        )
+        problems = self.check_library(bad)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("math/sample.cpp:4: conditional local include", problems[0])
+
+        bad_unguarded = (
+            "#ifdef ENABLE_OTHER\n"
+            '#include "other.cpp"\n'
+            "#endif\n"
+        )
+        problems = self.check_library(bad_unguarded)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("math/sample.cpp:2: conditional local include", problems[0])
+
+
 class SyncDocTitlesTest(unittest.TestCase):
     def test_missing_md_and_missing_title_entry_are_reported(self):
         with tempfile.TemporaryDirectory() as directory:
