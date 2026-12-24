@@ -1,6 +1,7 @@
 #define PROBLEM "http://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=0294"
 #include <iostream>
 #include <algorithm>
+#include <cassert>
 #include <map>
 #include <set>
 #include <queue>

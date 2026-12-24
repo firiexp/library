@@ -6,6 +6,7 @@ using ll = long long;
 using ull = unsigned long long;
 constexpr int MOD = 998244353;
 #include "../graph/spanning_tree/count_spanning_trees.cpp"
+#include "../graph/spanning_tree/count_spanning_trees.cpp"
 
 mint brute(int n, const vector<SpanningTreeEdge> &edges) {
     mint answer = 0;
@@ -33,7 +34,57 @@ mint brute(int n, const vector<SpanningTreeEdge> &edges) {
     return answer;
 }
 
+mint cofactor(int n, const vector<SpanningTreeEdge> &edges) {
+    vector<vector<mint>> a(n - 1, vector<mint>(n - 1));
+    for (auto [u, v, w] : edges) {
+        if (u < n - 1) a[u][u] += w;
+        if (v < n - 1) a[v][v] += w;
+        if (u < n - 1 && v < n - 1) {
+            a[u][v] -= w;
+            a[v][u] -= w;
+        }
+    }
+    return matrix_determinant(std::move(a));
+}
+
+void check_paths() {
+    vector<SpanningTreeEdge> edges{{0, 2, -3}, {2, 1, 3}, {0, 3, 4}, {3, 1, 5}, {0, 1, 7}};
+    assert(count_spanning_trees(4, edges) == mint(-81));
+    edges[3].weight = -4;
+    assert(count_spanning_trees(4, edges) == mint(0));
+    edges[3].weight = 0;
+    assert(count_spanning_trees(4, edges) == mint(-36));
+    edges.push_back({2, 2, 10});
+    edges.push_back({4, 5, 3});
+    edges.push_back({4, 5, 2});
+    assert(count_spanning_trees(6, edges) == mint(0));
+    mt19937 rng(39376);
+    for (int tc = 0; tc < 1200; ++tc) {
+        int k = 1 + rng() % 10, n = k;
+        edges.clear();
+        int paths = rng() % 19;
+        for (int i = 0; i < paths; ++i) {
+            int u = rng() % k, v = rng() % k;
+            int len = 1 + rng() % 7;
+            for (int j = 1; j <= len; ++j) {
+                int next = j == len ? v : n++;
+                int w = tc % 3 == 0 ? (j % 2 ? 1 : -1) : int(rng() % 31) - 15;
+                edges.push_back({u, next, w});
+                u = next;
+            }
+        }
+        for (int i = 0; i < tc % 9; ++i) {
+            int u = rng() % n;
+            edges.push_back({u, n++, 3});
+        }
+        shuffle(edges.begin(), edges.end(), rng);
+        for (auto &e : edges) if (rng() & 1) swap(e.u, e.v);
+        assert(count_spanning_trees(n, edges) == cofactor(n, edges));
+    }
+}
+
 int main() {
+    check_paths();
     assert(count_spanning_trees(1, {}) == mint(1));
     assert(count_spanning_trees(1, {{0, 0, 0}, {0, 0, -2}}) == mint(1));
     assert(count_spanning_trees(2, {}) == mint(0));
@@ -66,6 +117,12 @@ int main() {
         assert(count_spanning_trees(n, edges) == mint(2).pow(n - 1));
         edges.push_back({0, 2, 2});
         assert(count_spanning_trees(n, edges) == mint(3) * mint(2).pow(n - 1));
+        edges.back() = {n - 1, 0, 2};
+        assert(count_spanning_trees(n, edges) == mint(n) * mint(2).pow(n - 1));
+        edges[0].weight = 0;
+        assert(count_spanning_trees(n, edges) == mint(2).pow(n - 1));
+        edges[n - 1].weight = 0;
+        assert(count_spanning_trees(n, edges) == mint(0));
     }
     mt19937 rng(299);
     for (int trial = 0; trial < 3000; ++trial) {

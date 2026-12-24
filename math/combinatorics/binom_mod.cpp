@@ -2,6 +2,7 @@
 #define FIRIEXP_LIBRARY_MATH_COMBINATORICS_BINOM_MOD_CPP
 
 #include "binom_mod_prime_power.cpp"
+#include "../modular/modinv.cpp"
 
 class BinomMod {
     ll mod;

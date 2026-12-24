@@ -15,7 +15,9 @@ documentation_of: //graph/directed/dominatortree.cpp
 - `void add_edge(int a, int b)`
   有向辺 `a -> b` を追加する。自己ループ・多重辺も扱う。償却 $O(1)$
 - `void build(int root)`
-  `root` を始点に Dominator Tree と祖先判定用の前処理を構築する。$O((N+M)\log N)$ 時間、$O(N+M)$ 領域
+  `root` を始点に Dominator Tree を構築し、祖先判定の前処理を行う。
+  到達可能な部分の辺が DFS 木の親から子への辺、祖先への辺、自己ループに限られる場合は $O(N+M)$ 時間。
+  一般には $O((N+M)\log N)$ 時間、$O(N+M)$ 領域
 - `idom[v]`
   `v` 自身を除く `v` の支配頂点のうち、他のすべてに支配される頂点（immediate dominator）。Dominator Tree では `v` の親にあたる。根と未到達頂点は `-1`
 - `bool reachable(int v) const`
@@ -38,10 +40,12 @@ dt.add_edge(0, 1);
 dt.add_edge(0, 1);
 dt.add_edge(1, 2);
 dt.build(0);
-bool a = dt.reachable_without_edge(2, 0); // true
-bool b = dt.reachable_without_edge(2, 2); // false
+bool a = dt.reachable_without_edge(2, 0);
+bool b = dt.reachable_without_edge(2, 2);
 ```
 
+辺 `0` を削除しても辺 `1` を通れるので `a` は `true` になる。頂点 `2` への入辺は辺 `2` だけなので `b` は `false` になる。
+
 ## 実装上の補足
-削除後の到達性は、元から到達可能かつ削除対象に支配されないことと同値である。
-辺削除では、各頂点へ自身を通らずに入れる入辺が1本だけのときにその辺 ID を記録して判定する。
+DFS 木をそのまま使える場合を除き、Lengauer-Tarjan 法で構築する。
+始点から頂点 `v` に初めて入る辺が1本に限られるとき、その辺を削除すると `v` が支配する全頂点が到達不能になる。

@@ -17,5 +17,11 @@ $N$ を線分の本数とし、各端点の座標は $|x|, |y| \le 10^{18}$ と�
 vector<pair<IntPoint, IntPoint>> segments{
     { {0, 0}, {6, 6} }, { {0, 6}, {6, 0} }, { {0, 9}, {6, 9} }
 };
-auto [i, j] = any_segment_intersection(segments);  // i と j は 0 と 1（順不同）
+auto [i, j] = any_segment_intersection(segments);
 ```
+
+`i` と `j` は0と1となる（順不同）。
+
+## 実装上の補足
+端点を $x$ 座標順に走査する。同じ $x$ 座標では左端での追加を右端での削除より先に処理する。
+左端の $x$ 座標が異なる場合、後から追加する線分の左端がもう一方の線分のどちら側にあるかを外積の符号で判定する。

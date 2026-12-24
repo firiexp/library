@@ -11,7 +11,7 @@ documentation_of: //util/offline/parallel_binary_search.cpp
 更新数を $M$、クエリ数を $Q$ とする。
 
 - `parallel_binary_search(m, q, reset, apply, check)`
-  各クエリの最初の成立時刻を `vector<int>` で返す。初期状態で成立すれば `0`、最後まで不成立なら `m+1`。callback を除いて時間 $O((M+Q)\log M)$、補助領域 $O(M+Q)$
+  各クエリの最初の成立時刻を `vector<int>` で返す。初期状態で成立すれば `0`、最後まで不成立なら `m+1`。callback の処理を除き時間 $O((M+Q)\log M)$、補助領域 $O(Q)$。ラウンド数は $O(\log M)$ で、各ラウンドで `reset` を1回、`apply` を高々 $M$ 回、`check` を高々 $Q$ 回呼ぶ。
 
 ## 使い方
 状態を扱う3つの callback を渡す。
@@ -35,5 +35,5 @@ auto answer = parallel_binary_search(m, q,
 ```
 
 ## 実装上の補足
-$O(\log M)$ ラウンドの二分探索を行い、各ラウンドで `reset` を1回、`apply` を高々 $M$ 回、`check` を高々 $Q$ 回呼ぶ。
+探索範囲が同じクエリをまとめ、判定結果に応じて前半と後半に分ける。
 `q=0` では callback を呼ばない。`m=0` では1回だけ初期化し、各条件を初期状態で判定する。

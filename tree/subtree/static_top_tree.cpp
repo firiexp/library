@@ -21,7 +21,6 @@ class StaticTopTree {
     vector<int> vertex_node;
     vector<Node> nodes;
 
-    const Path &path(int i) const { return get<0>(nodes[i].summary); }
     const Point &point(int i) const { return get<1>(nodes[i].summary); }
 
     Summary evaluate(Kind kind, int a, int b) const {
@@ -36,6 +35,7 @@ class StaticTopTree {
     }
 
     int make_node(Kind kind, int a, int b = -1) {
+        assert(nodes.size() < size_t(numeric_limits<int>::max()));
         int id = nodes.size();
         nodes.push_back({kind, a, b, -1, evaluate(kind, a, b)});
         if (kind == Vertex || kind == AddVertex) vertex_node[a] = id;
@@ -72,9 +72,32 @@ class StaticTopTree {
         return current;
     }
 
+protected:
+    const Path &path(int i) const { return get<0>(nodes[i].summary); }
+    int vertex_path(int v) const { return vertex_node[v]; }
+    int path_parent(int i) const {
+        int p = nodes[i].parent;
+        return p >= 0 && nodes[p].kind == Compress ? p : -1;
+    }
+    pair<int, int> path_children(int i) const {
+        assert(nodes[i].kind == Compress);
+        return {nodes[i].a, nodes[i].b};
+    }
+
+    template<class Equal>
+    void set_until_equal(int v, Value x, Equal equal) {
+        values[v] = std::move(x);
+        for (int i = vertex_node[v]; i != -1; i = nodes[i].parent) {
+            Node &node = nodes[i];
+            auto next = evaluate(node.kind, node.a, node.b);
+            if (equal(node.summary, next)) break;
+            node.summary = std::move(next);
+        }
+    }
+
 public:
     StaticTopTree(const HeavyLightDecomposition &hld, vector<Value> initial)
-        : values(move(initial)), vertex_node(hld.n) {
+        : values(std::move(initial)), vertex_node(hld.n) {
         assert(hld.n > 0 && (int)values.size() == hld.n);
         nodes.reserve(3 * values.size());
         vector<int> subtree(hld.n);
@@ -100,7 +123,7 @@ public:
     }
 
     void set(int v, Value x) {
-        values[v] = move(x);
+        values[v] = std::move(x);
         for (int i = vertex_node[v]; i != -1; i = nodes[i].parent) {
             Node &node = nodes[i];
             node.summary = evaluate(node.kind, node.a, node.b);

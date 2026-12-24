@@ -106,6 +106,20 @@ void self_check() {
         }
         check<directed>(n, edges);
     }
+    for (int length : {4095, 4096, 4097, 32769}) {
+        EulerianTrail<directed> graph(3002);
+        vector<pair<int, int>> edges;
+        for (int i = 0; i < length; ++i) {
+            int u = i < 3000 ? i : 0, v = i < 3000 ? i + 1 : 0;
+            graph.add_edge(u, v);
+            edges.emplace_back(u, v);
+        }
+        check_result<directed>(graph.n, edges, graph.solve(0), true, 0);
+        graph.add_edge(3001, 3001);
+        edges.emplace_back(3001, 3001);
+        check_result<directed>(graph.n, edges, graph.solve(0), false, 0);
+        check_result<directed>(graph.n, edges, graph.solve(3001), false, 3001);
+    }
     EulerianTrail<directed> path(3);
     path.add_edge(0, 1);
     path.add_edge(1, 2);

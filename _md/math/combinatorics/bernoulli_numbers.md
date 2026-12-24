@@ -14,10 +14,18 @@ documentation_of: //math/combinatorics/bernoulli_numbers.cpp
 
 ## 使い方
 ```cpp
-auto b = bernoulli_numbers(6);  // b[6] = mint(42).inv()
+auto b = bernoulli_numbers(6);
 ```
 
-別の NTT 素数を使う場合は、`fps/core/ntt.cpp` の `ntt_mod`・`ntt_root`・`max_base` を変更し、`mint` の mod も合わせる。
+`b[6]` は `mint(42).inv()` と等しい。
+
+別の NTT 素数を使う場合は、`fps/core/ntt.cpp` の `ntt_mod` と `ntt_root` を変更し、`mint` の mod も合わせる。
 
 ## 実装上の補足
-$\frac{e^x - 1}{x} = \sum_{i \ge 0} \frac{x^i}{(i+1)!}$ の逆数を形式的冪級数の `inv` で求める。
+$B(x) = x/(e^x - 1)$ とおくと、
+
+$$
+B(x) - xB'(x) = \frac{x^2}{e^x + e^{-x} - 2}
+$$
+
+が成り立つ。$x^2$ を変数として右辺を展開し、偶数番目のベルヌーイ数を求める。奇数番目は $B_1$ を除いてすべて $0$。

@@ -5,57 +5,150 @@
 
 namespace kth_word_detail {
 
-using Count = __uint128_t;
+using Count = unsigned long long;
+static_assert(numeric_limits<Count>::digits == 64);
+
+struct Table {
+    vector<Count> initial;
+    vector<vector<Count>> extra;
+    size_t states = 0, stride = 0;
+    unsigned shift = 0, mask = 0;
+    int first = 0, period = 0;
+
+    const Count* row(unsigned i) const {
+        unsigned b = i >> shift;
+        return (b ? extra[b - 1] : initial).data() + (i & mask) * stride;
+    }
+
+    bool overflow(const Count* p, size_t v) const {
+        return stride > states && (p[states + (v >> 6)] >> (v & 63) & 1);
+    }
+};
 
 template<int W>
-vector<Count> build(const DFA<W>& a, int n, unsigned long long max_rank) {
+Table build(const DFA<W>& a, int n, unsigned long long max_rank) {
     assert(n >= 0);
     if (a.initial == -1) return {};
-    size_t s = a.next.size(), layers = (size_t)n + 1;
-    assert(s <= vector<Count>().max_size() / layers);
-    Count cap = (Count)max_rank + 1;
-    vector<Count> dp(layers * s);
-    for (size_t v = 0; v < s; ++v) dp[v] = a.accept[v] ? 1 : 0;
+    size_t s = a.next.size();
+    Table dp;
+    size_t width = s + (max_rank == ULLONG_MAX ? (s + 63) / 64 : 0);
+    dp.states = s;
+    dp.stride = width;
+    while ((width << dp.shift) < 2048 && (1u << dp.shift) <= unsigned(n)) ++dp.shift;
+    dp.mask = (1u << dp.shift) - 1;
+    dp.initial = vector<Count>(width * min(unsigned(n) + 1, dp.mask + 1));
+    auto initial = dp.initial.data();
+    fill(initial + s, initial + width, 0);
+    for (size_t v = 0; v < s; ++v) initial[v] = a.accept[v] ? 1 : 0;
+    const Count* previous = initial;
+    Count* current = initial;
+    int anchor = 0;
+    auto saved = previous;
     for (int len = 0; len < n; ++len) {
-        size_t previous = (size_t)len * s, current = previous + s;
+        int i = len + 1;
+        if ((i & dp.mask) == 0) {
+            auto& block = dp.extra.emplace_back(width * min(unsigned(n - i) + 1, dp.mask + 1));
+            current = block.data();
+            previous = dp.row(len);
+            saved = dp.row(anchor);
+        } else current += width;
+        fill(current + s, current + width, 0);
         for (size_t v = 0; v < s; ++v) {
             Count count = 0;
             for (int to : a.next[v]) if (to != -1) {
-                count += dp[previous + to];
-                if (count >= cap) {
-                    count = cap;
+                Count x = previous[to];
+                if (x > max_rank - count || (x == ULLONG_MAX && dp.overflow(previous, to))) {
+                    if (max_rank == ULLONG_MAX) {
+                        current[s + (v >> 6)] |= 1ULL << (v & 63);
+                        count = ULLONG_MAX;
+                    } else count = max_rank + 1;
                     break;
                 }
+                count += x;
             }
-            dp[current + v] = count;
+            current[v] = count;
         }
+        if (n > 64 && current[0] == saved[0] && equal(current, current + width, saved)) {
+            dp.first = anchor;
+            dp.period = i - anchor;
+            break;
+        }
+        if ((i & (i - 1)) == 0) {
+            anchor = i;
+            saved = current;
+        }
+        previous = current;
     }
     return dp;
 }
 
 template<int W>
-optional<vector<int>> restore(const DFA<W>& a, const vector<Count>& dp, int n, unsigned long long k) {
+optional<vector<int>> restore(const DFA<W>& a, const Table& dp, int n, unsigned long long k) {
     if (a.initial == -1) return nullopt;
-    size_t s = a.next.size();
-    if (dp[(size_t)n * s + a.initial] <= (Count)k) return nullopt;
-    vector<int> result;
-    result.reserve(n);
-    int v = a.initial;
+    int row = n;
+    if (dp.period && n >= dp.first) row = dp.first + (n - dp.first) % dp.period;
+    auto top = dp.row(row);
+    if (top[a.initial] <= k && !(k == ULLONG_MAX && dp.overflow(top, a.initial))) return nullopt;
+    vector<int> result(n);
+    int offset = 0, v = a.initial;
     Count rank = k;
-    for (int len = n; len > 0; --len) {
+    auto append = [&](const Count* counts) {
         for (int c = 0; c < W; ++c) {
             int to = a.next[v][c];
             if (to == -1) continue;
-            Count count = dp[(size_t)(len - 1) * s + to];
-            if (rank >= count) rank -= count;
-            else {
-                result.push_back(c);
+            Count count = counts[to];
+            if (rank < count || (rank == ULLONG_MAX && dp.overflow(counts, to))) {
+                result[offset++] = c;
                 v = to;
-                break;
+                return;
             }
+            rank -= count;
+        }
+    };
+    if (dp.period == 1 && n > dp.first) {
+        auto counts = dp.row(dp.first);
+        while (n > dp.first) {
+            append(counts);
+            --n;
         }
     }
+    while (n > 0) {
+        if (dp.period && row == dp.first && n > dp.first) row += dp.period;
+        int begin = (row - 1) & ~dp.mask;
+        if (row < n) begin = max(begin, dp.first);
+        auto counts = dp.row(begin);
+        int steps = row - begin;
+        assert(steps > 0);
+        n -= steps;
+        row = begin;
+        for (int i = steps; i > 0; --i) append(counts + (i - 1) * dp.stride);
+    }
+    assert(offset == int(result.size()));
     return result;
+}
+
+template<int W>
+optional<vector<int>> single_state(const DFA<W>& a, int n, Count k) {
+    assert(a.next.size() == 1 && n > 0);
+    if (a.initial < 0 || !a.accept[0]) return nullopt;
+    array<int, W> digits;
+    int base = 0;
+    for (int c = 0; c < W; ++c) if (a.next[0][c] != -1) digits[base++] = c;
+    if (!base) return nullopt;
+    if (base == 1) {
+        if (k) return nullopt;
+        return vector<int>(n, digits[0]);
+    }
+    array<int, numeric_limits<Count>::digits> suffix;
+    int length = 0;
+    while (k) {
+        if (length == n) return nullopt;
+        suffix[length++] = digits[base == 2 ? k & 1 : k % base];
+        k = base == 2 ? k >> 1 : k / base;
+    }
+    vector<int> word(n, digits[0]);
+    copy_n(suffix.begin(), length, word.rbegin());
+    return word;
 }
 
 inline optional<string> encode(const optional<vector<int>>& word, string_view alphabet) {
@@ -70,6 +163,10 @@ inline optional<string> encode(const optional<vector<int>>& word, string_view al
 
 template<int W>
 optional<vector<int>> kth_word(const DFA<W>& a, int n, unsigned long long k) {
+    assert(n >= 0);
+    if constexpr (W <= 256) {
+        if (n && a.next.size() == 1) return kth_word_detail::single_state(a, n, k);
+    }
     auto dp = kth_word_detail::build(a, n, k);
     return kth_word_detail::restore(a, dp, n, k);
 }
@@ -85,7 +182,7 @@ class DFAKthWord {
     DFA<W> automaton;
     int max_length;
     unsigned long long max_rank;
-    vector<kth_word_detail::Count> dp;
+    kth_word_detail::Table dp;
 
 public:
     DFAKthWord(const DFA<W>& a, int max_length, unsigned long long max_rank = ULLONG_MAX)

@@ -1,20 +1,23 @@
 #ifndef FIRIEXP_LIBRARY_MATH_COMBINATORICS_BINOM_MOD_PRIME_POWER_CPP
 #define FIRIEXP_LIBRARY_MATH_COMBINATORICS_BINOM_MOD_PRIME_POWER_CPP
 
-#include "../modular/modinv.cpp"
-
 namespace binom_prime_power_detail {
 struct Divisor {
-    ull divisor;
-    ull reciprocal;
+    static_assert(is_unsigned_v<ull> && numeric_limits<ull>::digits == 64);
+    static_assert(is_signed_v<ll> && numeric_limits<ll>::digits == 63);
+    ull divisor, reciprocal;
+    int shift;
 
-    explicit Divisor(ull d) : divisor(d), reciprocal(numeric_limits<ull>::max() / d) {}
+    explicit Divisor(ull d) : divisor(d) {
+        assert(2 <= d && d <= INT_MAX);
+        shift = 63 - __builtin_clzll(d - 1);
+        reciprocal = ((__uint128_t(1) << (64 + shift)) + d - 1) / d;
+    }
 
     pair<ull, ull> divmod(ull value) const {
-        ull quotient = (__uint128_t(value) * reciprocal) >> 64;
-        ull remainder = value - quotient * divisor;
-        bool correct = remainder >= divisor;
-        return {quotient + correct, remainder - (correct ? divisor : 0)};
+        assert(value <= LLONG_MAX);
+        ull quotient = ull((__uint128_t(value) * reciprocal) >> 64) >> shift;
+        return {quotient, value - quotient * divisor};
     }
 
     ull rem(ull value) const { return divmod(value).second; }
@@ -26,7 +29,7 @@ struct BinomModPrimePower {
     int q;
     ll block_prod;
     vector<ll> ppow;
-    vector<int> prod, inv_prod;
+    vector<int> prod;
 
 private:
     binom_prime_power_detail::Divisor prime_div, modulus_div{2};
@@ -51,15 +54,40 @@ private:
         return x;
     }
 
-    ll finish(ll a, ll b, ll c, ll e) const {
-        ll x = reduce(ull(b) * c);
-        return reduce(reduce(ull(a) * mod_inv(x, mod)) * ppow[e]);
+    ull multiply_digit(ull value, ll a, ll b, ll c) const {
+        ull numerator = value * prod[a];
+        ull inverse = ull(prod[mod - 1 - b]) * prod[mod - 1 - c];
+        if (mod <= (1LL << 15)) return reduce(numerator * inverse);
+        return reduce(reduce(numerator) * reduce(inverse));
+    }
+
+    ll binary_binom(ll n, ll k) const {
+        if (q == 1) return (n & k) == k;
+        ll r = n - k;
+        int e = __builtin_popcountll(k) + __builtin_popcountll(r) - __builtin_popcountll(n);
+        if (e >= q) return 0;
+        if (e == q - 1) return ppow[e];
+        ll period = mod >> e;
+        ull mask = period - 1, x = 1;
+        bool negative = n & 1;
+        while (k || n != r) {
+            if (period == 4 && ((n ^ k ^ r) & period)) negative = !negative;
+            x *= ull(prod[n & mask]) * prod[~ull(k) & mask] * prod[~ull(r) & mask];
+            n >>= 1;
+            k >>= 1;
+            r >>= 1;
+        }
+        negative ^= n & 1;
+        return ((negative ? -x : x) & mask) << e;
     }
 
 public:
     explicit BinomModPrimePower(ll prime, int exponent)
-        : p(prime), mod(1), q(exponent), ppow(exponent + 1, 1), prime_div(prime) {
+        : p(prime), mod(1), q(exponent), prime_div(prime) {
+        assert(1 <= q && q < numeric_limits<int>::digits);
+        ppow.assign(q + 1, 1);
         for (int i = 0; i < q; ++i) {
+            assert(mod <= INT_MAX / p);
             mod *= p;
             ppow[i + 1] = mod;
         }
@@ -72,7 +100,7 @@ public:
             }
         } else {
             ll multiple = p;
-            for (int i = 1; i <= mod; ++i) {
+            for (int i = 1; i < mod; ++i) {
                 if (i == multiple) {
                     prod[i] = prod[i - 1];
                     multiple += p;
@@ -80,17 +108,12 @@ public:
                     prod[i] = reduce(ull(prod[i - 1]) * i);
                 }
             }
-        }
-        if (q == 1) {
-            inv_prod.resize(p);
-            inv_prod[p - 1] = mod_inv<ll>(prod[p - 1], p);
-            for (int i = p - 1; i > 0; --i) {
-                inv_prod[i - 1] = reduce(ull(inv_prod[i]) * i);
-            }
+            prod[mod] = prod[mod - 1];
         }
     }
 
     pair<ll, ll> factorial(ll n) const {
+        assert(n >= 0);
         if (p == 2) return {binary_factorial(n), n - __builtin_popcountll(n)};
         ll x = 1, e = 0;
         while (n) {
@@ -105,47 +128,38 @@ public:
         if (k < 0 || k > n) return 0;
         if (k == 0 || k == n) return 1;
         k = min(k, n - k);
-        if (p == 2) {
-            if (q == 1) return (n & k) == k;
-            ll r = n - k;
-            int e = __builtin_popcountll(k) + __builtin_popcountll(r) - __builtin_popcountll(n);
-            if (e >= q) return 0;
-            ll a = binary_factorial(n), b = binary_factorial(k), c = binary_factorial(r);
-            ull mask = mod - 1;
-            ll denominator = (ull(b) * c) & mask;
-            ull unit = (ull(a) * mod_inv(denominator, mod)) & mask;
-            return (unit * ppow[e]) & mask;
-        }
+        if (p == 2) return binary_binom(n, k);
+        ull x = 1;
+        bool negative = n & 1;
         if (q == 1) {
-            ll x = 1;
             while (k) {
                 auto [next_n, a] = prime_div.divmod(n);
                 auto [next_k, b] = prime_div.divmod(k);
                 if (b > a) return 0;
-                x = reduce(ull(x) * prod[a]);
-                x = reduce(ull(x) * inv_prod[b]);
-                x = reduce(ull(x) * inv_prod[a - b]);
+                x = multiply_digit(x, a, b, a - b);
                 n = next_n;
                 k = next_k;
             }
-            return x;
+            negative ^= n & 1;
+            return negative ? mod - x : x;
         }
-        ll a = 1, b = 1, c = 1, r = n - k;
-        int e = 0;
-        while (n) {
-            ll next_n = prime_div.divmod(n).first;
-            ll next_k = prime_div.divmod(k).first;
-            ll next_r = prime_div.divmod(r).first;
-            e += next_n - next_k - next_r;
+        int e = 0, borrow = 0;
+        while (k || borrow) {
+            auto [next_n, a] = prime_div.divmod(n);
+            auto [next_k, b] = prime_div.divmod(k);
+            int next_borrow = a < b + borrow;
+            e += next_borrow;
             if (e >= q) return 0;
-            a = multiply_factorial(a, n);
-            if (k) b = multiply_factorial(b, k);
-            if (r) c = multiply_factorial(c, r);
+            ll u = reduce(n), v = reduce(k);
+            ll w = u - v - borrow;
+            negative ^= w < 0;
+            x = multiply_digit(x, u, v, w < 0 ? w + mod : w);
             n = next_n;
             k = next_k;
-            r = next_r;
+            borrow = next_borrow;
         }
-        return finish(a, b, c, e);
+        negative ^= n & 1;
+        return reduce((negative ? mod - x : x) * ppow[e]);
     }
 
     ll modulus() const { return mod; }

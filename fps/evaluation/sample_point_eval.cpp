@@ -1,8 +1,11 @@
 #ifndef FIRIEXP_LIBRARY_FPS_EVALUATION_SAMPLE_POINT_EVAL_CPP
 #define FIRIEXP_LIBRARY_FPS_EVALUATION_SAMPLE_POINT_EVAL_CPP
 
+#include "../../math/modular/modint_base.cpp"
+
 #ifndef FIRIEXP_LIBRARY_MINT_ALIAS_DEFINED
-#include "../../math/modular/modint.cpp"
+using mint = modint<MOD>;
+#define FIRIEXP_LIBRARY_MINT_ALIAS_DEFINED
 #endif
 
 template <class Mint>

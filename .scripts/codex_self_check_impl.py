@@ -30,6 +30,11 @@ FORBIDDEN_LIBRARY_PATTERNS = (
     ("template alias uint", re.compile(r"^\s*using\s+uint\s*=\s*(?:unsigned(?:\s+int)?|std::uint32_t|uint32_t)\s*;", re.MULTILINE)),
     ("template alias ull", re.compile(r"^\s*using\s+ull\s*=\s*(?:unsigned\s+long\s+long|std::uint64_t|uint64_t)\s*;", re.MULTILINE)),
 )
+PREPROCESSOR_IF_RE = re.compile(r"^\s*#\s*(?:if|ifdef|ifndef)\b")
+PREPROCESSOR_ENDIF_RE = re.compile(r"^\s*#\s*endif\b")
+LOCAL_INCLUDE_RE = re.compile(r'^\s*#\s*include\s*"[^"]+"')
+INCLUDE_GUARD_IFNDEF_RE = re.compile(r"^\s*#\s*ifndef\s+([A-Za-z_][A-Za-z0-9_]*)\s*$")
+INCLUDE_GUARD_DEFINE_RE = re.compile(r"^\s*#\s*define\s+([A-Za-z_][A-Za-z0-9_]*)\s*$")
 BACKTICK_COMPLEXITY_RE = re.compile(r"`(?:O|Θ)\([^`\n]*\)`")
 FENCED_CODE_RE = re.compile(r"```.*?```", re.DOTALL)
 INLINE_CODE_RE = re.compile(r"`[^`\n]*`")
@@ -71,6 +76,29 @@ def run_sync_doc_titles() -> bool:
     return proc.returncode == 0
 
 
+def check_conditional_local_includes(text: str, relpath: str) -> list[str]:
+    problems: list[str] = []
+    lines = text.splitlines()
+    non_empty = [line for line in lines if line.strip()]
+    has_include_guard = False
+    if len(non_empty) >= 2:
+        m_if = INCLUDE_GUARD_IFNDEF_RE.match(non_empty[0])
+        m_def = INCLUDE_GUARD_DEFINE_RE.match(non_empty[1])
+        has_include_guard = bool(m_if and m_def and m_if.group(1) == m_def.group(1))
+    allowed_depth = 1 if has_include_guard else 0
+    depth = 0
+    for lineno, line in enumerate(lines, 1):
+        if PREPROCESSOR_IF_RE.match(line):
+            depth += 1
+        elif PREPROCESSOR_ENDIF_RE.match(line):
+            depth = max(0, depth - 1)
+        elif LOCAL_INCLUDE_RE.match(line) and depth > allowed_depth:
+            problems.append(
+                f"{relpath}:{lineno}: conditional local include breaks competitive-verifier bundling"
+            )
+    return problems
+
+
 def check_library_files() -> list[str]:
     problems: list[str] = []
     for dirname in CORE_DIRS:
@@ -86,6 +114,7 @@ def check_library_files() -> list[str]:
                         continue
                     lineno = line_of(text, match.start())
                     problems.append(f"{relpath}:{lineno}: {name}")
+            problems += check_conditional_local_includes(text, relpath)
     return problems
 
 

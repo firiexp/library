@@ -61,7 +61,67 @@ void check(const DFA<W>& a, int max_length = 8) {
     assert(a.next == original.next && a.accept == original.accept && a.initial == original.initial);
 }
 
+template<int W>
+void compare_layers(const DFA<W>& a, int n) {
+    using Wide = __uint128_t;
+    const Wide limit = Wide(ULLONG_MAX) + 1;
+    int s = a.next.size();
+    vector<vector<Wide>> dp(n + 1, vector<Wide>(s));
+    for (int v = 0; v < s; ++v) dp[0][v] = a.accept[v];
+    for (int i = 1; i <= n; ++i) {
+        for (int v = 0; v < s; ++v) {
+            for (int to : a.next[v]) if (to >= 0) dp[i][v] += dp[i - 1][to];
+            dp[i][v] = min(limit, dp[i][v]);
+        }
+    }
+    DFAKthWord index(a, n), capped(a, n, ULLONG_MAX - 1);
+    for (int i : {0, 1, 2, 62, 63, 64, 65, 127, 128, 129, n / 2, n - 1, n}) {
+        for (auto k : {0ULL, 1ULL, 123456789ULL, ULLONG_MAX - 1, ULLONG_MAX}) {
+            auto result = index.kth(i, k);
+            assert(result == kth_word(a, i, k));
+            if (k < ULLONG_MAX) assert(result == capped.kth(i, k));
+            assert(bool(result) == (Wide(k) < dp[i][a.initial]));
+            if (!result) continue;
+            assert(int(result->size()) == i && accepts(a, *result));
+            int v = a.initial;
+            Wide rank = 0;
+            for (int j = 0; j < i; ++j) {
+                int c = (*result)[j];
+                for (int d = 0; d < c; ++d) {
+                    int to = a.next[v][d];
+                    if (to >= 0) rank += dp[i - 1 - j][to];
+                }
+                v = a.next[v][c];
+            }
+            assert(rank == k);
+        }
+    }
+}
+
+void check_table() {
+    DFA<2> except_zero{{{0, 1}, {1, 1}}, {false, true}, 0};
+    compare_layers(except_zero, 257);
+    assert(!kth_word(except_zero, 64, ULLONG_MAX));
+    assert(kth_word(except_zero, 64, ULLONG_MAX - 1) == optional<vector<int>>(vector<int>(64, 1)));
+    assert(kth_word(except_zero, 65, ULLONG_MAX));
+    compare_layers(DFA<2>{{{0, 1}, {1, -1}}, {true, true}, 0}, 2500);
+    compare_layers(DFA<4>{{{0, -1, 0, 0}}, {true}, 0}, 177);
+    compare_layers(DFA<1>{{{1}, {2}, {3}, {4}, {5}, {2}}, {true, false, false, true, true, false}, 0}, 2777);
+    DFA<2> periodic{{{1, 1}, {0, 0}}, {true, false}, 0};
+    DFAKthWord index(periodic, INT_MAX);
+    assert(!index.kth(INT_MAX, 0));
+    assert(!index.kth(INT_MAX - 2, ULLONG_MAX));
+    assert(!kth_word(periodic, INT_MAX, 0));
+    for (int s : {63, 64, 65, 131, 251}) {
+        DFA<2> a{vector<array<int, 2>>(s), vector<char>(s), s - 1};
+        for (int i = 0; i < s; ++i) a.next[i].fill((i + 1) % s);
+        a.accept[0] = a.accept[s - 1] = a.accept[63 % s] = true;
+        compare_layers(a, 601);
+    }
+}
+
 int main() {
+    check_table();
     DFA<300> wide{vector<array<int, 300>>(2), {false, true}, 0};
     for (auto& row : wide.next) row.fill(-1);
     wide.next[0][256] = wide.next[0][299] = 1;

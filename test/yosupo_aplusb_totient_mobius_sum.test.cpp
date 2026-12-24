@@ -32,6 +32,22 @@ int main() {
         }
     }
 
+    for (int root : {255, 256, 1001, 65536}) {
+        for (int delta : {-1, 0, 1}) {
+            long long x = 1LL * root * root + delta;
+            TotientMobiusSum sums(x, root + delta);
+            __int128 sum_phi = 0, sum_mu = 0;
+            for (long long l = 1; l <= x;) {
+                long long q = x / l, r = x / q;
+                auto [phi_q, mu_q] = sums.get_big(q);
+                sum_phi += (r - l + 1) * phi_q;
+                sum_mu += (r - l + 1) * (__int128)mu_q;
+                l = r + 1;
+            }
+            assert(sum_phi == (__int128)x * (x + 1) / 2 && sum_mu == 1);
+        }
+    }
+
     const long long n = 10000000000LL;
     TotientMobiusSum sums(2 * n, 1000000);
     static_assert(is_same_v<decltype(sums.get(n)), pair<long long, long long>>);

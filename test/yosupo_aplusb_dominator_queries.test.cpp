@@ -96,6 +96,27 @@ void self_check() {
         for (int i = random() % 21; i; --i) g[random() % n].push_back(random() % n);
         check(g);
     }
+    {
+        int n = 220000;
+        DominatorTree path(n);
+        for (int i = 1; i < n; ++i) path.add_edge(i - 1, i);
+        path.add_edge(n - 1, 2);
+        path.build(0);
+        for (int i = 1; i < n; ++i) {
+            assert(path.idom[i] == i - 1);
+            assert(!path.reachable_without_edge(n - 1, i - 1));
+        }
+        path.add_edge(0, n / 2);
+        path.build(0);
+        assert(path.idom[n / 2] == 0 && path.idom[2] == 0);
+        assert(path.reachable_without_edge(n - 1, 0));
+        assert(path.reachable_without_vertex(n - 1, 2));
+        assert(!path.reachable_without_vertex(n - 1, n / 2));
+        path.build(n - 1);
+        assert(!path.reachable(0) && !path.reachable(1));
+        assert(path.idom[2] == n - 1);
+        assert(!path.reachable_without_edge(2, n - 1));
+    }
     DominatorTree dt(3);
     dt.add_edge(0, 1);
     dt.add_edge(1, 2);

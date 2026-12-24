@@ -21,6 +21,23 @@ using ull = unsigned long long;
 #include "../util/basic/fastio.cpp"
 #include "../fps/recurrence/nth_term.cpp"
 
+mint slow(vector<mint> p, vector<mint> q, ll n) {
+    while (n) {
+        vector<mint> numerator((p.size() + q.size()) / 2), denominator(q.size());
+        for (int j = 0; j < int(q.size()); ++j) {
+            mint coefficient = j & 1 ? -q[j] : q[j];
+            for (int i = (n ^ j) & 1; i < int(p.size()); i += 2) {
+                numerator[(i + j) / 2] += p[i] * coefficient;
+            }
+            for (int i = j & 1; i < int(q.size()); i += 2) denominator[(i + j) / 2] += q[i] * coefficient;
+        }
+        p.swap(numerator);
+        q.swap(denominator);
+        n >>= 1;
+    }
+    return p.empty() ? mint(0) : p[0] / q[0];
+}
+
 void self_check() {
     auto check = [](const vector<mint> &p, const vector<mint> &q) {
         vector<mint> expected(40);
@@ -49,6 +66,24 @@ void self_check() {
         for (auto &v : q) v = int(rng() % 21) - 10;
         q[0] = tc % 3 == 0 ? 1 : 1 + rng() % 100;
         check(p, q);
+    }
+    for (int k : {2, 4, 8, 16, 32, 64, 128}) {
+        for (int i : {k - 1, k, k + 1, k + 2}) for (int j : {k / 2, k, k + 1, k + 2}) {
+            poly p(i), q(j);
+            for (auto &v : p.v) v = rng() % ntt_mod;
+            for (auto &v : q.v) v = rng() % ntt_mod;
+            q[0] = 3;
+            for (ll n : {k - 1LL, ll(k), k + 1LL, 3LL * k, 1LL << 60, LLONG_MAX}) {
+                mint expected = slow(p.v, q.v, n);
+                assert(nth_term(p, q, n) == expected);
+            }
+            fill(q.v.begin() + 1, q.v.end(), mint(0));
+            q[j / 2] = 6;
+            for (ll n : {k + 3LL, LLONG_MAX}) {
+                mint expected = slow(p.v, q.v, n);
+                assert(nth_term(p, q, n) == expected);
+            }
+        }
     }
     poly p(1 << 17), q(1 << 17);
     for (auto &v : p.v) v = rng() % ntt_mod;

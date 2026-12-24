@@ -40,7 +40,8 @@ int main() {
         auto answer = parallel_binary_search(m, q,
             [&] { uf = UnionFind(n); applied = 0; ++resets; },
             [&](int i) {
-                assert(i == applied++);
+                assert(i == applied);
+                ++applied;
                 uf.unite(edges[i].first, edges[i].second);
             },
             [&](int id) {
@@ -51,6 +52,31 @@ int main() {
         assert(answer == expected);
         if (q == 0) assert(resets == 0 && checks == 0 && applied == 0);
         else if (m == 0) assert(resets == 1 && checks == q && applied == 0);
+    }
+    for (int m : {0, 1, 2, 3, 7, 8, 9, 127, 128, 129, 100003}) {
+        for (int q : {0, 1, 2, 321}) {
+            vector<int> target(q), low(q, -1), high(q, m + 1);
+            for (int i = 0; i < q; ++i) target[i] = i < 2 ? i * (m + 1) : int(rng() % (m + 2));
+            int applied = 0, round = 0;
+            vector<int> seen(q);
+            auto positions = parallel_binary_search(m, q, [&] {
+                applied = 0;
+                ++round;
+            }, [&](int i) {
+                assert(i == applied && i < m);
+                ++applied;
+            }, [&](int id) {
+                assert(seen[id] != round);
+                seen[id] = round;
+                assert(low[id] + 1 < high[id]);
+                assert(applied == low[id] + (high[id] - low[id]) / 2);
+                bool ok = target[id] <= applied;
+                (ok ? high[id] : low[id]) = applied;
+                return ok;
+            });
+            assert(positions == target);
+            for (int i = 0; i < q; ++i) assert(high[i] == low[i] + 1);
+        }
     }
     int n = 100001;
     UnionFind uf(n);
