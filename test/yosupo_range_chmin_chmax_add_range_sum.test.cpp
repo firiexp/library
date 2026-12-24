@@ -1,5 +1,6 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/range_chmin_chmax_add_range_sum"
 #include <limits>
+#include <cassert>
 #include <vector>
 #include <algorithm>
 #include <cstdio>

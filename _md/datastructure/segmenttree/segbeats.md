@@ -7,10 +7,11 @@ documentation_of: //datastructure/segmenttree/segbeats.cpp
 配列に対する区間更新と、区間の総和・最小値・最大値のクエリを扱う。
 
 ## できること
-配列長を $N$ とする。
+配列長を $N$ とする。$0 \le l \le r \le N$ の範囲で区間を指定する。
+更新後の各要素と、クエリで求める総和が `T` に収まるようにする。
 
 - `SegmentTreeBeats<T> seg(v)`
-  配列 `v` から構築する。$O(N)$
+  配列 `v` から構築する。$N \le 2^{29}$ とする。$O(N)$
 - `int size() const`
   配列の長さを返す。$O(1)$
 - `void chmin(int l, int r, T x)`
@@ -51,7 +52,8 @@ long long value = seg.get(1);        // 1
 ```
 
 ## 実装上の補足
+$N > 0$ のとき、長さ $2N$ の配列に木を格納する。葉は左から順に最下段とその一段上に並べる。
 各ノードに最小値・最大値とそれぞれの個数、次小値・次大値を持つ。
-区間端をまたぐときや、`chmin`・`chmax` で部分木を降りるときに、遅延更新を子へ伝播する。
+区間の左端か右端をまたぐノードを深さごとに処理する。両端をまたぐノードでは、遅延更新の伝播と再集計をそれぞれ 1 回で済ませる。
 
 計算量の分析は[原著資料](https://ruogu-alter.github.io/2020/04/07/segment-tree-beats/segment_tree_beats.pdf)と[著者による補足](https://jiry-2.blog.uoj.ac/blog/1404)を参照。
