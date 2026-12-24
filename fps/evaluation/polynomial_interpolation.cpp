@@ -3,7 +3,7 @@
 
 #include "multipoint_evaluation.cpp"
 
-poly polynomial_interpolation(const vector<mint> &xs, const vector<mint> &ys) {
+inline poly polynomial_interpolation(const vector<mint> &xs, const vector<mint> &ys) {
     return MultipointEvaluator(xs).interpolate(ys);
 }
 

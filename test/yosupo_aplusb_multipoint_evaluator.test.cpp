@@ -10,7 +10,7 @@ using ull = unsigned long long;
 
 int main() {
     mt19937 rng(261);
-    for (int m : {0, 1, 2, 15, 16, 17, 63, 64, 65, 129, 257}) {
+    for (int m : {0, 1, 2, 7, 8, 9, 15, 16, 17, 31, 32, 33, 47, 48, 49, 63, 64, 65, 129, 257}) {
         vector<mint> xs(m);
         for (int i = 0; i < m; ++i) xs[i] = i + 7;
         shuffle(xs.begin(), xs.end(), rng);
@@ -48,7 +48,7 @@ int main() {
         vector<mint> xs(m);
         for (int i = 0; i < m; ++i) xs[i] = i % 7;
         const MultipointEvaluator evaluator(xs);
-        for (int k : {0, 1, 16, 17, 257, 1025}) {
+        for (int k : {0, 1, 16, 17, 31, 32, 33, 64, 65, 257, 1025}) {
             poly f(k);
             for (auto &c : f.v) c = rng() % ntt_mod;
             vector<mint> expected(m);
@@ -62,7 +62,10 @@ int main() {
         shuffle(xs.begin(), xs.end(), rng);
         for (int i = 0; i < m; ++i) repeated[i] = xs[i].val % 13;
         MultipointEvaluator evaluator(xs), duplicates(repeated);
-        for (int k : {m - 1, 2 * m + 1, 16, m, 1024, m + 1}) {
+        vector<mint> zeros(m);
+        assert(evaluator.interpolate(zeros).v == zeros);
+        assert(evaluator.eval(poly(zeros)) == zeros);
+        for (int k : {m - 1, 2 * m + 1, 16, 32, 33, m, 1024, m + 1}) {
             poly f(k);
             for (mint &c : f.v) c = rng() % ntt_mod;
             if (k == m) f[k - 1] = 0;
@@ -100,6 +103,13 @@ int main() {
         assert(late.interpolate(ys).v == f.v);
         assert(copied.eval(f) == ys);
         assert(copied.interpolate(ys).v == f.v);
+        auto ready = copied;
+        if (m) {
+            ys[0] += 1;
+            assert(ready.eval(ready.interpolate(ys)) == ys);
+            ys[0] -= 1;
+            assert(copied.interpolate(ys).v == f.v);
+        }
         assert(late.eval(f) == early.eval(f));
         assert(late.interpolate(ys).v == f.v);
     }

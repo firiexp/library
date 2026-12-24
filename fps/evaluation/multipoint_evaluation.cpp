@@ -4,44 +4,34 @@
 #include "../core/ntt.cpp"
 
 namespace multipoint_evaluation_detail {
-bool use_horner(int coefficients, int points) {
-    return coefficients <= 16 || points <= 16 || 1LL * coefficients * points <= 4096;
+inline constexpr int block_size = 16;
+
+inline bool use_horner(int k, int m) {
+    return k <= 64 || m <= 32 || 1LL * k * m <= 4096;
 }
 
-vector<mint> horner(const poly &f, const vector<mint> &xs) {
-    vector<mint> ys(xs.size());
-    if (f.v.empty()) return ys;
-    for (int i = 0; i < (int)xs.size(); ++i) {
-        mint value = f.v.back();
-        for (int j = f.size() - 2; j >= 0; --j) value = value * xs[i] + f[j];
-        ys[i] = value;
+inline void horner(const mint *f, int k, const mint *xs, mint *ys, int n) {
+    if (k < 2) {
+        fill_n(ys, n, k ? f[0] : mint(0));
+        return;
     }
-    return ys;
+    for (int i = 0, end; i < n; i = end) {
+        end = i + min(block_size, n - i);
+        for (int t = i; t < end; ++t) ys[t] = f[k - 1] * xs[t] + f[k - 2];
+        for (int j = k - 3; j >= 0; --j)
+            for (int t = i; t < end; ++t) ys[t] = ys[t] * xs[t] + f[j];
+    }
 }
 
-vector<mint> evaluate_remainders(const poly &f, const vector<poly> &prod, const vector<mint> &xs) {
-    int n = (int)prod.size() / 2;
-    int m = (int)xs.size();
-    vector<mint> ys(m);
-    auto visit = [&](auto &&self, int i, int l, int r, const poly &rem) -> void {
-        if (rem.size() >= prod[i].size()) {
-            self(self, i, l, r, rem.mod(prod[i]));
-            return;
-        }
-        if (rem.size() <= 16 || r - l <= 16) {
-            for (int j = l; j < min(r, m); ++j) ys[j] = rem.eval(xs[j]);
-            return;
-        }
-        int mid = (l + r) / 2;
-        self(self, i << 1, l, mid, rem);
-        if (mid < m) self(self, i << 1 | 1, mid, r, rem);
-    };
-    visit(visit, 1, 0, n, f);
+inline vector<mint> horner(const poly &f, const vector<mint> &xs) {
+    vector<mint> ys(xs.size());
+    horner(f.v.data(), f.size(), xs.data(), ys.data(), xs.size());
     return ys;
 }
 }
 
 class MultipointEvaluator {
+    static constexpr int block_size = multipoint_evaluation_detail::block_size;
     vector<mint> xs;
     mutable vector<mint> inverse_weights;
     mutable vector<poly> prod;
@@ -51,25 +41,109 @@ class MultipointEvaluator {
     void build() const {
         if (!prod.empty()) return;
         int m = (int)xs.size();
-        while (n < m) n <<= 1;
+        while (n * block_size < m) n <<= 1;
         prod.resize(2 * n);
-        for (int i = 0; i < m; ++i) prod[n + i] = poly(vector<mint>{-xs[i], mint(1)});
+        for (int l = 0; l < m; l += block_size) {
+            int count = min(block_size, m - l);
+            poly &p = prod[n + l / block_size];
+            p.v.resize(count + 1);
+            p[count] = 1;
+            for (int j = 0; j < count; ++j) {
+                mint x = xs[l + j];
+                for (int k = count - j - 1; k < count; ++k) p[k] -= p[k + 1] * x;
+            }
+        }
         for (int i = n - 1; i >= 1; --i) {
             const poly &left = prod[i << 1], &right = prod[i << 1 | 1];
-            if (right.v.empty()) prod[i] = left;
-            else if (left.size() == right.size() && left.size() > 49) {
-                int length = 2 * (left.size() - 1);
-                poly a = left.pre(length + 1), b = right.pre(length);
-                a.v.pop_back();
-                ntt.transform(a.v, 0);
-                ntt.transform(b.v, 0);
-                for (int j = 0; j < length; ++j) a[j] *= b[j];
-                ntt_ifft(a.v);
-                a[0] -= 1;
-                a.v.push_back(1);
-                prod[i] = move(a);
-            } else prod[i] = left * right;
+            prod[i] = right.v.empty() ? left : left * right;
         }
+    }
+
+    void remainders(const poly &f, mint *ys, int i, int l) const {
+        int m = prod[i].size() - 1;
+        if (f.size() > m) return remainders(f.mod(prod[i]), ys, i, l);
+        if (min(f.size(), m) <= block_size)
+            return multipoint_evaluation_detail::horner(f.v.data(), f.size(), xs.data() + l, ys + l, m);
+        remainders(f, ys, i << 1, l);
+        if (prod[i << 1 | 1].size()) remainders(f, ys, i << 1 | 1, l + prod[i << 1].size() - 1);
+    }
+
+    void transpose(int i, int begin, const poly &w, mint *ys) const {
+        int count = w.size();
+        if (count <= block_size) {
+            mint rem[block_size];
+            for (int j = 0; j < count; ++j) {
+                rem[j] = w[j];
+                for (int h = 1; j + h < count; ++h)
+                    rem[j] += w[j + h] * prod[i][count - h];
+            }
+            return multipoint_evaluation_detail::horner(rem, count, xs.data() + begin, ys + begin, count);
+        }
+        int left = i << 1, right = left | 1;
+        if (prod[right].v.empty()) return transpose(left, begin, w, ys);
+        int length = 1;
+        poly spectrum;
+        if (prod[right].size() - 1 > NTT_NAIVE_MUL_MIN_DIM) {
+            while (length < count) length <<= 1;
+            spectrum = w.pre(length);
+            ntt.transform(spectrum.v, 0);
+        }
+        auto project = [&](int child) {
+            if (spectrum.v.empty()) return middle_product(prod[child], w);
+            poly factor = prod[child].pre(length);
+            ntt.transform(factor.v, 0);
+            for (int j = 0; j < length; ++j) factor[j] *= spectrum[j];
+            ntt.transform(factor.v, 1);
+            int first = prod[child].size() - 1;
+            mint inv = ntt_inv_size(length);
+            poly result(count - first);
+            for (int j = first; j < count; ++j) result[j - first] = factor[j] * inv;
+            return result;
+        };
+        transpose(left, begin, project(right), ys);
+        transpose(right, begin + prod[left].size() - 1, project(left), ys);
+    }
+
+    poly combine(int i, const vector<mint> &ys) const {
+        if (i >= n) {
+            int l = (i - n) * block_size, size = prod[i].size() - 1;
+            poly res(size);
+            for (int j = l; j < l + size; ++j) {
+                mint v = ys[j] * inverse_weights[j], q = v;
+                for (int k = size - 1; k > 0; --k) {
+                    res[k] += q;
+                    q = q * xs[j] + prod[i][k] * v;
+                }
+                res[0] += q;
+            }
+            return res;
+        }
+        poly left = combine(i << 1, ys);
+        if (prod[i << 1 | 1].v.empty()) return left;
+        poly right = combine(i << 1 | 1, ys);
+        const poly &a = prod[i << 1], &b = prod[i << 1 | 1];
+        if (right.size() <= NTT_NAIVE_MUL_MIN_DIM) {
+            left *= b;
+            right *= a;
+            left += right;
+            return left;
+        }
+        int count = left.size() + right.size(), length = 1;
+        while (length < count) length <<= 1;
+        left.v.resize(length);
+        right.v.resize(length);
+        poly factor = b.pre(length);
+        ntt.transform(left.v, 0);
+        ntt.transform(factor.v, 0);
+        for (int j = 0; j < length; ++j) left[j] *= factor[j];
+        factor.v.assign(a.v.begin(), a.v.end());
+        factor.v.resize(length);
+        ntt.transform(right.v, 0);
+        ntt.transform(factor.v, 0);
+        for (int j = 0; j < length; ++j) left[j] += right[j] * factor[j];
+        ntt_ifft(left.v);
+        left.v.resize(count);
+        return left;
     }
 
 public:
@@ -82,66 +156,23 @@ public:
         while (k > 0 && f[k - 1] == mint(0)) --k;
         if (k < f.size()) return eval(f.pre(k));
         build();
-        constexpr int max_transform = 1 << __builtin_ctz(ntt_mod - 1);
-        if (min(k, m) < 1024 || 4LL * k < m || k > max_transform - m + 1)
-            return multipoint_evaluation_detail::evaluate_remainders(f, prod, xs);
+        vector<mint> ys(m);
+        if (min(k, m) < 1024 || 4LL * k < m || k > (1 << NTT::max_base) - m + 1) {
+            remainders(f, ys.data(), 1, 0);
+            return ys;
+        }
         poly temporary;
-        poly &inverse = k <= n ? root_inverse : temporary;
+        poly &inverse = k <= n * block_size ? root_inverse : temporary;
         if (inverse.size() < k) inverse = prod[1].rev().inv(k);
         poly weights = middle_product(inverse.rev(k), f.pre(k + m - 1));
-        vector<mint> ys(m);
-        auto visit = [&](auto &&self, int i, int begin, const poly &w) -> void {
-            int count = w.size();
-            if (count <= 16) {
-                mint rem[16];
-                for (int j = 0; j < count; ++j) {
-                    rem[j] = w[j];
-                    for (int h = 1; j + h < count; ++h)
-                        rem[j] += w[j + h] * prod[i][count - h];
-                }
-                for (int j = begin; j < begin + count; ++j) {
-                    mint value = 0;
-                    for (int h = count - 1; h >= 0; --h) value = value * xs[j] + rem[h];
-                    ys[j] = value;
-                }
-                return;
-            }
-            int left = i << 1, right = left | 1;
-            if (prod[right].v.empty()) {
-                self(self, left, begin, w);
-                return;
-            }
-            if (min(prod[left].size(), prod[right].size()) > 49) {
-                int length = 1;
-                while (length < count) length <<= 1;
-                poly spectrum = w.pre(length);
-                ntt.transform(spectrum.v, 0);
-                auto project = [&](int child) {
-                    poly factor = prod[child].pre(length);
-                    ntt.transform(factor.v, 0);
-                    for (int j = 0; j < length; ++j) factor[j] *= spectrum[j];
-                    ntt_ifft(factor.v);
-                    int first = prod[child].size() - 1;
-                    poly result(count - first);
-                    for (int j = first; j < count; ++j) result[j - first] = factor[j];
-                    return result;
-                };
-                self(self, left, begin, project(right));
-                self(self, right, begin + prod[left].size() - 1, project(left));
-                return;
-            }
-            self(self, left, begin, middle_product(prod[right], w));
-            self(self, right, begin + prod[left].size() - 1, middle_product(prod[left], w));
-        };
-        visit(visit, 1, 0, weights);
+        transpose(1, 0, weights, ys.data());
         return ys;
     }
 
     poly interpolate(const vector<mint> &ys) const {
         int m = (int)xs.size();
         assert(m == (int)ys.size());
-        if (m == 0) return poly();
-        if (m == 1) return poly(vector<mint>{ys[0]});
+        if (m < 2) return poly(ys);
         build();
         if (inverse_weights.empty()) {
             vector<mint> w = eval(prod[1].diff());
@@ -155,43 +186,13 @@ public:
                 inverse *= w[i];
             }
         }
-        auto interpolate = [&](auto &&self, int i) -> poly {
-            if (i >= n) return poly(vector<mint>{ys[i - n] * inverse_weights[i - n]});
-            poly left = self(self, i << 1);
-            if (prod[i << 1 | 1].v.empty()) return left;
-            poly right = self(self, i << 1 | 1);
-            const poly &a = prod[i << 1], &b = prod[i << 1 | 1];
-            if (min(left.size(), right.size()) <= 48) {
-                left *= b;
-                right *= a;
-                left += right;
-                return left;
-            }
-            int count = left.size() + right.size(), length = 1;
-            while (length < count) length <<= 1;
-            left.v.resize(length);
-            right.v.resize(length);
-            poly factor = b.pre(length);
-            ntt.transform(left.v, 0);
-            ntt.transform(factor.v, 0);
-            for (int j = 0; j < length; ++j) left[j] *= factor[j];
-            factor.v.assign(a.v.begin(), a.v.end());
-            factor.v.resize(length);
-            ntt.transform(right.v, 0);
-            ntt.transform(factor.v, 0);
-            for (int j = 0; j < length; ++j) left[j] += right[j] * factor[j];
-            ntt_ifft(left.v);
-            left.v.resize(count);
-            return left;
-        };
-        return interpolate(interpolate, 1);
+        return combine(1, ys);
     }
 };
 
-vector<mint> poly::multipoint_eval(const vector<mint> &xs) const {
+inline vector<mint> poly::multipoint_eval(const vector<mint> &xs) const {
     int m = (int)xs.size();
     if (m == 0) return {};
-    if (size() == 0) return vector<mint>(m, mint(0));
     if (multipoint_evaluation_detail::use_horner(size(), m))
         return multipoint_evaluation_detail::horner(*this, xs);
     return MultipointEvaluator(xs).eval(*this);
