@@ -4,7 +4,34 @@
 using namespace std;
 #include "../datastructure/unionfind/quickfind.cpp"
 
+void balanced() {
+    constexpr int n = 1 << 14;
+    QuickFind uf(n);
+    for (int width = 1; width < n; width *= 2) {
+        for (int i = 0; i < n; i += 2 * width) {
+            int calls = 0;
+            auto result = uf.unite(i + width - 1, i + width, [&](int a, int b) {
+                ++calls;
+                assert(a == i && b == i + width);
+                auto left = uf.components(a), right = uf.components(b);
+                assert(left.size() == width && right.size() == width);
+                for (int j = 0; j < width; ++j) {
+                    assert(left[j] == i + j);
+                    assert(right[j] == i + width + j);
+                }
+            });
+            assert(calls == 1 && result && result.keep == i && result.absorbed == i + width);
+        }
+        assert(uf.count() == n / (2 * width));
+    }
+    const auto copy = uf;
+    auto group = copy.components(n - 1);
+    assert(group.size() == n);
+    for (int i = 0; i < n; ++i) assert(group[i] == i);
+}
+
 int main() {
+    balanced();
     QuickFind empty(0);
     static_assert(is_same_v<decltype(empty.size(0)), int>);
     assert(empty.count() == 0);
@@ -24,7 +51,9 @@ int main() {
                     }
                     assert(uf.size(v) == int(expected.size()));
                     assert(uf.size(v) == int(uf.components(v).size()));
-                    auto actual = uf.components(v);
+                    auto group = uf.components(v);
+                    vector<int> actual(group.begin(), group.end());
+                    for (int i = 0; i < int(actual.size()); ++i) assert(group[i] == actual[i]);
                     sort(actual.begin(), actual.end());
                     assert(actual == expected);
                     assert(label[v] == uf.root(v));
