@@ -2,7 +2,7 @@
 #define FIRIEXP_LIBRARY_GRAPH_SPANNING_TREE_MST_SENSITIVITY_CPP
 
 #include "kruskal.cpp"
-#include "../../datastructure/unionfind/unionfind.cpp"
+#include "../../util/internal/packed_radix.cpp"
 
 struct MSTSensitivityResult {
     bool exists;
@@ -10,111 +10,102 @@ struct MSTSensitivityResult {
     vector<optional<long long>> forced, forbidden;
 };
 
-MSTSensitivityResult mst_sensitivity(int n, const vector<KruskalEdge<long long>> &edges) {
+inline MSTSensitivityResult mst_sensitivity(int n, const vector<KruskalEdge<long long>> &edges) {
     assert(n >= 1);
     int m = (int)edges.size();
-    KruskalResult<long long> mst{false, 0, {}};
-    mst.edge_id.reserve(n - 1);
-    vector<int> non_tree;
-    non_tree.reserve(max(0, m - n + 1));
+    struct Link { int parent, time; };
+    vector<Link> links(n, {-1, n});
+    vector<int> tree, other;
+    tree.reserve(n - 1);
+    other.reserve(m);
+    __int128_t cost = 0;
     {
-        auto indexed = edges;
-        for (int i = 0; i < m; ++i) indexed[i].idx = i;
-        sort(indexed.begin(), indexed.end(), [](const auto &a, const auto &b) {
-            if (a.cost != b.cost) return a.cost < b.cost;
-            return a.idx < b.idx;
-        });
+        vector<uint64_t> order(m), tmp;
+        long long lo = m ? edges[0].cost : 0, hi = lo;
+        for (const auto &e : edges) {
+            assert(0 <= e.from && e.from < n);
+            assert(0 <= e.to && e.to < n);
+            lo = min(lo, e.cost);
+            hi = max(hi, e.cost);
+        }
+        for (int i = 0; i < m; ++i)
+            order[i] = ((uint64_t(edges[i].cost) - lo) << 32) | uint32_t(i);
+        packed_radix_detail::sort_by_high_word(order, tmp);
+        if (uint64_t(hi) - lo > UINT32_MAX) {
+            for (auto &key : order) {
+                uint32_t id = key;
+                uint64_t weight = uint64_t(edges[id].cost) - lo;
+                key = (weight & ~uint64_t(UINT32_MAX)) | id;
+            }
+            packed_radix_detail::sort_by_high_word(order, tmp);
+        }
         UnionFind uf(n);
-        for (const auto &e : indexed) {
-            if (uf.unite(e.from, e.to)) {
-                mst.cost += e.cost;
-                mst.edge_id.push_back(e.idx);
-            } else if (e.from != e.to) {
-                non_tree.push_back(e.idx);
-            }
+        for (uint64_t key : order) {
+            int id = uint32_t(key);
+            const auto &e = edges[id];
+            auto merged = uf.unite(e.from, e.to);
+            if (merged) {
+                cost += e.cost;
+                tree.push_back(id);
+                links[merged.absorbed] = {merged.keep, (int)tree.size()};
+            } else other.push_back(id);
         }
     }
-    mst.exists = (int)mst.edge_id.size() == n - 1;
-    if (!mst.exists) mst.cost = 0;
-    MSTSensitivityResult result{mst.exists, mst.cost,
+    bool exists = (int)tree.size() == n - 1;
+    MSTSensitivityResult result{exists, exists ? static_cast<long long>(cost) : 0,
                                 vector<optional<long long>>(m), vector<optional<long long>>(m)};
-    if (!mst.exists) return result;
-    vector<char> in_tree(m);
-    vector<vector<pair<int, int>>> tree(n);
-    for (int id : mst.edge_id) {
-        in_tree[id] = 1;
-        result.forced[id] = mst.cost;
-        const auto &e = edges[id];
-        tree[e.from].emplace_back(e.to, id);
-        tree[e.to].emplace_back(e.from, id);
-    }
-    int height = 1;
-    while ((1LL << height) <= n) ++height;
-    vector<vector<int>> parent(height, vector<int>(n));
-    vector<vector<long long>> maximum(height, vector<long long>(n, LLONG_MIN));
-    vector<int> depth(n), parent_edge(n, -1), order{0};
-    for (int i = 0; i < (int)order.size(); ++i) {
-        int v = order[i];
-        for (auto [u, id] : tree[v]) {
-            if (u == parent[0][v]) continue;
-            parent[0][u] = v;
-            parent_edge[u] = id;
-            maximum[0][u] = edges[id].cost;
-            depth[u] = depth[v] + 1;
-            order.push_back(u);
-        }
-    }
-    for (int k = 1; k < height; ++k) {
-        for (int v = 0; v < n; ++v) {
-            int u = parent[k - 1][v];
-            parent[k][v] = parent[k - 1][u];
-            maximum[k][v] = max(maximum[k - 1][v], maximum[k - 1][u]);
-        }
-    }
-    auto path = [&](int u, int v) {
-        long long weight = LLONG_MIN;
-        if (depth[u] < depth[v]) swap(u, v);
-        int difference = depth[u] - depth[v];
-        for (int k = 0; k < height; ++k) {
-            if ((difference >> k) & 1) {
-                weight = max(weight, maximum[k][u]);
-                u = parent[k][u];
+    if (!exists) return result;
+    auto opposite = [&](int id, int v) {
+        return edges[id].from ^ edges[id].to ^ v;
+    };
+    vector<int> rank(n), parent_edge(n);
+    {
+        vector<int> degree(n);
+        for (int id : tree) {
+            result.forced[id] = result.cost;
+            for (int v : {edges[id].from, edges[id].to}) {
+                ++degree[v];
+                parent_edge[v] ^= id;
             }
         }
-        if (u == v) return make_pair(u, weight);
-        for (int k = height - 1; k >= 0; --k) {
-            if (parent[k][u] == parent[k][v]) continue;
-            weight = max({weight, maximum[k][u], maximum[k][v]});
-            u = parent[k][u];
-            v = parent[k][v];
+        int remaining = n;
+        for (int i = 1; i < n; ++i) {
+            int v = i;
+            while (v && degree[v] == 1) {
+                rank[v] = --remaining;
+                degree[v] = 0;
+                int id = parent_edge[v];
+                v = opposite(id, v);
+                parent_edge[v] ^= id;
+                --degree[v];
+            }
         }
-        return make_pair(parent[0][u], max({weight, maximum[0][u], maximum[0][v]}));
-    };
-    for (int i = 0; i < m; ++i) {
-        if (in_tree[i]) continue;
-        result.forbidden[i] = mst.cost;
     }
-    UnionFind skip(n);
-    vector<int> top(n);
-    iota(top.begin(), top.end(), 0);
-    auto replace = [&](int v, int ancestor, long long weight) {
-        int representative = skip.root(v), x = top[representative];
-        while (depth[x] > depth[ancestor]) {
-            int id = parent_edge[x];
-            result.forbidden[id] = mst.cost + weight - edges[id].cost;
-            int highest = top[skip.root(parent[0][x])];
-            auto merged = skip.unite(representative, parent[0][x]);
-            representative = merged.keep;
-            top[representative] = highest;
-            x = highest;
-        }
+    vector<int> jump(n);
+    iota(jump.begin(), jump.end(), 0);
+    auto top = [&](int v) {
+        while (jump[v] != v) v = jump[v] = jump[jump[v]];
+        return v;
     };
-    for (int id : non_tree) {
+    for (int id : other) {
+        result.forbidden[id] = result.cost;
         const auto &e = edges[id];
-        auto [ancestor, weight] = path(e.from, e.to);
-        result.forced[id] = mst.cost + e.cost - weight;
-        replace(e.from, ancestor, e.cost);
-        replace(e.to, ancestor, e.cost);
+        if (e.from == e.to) continue;
+        int u = e.from, v = e.to, t = 0;
+        while (u != v) {
+            if (links[u].time > links[v].time) swap(u, v);
+            t = links[u].time;
+            u = links[u].parent;
+        }
+        result.forced[id] = cost + e.cost - edges[tree[t - 1]].cost;
+        u = top(e.from);
+        v = top(e.to);
+        while (u != v) {
+            if (rank[u] < rank[v]) swap(u, v);
+            int k = parent_edge[u];
+            result.forbidden[k] = cost + e.cost - edges[k].cost;
+            u = jump[u] = top(opposite(k, u));
+        }
     }
     return result;
 }
