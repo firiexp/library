@@ -8,8 +8,8 @@
 
 namespace bitset_count_detail {
 using Word = unsigned long long;
-constexpr int count_threshold_words = 128;
-constexpr int popcnt_threshold_words = 8;
+inline constexpr int count_threshold_words = 128;
+inline constexpr int popcnt_threshold_words = 8;
 enum class Operation { Identity, And, Xor };
 
 template<Operation Op>
@@ -40,7 +40,7 @@ __attribute__((target("popcnt"))) inline int count_popcnt(const Word *src, int m
 }
 
 template<Operation Op>
-__attribute__((target("avx2,popcnt"))) inline __m256i count_bytes_avx2(const Word *src, const Word *other, int i) {
+__attribute__((target("avx2"))) inline __m256i count_bytes_avx2(const Word *src, const Word *other, int i) {
     const __m256i lookup = _mm256_setr_epi8(
         0, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 4,
         0, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 4);
@@ -79,7 +79,7 @@ __attribute__((target("avx2,popcnt"))) inline int count_avx2(const Word *src, in
 }
 
 template<Operation Op>
-__attribute__((target("avx2,popcnt,avx512f,avx512vpopcntdq"))) inline __m512i count_block_avx512(const Word *src, const Word *other, int i) {
+__attribute__((target("avx512f,avx512vpopcntdq"))) inline __m512i count_block_avx512(const Word *src, const Word *other, int i) {
     __m512i x = _mm512_loadu_si512(src + i);
     if constexpr (Op == Operation::And) x = _mm512_and_si512(x, _mm512_loadu_si512(other + i));
     if constexpr (Op == Operation::Xor) x = _mm512_xor_si512(x, _mm512_loadu_si512(other + i));
@@ -87,7 +87,7 @@ __attribute__((target("avx2,popcnt,avx512f,avx512vpopcntdq"))) inline __m512i co
 }
 
 template<Operation Op = Operation::Identity>
-__attribute__((target("avx2,popcnt,avx512f,avx512vpopcntdq"))) inline int count_avx512(const Word *src, int m, const Word *other = nullptr) {
+__attribute__((target("avx512f,avx512vpopcntdq,popcnt"))) inline int count_avx512(const Word *src, int m, const Word *other = nullptr) {
     __m512i sum0 = _mm512_setzero_si512(), sum1 = sum0, sum2 = sum0, sum3 = sum0;
     int i = 0;
     for (; i + 32 <= m; i += 32) {
@@ -113,9 +113,8 @@ enum class Backend { Scalar, Popcnt, Avx2, Avx512 };
 inline Backend count_backend() {
     static const Backend backend = [] {
         if (!FIRIEXP_SIMD_HAS_POPCNT()) return Backend::Scalar;
-        if (!FIRIEXP_SIMD_HAS_AVX2()) return Backend::Popcnt;
         if (FIRIEXP_SIMD_HAS_AVX512F() && FIRIEXP_SIMD_HAS_AVX512VPOPCNTDQ()) return Backend::Avx512;
-        return Backend::Avx2;
+        return FIRIEXP_SIMD_HAS_AVX2() ? Backend::Avx2 : Backend::Popcnt;
     }();
     return backend;
 }
@@ -123,7 +122,7 @@ inline Backend count_backend() {
 template<Operation Op = Operation::Identity>
 __attribute__((noinline)) inline int count_dispatched(const Word *src, int m, const Word *other = nullptr) {
     Backend backend = count_backend();
-    if (backend == Backend::Avx512 && m >= 64) return count_avx512<Op>(src, m, other);
+    if (backend == Backend::Avx512 && m >= popcnt_threshold_words) return count_avx512<Op>(src, m, other);
     if (backend == Backend::Avx2 && m >= count_threshold_words) return count_avx2<Op>(src, m, other);
     if (backend != Backend::Scalar) return count_popcnt<Op>(src, m, other);
     return count_scalar<Op>(src, m, other);

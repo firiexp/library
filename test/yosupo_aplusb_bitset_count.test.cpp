@@ -62,7 +62,39 @@ void check() {
     }
 }
 
+void check_tails() {
+    mt19937 rng(24267);
+    for (int words = 1; words <= 144; ++words) {
+        for (int rest : {1, 29, 63, 64}) {
+            int n = 64 * (words - 1) + rest;
+            DynamicBitset a(n), b(n);
+            int ones = 0, common = 0, distance = 0;
+            for (int i = 0; i < n; ++i) {
+                bool x = rng() & 1, y = rng() & 1;
+                a.assign(i, x);
+                b.assign(i, y);
+                ones += x;
+                common += x && y;
+                distance += x != y;
+            }
+            assert(a.count() == ones);
+            assert(a.count_and(b) == common);
+            assert(a.count_xor(b) == distance);
+            a.flip();
+            assert(a.count() == n - ones);
+            assert(b.count_and(a) == b.count() - common);
+            assert(b.count_xor(a) == n - distance);
+            a.set();
+            b.set();
+            assert(a.count_and(b) == n);
+            b.reset();
+            assert(a.count_xor(b) == n);
+        }
+    }
+}
+
 int main() {
+    check_tails();
     check<0>();
     check<1>();
     check<63>();
