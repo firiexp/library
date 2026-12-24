@@ -4,12 +4,10 @@ documentation_of: //datastructure/ordered_set/implicit_treap.cpp
 ---
 
 ## 説明
-列を持つ implicit treap である。
-挿入、削除、区間反転、区間移動、区間作用、区間集約、単調な条件を満たす区間の左右境界探索を扱う。
+列の途中で要素を挿入・削除しながら区間を更新・集約できる。
 
 ## できること
 列の要素数を $N$ とし、`M` の各演算と述語の判定を $O(1)$ とする。
-`M::f` が可換なら、`ImplicitTreap<M, true>` で各ノードの集約値を片方向分に減らせる。
 
 - `ImplicitTreap<M> tr`
   空列を作る。$O(1)$
@@ -38,9 +36,9 @@ documentation_of: //datastructure/ordered_set/implicit_treap.cpp
 - `void set(int k, T x)`
   位置 `k` の要素を `x` に置き換える。期待 $O(\log N)$
 - `void apply(int l, int r, L x)`
-  半開区間 $[l, r)$ に作用素 `x` を適用する。列全体への作用は $O(1)$。期待 $O(\log N)$
+  半開区間 $[l, r)$ に作用素 `x` を適用する。列全体なら $O(1)$、それ以外は期待 $O(\log N)$
 - `void reverse(int l, int r)`
-  半開区間 $[l, r)$ を反転する。期待 $O(\log N)$
+  半開区間 $[l, r)$ を反転する。列全体なら $O(1)$、それ以外は期待 $O(\log N)$
 - `void move_range(int l, int r, int k)`
   半開区間 $[l, r)$ を切り取り、残りの列の位置 `k` の前へ移す。期待 $O(\log N)$
 - `T fold(int l, int r)`
@@ -76,7 +74,8 @@ tr.apply(0, 1, 2);
 auto values = tr.to_vector();
 ```
 
-既定の `ImplicitTreap<M>` は、`reverse` を使っても非可換モノイドの `fold` の順序を保つ。
+既定の `ImplicitTreap<M>` は非可換モノイドでも `reverse` 後の列の順に `fold` を計算する。
+`M::f` が可換なら、`ImplicitTreap<M, true>` で各ノードの集約値を片方向分に減らせる。
 `apply` を使うときは
 $$
 g(f(a, b), x) = f(g(a, x), g(b, x))
@@ -94,6 +93,8 @@ int left = tr.search_left(r, [&](const auto &x) { return x.sum <= limit; });
 この例では、`T` が和 `sum` を持ち、各要素と `limit` は非負とする。
 
 ## 実装上の補足
+各ノードに左部分木の要素数を持つ。配列から木を作るときは、右の子を指す欄をスタックに使う。
+木の保持に使う配列を除くと、構築時の作業領域は $O(1)$。
 削除したノードは再利用する。
 `to_vector` は遅延作用を伝播しながら巡回するため非 `const` である。
 各操作の再帰深さは期待 $O(\log N)$、偏った木では最悪 $O(N)$。
