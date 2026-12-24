@@ -26,7 +26,85 @@ void check(int n, const vector<vector<int>> &count, const UndoableUnionFind &uf)
     }
 }
 
+void check_history() {
+    {
+        UndoableUnionFind a(8);
+        a.unite(1, 2);
+        a.unite(2, 1);
+        int mark = a.snapshot();
+        a.unite(3, 4);
+        a.unite(2, 4);
+        a.unite(2, 3);
+        auto b = a;
+        a.rollback();
+        assert(a.get_state() == mark && a.same(1, 2) && !a.same(3, 4));
+        b.undo();
+        assert(b.size(4) == 4);
+        a = b;
+        b.rollback(0);
+        assert(b.count() == 8 && a.size(1) == 4);
+        a.undo();
+        a.unite(5, 6);
+        a.rollback(mark);
+        assert(a.count() == 7 && !a.same(3, 4) && !a.same(5, 6));
+        a.undo();
+        assert(a.same(1, 2));
+        a.undo();
+        assert(a.count() == 8);
+    }
+    constexpr int n = 16;
+    mt19937 rng(5231);
+    UndoableUnionFind uf(n);
+    vector<array<int, n>> states(1);
+    iota(states[0].begin(), states[0].end(), 0);
+    for (int step = 0; step < 30000; ++step) {
+        int op = rng() % 16;
+        if (states.size() == 1 || op < 12) {
+            auto next = states.back();
+            int u = rng() % n, v = rng() % n;
+            if (op < 4) v = u;
+            int a = next[u], b = next[v];
+            auto r = uf.unite(u, v);
+            assert(bool(r) == (a != b));
+            if (a != b) {
+                if (count(next.begin(), next.end(), a) < count(next.begin(), next.end(), b)) swap(a, b);
+                assert(r.keep == a && r.absorbed == b);
+                for (int &x : next) if (x == b) x = a;
+            } else assert(r.keep == a && r.absorbed == -1);
+            states.push_back(next);
+        } else if (op < 15) {
+            uf.undo();
+            states.pop_back();
+        } else {
+            int to = rng() % states.size();
+            uf.rollback(to);
+            states.resize(to + 1);
+        }
+        const auto &now = states.back();
+        assert(uf.get_state() == int(states.size()) - 1);
+        assert(uf.count() == int(set<int>(now.begin(), now.end()).size()));
+        for (int v = 0; v < n; ++v) {
+            assert(uf.root(v) == now[v]);
+            assert(uf.size(v) == count(now.begin(), now.end(), now[v]));
+        }
+    }
+    uf.rollback(0);
+    for (int i = 0; i < 100000; ++i) uf.unite(0, 0);
+    int saved = uf.snapshot();
+    uf.unite(0, 1);
+    for (int i = 0; i < 100000; ++i) uf.unite(1, 0);
+    uf.rollback(saved + 9);
+    uf.undo();
+    assert(uf.get_state() == saved + 8 && uf.same(0, 1));
+    uf.rollback();
+    assert(uf.get_state() == saved && !uf.same(0, 1));
+    uf.rollback(1);
+    uf.undo();
+    assert(uf.get_state() == 0 && uf.count() == n);
+}
+
 int main() {
+    check_history();
     UndoableUnionFind uf(4);
     uf.unite(0, 1);
     int saved = uf.snapshot();
@@ -92,7 +170,10 @@ int main() {
                 assert(stack.back() == k);
                 stack.pop_back();
                 assert((vector<pair<int, int>>(edges.begin(), edges.end()) == expected[k]));
-            }, [&](int t) { assert(t == time++); });
+            }, [&](int t) {
+                assert(t == time);
+                ++time;
+            });
             assert(stack.empty() && time == q);
             assert(all_of(visited.begin() + 1, visited.end(), [](bool seen) { return seen; }));
             dc.uf.unite(0, n - 1);
@@ -100,7 +181,8 @@ int main() {
             int state = dc.uf.get_state();
             time = 0;
             dc.run([&](int t, UndoableUnionFind &uf) {
-                assert(t == time++);
+                assert(t == time);
+                ++time;
                 auto active = states[t];
                 ++active[0][n - 1];
                 check(n, active, uf);
@@ -112,7 +194,8 @@ int main() {
             dc.uf.undo();
             time = 0;
             dc.run([&](int t) {
-                assert(t == time++);
+                assert(t == time);
+                ++time;
                 check(n, states[t], dc.uf);
             });
             assert(time == q && dc.uf.get_state() == 0);
