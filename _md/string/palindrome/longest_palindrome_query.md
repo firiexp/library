@@ -10,9 +10,9 @@ documentation_of: //string/palindrome/longest_palindrome_query.cpp
 文字列 `s` の長さを $N$ とする。
 
 - `LongestPalindromeQuery q(const string &s)`
-  文字列 `s` に対して前処理をする。時間・領域 $O(N\log N)$
+  長さが `int` に収まる文字列 `s` を前処理する。時間・領域 $O(N)$
 - `int query(int l, int r) const`
-  半開区間 $[l, r)$ に収まる最長の回文の長さを返す。$O(\log N)$
+  半開区間 $[l, r)$ に収まる最長の回文の長さを返す。$0 \le l \le r \le N$ とし、空区間なら $0$ を返す。$O(\log N)$
 
 ## 使い方
 ```cpp
@@ -23,4 +23,5 @@ int left = q.query(0, 4);  // 2
 ```
 
 ## 実装上の補足
-Manacher 法で求めた奇数長・偶数長の回文半径に Sparse Table を構築し、クエリごとに最大の半径を二分探索する。
+Manacher 法で、各文字を中心とする奇数長回文と、隣り合う文字の間を中心とする偶数長回文の最大長を求める。
+最大長をセグメント木に保存し、ブロックごとの最大値から Sparse Table を作る。
