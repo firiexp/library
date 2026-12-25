@@ -17,9 +17,9 @@ mint horner(const vector<mint> &coefficients, mint x) {
 void self_check() {
     assert(polynomial_interpolation({}, {}).v.empty());
     mt19937 random(64);
-    const int sizes[] = {1, 2, 3, 31, 32, 33, 63, 64, 65, 127, 128, 129, 149};
+    const int sizes[] = {1, 2, 3, 15, 16, 17, 31, 32, 33, 63, 64, 65, 127, 128, 129, 149, 255, 256, 257, 511, 512, 513};
     for (int tc = 0; tc < 1000; ++tc) {
-        int n = tc < 13 ? sizes[tc] : 1 + random() % 149;
+        int n = tc < int(size(sizes)) ? sizes[tc] : 1 + random() % 149;
         vector<mint> coefficients(n), xs(n), ys(n);
         for (auto &c : coefficients) c = random() % 998244353;
         if (tc % 7 == 0) fill(coefficients.begin(), coefficients.end(), mint(0));
@@ -66,7 +66,7 @@ void self_check() {
             assert(f.v == original_f && xs == original_xs);
         }
     }
-    for (int n : {0, 1, 15, 16, 17}) {
+    for (int n : {0, 1, 15, 16, 17, 31, 32, 33, 63, 64, 65}) {
         poly f(n);
         for (auto &c : f.v) c = random() % ntt_mod;
         vector<mint> xs(131073), expected(xs.size());

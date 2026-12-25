@@ -3,12 +3,24 @@
 
 class UndoableUnionFind {
     struct Change {
-        int a, b, size_a, size_b;
+        int a, b, size_a, size_b, time;
+    };
+    union Slot {
+        Change value;
+        Slot() {}
     };
     vector<int> uni;
-    vector<Change> hist;
-    int forest_size;
+    vector<Slot> hist;
+    int state = 0, used = 0;
     int snap = 0;
+
+    void restore() {
+        assert(!hist.empty());
+        assert(used > 0);
+        auto [a, b, size_a, size_b, time] = hist[--used].value;
+        uni[a] = size_a;
+        uni[b] = size_b;
+    }
 
 public:
     struct MergeResult {
@@ -16,9 +28,14 @@ public:
         explicit operator bool() const { return absorbed != -1; }
     };
 
-    explicit UndoableUnionFind(int sz) : uni(sz, -1), forest_size(sz) {}
+    explicit UndoableUnionFind(int sz) {
+        assert(sz >= 0);
+        uni.assign(sz, -1);
+        hist.resize(sz);
+    }
 
     int root(int a) const {
+        assert(0 <= a && a < int(uni.size()));
         if (uni[a] < 0) return a;
         return root(uni[a]);
     }
@@ -30,29 +47,25 @@ public:
     MergeResult unite(int a, int b) {
         a = root(a);
         b = root(b);
-        hist.push_back({a, b, uni[a], uni[b]});
+        ++state;
         if (a == b) return {a, -1};
-        if (uni[a] > uni[b]) swap(a, b);
-        uni[a] += uni[b];
+        int sa = uni[a], sb = uni[b];
+        hist[used++].value = {a, b, sa, sb, state};
+        if (sa > sb) swap(a, b);
+        uni[a] = sa + sb;
         uni[b] = a;
-        forest_size--;
         return {a, b};
     }
 
-    int count() const { return forest_size; }
+    int count() const { return (int)uni.size() - used; }
     int size(int i) const { return -uni[root(i)]; }
 
-    int get_state() const {
-        return int(hist.size());
-    }
+    int get_state() const { return state; }
 
     void undo() {
-        assert(!hist.empty());
-        auto [a, b, size_a, size_b] = hist.back();
-        hist.pop_back();
-        if (a != b) ++forest_size;
-        uni[a] = size_a;
-        uni[b] = size_b;
+        assert(get_state() > 0);
+        if (used && hist[used - 1].value.time == state) restore();
+        --state;
     }
 
     int snapshot() {
@@ -63,7 +76,8 @@ public:
     void rollback(int state = -1) {
         if (state == -1) state = min(snap, get_state());
         assert(0 <= state && state <= get_state());
-        while (get_state() > state) undo();
+        while (used && hist[used - 1].value.time > state) restore();
+        this->state = state;
     }
 };
 

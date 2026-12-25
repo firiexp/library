@@ -358,7 +358,7 @@ public:
             return *this;
         }
 #if FIRIEXP_HAS_X86_SIMD
-        if ((s & 63) && (int)a.size() - (s >> 6) >= bitset_shift_detail::threshold_words &&
+        if ((s & 63) && (int)a.size() - (s >> 6) >= bitset_shift_detail::assign_threshold_words &&
             dynamic_bitset_detail::has_avx2()) {
             bitset_shift_detail::shift<true, bitset_shift_detail::Operation::Assign>(
                 a.data(), (int)a.size(), s >> 6, s & 63);
@@ -398,7 +398,7 @@ public:
             return *this;
         }
 #if FIRIEXP_HAS_X86_SIMD
-        if ((s & 63) && (int)a.size() - (s >> 6) >= bitset_shift_detail::threshold_words &&
+        if ((s & 63) && (int)a.size() - (s >> 6) >= bitset_shift_detail::assign_threshold_words &&
             dynamic_bitset_detail::has_avx2()) {
             bitset_shift_detail::shift<false, bitset_shift_detail::Operation::Assign>(
                 a.data(), (int)a.size(), s >> 6, s & 63);

@@ -37,6 +37,36 @@ struct Key {
     bool operator<(const Key &other) const { return value < other.value; }
 };
 
+struct UncopyableKey {
+    int value;
+    UncopyableKey() = default;
+    UncopyableKey(const UncopyableKey &) = delete;
+    bool operator<(const UncopyableKey &x) const { return value < x.value; }
+};
+
+void check_boundary(int n, int kinds, mt19937 &rng) {
+    vector<int> id(n);
+    for (int i = 0; i < n; ++i) id[i] = i < kinds ? i : int(rng() % kinds);
+    shuffle(id.begin(), id.end(), rng);
+    vector<ll> key(n);
+    for (int i = 0; i < n; ++i) key[i] = 1000000000000003LL * (id[i] - n / 2);
+    auto weight = [](ll x) { return x % 10007; };
+    const StaticRangeDistinctSum<ll, ll> distinct(key, weight);
+    for (int q = 0; q < 150; ++q) {
+        int l = rng() % (n + 1), r = rng() % (n + 1);
+        if (l > r) swap(l, r);
+        if (q == 0) l = 0, r = n;
+        if (q == 1) l = r = n;
+        vector<bool> seen(kinds);
+        ll expected = 0;
+        for (int i = l; i < r; ++i) if (!seen[id[i]]) {
+            expected += weight(key[i]);
+            seen[id[i]] = true;
+        }
+        assert(distinct.sum(l, r) == expected);
+    }
+}
+
 int main() {
     auto weight = [](int x) { return 1LL * x * x * x - 4; };
     check<ll>(vector<int>{}, weight);
@@ -44,6 +74,16 @@ int main() {
               [](const string &s) { return (ll)s.size() - 2; });
     check<ll>(vector<Key>{{1, 0}, {-2, 1}, {1, 2}, {3, 3}, {-2, 4}},
               [](const Key &x) { return x.value; });
+    check<ll>(vector<bool>{false, true, true, false}, [](bool b) { return b ? 3 : -10; });
+    check<ll>(vector<ll>{LLONG_MIN, 0, LLONG_MAX, LLONG_MIN}, [](ll x) { return x % 13; });
+    check<ll>(vector<__int128_t>{-(__int128_t(1) << 100), 0, 1, -(__int128_t(1) << 100)},
+              [](__int128_t x) { return ll(x % 7); });
+    check<ll>(vector<__uint128_t>{0, ~__uint128_t(0), 1, 1, ~__uint128_t(0)},
+              [](__uint128_t x) { return ll(x % 11); });
+    vector<UncopyableKey> keys(64);
+    for (int i = 0; i < 64; ++i) keys[i].value = i % 3;
+    const StaticRangeDistinctSum<UncopyableKey, ll> locked(keys, [](const auto &x) { return x.value; });
+    assert(locked.sum(2, 5) == 3 && locked.sum(31, 33) == 3);
     for (int n : {1, 2, 63, 64, 65, 127, 128, 129}) {
         check<ll>(vector<int>(n, -2), weight);
         vector<int> a(n);
@@ -62,6 +102,10 @@ int main() {
         vector<int> a(rng() % 45);
         for (int &x : a) x = int(rng() % 15) - 7;
         check<ll>(a, weight);
+    }
+    for (int n : {1023, 1024, 1025, 4096, 4097}) {
+        for (int k : {1, n / 8, n / 4 - 1, n / 4, n / 4 + 1, n / 2, n - 65, n - 64, n - 63, n - 1, n})
+            check_boundary(n, k, rng);
     }
     vector<int> large(4097);
     for (int &x : large) x = rng() % 200;

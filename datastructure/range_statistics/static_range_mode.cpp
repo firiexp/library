@@ -8,12 +8,17 @@ class StaticRangeMode {
     struct Occurrence {
         int pos_idx, left_rem, right_rem;
     };
+    struct Mode {
+        int index, freq, second;
+    };
     vector<T> values;
     int width;
     vector<Occurrence> occurrence;
     vector<int> positions;
-    vector<vector<pair<int, int>>> modes;
+    vector<vector<Mode>> modes;
+    static constexpr int small = 64;
     int alphabet = 0;
+    vector<unsigned char> code;
     struct Rank {
         unsigned long long mask;
         int base;
@@ -44,37 +49,85 @@ class StaticRangeMode {
         return kinds;
     }
 
-    pair<T, int> query_small(int l, int r, int first, int last) const {
-        const auto* a = prefix.data() + (l / 64) * alphabet;
-        const auto* b = prefix.data() + (r / 64) * alphabet;
-        int freq = 0, index = l;
-        pair<int, int> best{3, 0};
-        int mid_l = first * width;
-        int mid_r = last * width;
-        for (int id = 0; id < alphabet; ++id) {
-            int begin = a[id].before(l), end = b[id].before(r);
-            int f = end - begin;
-            if (f < freq || !f) continue;
-            int x = positions[begin], y = positions[end - 1];
-            pair<int, int> key;
-            if (x < mid_l) key = {1, x};
-            else if (y >= mid_r) key = {2, -y};
-            else key = {0, y};
-            if (freq < f || key < best) {
-                freq = f;
-                index = x < mid_l ? x : y;
-                best = key;
+    void build_modes(const vector<int> &ids, const vector<int> &offsets, vector<int> &cursor) {
+        width += width / 4;
+        int blocks = int(values.size()) / width;
+        modes.resize(blocks);
+        struct Hit { int id, index, rank; };
+        vector<vector<Hit>> hits(blocks);
+        cursor = offsets;
+        for (int b = 0; b < blocks; ++b) {
+            int end = (b + 1) * width;
+            hits[b].reserve(width);
+            for (int i = b * width; i < end; ++i) {
+                int id = ids[i], p = cursor[id]++;
+                int last = offsets[id + 1];
+                if (last - offsets[id] > 1 && (p + 1 == last || positions[p + 1] >= end))
+                    hits[b].push_back({id, i, p + 1});
             }
         }
-        return {values[index], freq};
+        cursor = offsets;
+        for (int first = 0; first < blocks; ++first) {
+            modes[first].reserve(blocks - first);
+            Mode best{first * width, 1, 1};
+            for (int b = first; b < blocks; ++b) {
+                for (auto [id, i, rank] : hits[b]) {
+                    int freq = rank - cursor[id];
+                    if (freq <= best.second) continue;
+                    if (freq > best.freq) {
+                        if (ids[best.index] != id) best.second = best.freq;
+                        best.index = i;
+                        best.freq = freq;
+                    } else best.second = freq;
+                }
+                modes[first].push_back(best);
+            }
+            for (auto item : hits[first]) cursor[item.id] = item.rank;
+        }
+    }
+
+    pair<T, int> query_small(int l, int r) const {
+        int high = 0;
+        if (r - l <= alphabet * 2) {
+            int index = l;
+            unsigned char count[small]{};
+            for (int i = l; i < r; ++i) {
+                int f = ++count[code[i]];
+                if (high < f) high = f, index = i;
+            }
+            return {values[index], high};
+        }
+        int id = 0;
+        const Rank *a = prefix.data() + (l / 64) * alphabet;
+        const Rank *b = prefix.data() + (r / 64) * alphabet;
+        for (int i = 0; i < alphabet; ++i) {
+            int f = b[i].before(r) - a[i].before(l);
+            if (high < f) high = f, id = i;
+        }
+        return {values[positions[b[id].before(r) - 1]], high};
     }
 
     pair<T, int> query_blocks(int l, int r, int first, int last) const {
         int index = l, freq = 1, prefix_end = r - 1, suffix_begin = r;
         if (first < last) {
-            tie(index, freq) = modes[first][last - first - 1];
+            auto inner = modes[first][last - first - 1];
+            index = inner.index;
+            freq = inner.freq;
             prefix_end = first * width;
             suffix_begin = last * width;
+            if (first && last < int(modes.size())) {
+                auto [at, high, second] = modes[first - 1][last - first + 1];
+                if (high == freq) return {values[index], freq};
+                second = max(second, freq);
+                if (high > second) {
+                    int b = occurrence[at].pos_idx + 1, a = b - high;
+                    while (b - a >= second && positions[a] < l) ++a;
+                    while (b - a >= second && positions[b - 1] >= r) --b;
+                    if (b - a >= second) return {values[positions[a]], b - a};
+                }
+            }
+            if (first && modes[first - 1][last - first].freq == freq) prefix_end = l;
+            else if (last < int(modes.size()) && modes[first][last - first].freq == freq) suffix_begin = r;
         }
         for (int i = l; i < prefix_end; ++i) {
             auto [pos_idx, left_rem, right_rem] = occurrence[i];
@@ -95,7 +148,7 @@ class StaticRangeMode {
 
 public:
     explicit StaticRangeMode(vector<T> a)
-        : values(move(a)), width(max(1, int(sqrt(values.size())))) {
+        : values(std::move(a)), width(max(1, int(sqrt(values.size())))) {
         int n = values.size();
         vector<int> ids(n);
         int kinds = compress(ids);
@@ -105,53 +158,39 @@ public:
         for (int i = 0; i < kinds; ++i) offsets[i + 1] += offsets[i];
         auto cursor = offsets;
         positions.resize(n);
-        occurrence.resize(n);
-        for (int i = 0; i < n; ++i) {
-            int id = ids[i], pos_idx = cursor[id]++;
-            positions[pos_idx] = i;
-            occurrence[i] = {pos_idx, pos_idx - offsets[id], offsets[id + 1] - pos_idx};
-        }
-
-        if (kinds <= 16 && width >= 4 * kinds) {
+        if (kinds <= small) {
             alphabet = kinds;
-            cursor = offsets;
-            prefix.resize((n / 64 + 1) * kinds);
-            for (int i = 0; i <= n; i += 64) {
-                auto row = prefix.data() + (i / 64) * kinds;
+            code.assign(ids.begin(), ids.end());
+            prefix.resize((values.size() / 64 + 1) * kinds);
+            for (int block = 0; block <= n / 64; ++block) {
+                int i = 64 * block;
+                auto row = prefix.data() + block * kinds;
                 for (int id = 0; id < kinds; ++id) row[id].base = cursor[id];
-                for (int j = i; j < min(i + 64, n); ++j) {
-                    int id = ids[j];
-                    ++cursor[id];
-                    row[id].mask |= 1ULL << (j - i);
+                for (int j = i; j < i + min(64, n - i); ++j) {
+                    positions[cursor[ids[j]]++] = j;
+                    row[ids[j]].mask |= 1ULL << (j - i);
                 }
             }
             return;
         }
-        int blocks = n / width;
-        modes.resize(blocks);
-        for (int first = 0; first < blocks; ++first) {
-            vector<int> count(kinds);
-            modes[first].reserve(blocks - first);
-            pair<int, int> best{0, 0};
-            for (int b = first; b < blocks; ++b) {
-                for (int i = b * width; i < (b + 1) * width; ++i) {
-                    int freq = ++count[ids[i]];
-                    if (freq > best.second) best = {i, freq};
-                }
-                modes[first].push_back(best);
-            }
+        for (int i = 0; i < n; ++i) positions[cursor[ids[i]]++] = i;
+        build_modes(ids, offsets, cursor);
+        occurrence.resize(n);
+        for (int id = 0; id < kinds; ++id) {
+            for (int i = offsets[id]; i < offsets[id + 1]; ++i)
+                occurrence[positions[i]] = {i, i - offsets[id], offsets[id + 1] - i};
         }
     }
 
     pair<T, int> query(int l, int r) const {
         assert(0 <= l && l < r && r <= int(values.size()));
+        if (positions.empty()) return {values[l], 1};
+        if (alphabet) return query_small(l, r);
         int first = 0, last = 0;
         if (r - l >= width) {
             first = (unsigned(l) + width - 1) / width;
             last = unsigned(r) / width;
         }
-        if (positions.empty()) return {values[first < last ? first * width : l], 1};
-        if (alphabet && first < last) return query_small(l, r, first, last);
         return query_blocks(l, r, first, last);
     }
 };

@@ -4,7 +4,7 @@ documentation_of: //datastructure/unionfind/quickfind.cpp
 ---
 
 ## 説明
-各連結成分の頂点一覧を持ちながら併合する素集合データ構造。
+集合に属する頂点を列挙できる素集合データ構造。
 
 ## できること
 頂点数を $N$ とする。
@@ -23,11 +23,13 @@ documentation_of: //datastructure/unionfind/quickfind.cpp
   集合の数を返す。$O(1)$
 - `int size(int a) const`
   `a` が属する集合のサイズを返す。$O(1)$
-- `const vector<int>& components(int x) const`
-  `x` が属する集合の頂点一覧を返す。$O(1)$
+- `ComponentRange components(int x) const`
+  `x` が属する集合の頂点一覧を参照する `ComponentRange` を返す。`begin()`、`end()`、`size()`、`operator[]` を使える。併合後は取得し直す。$O(1)$
 
 ## 使い方
-`components(absorbed)` で吸収される側の頂点だけを列挙すると、各頂点を訪れる回数は全体で $O(\log N)$ に収まる。コールバック内では同じ `QuickFind` の `unite` を呼ばない。
+`on_merge(keep, absorbed)` の中では併合前の集合を参照できる。
+`components(absorbed)` で吸収される側の頂点だけを列挙すると、各頂点を訪れる回数は全体で $O(\log N)$ に収まる。
+コールバック内では同じ `QuickFind` の `unite` を呼ばない。
 
 ```cpp
 QuickFind uf(3);
@@ -39,4 +41,6 @@ auto r = uf.unite(0, 1, merge);  // 真, r.keep == 0, r.absorbed == 1
 auto same = uf.unite(1, 0);      // 偽, same.keep == 0, same.absorbed == -1
 uf.unite(2, 1, merge);
 int total = sum[uf.root(2)];     // 10
+auto group = uf.components(2);
+vector<int> members(group.begin(), group.end());
 ```

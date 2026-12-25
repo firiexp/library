@@ -5,10 +5,11 @@ documentation_of: //graph/dynamic/offlinedynamicconnectivity.cpp
 
 ## 説明
 辺の追加・削除と、その時点の連結成分に関するクエリをオフラインで処理する。
-各辺の生存区間を時間セグメント木に乗せ、DFS 中の状態を rollback 可能なデータ構造で持つ。
+各辺の生存区間を時間セグメント木に登録し、DFS で節点を離れるたびに連結成分の状態を戻す。
 
 ## できること
-頂点数を $N$、時刻数を $Q$、辺の生存区間数を $K$、`build()` の時点で有効な辺の数を $M$ とする。
+頂点数を $N$、時刻数を $Q$、辺の生存区間数を $K$ とする。
+各生存区間を時間セグメント木で表し、全節点に登録する辺の延べ本数を $E$ とする。$E=O(K\log Q)$ である。
 
 - `OfflineDynamicConnectivity dc(n, q)`
   頂点数 `n`、時刻数 `q` で初期化する。$O(N+\log Q)$
@@ -17,17 +18,17 @@ documentation_of: //graph/dynamic/offlinedynamicconnectivity.cpp
 - `void erase(int t, int u, int v)`
   時刻 `t` に無向辺 $(u,v)$ を 1 本削除する。多重辺は 1 本だけ減る。存在する辺のみ指定する。期待償却 $O(1)$
 - `void build()`
-  登録済みの追加・削除から各辺の生存区間を構築する。期待時間 $O(Q+K\log Q+M\log M)$、領域 $O(N+Q+K\log Q)$
+  各辺の生存区間を時間セグメント木に登録する。複数回構築する場合、領域の $E$ はそれまでの最大値とする。時間 $O(Q+K+E)$、全体の領域 $O(N+Q+K+E)$
 - `void run(F f)`
-  内部の `UndoableUnionFind` を使って DFS し、各時刻で `f(t)` または `f(t, uf)` を呼ぶ。callback を除き $O(Q+K\log Q\log N)$
+  内部の `UndoableUnionFind` を使って DFS し、各時刻で `f(t)` または `f(t, uf)` を呼ぶ。コールバックの処理を除き $O(Q+E\log N)$
 - `void dfs(Enter enter, Leave leave, Leaf leaf)`
-  時間セグメント木を直接 DFS する。`enter(k, edges)` でノード進入、`leave(k, edges)` で離脱、`leaf(t)` で時刻 `t` を昇順に処理する。callback を除き $O(Q)$、列挙する辺は合計 $O(K\log Q)$ 個
+  時間セグメント木を直接 DFS する。節点に入るときに `enter(k, edges)`、出るときに `leave(k, edges)` を呼ぶ。葉では `leaf(t)` を時刻順に呼ぶ。コールバックの処理を除き $O(Q)$
 
 ## 使い方
-単に連結判定だけをしたいなら `insert` / `erase` を全て登録して `build()` し、`run` で葉を処理する。
+連結判定には `insert` と `erase` で操作を登録し、`build()` の後に `run` で各時刻の連結状態を調べる。
 時刻は `0 <= t < q` とし、操作を時刻順に登録する。
 削除しなかった辺は時刻 `q` の直前まで有効となる。
-`run` の callback は UF の状態を変更しないこと。終了時には開始時の UF の状態へ戻る。
+`run` のコールバックでは `uf` の状態を変更しない。`run` が終わると `uf` は呼び出し前の状態に戻る。
 
 ```cpp
 OfflineDynamicConnectivity dc(n, q);
@@ -41,9 +42,9 @@ dc.run([&](int t, UndoableUnionFind &uf) {
 });
 ```
 
-`dfs` の `k` は時間セグメント木のノード番号、`edges` はそのノードの時間区間全体で有効な辺の列を表す。
-辺以外の rollback 付き状態も一緒に処理したいときに使う。
+`dfs` の `k` は時間セグメント木の節点番号、`edges` はその節点の時間区間全体で有効な辺の列を表す。
+辺と一緒に別のデータ構造を更新したり、元の状態に戻したりするときに使う。
 
 ## 実装上の補足
 `dfs` の `edges` は range-for と `size()` を使える読み取り専用の `EdgeRange` で、次の `build()` まで有効。
-callback は `const auto&` で受け取り、DFS 中に登録内容を変更しない。
+コールバックでは `edges` を `const auto&` で受け取り、DFS 中に登録内容を変更しない。

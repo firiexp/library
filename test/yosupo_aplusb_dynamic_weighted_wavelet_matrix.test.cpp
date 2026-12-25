@@ -197,7 +197,8 @@ void self_check_random() {
                 int op = rng() % 6;
                 if (op == 0) {
                     int x = candidates[k][rng() % candidates[k].size()];
-                    assert(wm.set_value(k, x));
+                    bool changed = wm.set_value(k, x);
+                    assert(changed);
                     a[k] = x;
                 }
                 else if (op == 1) {
@@ -213,20 +214,23 @@ void self_check_random() {
                 else if (op == 3) {
                     int x = candidates[k][rng() % candidates[k].size()];
                     ll next = (int)(rng() % 81) - 40;
-                    assert(wm.set(k, x, next));
+                    bool changed = wm.set(k, x, next);
+                    assert(changed);
                     a[k] = x;
                     w[k] = next;
                 }
                 else if (op == 4) {
                     int old_a = a[k];
                     ll old_w = w[k];
-                    assert(!wm.set_value(k, 1000000 + k));
+                    bool changed = wm.set_value(k, 1000000 + k);
+                    assert(!changed);
                     assert(wm.get_value(k) == old_a && wm.get_weight(k) == old_w);
                 }
                 else {
                     int old_a = a[k];
                     ll old_w = w[k];
-                    assert(!wm.set(k, 2000000 + k, old_w + 1));
+                    bool changed = wm.set(k, 2000000 + k, old_w + 1);
+                    assert(!changed);
                     assert(wm.get_value(k) == old_a && wm.get_weight(k) == old_w);
                 }
                 assert(wm.get_value(k) == a[k]);
@@ -247,9 +251,11 @@ void self_check_generic_value() {
     wm.build(values, weights);
 
     assert(wm.sum_less(0, 3, string("cc")) == 1);
-    assert(wm.set_value(0, "dd"));
+    bool changed = wm.set_value(0, "dd");
+    assert(changed);
     assert(wm.freq(0, 3, string("dd")) == 1);
-    assert(!wm.set_value(2, "dd"));
+    changed = wm.set_value(2, "dd");
+    assert(!changed);
     assert(wm.get_value(2) == "cc");
     assert(wm.kth_smallest(0, 3, 1) == "cc");
     assert(wm.kth_largest(0, 3, 0) == "dd");
@@ -278,11 +284,13 @@ void self_check_sum_k_smallest() {
     assert(wm.sum_k_smallest(0, 5, 5) == 61);
     assert(wm.sum_k_smallest(2, 5, 2) == 50);
 
-    assert(wm.set_value(0, 1));
+    bool changed = wm.set_value(0, 1);
+    assert(changed);
     assert(wm.sum_k_smallest(0, 5, 1) == 5);
     wm.set_weight(0, -7);
     assert(wm.sum_k_smallest(0, 5, 2) == 3);
-    assert(wm.set(3, 1, 40));
+    changed = wm.set(3, 1, 40);
+    assert(changed);
     assert(wm.sum_k_smallest(0, 5, 4) == 63);
     assert(wm.sum_k_smallest(0, 5, 5) == 93);
 }
@@ -300,8 +308,10 @@ void self_check_fixed_values() {
         weights[k] += delta;
         check_queries(wm, values, weights, rng);
     }
-    assert(wm.set_value(0, values[0]));
-    assert(!wm.set_value(0, 1000000));
+    bool changed = wm.set_value(0, values[0]);
+    assert(changed);
+    changed = wm.set_value(0, 1000000);
+    assert(!changed);
 }
 
 void self_check_integral_boundaries() {
@@ -318,9 +328,11 @@ void self_check_integral_boundaries() {
     assert((wm.vals == vector<ll>{low, -1, 0, high}));
     assert(wm.count_less(0, 4, 0) == 2);
     assert(wm.sum_less_equal(0, 4, 0) == 14);
-    assert(wm.set_value(0, low));
+    bool changed = wm.set_value(0, low);
+    assert(changed);
     assert(wm.freq(0, 4, low) == 2);
-    assert(wm.set(2, high, -5));
+    changed = wm.set(2, high, -5);
+    assert(changed);
     assert(wm.sum_equal(0, 4, high) == -5);
     assert(wm.kth_smallest(0, 4, 0) == low);
     assert(wm.kth_largest(0, 4, 0) == high);
@@ -345,9 +357,11 @@ void self_check_kth_boundaries() {
                 assert(wm.kth_smallest(k, k + 1, 0) == -7);
             }
             if (dynamic) {
-                assert(wm.set_value(0, 1000));
+                bool changed = wm.set_value(0, 1000);
+                assert(changed);
                 assert(wm.kth_largest(0, n, 0) == 1000);
-                assert(wm.set_value(0, -1000));
+                changed = wm.set_value(0, -1000);
+                assert(changed);
                 assert(wm.kth_smallest(0, n, 0) == -1000);
             }
         }
@@ -374,7 +388,8 @@ void self_check_range_boundaries() {
                         wm.set_weight(i, weights[i]);
                         if (dynamic) {
                             values[i] = candidates[i % candidates.size()];
-                            assert(wm.set_value(i, values[i]));
+                            bool changed = wm.set_value(i, values[i]);
+                            assert(changed);
                         }
                     }
                 }
@@ -412,7 +427,60 @@ void self_check_empty_ranges() {
     check_range(wm, values, weights, 0, 3, 5, 10);
 }
 
+void self_check_rebuild() {
+    mt19937 rng(49991);
+    DynamicWeightedWaveletMatrix<int, ll> wm;
+    for (int n : {1, 0, 65, 1023, 1024, 1025, 4097, 127, 2, 0}) {
+        for (int sigma : {1, 2, 3, 15, 16, 17, 1031}) {
+            vector<int> v(n);
+            vector<ll> w(n);
+            wm.init(n);
+            wm.reserve_candidates(4 * n);
+            for (int i = 0; i < n; ++i) {
+                v[i] = rng() % sigma;
+                w[i] = int(rng() % 51) - 25;
+                if (i % 3) {
+                    wm.add_value_candidate(i, v[i]);
+                    wm.add_value_candidate(i, -v[i]);
+                    wm.add_value_candidate(i, -v[i]);
+                }
+            }
+            wm.build(v, w);
+            assert(wm.offset.back() == wm.slot_count);
+            assert(wm.value_candidates.empty());
+            for (int d = 0; d < wm.lg; ++d) {
+                int mid = 0;
+                for (int rank : wm.slot_value_index) mid += !(rank >> (wm.lg - d - 1) & 1);
+                assert(mid == wm.mid[d]);
+            }
+            for (int step = 0; n && step < 40; ++step) {
+                int i = rng() % n;
+                int x = i % 3 ? -v[i] : v[i];
+                bool changed = wm.set(i, x, w[i] + 1);
+                assert(changed);
+                v[i] = x;
+                ++w[i];
+                changed = wm.set_value(i, sigma + 1);
+                assert(!changed);
+                int l = rng() % (n + 1), r = rng() % (n + 1);
+                if (r < l) swap(l, r);
+                check_range(wm, v, w, l, r, -sigma / 2, sigma / 2 + 1);
+                auto expected = brute_equal(v, w, l, r, x);
+                auto actual = wm.count_sum_equal(l, r, x);
+                assert(expected.count == actual.count && expected.sum == actual.sum);
+                if (l < r) {
+                    vector<int> part(v.begin() + l, v.begin() + r);
+                    int k = rng() % part.size();
+                    nth_element(part.begin(), part.begin() + k, part.end());
+                    assert(part[k] == wm.kth_smallest(l, r, k));
+                }
+            }
+        }
+    }
+}
+
 int main() {
+    self_check_rebuild();
     self_check_empty_ranges();
     self_check_range_boundaries();
     self_check_random();

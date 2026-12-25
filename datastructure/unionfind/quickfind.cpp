@@ -6,40 +6,66 @@ struct QuickFind {
         int keep, absorbed;
         explicit operator bool() const { return absorbed != -1; }
     };
+    struct ComponentRange {
+        const int *first;
+        int n;
+        const int *begin() const { return first; }
+        const int *end() const { return first + n; }
+        int size() const { return n; }
+        int operator[](int i) const {
+            assert(0 <= i && i < n);
+            return first[i];
+        }
+    };
 
     int n, forest_size;
-    vector<int> roots;
+    vector<int> roots, sizes;
     vector<vector<int>> v;
+
     explicit QuickFind(int n) : n(n), forest_size(n) {
-        v.resize(n);
-        for (int i = 0; i < n; ++i) v[i].emplace_back(i);
+        assert(n >= 0);
         roots.resize(n);
-        iota(roots.begin(),roots.end(), 0);
+        iota(roots.begin(), roots.end(), 0);
+        v.resize(n);
+        sizes.assign(n, 1);
     }
- 
-    int root(int a) const { return roots[a]; }
-    int size(int a) const { return int(v[roots[a]].size()); }
+    int root(int a) const {
+        assert(0 <= a && a < n);
+        return roots[a];
+    }
+    int size(int a) const { return sizes[root(a)]; }
     int count() const { return forest_size; }
+
     template<class F>
     MergeResult unite(int a, int b, F&& on_merge) {
-        if (same(a, b)) return {roots[a], -1};
-        a = roots[a], b = roots[b];
-        if(v[a].size() < v[b].size()) swap(a, b);
+        a = root(a), b = root(b);
+        if (a == b) return {a, -1};
+        if (sizes[a] < sizes[b]) swap(a, b);
         on_merge(a, b);
-        for (auto &&i : v[b]) {
-            v[a].emplace_back(i);
-            roots[i] = a;
+        if (sizes[a] == 1) {
+            v[a] = {a, b};
+            roots[b] = a;
+        } else if (sizes[b] == 1) {
+            v[a].push_back(b);
+            roots[b] = a;
+        } else {
+            v[a].insert(v[a].end(), v[b].begin(), v[b].end());
+            for (int i : v[b]) roots[i] = a;
+            vector<int>().swap(v[b]);
         }
-        v[b].clear();
-        v[b].shrink_to_fit();
+        sizes[a] += sizes[b];
         --forest_size;
         return {a, b};
     }
     MergeResult unite(int a, int b) {
         return unite(a, b, [](int, int) {});
     }
-    bool same(int a, int b) const { return roots[a] == roots[b]; }
-    const vector<int>& components(int x) const { return v[roots[x]];}
+    bool same(int a, int b) const { return root(a) == root(b); }
+    ComponentRange components(int x) const {
+        x = root(x);
+        if (sizes[x] == 1) return {&roots[x], 1};
+        return {v[x].data(), sizes[x]};
+    }
 };
 
 #endif

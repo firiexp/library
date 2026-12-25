@@ -97,7 +97,8 @@ void offline_intervals() {
                 },
                 [&](auto token) { tree.rollback(token); },
                 [&](int time) {
-                    assert(time == answered++);
+                    assert(time == answered);
+                    ++answered;
                     auto active = base;
                     for (int i = 0; i < (int)lines.size(); ++i) {
                         auto [l, r] = intervals[i];
@@ -111,9 +112,40 @@ void offline_intervals() {
     }
 }
 
+template<bool get_max>
+void check_envelope() {
+    mt19937 rng(420273);
+    for (int n = 0; n <= 67; ++n) {
+        vector<long long> xs(n);
+        for (int i = 0; i < n; ++i) xs[i] = 2 * i - n;
+        shuffle(xs.begin(), xs.end(), rng);
+        UndoableLiChaoTree<long long, get_max> tree(xs);
+        vector<decltype(tree.snapshot())> states;
+        for (long long x : xs) {
+            states.push_back(tree.snapshot());
+            int id = get_max ? tree.add_line(2 * x, -x * x) : tree.add_line(-2 * x, x * x);
+            assert(id == int(states.size()) - 1);
+        }
+        for (int i = n; i--;) {
+            long long x = xs[i];
+            assert(tree.query_with_id(x) == make_pair(get_max ? x * x : -x * x, i));
+            assert(tree.query_with_id(x + 1).second == -1);
+            tree.rollback(states[i]);
+            auto next = tree.add_line(0, 0);
+            assert(next == i);
+            tree.rollback(states[i]);
+        }
+        tree.add_line(2, 1);
+        assert(tree.query_with_id(LLONG_MIN).second == -1);
+        assert(tree.query_with_id(LLONG_MAX).second == -1);
+    }
+}
+
 int main() {
     random_branches();
     offline_intervals();
+    check_envelope<false>();
+    check_envelope<true>();
     UndoableLiChaoTree<long long> single({3, 3});
     single.add_line(1, 0, INT_MAX);
     auto state = single.snapshot();
@@ -135,4 +167,9 @@ int main() {
     assert(wide.query_with_id(0) == make_pair(large, 3));
     wide.rollback(wide_state);
     assert(wide.query_with_id(large) == make_pair(large * large + large, 17));
+    UndoableLiChaoTree<__int128_t, true> max_tree({-large, large});
+    max_tree.add_line(large, -large, 8);
+    max_tree.add_line(large, -large, 3);
+    assert(max_tree.query_with_id(-large) == make_pair(-large * large - large, 3));
+    assert(max_tree.query_with_id(0) == make_pair(-INF<__int128_t>, -1));
 }

@@ -233,6 +233,35 @@ void api_check(ull mod) {
     }
 }
 
+template<class Hash>
+void check_hash_tables(ull mod) {
+    using Value = typename Hash::Value;
+    mt19937_64 rng(529);
+    for (ull base : {1ULL, 2ULL, mod / 2, mod - 2, mod - 1}) {
+        Hash::B() = base;
+        Hash::p() = {1, Value(base)};
+        for (int n : {0, 1, 2, 3, 4, 5, 6, 8, 9, 17, 34, 39, 40, 257, 1024, 1025}) {
+            Hash::reserve_powers(n);
+            vector<ull> v(n);
+            for (int i = 0; i < n; ++i) v[i] = i % 3 == 0 ? mod - 1 : i % 3 == 1 ? ULLONG_MAX : rng();
+            const Hash h(v);
+            typename Hash::Repeat repeat(n);
+            __uint128_t power = 1, sum = 0, prefix = 0;
+            for (int i = 0; i <= n; ++i) {
+                assert(Hash::p()[i] == Value(power));
+                assert(h.get(0, i) == Value(prefix));
+                assert(repeat.get(mod - 1, i) == Value(sum));
+                assert(Hash::concat(h.get(0, i), h.get(i, n), n - i) == h.get(0, n));
+                if (i == n) break;
+                power = power * base % mod;
+                prefix = (prefix * base + v[i]) % mod;
+                sum = (sum * base + mod - 1) % mod;
+            }
+            assert(Hash::val(v) == Value(prefix));
+        }
+    }
+}
+
 int main() {
     using Other = RollingHash<1000000009>;
     {
@@ -289,4 +318,7 @@ int main() {
         hash_check(s);
         lyndon_check(s);
     }
+    check_hash_tables<RollingHashUll>(M);
+    check_hash_tables<RollingHash<MOD>>(MOD);
+    check_hash_tables<RollingHash<3>>(3);
 }

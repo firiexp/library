@@ -49,6 +49,9 @@ int main() {
     check(1, {{0, 0, -large}, {0, 0, large}});
     check(2, {{0, 1, -large}, {0, 1, -large + 1}});
     check(2, {{0, 1, large - 1}, {0, 1, large}});
+    check(2, {{0, 1, LLONG_MIN}, {1, 0, LLONG_MAX}});
+    check(2, {{0, 1, LLONG_MIN}, {1, 0, LLONG_MIN}});
+    check(2, {{0, 1, LLONG_MAX}, {1, 0, LLONG_MAX}});
     check(3, {{0, 1, -large + 10}, {1, 2, large - 5}, {0, 2, 0}});
     check(3, {{2, 0, 4}, {0, 2, -2}, {1, 2, -2}, {0, 1, -2}, {1, 1, -100}, {0, 2, -2}});
     check(5, {{0, 1, -3}, {1, 2, -3}, {2, 0, -3}, {3, 4, 2}, {0, 0, -100}});
@@ -79,6 +82,38 @@ int main() {
         vector<KruskalEdge<long long>> edges;
         for (int i = 0; i < m; ++i) edges.emplace_back(rng() % n, rng() % n, (int)(rng() % 21) - 10);
         check(n, edges);
+    }
+    for (int m : {1023, 1024, 1025, 4097}) {
+        int n = 57;
+        vector<KruskalEdge<long long>> edges;
+        for (int v = 1; v < n; ++v) edges.emplace_back(rng() % v, v, 0);
+        while ((int)edges.size() < m) {
+            long long w = ((long long)(rng() % 19) - 9) * (1LL << 32) + rng() % 7;
+            edges.emplace_back(rng() % n, rng() % n, w, -17);
+        }
+        auto res = mst_sensitivity(n, edges);
+        auto base = kruskal(n, edges);
+        assert(res.exists && res.cost == base.cost);
+        for (int i = 0; i < m; i += 13) {
+            auto e = edges[i];
+            auto rest = edges;
+            rest.erase(rest.begin() + i);
+            auto without = kruskal(n, rest);
+            assert(without.exists == res.forbidden[i].has_value());
+            if (without.exists) assert(*res.forbidden[i] == without.cost);
+            if (e.from == e.to) {
+                assert(!res.forced[i]);
+            } else {
+                for (auto &a : rest) {
+                    if (a.from == e.to) a.from = e.from;
+                    if (a.to == e.to) a.to = e.from;
+                    if (a.from == n - 1) a.from = e.to;
+                    if (a.to == n - 1) a.to = e.to;
+                }
+                auto contracted = kruskal(n - 1, rest);
+                assert(contracted.exists && res.forced[i] == e.cost + contracted.cost);
+            }
+        }
     }
     int n = 100000;
     for (bool star : {false, true}) {

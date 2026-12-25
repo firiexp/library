@@ -113,7 +113,8 @@ void mixed_operations() {
                 expected.insert(expected.begin() + l, c);
             } else if (op == 1 && n) {
                 int k = rng() % n;
-                assert(tr.erase(k) == expected.substr(k, 1));
+                auto removed = tr.erase(k);
+                assert(removed == expected.substr(k, 1));
                 expected.erase(k, 1);
             } else if (op == 2 && n) {
                 int k = rng() % n;
@@ -157,7 +158,8 @@ void mixed_operations() {
             }
         }
         while (!expected.empty()) {
-            assert(tr.pop_front() == expected.substr(0, 1));
+            auto first = tr.pop_front();
+            assert(first == expected.substr(0, 1));
             expected.erase(expected.begin());
         }
         tr.apply(0, 0, {0, 42});
@@ -238,7 +240,8 @@ void insertion_and_erasure() {
                 assert(tr.nodes.size() == allocated + !reuse);
             } else if (n) {
                 int k = step % 3 == 0 ? 0 : step % 3 == 1 ? n - 1 : rng() % n;
-                assert(tr.erase(k) == expected.substr(k, 1));
+                auto removed = tr.erase(k);
+                assert(removed == expected.substr(k, 1));
                 expected.erase(k, 1);
             }
             assert(tr.all_fold() == expected);
@@ -251,6 +254,9 @@ void insertion_and_erasure() {
                 int v = todo[i];
                 assert(!seen[v]);
                 seen[v] = true;
+                const auto &node = tr.nodes[v];
+                assert(node.lsz == (node.l == -1 ? 0 : tr.nodes[node.l].sz));
+                assert(node.sz == node.lsz + 1 + (node.r == -1 ? 0 : tr.nodes[node.r].sz));
                 for (int child : {tr.nodes[v].l, tr.nodes[v].r}) {
                     if (child == -1) continue;
                     assert(tr.nodes[v].pri <= tr.nodes[child].pri);
@@ -267,12 +273,53 @@ void insertion_and_erasure() {
         assert(tr.empty());
         tr.push_back("a");
         tr.push_front("b");
-        assert(tr.pop_back() == "a");
-        assert(tr.pop_front() == "b");
+        auto back = tr.pop_back();
+        auto front = tr.pop_front();
+        assert(back == "a");
+        assert(front == "b");
+    }
+}
+
+void delayed_operations() {
+    mt19937 rng(9876);
+    for (int n : {1, 2, 31, 32, 33, 255, 514}) {
+        vector<CountedSum::T> v(n);
+        for (int i = 0; i < n; ++i) v[i] = {i, 1};
+        ImplicitTreap<CountedSum, true> tr(v);
+        for (int step = 0; step < 3500; ++step) {
+            int l = rng() % (n + 1), r = rng() % (n + 1);
+            if (r < l) swap(l, r);
+            if (step % 9 == 0) l = 0, r = n;
+            if (step % 4 == 0 || step % 4 == 1) {
+                tr.reverse(l, r);
+                reverse(v.begin() + l, v.begin() + r);
+            } else if (step % 4 == 2) {
+                long long delta = int(rng() % 100) - 50;
+                tr.apply(l, r, delta);
+                for (int i = l; i < r; ++i) v[i][0] += delta;
+            } else {
+                int k = rng() % (n - r + l + 1);
+                tr.move_range(l, r, k);
+                if (k < l) rotate(v.begin() + k, v.begin() + l, v.begin() + r);
+                else if (k > l) rotate(v.begin() + l, v.begin() + r, v.begin() + (k + r - l));
+            }
+            if (step % 37 == 0) {
+                int i = rng() % n;
+                auto x = tr.erase(i);
+                assert(x == v[i]);
+                tr.insert(i, x);
+                assert(v[i] == tr.get(i));
+                CountedSum::T expected = {0, 0};
+                for (int j = l; j < r; ++j) expected = CountedSum::f(expected, v[j]);
+                assert(tr.fold(l, r) == expected);
+            }
+        }
+        assert(tr.to_vector() == v);
     }
 }
 
 int main() {
+    delayed_operations();
     static_assert(sizeof(ImplicitTreap<CountedSum, true>::Node) < sizeof(ImplicitTreap<CountedSum>::Node));
     move_boundaries();
     mixed_operations();

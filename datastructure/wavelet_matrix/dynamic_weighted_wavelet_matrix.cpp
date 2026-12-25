@@ -287,48 +287,42 @@ struct DynamicWeightedWaveletMatrix {
         assert(!built);
         assert((int)v.size() == n && (int)w.size() == n);
 
-        vector<int> raw_offset(n + 1, 0);
-        for (const auto &[k, x] : value_candidates) {
-            (void)x;
-            ++raw_offset[k + 1];
-        }
-        for (int i = 0; i < n; ++i) ++raw_offset[i + 1];
-        for (int i = 0; i < n; ++i) raw_offset[i + 1] += raw_offset[i];
-
-        vector<T> raw_values(raw_offset[n]);
-        vector<int> write_position = raw_offset;
-        for (const auto &[k, x] : value_candidates) {
-            raw_values[write_position[k]++] = x;
-        }
-        for (int i = 0; i < n; ++i) {
-            raw_values[write_position[i]++] = v[i];
-        }
-
         offset.assign(n + 1, 0);
-        slot_values.clear();
-        slot_values.reserve(raw_values.size());
-        for (int k = 0; k < n; ++k) {
-            auto first = raw_values.begin() + raw_offset[k];
-            auto last = raw_values.begin() + raw_offset[k + 1];
-            sort(first, last);
-            for (auto it = first; it != last; ++it) {
-                if ((int)slot_values.size() == offset[k] ||
-                    !equivalent(slot_values.back(), *it)) {
-                    slot_values.push_back(move(*it));
+        current_slot.resize(n);
+        if (value_candidates.empty()) {
+            slot_values = v;
+            for (int i = 0; i < n; ++i) offset[i + 1] = i + 1;
+        } else {
+            for (const auto &item : value_candidates) ++offset[item.first + 1];
+            for (int i = 0; i < n; ++i) offset[i + 1] += offset[i] + 1;
+            slot_values.resize(offset[n]);
+            for (int i = 0; i < n; ++i) current_slot[i] = offset[i];
+            for (const auto &[k, x] : value_candidates) slot_values[current_slot[k]++] = x;
+            for (int i = 0; i < n; ++i) slot_values[current_slot[i]] = v[i];
+            int out = 0;
+            for (int i = 0; i < n; ++i) {
+                int first = offset[i], last = offset[i + 1];
+                offset[i] = out;
+                sort(slot_values.begin() + first, slot_values.begin() + last);
+                for (int j = first; j < last; ++j) {
+                    if (j != first && equivalent(slot_values[out - 1], slot_values[j])) continue;
+                    if (out != j) slot_values[out] = std::move(slot_values[j]);
+                    ++out;
                 }
             }
-            offset[k + 1] = (int)slot_values.size();
+            offset[n] = out;
+            slot_values.resize(out);
         }
+        vector<pair<int, T>>().swap(value_candidates);
         slot_count = (int)slot_values.size();
 
         slot_value_index.resize(slot_count);
         wavelet_matrix_detail::compress_values(slot_values, slot_value_index, vals);
         build_value_search_tree();
         fixed_values = slot_count == n;
-        current_slot.resize(n);
         weights = w;
         for (int i = 0; i < n; ++i) {
-            current_slot[i] = find_slot(i, v[i]);
+            current_slot[i] = fixed_values ? i : find_slot(i, v[i]);
             assert(current_slot[i] != -1);
         }
 
@@ -347,8 +341,6 @@ struct DynamicWeightedWaveletMatrix {
             update_offset.clear();
             update_position.clear();
             leaf_position.clear();
-            value_candidates.clear();
-            value_candidates.shrink_to_fit();
             built = true;
             return;
         }
@@ -356,42 +348,32 @@ struct DynamicWeightedWaveletMatrix {
         lg = 0;
         while ((1LL << lg) < (int)vals.size()) ++lg;
         if (lg == 0) lg = 1;
-        blocks = (slot_count + 63) >> 6;
+        blocks = (slot_count - 1) / 64 + 1;
 
-        vector<unsigned char> active(slot_count, 0);
-        vector<U> active_weight(slot_count, U());
-        for (int i = 0; i < n; ++i) {
-            active[current_slot[i]] = 1;
-            active_weight[current_slot[i]] = w[i];
+        vector<unsigned char> active;
+        vector<U> slot_weight;
+        if (!fixed_values) {
+            active.resize(slot_count);
+            slot_weight.resize(slot_count);
+            for (int i = 0; i < n; ++i) {
+                active[current_slot[i]] = 1;
+                slot_weight[current_slot[i]] = w[i];
+            }
         }
+        const auto &active_weight = fixed_values ? w : slot_weight;
 
         mid.assign(lg, 0);
         bit.assign(lg * blocks, 0);
         pref.assign(lg * (blocks + 1), 0);
         vector<int> cur(slot_count), nxt(slot_count);
-        for (int i = 0; i < slot_count; ++i) cur[i] = i;
-
-        for (int d = 0, shift = lg - 1; d < lg; ++d, --shift) {
-            auto *row = bit.data() + d * blocks;
-            auto *row_pref = pref.data() + d * (blocks + 1);
-            int zero_count = 0;
-            for (int i = 0; i < slot_count; ++i) {
-                int b = (slot_value_index[cur[i]] >> shift) & 1;
-                if (b) row[i >> 6] |= 1ULL << (i & 63);
-                else ++zero_count;
+        for (int x : slot_value_index) ++cur[x];
+        int k = vals.size();
+        for (int d = lg - 1; d >= 0; --d) {
+            for (int i = 0; i < k; i += 2) {
+                mid[d] += cur[i];
+                cur[i >> 1] = cur[i] + (i + 1 < k ? cur[i + 1] : 0);
             }
-            mid[d] = zero_count;
-            for (int i = 0; i < blocks; ++i) {
-                row_pref[i + 1] = row_pref[i] + wavelet_matrix_detail::popcount(row[i]);
-            }
-
-            int zi = 0, oi = zero_count;
-            for (int i = 0; i < slot_count; ++i) {
-                int id = cur[i];
-                if ((slot_value_index[id] >> shift) & 1) nxt[oi++] = id;
-                else nxt[zi++] = id;
-            }
-            cur.swap(nxt);
+            k = (k + 1) >> 1;
         }
 
         row_offset.resize(lg);
@@ -409,27 +391,32 @@ struct DynamicWeightedWaveletMatrix {
                     lg - __builtin_popcount((unsigned)slot_value_index[i]);
         }
         update_position.resize(update_offset.back());
-        vector<int> update_next = update_offset;
-        leaf_position.resize(slot_count);
+        leaf_position.assign(update_offset.begin(), update_offset.end() - 1);
+        auto &update_next = leaf_position;
 
         for (int i = 0; i < slot_count; ++i) cur[i] = i;
         for (int d = 0, shift = lg - 1; d < lg; ++d, --shift) {
+            auto *row = bit.data() + d * blocks;
+            auto *row_pref = pref.data() + d * (blocks + 1);
             int start = row_offset[d];
-            int zi = 0, oi = mid[d];
-            for (int i = 0; i < slot_count; ++i) {
-                int id = cur[i];
-                if ((slot_value_index[id] >> shift) & 1) {
-                    nxt[oi++] = id;
+            int pos[2] = {0, mid[d]};
+            for (int i = 0; i < blocks; ++i) {
+                unsigned long long mask = 0;
+                int last = i * 64 + min(64, slot_count - i * 64);
+                for (int j = i * 64; j < last; ++j) {
+                    int id = cur[j];
+                    int b = (slot_value_index[id] >> shift) & 1;
+                    mask |= (unsigned long long)b << (j & 63);
+                    nxt[pos[b]++] = id;
                 }
-                else {
-                    nxt[zi] = id;
-                    update_position[update_next[id]++] = zi;
-                    if (active[id]) {
-                        if (!fixed_values) zero_count_fenwick[start + zi + 1] = 1;
-                        zero_sum_fenwick[start + zi + 1] = active_weight[id];
-                    }
-                    ++zi;
-                }
+                row[i] = mask;
+                row_pref[i + 1] = pos[1] - mid[d];
+            }
+            for (int i = 0; i < mid[d]; ++i) {
+                int id = nxt[i];
+                update_position[update_next[id]++] = i;
+                if (!fixed_values) zero_count_fenwick[start + i + 1] = active[id];
+                zero_sum_fenwick[start + i + 1] = active_weight[id];
             }
             if (!fixed_values) fenwick_build(zero_count_fenwick, start, mid[d]);
             fenwick_build(zero_sum_fenwick, start, mid[d]);
@@ -442,10 +429,8 @@ struct DynamicWeightedWaveletMatrix {
         for (int i = 0; i < slot_count; ++i) {
             int id = cur[i];
             leaf_position[id] = i;
-            if (active[id]) {
-                if (!fixed_values) leaf_count_fenwick[i + 1] = 1;
-                leaf_sum_fenwick[i + 1] = active_weight[id];
-            }
+            if (!fixed_values) leaf_count_fenwick[i + 1] = active[id];
+            leaf_sum_fenwick[i + 1] = active_weight[id];
         }
         if (!fixed_values) fenwick_build(leaf_count_fenwick, 0, slot_count);
         fenwick_build(leaf_sum_fenwick, 0, slot_count);
@@ -454,8 +439,6 @@ struct DynamicWeightedWaveletMatrix {
         for (int i = 0; i < n; ++i) base_sum_fenwick[i + 1] = w[i];
         fenwick_build(base_sum_fenwick, 0, n);
 
-        value_candidates.clear();
-        value_candidates.shrink_to_fit();
         built = true;
     }
 
@@ -873,6 +856,7 @@ struct DynamicWeightedWaveletMatrix {
 
     CountSum count_sum_equal(int l, int r, const T &x) const {
         assert(built);
+        assert(0 <= l && l <= r && r <= n);
         int xi = lower_bound_value(x);
         if (xi == (int)vals.size() || !equivalent(vals[xi], x)) return {0, U()};
         return count_sum_equal_internal<true, true>(l, r, xi);
@@ -880,6 +864,7 @@ struct DynamicWeightedWaveletMatrix {
 
     int freq(int l, int r, const T &x) const {
         assert(built);
+        assert(0 <= l && l <= r && r <= n);
         int xi = lower_bound_value(x);
         if (xi == (int)vals.size() || !equivalent(vals[xi], x)) return 0;
         return count_sum_equal_internal<true, false>(l, r, xi).count;
@@ -887,6 +872,7 @@ struct DynamicWeightedWaveletMatrix {
 
     U sum_equal(int l, int r, const T &x) const {
         assert(built);
+        assert(0 <= l && l <= r && r <= n);
         int xi = lower_bound_value(x);
         if (xi == (int)vals.size() || !equivalent(vals[xi], x)) return U();
         return count_sum_equal_internal<false, true>(l, r, xi).sum;
@@ -900,6 +886,7 @@ struct DynamicWeightedWaveletMatrix {
     }
 
     bool prev_value(int l, int r, const T &upper, T &res) const {
+        assert(built && 0 <= l && l <= n && 0 <= r && r <= n);
         if (l >= r) return false;
         int k = count_less(l, r, upper);
         if (!k) return false;
@@ -908,6 +895,7 @@ struct DynamicWeightedWaveletMatrix {
     }
 
     bool next_value(int l, int r, const T &lower, T &res) const {
+        assert(built && 0 <= l && l <= n && 0 <= r && r <= n);
         if (l >= r) return false;
         int k = count_less(l, r, lower);
         if (k == r - l) return false;
