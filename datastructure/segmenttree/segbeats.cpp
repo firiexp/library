@@ -144,12 +144,14 @@ class SegmentTreeBeats {
         if (a == b || (Chmin && bound >= seg[1].mx) || (Chmax && bound <= seg[1].mn)) return;
         a = endpoint(a);
         b = endpoint(b);
+#if defined(__GNUC__) || defined(__clang__)
         for (int i = a >> 1, j = (b - 1) >> 1; i >= 1024; i >>= 1, j >>= 1) {
             __builtin_prefetch(&seg[i]);
             __builtin_prefetch(&seg[i ^ 1]);
             __builtin_prefetch(&seg[j]);
             __builtin_prefetch(&seg[j ^ 1]);
         }
+#endif
         int left = __builtin_ctz(a), right = __builtin_ctz(b);
         for (int i = height - 1, stop = std::min(left, right); i > stop; --i) {
             int x = a >> i, y = b >> i;

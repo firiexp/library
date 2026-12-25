@@ -10,15 +10,11 @@ template<class Poly>
 class FastKitamasa {
     Poly modulus;
     int degree;
-    struct Inverse {
-        std::once_flag flag;
-        Poly value;
-    };
-    std::shared_ptr<Inverse> cache;
+    mutable Poly reversed_inverse;
 
     const Poly &inverse_reversed() const {
-        std::call_once(cache->flag, [&] { cache->value = modulus.rev().inv(degree - 1); });
-        return cache->value;
+        if (!reversed_inverse.size()) reversed_inverse = modulus.rev().inv(degree - 1);
+        return reversed_inverse;
     }
 
     template<class P>
@@ -143,7 +139,6 @@ public:
             auto scale = modulus[degree].inv();
             for (auto &x : modulus.v) x *= scale;
         }
-        if (degree > 1) cache = std::make_shared<Inverse>();
     }
 
     Poly multiply_mod(const Poly &a, const Poly &b) const {

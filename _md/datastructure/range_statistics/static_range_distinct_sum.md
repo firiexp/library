@@ -8,7 +8,7 @@ documentation_of: //datastructure/range_statistics/static_range_distinct_sum.cpp
 負の重みも扱え、クエリの順序に制約はない。
 
 ## できること
-列の長さを $N$、各値の初出を除いた要素数を $D$ とする。比較・重みの取得・加減算にかかる時間を $O(1)$ とする。
+列の長さを $N$、各値の初出を除いた要素数を $D$ とする。重みの取得と加減算を $O(1)$ とする。
 
 - `StaticRangeDistinctSum<T, U> distinct(values, weight)`
   値の列 `values` と、値を受け取って重みを返す関数 `weight` から構築する。`T` が `bool` を除く $64$ bit 以下の整数型なら時間 $O(N+D\log D)$、それ以外は $O(N\log N)$。保持領域は $O(N+D\log D)$

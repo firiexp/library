@@ -10,7 +10,7 @@ documentation_of: //string/palindrome/longest_palindrome_query.cpp
 文字列 `s` の長さを $N$ とする。
 
 - `LongestPalindromeQuery q(const string &s)`
-  長さが `int` に収まる文字列 `s` を前処理する。時間・領域 $O(N)$
+  文字列 `s` を前処理する。時間・領域 $O(N)$
 - `int query(int l, int r) const`
   半開区間 $[l, r)$ に収まる最長の回文の長さを返す。$0 \le l \le r \le N$ とし、空区間なら $0$ を返す。$O(\log N)$
 

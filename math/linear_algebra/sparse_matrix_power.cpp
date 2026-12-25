@@ -7,8 +7,12 @@
 #include "../../fps/recurrence/fastkitamasa.cpp"
 
 namespace wiedemann_detail {
+inline constexpr unsigned long long max_product_term = 1ULL * (ntt_mod - 1) * (ntt_mod - 1);
+inline constexpr size_t row_batch = min<unsigned long long>(16ULL, ~0ULL / max_product_term);
+inline constexpr int step_batch = min<unsigned long long>(16ULL, (~0ULL - (ntt_mod - 1)) / max_product_term);
+
 inline mint row_product(const vector<pair<int, mint>> &row, const vector<mint> &v) {
-    if (row.size() <= 16) {
+    if (row.size() <= row_batch) {
         unsigned long long sum = 0;
         for (auto [i, x] : row) sum += 1ULL * x.val * v[i].val;
         return mint::raw(sum % ntt_mod);
@@ -38,7 +42,7 @@ inline optional<vector<mint>> checked_power(const SparseMatrix<mint> &a, long lo
                 result[i] += x * power[i].val;
                 check[i] += y * power[i].val;
             }
-            if ((t + 1) % 16 == 0) for (int i = 0; i < n; ++i) {
+            if ((t + 1) % step_batch == 0) for (int i = 0; i < n; ++i) {
                 result[i] %= ntt_mod;
                 check[i] %= ntt_mod;
             }
@@ -46,8 +50,8 @@ inline optional<vector<mint>> checked_power(const SparseMatrix<mint> &a, long lo
         }
         bool valid = true;
         for (int i = 0; i < n; ++i) {
-            if (mint(check[i]) + f[d] * power[i] != mint(0)) valid = false;
-            next[i] = mint(result[i]);
+            if (mint::raw(check[i] % ntt_mod) + f[d] * power[i] != mint(0)) valid = false;
+            next[i] = mint::raw(result[i] % ntt_mod);
         }
         if (valid) return next;
     }

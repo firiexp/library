@@ -1,7 +1,5 @@
 #define STANDALONE
 
-#include <memory>
-#include <mutex>
 #include "../fps/recurrence/fastkitamasa.cpp"
 #include <bits/stdc++.h>
 using namespace std;
