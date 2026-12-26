@@ -3,7 +3,6 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../tree/structure/diameter_weighted.cpp"
 #include "../tree/structure/diameter_from_edges.cpp"
 #include "../tree/structure/diameter.cpp"
 
@@ -46,8 +45,6 @@ void check(const Tree &g) {
     auto [length, path] = tree_diameter_path(g);
     auto [dist_length, ends] = tree_diameter(g);
     assert(diameter(g) == length && dist_length == length);
-    assert(tree_diameter_weighted(g) == make_pair(length, ends));
-    assert(tree_diameter_weighted_path(g) == make_pair(length, path));
     assert(edge_length == length);
     if (g.empty()) {
         assert(edge_path.empty());
@@ -97,7 +94,7 @@ void check_limit(T maximum) {
     add(1, 2, T(1));
     add(1, 3, T(0));
     add(3, 4, T(0));
-    auto [len, path] = tree_diameter_weighted_path(g);
+    auto [len, path] = tree_diameter_path(g);
     assert(len == maximum && diameter(g) == maximum && path.size() == 3);
     if (path.front() == 2) reverse(path.begin(), path.end());
     assert((path == vector<int>{0, 1, 2}));

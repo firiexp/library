@@ -1,7 +1,7 @@
-#ifndef FIRIEXP_LIBRARY_TREE_CENTROID_NEAREST_ACTIVE_VERTEX_CPP
-#define FIRIEXP_LIBRARY_TREE_CENTROID_NEAREST_ACTIVE_VERTEX_CPP
+#ifndef FIRIEXP_LIBRARY_TREE_SUBTREE_NEAREST_ACTIVE_VERTEX_CPP
+#define FIRIEXP_LIBRARY_TREE_SUBTREE_NEAREST_ACTIVE_VERTEX_CPP
 
-#include "../subtree/static_top_tree.cpp"
+#include "static_top_tree.cpp"
 #include "../../datastructure/ordered_set/fast_set.cpp"
 
 class NearestActiveVertex {

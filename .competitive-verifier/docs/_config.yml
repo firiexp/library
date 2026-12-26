@@ -11,7 +11,9 @@ url: https://firiexp.github.io
 baseurl: /library
 internal_files:
   - datastructure/bitset/bitset_count.cpp
+  - datastructure/segmenttree/weighted_range_chmax.cpp
   - datastructure/wavelet_matrix/wavelet_matrix_common.cpp
+  - math/modular/modint_base.cpp
   - string/rolling_hash/rolling_hash_common.cpp
 directory_titles:
   datastructure/: データ構造

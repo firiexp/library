@@ -18,7 +18,7 @@ using ull = unsigned long long;
 
 #include <charconv>
 #include "../util/basic/fastio.cpp"
-#include "../math/prime/get_prime_wheel.cpp"
+#include "../math/prime/get_prime.cpp"
 
 int main() {
     Scanner sc;
