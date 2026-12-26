@@ -10,7 +10,7 @@ using ull = unsigned long long;
 #include "../math/combinatorics/bernoulli_numbers.cpp"
 #include "../math/combinatorics/bell_numbers.cpp"
 
-void check_bernoulli(int n) {
+inline void check_bernoulli(int n) {
     auto b = bernoulli_numbers(n);
     assert(int(b.size()) == n + 1);
     Factorial<> f(n + 1);
@@ -25,7 +25,28 @@ void check_bernoulli(int n) {
     for (int i = 1; i <= n; ++i) assert(product[i] == mint(0));
 }
 
+inline void check_second_column() {
+    constexpr int n = 4097;
+    const vector<int> keys{0, 1, 2, 3, 4, 7, 9, 12, 13, 31, 32, 33, 47, 48, 49, 63, 64, 65,
+                           95, 96, 97, 127, 128, 129, 255, 256, 257, 1023, 1024, 1025, 2047,
+                           2048, 2049, 2050, 3072, 3073, 3074, 4032, 4033, 4034, 4065, 4096, 4097};
+    vector<mint> row(n + 1);
+    vector<vector<mint>> columns;
+    for (int k : keys) columns.push_back(stirling_second_column(n, k));
+    row[0] = 1;
+    for (int i = 0; i <= n; ++i) {
+        if (i) {
+            for (int j = i; j; --j) row[j] = row[j - 1] + mint(j) * row[j];
+            row[0] = 0;
+        }
+        for (int j = 0; j < int(keys.size()); ++j) assert(columns[j][i] == row[keys[j]]);
+    }
+    auto empty = stirling_second_column(n, numeric_limits<int>::max());
+    assert(empty == vector<mint>(n + 1));
+}
+
 int main() {
+    check_second_column();
     for (int bound : {2, 3, 33, 34, 35, 255, 256, 257, 4096, 4097, 32767, 32768}) {
         check_bernoulli(bound);
     }
