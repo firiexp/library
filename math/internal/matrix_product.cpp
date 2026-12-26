@@ -8,7 +8,10 @@ template<int Id> class dynamic_modint;
 template<class Value>
 struct SemiRing {
     using T = Value;
-    static T mul(T x, T y) { return x * y; }
+    static T mul(T x, T y) {
+        if constexpr (is_same_v<T, bool>) return x && y;
+        else return x * y;
+    }
     static void add(T &x, T y) { x += y; }
     static T one() { return T(1); }
     static T zero() { return T(0); }
@@ -275,21 +278,16 @@ struct ModularMatrixProduct {
         scalar(a, b, c, n, p, m, mod);
     }
 };
-}
 
-template<class T, class Rows>
-inline bool firiexp_matrix_product(const SemiRing<T> *, const Rows &a, const Rows &b, Rows &c,
-                                   size_t n, size_t p, size_t m) {
-    using H = SemiRing<T>;
-    constexpr unsigned mod = matrix_product_detail::modulus<H>;
-    if constexpr (mod || matrix_product_detail::dynamic<H>) {
-        if constexpr (mod != 1) {
-            matrix_product_detail::ModularMatrixProduct<mod>::template multiply<T>(
-                a, b, c, n, p, m, T::get_mod());
-        }
-        return true;
-    }
-    return false;
+template<class H>
+inline constexpr bool modular = modulus<H> || dynamic<H>;
+
+template<class H, class Rows>
+inline void multiply(const Rows &a, const Rows &b, Rows &c, size_t n, size_t p, size_t m) {
+    using T = typename H::T;
+    if constexpr (modulus<H> != 1)
+        ModularMatrixProduct<modulus<H>>::template multiply<T>(a, b, c, n, p, m, T::get_mod());
+}
 }
 
 #endif

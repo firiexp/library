@@ -88,8 +88,8 @@ public:
         assert(w == b.h);
         size_t n = h, p = w, m = b.w;
         Matrix c(n, m);
-        if constexpr (matrix_product_detail::modulus<H> || matrix_product_detail::dynamic<H>) {
-            firiexp_matrix_product(static_cast<const H *>(nullptr), *this, b, c, n, p, m);
+        if constexpr (matrix_product_detail::modular<H>) {
+            matrix_product_detail::multiply<H>(*this, b, c, n, p, m);
             return c;
         }
         if (!n || !p || !m) return c;
