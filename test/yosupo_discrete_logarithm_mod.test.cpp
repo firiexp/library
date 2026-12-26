@@ -2,6 +2,7 @@
 
 #include <bits/stdc++.h>
 using namespace std;
+using ull = unsigned long long;
 #include "../util/basic/fastio.cpp"
 #include "../math/modular_equation/discrete_logarithm.cpp"
 
