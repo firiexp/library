@@ -2,14 +2,14 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-template<class T> constexpr T INF = numeric_limits<T>::max() / 32 * 15 + 208;
+template<class T> inline constexpr T INF = numeric_limits<T>::max() / 32 * 15 + 208;
 #include "../graph/shortest_path/grid_bfs.cpp"
 #include "../graph/shortest_path/generated_shortest_path.cpp"
 #include "../graph/shortest_path/dijkstra.cpp"
 #include "../graph/shortest_path/bfs01.cpp"
 
 template<class T>
-void check_paths(const ShortestPaths<T> &result, const vector<int> &sources,
+inline void check_paths(const ShortestPaths<T> &result, const vector<int> &sources,
                  const vector<vector<edge<T>>> &g) {
     assert(result.path_to(-1).empty() && result.path_to(g.size()).empty());
     for (int t = 0; t < (int)g.size(); ++t) {
@@ -31,7 +31,7 @@ void check_paths(const ShortestPaths<T> &result, const vector<int> &sources,
 }
 
 template<class T>
-void check_target(const ShortestPath<T> &result, int t,
+inline void check_target(const ShortestPath<T> &result, int t,
                   const ShortestPaths<T> &full, const vector<int> &sources,
                   const vector<vector<edge<T>>> &g) {
     assert(result.dist == full.dist[t] && result.path == full.path_to(t));
@@ -52,7 +52,58 @@ void check_target(const ShortestPath<T> &result, int t,
     assert(sum == result.dist);
 }
 
+template<class T>
+inline void check_large_queue() {
+    mt19937_64 rng(230931);
+    for (int round = 0; round < 40; ++round) {
+        int n = 145 + rng() % 157;
+        vector<vector<edge<T>>> g(n);
+        vector<int> sources{0, 0};
+        if (round % 2) for (int v = 1; v < 62 + round % 7; ++v) sources.push_back(v);
+        for (int v = n - 2; v > 0; --v) g[0].emplace_back(v, INF<T> - v);
+        for (int i = 0; i < n * 12; ++i) {
+            int u = rng() % n, v = rng() % (n - 1);
+            T w = i % 4 ? rng() % (1ULL << (rng() % 26)) : rng() % 17;
+            g[u].emplace_back(v, w);
+        }
+        for (int v = 1; v < n - 1; ++v) {
+            g[0].emplace_back(v, 1024 - v);
+            g[0].emplace_back(v, 1023 - v);
+        }
+        vector<T> dist(n, INF<T>);
+        for (int s : sources) dist[s] = 0;
+        vector<int> done(n), calls(n);
+        for (int i = 0; i < n; ++i) {
+            int v = -1;
+            for (int u = 0; u < n; ++u) {
+                if (!done[u] && (v < 0 || dist[u] < dist[v])) v = u;
+            }
+            if (v < 0 || dist[v] == INF<T>) break;
+            done[v] = 1;
+            for (const auto &e : g[v]) {
+                if (e.cost < INF<T> - dist[v]) dist[e.to] = min(dist[e.to], T(dist[v] + e.cost));
+            }
+        }
+        auto adj = [&](int v, auto emit) {
+            ++calls[v];
+            assert(calls[v] == 1);
+            for (const auto &e : g[v]) emit(e.to, e.cost);
+        };
+        auto full = dijkstra_generated<T>(n, sources, adj);
+        assert(full.dist == dist && calls == done);
+        check_paths(full, sources, g);
+        for (int t : {0, n - 1, int(rng() % n)}) {
+            fill(calls.begin(), calls.end(), 0);
+            check_target(dijkstra_generated_to<T>(n, sources, t, adj), t, full, sources, g);
+            assert(calls[t] == 0);
+        }
+    }
+}
+
 int main() {
+    check_large_queue<int>();
+    check_large_queue<unsigned long long>();
+    check_large_queue<double>();
     auto unit_edges = [](int v, auto emit) { if (v < 3) emit(v + 1); };
     auto weighted_edges = [](int v, auto emit) { if (v < 3) emit(v + 1, 1); };
     vector<int> from_two{0, 1, 0, 1};
@@ -91,7 +142,8 @@ int main() {
         assert(dijkstra_from_distances(initial, g) == expected);
         vector<int> calls(n);
         auto edges = [&](int v, auto emit) {
-            assert(++calls[v] == 1);
+            ++calls[v];
+            assert(calls[v] == 1);
             for (auto e : g[v]) emit(e.to, e.cost);
         };
         auto result = dijkstra_generated<long long>(n, sources, edges);
@@ -116,7 +168,8 @@ int main() {
         if (mode == 0) {
             fill(calls.begin(), calls.end(), 0);
             auto unweighted = bfs_generated(n, sources, [&](int v, auto emit) {
-                assert(++calls[v] == 1);
+                ++calls[v];
+                assert(calls[v] == 1);
                 for (auto e : g[v]) emit(e.to);
             });
             vector<vector<edge<int>>> unit(n);
@@ -128,7 +181,8 @@ int main() {
             for (int t = 0; t < n; ++t) {
                 fill(calls.begin(), calls.end(), 0);
                 auto target = bfs_generated_to(n, sources, t, [&](int v, auto emit) {
-                    assert(++calls[v] == 1 && v != t);
+                    ++calls[v];
+                    assert(calls[v] == 1 && v != t);
                     for (auto e : g[v]) emit(e.to);
                 });
                 check_target(target, t, unweighted, sources, unit);
@@ -227,7 +281,8 @@ int main() {
         if (v == 1) emit(2, LLONG_MAX);
     });
     assert(capped.dist == INF<long long> && capped.path.empty());
-    for (auto [h, w] : {pair<int, int>{1, 5}, {5, 1}, {1, 1}}) {
+    for (auto shape : {pair<int, int>{1, 5}, {5, 1}, {1, 1}}) {
+        int h = shape.first, w = shape.second;
         auto open = grid_bfs_to(h, w, 0, 0, h - 1, w - 1, [](int, int) { return true; });
         assert(open.dist == h + w - 2 && (int)open.path.size() == h + w - 1);
         auto wall = [&](int r, int c) { return r != h - 1 || c != w - 1; };
