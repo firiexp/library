@@ -8,6 +8,13 @@ class WeightedUnionFind {
     vector<T> weights;
     int components;
 
+    int compress(int a, int p) {
+        int r = uni[p];
+        if (uni[r] >= 0) r = compress(p, r);
+        weights[a] = G::op(weights[p], weights[a]);
+        return uni[a] = r;
+    }
+
 public:
     struct ConstraintResult {
         bool ok, merged;
@@ -15,14 +22,17 @@ public:
         explicit operator bool() const { return ok; }
     };
 
-    explicit WeightedUnionFind(int n) : uni(n, -1), weights(n, G::e()), components(n) {}
+    explicit WeightedUnionFind(int n) : components(n) {
+        assert(n >= 0);
+        uni.assign(n, -1);
+        weights.assign(n, G::e());
+    }
 
     int root(int a) {
-        if (uni[a] < 0) return a;
+        assert(0 <= a && a < int(uni.size()));
         int p = uni[a];
-        int r = root(p);
-        weights[a] = G::op(weights[p], weights[a]);
-        return uni[a] = r;
+        if (p < 0) return a;
+        return uni[p] < 0 ? p : compress(a, p);
     }
 
     T weight(int a) {
@@ -31,24 +41,27 @@ public:
     }
 
     bool same(int a, int b) {
+        assert(0 <= a && a < int(uni.size()) && 0 <= b && b < int(uni.size()));
+        if (uni[a] == uni[b]) return uni[a] >= 0 || a == b;
         return root(a) == root(b);
     }
 
     ConstraintResult unite(int a, int b, T w) {
+        assert(0 <= a && a < int(uni.size()) && 0 <= b && b < int(uni.size()));
+        if (uni[a] >= 0 && uni[a] == uni[b]) return {G::op(weights[a], w) == weights[b], false};
         int ra = root(a), rb = root(b);
-        if (ra == rb) {
-            return {G::op(G::inv(weights[a]), weights[b]) == w, false};
-        }
-        w = G::op(weights[a], G::op(w, G::inv(weights[b])));
-        a = ra;
-        b = rb;
-        if (uni[a] > uni[b]) {
-            swap(a, b);
+        if (ra != a) w = G::op(weights[a], w);
+        if (ra == rb) return {w == weights[b], false};
+        if (uni[ra] > uni[rb]) {
             w = G::inv(w);
+            if (rb != b) w = G::op(weights[b], w);
+            swap(ra, rb);
+        } else if (rb != b) {
+            w = G::op(w, G::inv(weights[b]));
         }
-        uni[a] += uni[b];
-        uni[b] = a;
-        weights[b] = w;
+        uni[ra] += uni[rb];
+        uni[rb] = ra;
+        weights[rb] = w;
         --components;
         return {true, true};
     }
@@ -65,18 +78,11 @@ public:
     }
 
     T diff(int x, int y) {
-        return G::op(G::inv(weight(x)), weight(y));
+        auto d = try_diff(x, y);
+        assert(d);
+        return *d;
     }
 };
-
-/*
-struct Group {
-    using T = long long;
-    static T op(T a, T b) { return a + b; }
-    static T inv(T a) { return -a; }
-    static T e() { return 0; }
-};
-*/
 
 #endif
 
