@@ -13,11 +13,19 @@ using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
 constexpr int dx[4]={1,0,-1,0},dy[4]={0,1,0,-1},dx8[8]={1,1,0,-1,-1,-1,0,1},dy8[8]={0,1,1,1,0,-1,-1,-1};
+#ifndef FIRIEXP_LIBRARY_UTIL_BASIC_IFLOOR_CPP
+#define FIRIEXP_LIBRARY_UTIL_BASIC_IFLOOR_CPP
 template<class T> T ifloor(T x,T y){return x/y-(x%y?(x<0)^(y<0):0);}
 template<class T> T iceil(T x,T y){return x/y+(x%y?(x>=0)^(y<0):0);}
-template<class T> bool chmax(T&a,T b){return a<b?(a=b,1):0;}
-template<class T> bool chmin(T&a,T b){return a>b?(a=b,1):0;}
+#endif
+#ifndef FIRIEXP_LIBRARY_CHMIN_CHMAX_DEFINED
+#define FIRIEXP_LIBRARY_CHMIN_CHMAX_DEFINED
+template<class T> bool chmax(T&a,const T&b){return a<b?(a=b,1):0;}
+template<class T> bool chmin(T&a,const T&b){return a>b?(a=b,1):0;}
+#endif
 
+#ifndef FIRIEXP_LIBRARY_UTIL_BASIC_FASTIO_CPP
+#define FIRIEXP_LIBRARY_UTIL_BASIC_FASTIO_CPP
 extern "C" int fileno(FILE *); extern "C" int isatty(int);
 template<class T, class = void> struct FastIoUnsigned {};
 template<class T> struct FastIoUnsigned<T, enable_if_t<is_integral_v<T>>>
@@ -104,6 +112,38 @@ struct Printer{
     void puts_fixed(double x,int p=P){wf(x,p);pc('\n');}
     template<class T,enable_if_t<is_floating_point_v<T>&&!is_same_v<T,double>,int> =0> void puts_fixed(T x,int p=P){wf(x,p);pc('\n');}
 } dout; template<class T> Printer& operator<<(Printer&out,const T&x){ out.print(x); return out; }
+#endif
+
+#ifdef LOCAL
+namespace dbg_io{
+template<class T> void pr(const T&x);
+void pr(const string&s){cerr<<'"'<<s<<'"';}
+void pr(string_view s){cerr<<'"'<<s<<'"';}
+void pr(const char*s){cerr<<'"'<<s<<'"';}
+void pr(char c){cerr<<'\''<<c<<'\'';}
+void pr(bool b){cerr<<(b?"true":"false");}
+#ifdef __SIZEOF_INT128__
+void pr(unsigned __int128 x){if(!x){cerr<<'0';return;}string s;while(x)s.push_back(char('0'+x%10)),x/=10;reverse(s.begin(),s.end());cerr<<s;}
+void pr(__int128 x){if(x<0)cerr<<'-',pr((unsigned __int128)0-x);else pr((unsigned __int128)x);}
+#endif
+template<class T> auto pv(const T&x,int)->decltype(cerr<<x,void()){cerr<<x;}
+template<class T,size_t I=0> void pt(const T&t){if constexpr(I<tuple_size<T>::value){if constexpr(I>0)cerr<<", ";pr(std::get<I>(t));pt<T,I+1>(t);}}
+template<class T> auto pv(const T&a,long)->decltype(a.begin(),a.end(),void()){cerr<<'[';bool f=0;for(auto&&x:a){if(f)cerr<<", ";f=1;pr(x);}cerr<<']';}
+template<class T> auto pv(const T&t,...)->decltype(tuple_size<T>::value,void()){cerr<<'(';pt(t);cerr<<')';}
+template<class T> void pr(const T&x){pv(x,0);}
+void out(const char*){}
+template<class H,class... T> void out(const char*s,const H&h,const T&...t){
+    int d=0;const char*p=s;
+    while(*p&&(*p!=','||d)){d+=(*p=='('||*p=='['||*p=='{')-(*p==')'||*p==']'||*p=='}');++p;}
+    while(s<p&&*s<=' ')++s;
+    cerr.write(s,p-s)<<" = ";pr(h);
+    if constexpr(sizeof...(t))cerr<<", ",out(p+1,t...);else cerr<<'\n';
+}
+}
+#define dbg(...) (cerr<<"[L"<<__LINE__<<"] ",dbg_io::out(#__VA_ARGS__,__VA_ARGS__))
+#else
+#define dbg(...) ((void)0)
+#endif
 
 int main(){
     return 0;

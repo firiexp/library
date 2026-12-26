@@ -5,6 +5,7 @@
 #undef main
 #include <unistd.h>
 
+#undef FIRIEXP_LIBRARY_UTIL_BASIC_FASTIO_CPP
 namespace library_io {
 #include "../util/basic/fastio.cpp"
 }
