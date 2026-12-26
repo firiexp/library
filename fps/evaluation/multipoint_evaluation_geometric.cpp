@@ -3,7 +3,7 @@
 
 #include "../internal/poly.cpp"
 
-vector<mint> multipoint_evaluation_geometric(const poly& f, mint a, mint r, int m) {
+inline vector<mint> multipoint_evaluation_geometric(const poly& f, mint a, mint r, int m) {
     assert(m >= 0);
     int n = f.size();
     if (m == 0 || n == 0) return vector<mint>(m);

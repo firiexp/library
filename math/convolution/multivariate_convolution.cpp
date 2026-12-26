@@ -3,7 +3,7 @@
 
 #include "../../fps/internal/poly.cpp"
 
-vector<mint> multivariate_convolution(const vector<int>& shape, const vector<mint>& a,
+inline vector<mint> multivariate_convolution(const vector<int>& shape, const vector<mint>& a,
                                       const vector<mint>& b) {
     int n = 1;
     vector<int> strides;

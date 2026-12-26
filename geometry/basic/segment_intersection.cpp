@@ -3,7 +3,7 @@
 
 #include "int_point.cpp"
 
-bool segments_intersect(IntPoint a, IntPoint b, IntPoint c, IntPoint d) {
+inline bool segments_intersect(IntPoint a, IntPoint b, IntPoint c, IntPoint d) {
     if (max(a.x, b.x) < min(c.x, d.x) || max(c.x, d.x) < min(a.x, b.x) ||
         max(a.y, b.y) < min(c.y, d.y) || max(c.y, d.y) < min(a.y, b.y)) return false;
     auto opposite = [](__int128 x, __int128 y) {

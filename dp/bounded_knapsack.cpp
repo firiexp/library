@@ -6,7 +6,7 @@ struct BoundedKnapsackItem {
     long long value, count;
 };
 
-vector<long long> bounded_knapsack(const vector<BoundedKnapsackItem>& items, int capacity) {
+inline vector<long long> bounded_knapsack(const vector<BoundedKnapsackItem>& items, int capacity) {
     const long long unreachable = -INF<ll>;
     vector<long long> dp(capacity + 1, unreachable);
     unique_ptr<long long[]> values;

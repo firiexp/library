@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_STRING_PALINDROME_MANACHER_CPP
 #define FIRIEXP_LIBRARY_STRING_PALINDROME_MANACHER_CPP
 
-vector<int> manacher(const string &s){
+inline vector<int> manacher(const string &s){
     vector<int> res(s.size());
     int i = 0, j = 0;
     while(i < s.size()){

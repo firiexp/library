@@ -10,13 +10,13 @@ namespace two_square_sum_detail {
 
 using Gaussian = pair<long long, long long>;
 
-Gaussian multiply(Gaussian a, Gaussian b) {
+inline Gaussian multiply(Gaussian a, Gaussian b) {
     auto [x, y] = a;
     auto [u, v] = b;
     return {(__int128)x * u - (__int128)y * v, (__int128)x * v + (__int128)y * u};
 }
 
-Gaussian split_prime(long long p) {
+inline Gaussian split_prime(long long p) {
     long long a = p, b = mod_sqrt(-1, p);
     while ((__int128)b * b > p) {
         long long r = a % b;
@@ -28,7 +28,7 @@ Gaussian split_prime(long long p) {
 
 }
 
-vector<pair<long long, long long>> two_square_sum(long long n) {
+inline vector<pair<long long, long long>> two_square_sum(long long n) {
     using two_square_sum_detail::Gaussian;
     using two_square_sum_detail::multiply;
     assert(n >= 0);

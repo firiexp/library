@@ -5,7 +5,7 @@
 #include "factorial.cpp"
 #include "../modular/powk_all.cpp"
 
-vector<mint> stirling_second_row(long long n, int k) {
+inline vector<mint> stirling_second_row(long long n, int k) {
     assert(n >= 0 && 0 <= k && k < (1 << 22));
     if (n == 0) {
         vector<mint> result(k + 1);

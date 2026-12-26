@@ -132,7 +132,7 @@ vector<int> convex_hull_indices(const vector<IntPoint>& points) {
     });
 }
 
-int contains_convex(const vector<IntPoint> &hull, IntPoint p) {
+inline int contains_convex(const vector<IntPoint> &hull, IntPoint p) {
     int n = hull.size();
     if (n == 0) return 0;
     if (n == 1) return hull[0] == p ? 1 : 0;

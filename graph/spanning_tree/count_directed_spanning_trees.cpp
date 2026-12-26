@@ -10,7 +10,7 @@ struct DirectedSpanningTreeEdge {
     mint weight = 1;
 };
 
-mint count_directed_spanning_trees(int n, int root, const vector<DirectedSpanningTreeEdge> &edges) {
+inline mint count_directed_spanning_trees(int n, int root, const vector<DirectedSpanningTreeEdge> &edges) {
     assert(n >= 1 && 0 <= root && root < n);
     for ([[maybe_unused]] const auto &edge : edges)
         assert(0 <= edge.from && edge.from < n && 0 <= edge.to && edge.to < n);

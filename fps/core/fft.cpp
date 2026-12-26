@@ -7,7 +7,7 @@
 namespace ArbitraryConvolution {
     constexpr int naive_mod_threshold = 128;
 
-    vector<unsigned int> convolution_mod(const vector<unsigned int> &a, const vector<unsigned int> &b) {
+    inline vector<unsigned int> convolution_mod(const vector<unsigned int> &a, const vector<unsigned int> &b) {
         if (a.empty() || b.empty()) return {};
         if (min(a.size(), b.size()) <= naive_mod_threshold) {
             const auto &x = a.size() < b.size() ? b : a;

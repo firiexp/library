@@ -3,7 +3,7 @@
 
 #include "convex_hull.cpp"
 
-vector<IntPoint> minkowski_sum(const vector<IntPoint> &a, const vector<IntPoint> &b) {
+inline vector<IntPoint> minkowski_sum(const vector<IntPoint> &a, const vector<IntPoint> &b) {
     if (a.empty() || b.empty()) return {};
     int n = a.size(), m = b.size();
     int p = min_element(a.begin(), a.end()) - a.begin();

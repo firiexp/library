@@ -7,7 +7,7 @@ struct Run {
     int period, l, r;
 };
 
-vector<Run> enumerate_runs(const string& s) {
+inline vector<Run> enumerate_runs(const string& s) {
     int n = (int)s.size();
     if (n <= 1) return {};
     SuffixArrayQuery forward(s), backward(string(s.rbegin(), s.rend()));

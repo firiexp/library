@@ -50,7 +50,7 @@ struct OrderedState {
     vector<bool> side;
     vector<pair<int, int>> range;
 
-    explicit OrderedState(const vector<Query> &queries) : range(queries.size()) {
+    explicit OrderedState(const vector<MoQuery> &queries) : range(queries.size()) {
         for (const auto &q : queries) range[q.no] = {q.l, q.r};
     }
 
@@ -84,7 +84,7 @@ struct OrderedState {
     }
 };
 
-void check(const vector<int> &a, const vector<Query> &queries, int width) {
+void check(const vector<int> &a, const vector<MoQuery> &queries, int width) {
     DistanceState state(a, queries.size());
     rollback_mo_solve(a.size(), queries, state, width);
     assert(state.history.empty() && state.best == 0);
@@ -111,7 +111,7 @@ int main() {
     for (int n = 0; n <= 30; ++n) {
         vector<int> a(n);
         for (int &v : a) v = rng() % 8;
-        vector<Query> queries;
+        vector<MoQuery> queries;
         for (int l = 0; l <= n; ++l) {
             for (int r = l; r <= n; ++r) queries.emplace_back(l, r, queries.size());
         }
@@ -122,7 +122,7 @@ int main() {
         int n = rng() % 60;
         vector<int> a(n);
         for (int &v : a) v = rng() % 8;
-        vector<Query> queries;
+        vector<MoQuery> queries;
         int q = rng() % 100;
         for (int id = 0; id < q; ++id) {
             int l = rng() % (n + 1), r = rng() % (n + 1);

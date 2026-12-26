@@ -47,7 +47,7 @@ struct mod64 {
 
 unsigned long long mod64::mod, mod64::inv, mod64::r2;
 
-bool suspect(unsigned long long a, unsigned long long s, unsigned long long d, unsigned long long n){
+inline bool suspect(unsigned long long a, unsigned long long s, unsigned long long d, unsigned long long n){
     if(mod64::mod != n) mod64::set_mod(n);
     mod64 x(1), xx(a), one(1), minusone(n - 1);
     while(d > 0){

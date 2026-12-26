@@ -3,6 +3,7 @@
 
 #include "../internal/poly.cpp"
 
+namespace ntt_detail {
 inline bool mod_sqrt(mint a, mint &x) {
     if (!a.val) {
         x = 0;
@@ -25,6 +26,7 @@ inline bool mod_sqrt(mint a, mint &x) {
     }
     x = r;
     return true;
+}
 }
 
 inline poly poly::log(int deg) const {
@@ -171,7 +173,7 @@ inline poly poly::sqrt(int deg) const {
     if (lead == size()) return ret;
     if (lead & 1) return poly();
     mint sq0;
-    if (!mod_sqrt(v[lead], sq0)) return poly();
+    if (!ntt_detail::mod_sqrt(v[lead], sq0)) return poly();
     int shift = lead >> 1;
     if (shift >= deg) return ret;
     int rem_deg = deg - shift;

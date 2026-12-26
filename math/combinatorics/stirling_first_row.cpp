@@ -3,7 +3,7 @@
 
 #include "../../fps/evaluation/taylor_shift.cpp"
 
-vector<mint> stirling_first_row_unsigned(int n) {
+inline vector<mint> stirling_first_row_unsigned(int n) {
     assert(0 <= n && n < (1 << 23));
     if (n == 0) return {1};
     int m = n / 2;
@@ -18,7 +18,7 @@ vector<mint> stirling_first_row_unsigned(int n) {
     return move(row.v);
 }
 
-vector<mint> stirling_first_row(int n) {
+inline vector<mint> stirling_first_row(int n) {
     auto row = stirling_first_row_unsigned(n);
     for (int k = n - 1; k >= 0; k -= 2) row[k] = -row[k];
     return row;

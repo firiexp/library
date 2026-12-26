@@ -6,7 +6,7 @@
 namespace reachability_detail {
 using DAG = graph_detail::BlockList<int>;
 
-int cover(const DAG &dag, vector<int> &path, int limit) {
+inline int cover(const DAG &dag, vector<int> &path, int limit) {
     int count = int(dag.size());
     int paths = 0;
     for (int v = 0; v < count; ++v) {
@@ -21,7 +21,7 @@ int cover(const DAG &dag, vector<int> &path, int limit) {
     return paths;
 }
 
-vector<char> solve(const DAG &dag, const vector<int> &scc, const vector<pair<int, int>> &queries) {
+inline vector<char> solve(const DAG &dag, const vector<int> &scc, const vector<pair<int, int>> &queries) {
     int count = int(dag.size());
     if (count == 1) return vector<char>(queries.size(), 1);
     vector<char> answer(queries.size());
@@ -143,7 +143,7 @@ vector<char> solve(const DAG &dag, const vector<int> &scc, const vector<pair<int
 }
 }
 
-vector<char> offline_reachability(int n, const vector<pair<int, int>> &edges,
+inline vector<char> offline_reachability(int n, const vector<pair<int, int>> &edges,
                                   const vector<pair<int, int>> &queries) {
     assert(n >= 0 && edges.size() <= size_t(numeric_limits<int>::max()));
     assert(queries.size() <= size_t(numeric_limits<int>::max()));

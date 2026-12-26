@@ -3,7 +3,7 @@
 
 #include "scc.cpp"
 
-vector<int> incremental_scc(int n, const vector<pair<int, int>>& edges) {
+inline vector<int> incremental_scc(int n, const vector<pair<int, int>>& edges) {
     struct Edge {
         int from, to, id;
     };

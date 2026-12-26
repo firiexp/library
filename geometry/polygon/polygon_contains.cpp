@@ -3,7 +3,7 @@
 
 #include "../basic/int_point.cpp"
 
-int contains_polygon(const vector<IntPoint> &polygon, IntPoint p) {
+inline int contains_polygon(const vector<IntPoint> &polygon, IntPoint p) {
     bool inside = false;
     int n = polygon.size();
     for (int i = 0; i < n; ++i) {

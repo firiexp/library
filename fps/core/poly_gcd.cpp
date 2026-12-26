@@ -102,11 +102,11 @@ namespace poly_gcd_detail {
         }
     };
 
-    poly high(const poly& f, int shift) {
+    inline poly high(const poly& f, int shift) {
         return poly(vector<mint>(f.v.begin() + shift, f.v.end()));
     }
 
-    Matrix half_gcd(poly f, poly g) {
+    inline Matrix half_gcd(poly f, poly g) {
         int middle = f.size() / 2;
         Matrix first;
         if (g.size() <= middle) return first;
@@ -129,7 +129,7 @@ struct PolyExtGcd {
 };
 
 namespace poly_gcd_detail {
-    PolyExtGcd solve(poly f, poly g) {
+    inline PolyExtGcd solve(poly f, poly g) {
         if (g.size() == 0) return {std::move(f), poly(vector<mint>{1}), {}};
         auto [q, r] = f.divmod(g);
         f = {};
@@ -155,7 +155,7 @@ namespace poly_gcd_detail {
     }
 }
 
-PolyExtGcd poly_extgcd(poly f, poly g) {
+inline PolyExtGcd poly_extgcd(poly f, poly g) {
     f.shrink();
     g.shrink();
     if (f.size() == 0 && g.size() == 0) return {};
@@ -167,7 +167,7 @@ PolyExtGcd poly_extgcd(poly f, poly g) {
     return result;
 }
 
-optional<poly> poly_inv_mod(poly f, poly g) {
+inline optional<poly> poly_inv_mod(poly f, poly g) {
     g.shrink();
     assert(g.size() > 0);
     if (g.size() == 1) return poly();

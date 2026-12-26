@@ -3,7 +3,7 @@
 
 #include "hopcroft_karp.cpp"
 
-vector<int> bipartite_matching_forest(int l, int r, const vector<pair<int, int>>& edges) {
+inline vector<int> bipartite_matching_forest(int l, int r, const vector<pair<int, int>>& edges) {
     vector<int> left(l, -1), right(r, -1);
     if (edges.empty()) return left;
     vector<int> start(l + 1);

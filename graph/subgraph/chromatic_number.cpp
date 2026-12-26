@@ -6,7 +6,7 @@
 namespace chromatic_number_detail {
 static_assert(numeric_limits<int>::digits >= 31);
 
-int bits(uint32_t mask) {
+inline int bits(uint32_t mask) {
 #if defined(__GNUC__) || defined(__clang__)
     return __builtin_popcount(mask);
 #else
@@ -16,7 +16,7 @@ int bits(uint32_t mask) {
 #endif
 }
 
-int inclusion_exclusion(int n, const uint32_t *neighbors, int answer) {
+inline int inclusion_exclusion(int n, const uint32_t *neighbors, int answer) {
     assert(0 <= n && n <= 30);
     assert(0 <= answer && answer <= n);
     int high = 0;
@@ -85,7 +85,7 @@ int inclusion_exclusion(int n, const uint32_t *neighbors, int answer) {
     return answer;
 }
 
-int solve(int n, const uint32_t *neighbors, unsigned budget) {
+inline int solve(int n, const uint32_t *neighbors, unsigned budget) {
     assert(0 <= n && n <= 30);
     int best = n;
     uint32_t blocked[30] = {};
@@ -141,7 +141,7 @@ struct ChromaticNumberBounds {
     vector<int> color, clique;
 };
 
-ChromaticNumberBounds randomized_chromatic_bounds(int n, const vector<pair<int, int>> &edges,
+inline ChromaticNumberBounds randomized_chromatic_bounds(int n, const vector<pair<int, int>> &edges,
                                                   int trials = 16, uint64_t seed = 0) {
     assert(n >= 0 && trials >= 1);
     if (!n) {

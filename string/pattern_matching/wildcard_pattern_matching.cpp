@@ -41,7 +41,7 @@ bool filter_matches(const string &text, const string &pattern, char wildcard,
 }
 }
 
-vector<int> wildcard_pattern_matching(const string& text, const string& pattern, char wildcard = '*') {
+inline vector<int> wildcard_pattern_matching(const string& text, const string& pattern, char wildcard = '*') {
     int n = (int)text.size(), m = (int)pattern.size();
     if (m > n) return {};
     if (m == 0) return vector<int>(n + 1, 1);

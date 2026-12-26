@@ -66,7 +66,7 @@ struct RootedPair {
 };
 }
 
-TreeIsomorphismResult rooted_tree_isomorphism(const vector<vector<int>> &g,
+inline TreeIsomorphismResult rooted_tree_isomorphism(const vector<vector<int>> &g,
         const vector<vector<int>> &h, int root_g, int root_h) {
     if (g.size() != h.size()) return {false, {}};
     if (g.empty()) return {true, {}};
@@ -77,7 +77,7 @@ TreeIsomorphismResult rooted_tree_isomorphism(const vector<vector<int>> &g,
     return trees.restore(std::move(mapping));
 }
 
-TreeIsomorphismResult tree_isomorphism(const vector<vector<int>> &g,
+inline TreeIsomorphismResult tree_isomorphism(const vector<vector<int>> &g,
         const vector<vector<int>> &h) {
     if (g.size() != h.size()) return {false, {}};
     if (g.empty()) return {true, {}};

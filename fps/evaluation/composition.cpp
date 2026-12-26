@@ -6,7 +6,7 @@
 
 namespace fps_composition_detail {
 
-vector<mint> pack_rows(const vector<mint> &rows, int width, int length) {
+inline vector<mint> pack_rows(const vector<mint> &rows, int width, int length) {
     vector<mint> packed(length);
     for (int i = 0; i < (int)rows.size(); i += width) {
         copy_n(rows.begin() + i, width, packed.begin() + 2 * i);
@@ -14,13 +14,13 @@ vector<mint> pack_rows(const vector<mint> &rows, int width, int length) {
     return packed;
 }
 
-void unpack_rows(const vector<mint> &packed, int offset, int width, vector<mint> &rows) {
+inline void unpack_rows(const vector<mint> &packed, int offset, int width, vector<mint> &rows) {
     for (int i = 0; i < (int)rows.size(); i += width) {
         copy_n(packed.begin() + offset + 2 * i, width, rows.begin() + i);
     }
 }
 
-poly normalized_inverse_power(const poly &f, int degree, int limit) {
+inline poly normalized_inverse_power(const poly &f, int degree, int limit) {
     assert(degree <= (1 << 21));
     int size = 1;
     while (size < degree) size *= 2;
@@ -60,7 +60,7 @@ poly normalized_inverse_power(const poly &f, int degree, int limit) {
 
 }
 
-poly composition(const poly &f, const poly &g, int n) {
+inline poly composition(const poly &f, const poly &g, int n) {
     using namespace fps_composition_detail;
     if (n == 0 || f.size() == 0) return poly(n);
     mint constant = g.size() ? g[0] : mint(0);
@@ -108,7 +108,7 @@ poly composition(const poly &f, const poly &g, int n) {
     return values;
 }
 
-poly compositional_inverse(const poly &f, int n) {
+inline poly compositional_inverse(const poly &f, int n) {
     if (n == 0) return poly();
     assert(f.size() == 0 || f[0] == mint(0));
     if (n == 1) return poly(1);

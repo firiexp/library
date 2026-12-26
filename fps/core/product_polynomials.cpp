@@ -3,7 +3,7 @@
 
 #include "../internal/poly.cpp"
 
-poly product_polynomials(vector<poly> factors, int degree_limit = -1) {
+inline poly product_polynomials(vector<poly> factors, int degree_limit = -1) {
     assert(degree_limit >= -1);
     if (degree_limit == 0) return poly();
     mint constant_product = 1;

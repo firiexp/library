@@ -4,7 +4,7 @@
 #include "../convex/half_plane_intersection.cpp"
 #include "delaunay_triangulation.cpp"
 
-vector<Polygon> voronoi_diagram(const vector<IntPoint>& sites, const Polygon& boundary) {
+inline vector<Polygon> voronoi_diagram(const vector<IntPoint>& sites, const Polygon& boundary) {
     assert(boundary.size() >= 3);
     auto mesh = delaunay_triangulation(sites, false);
     vector<int> offset(sites.size() + 1);

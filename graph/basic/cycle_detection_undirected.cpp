@@ -6,7 +6,7 @@ struct CycleDetectionUndirectedResult {
     vector<int> edge_ids;
 };
 
-CycleDetectionUndirectedResult cycle_detection_undirected(const vector<pair<int, int>> &edges, int n) {
+inline CycleDetectionUndirectedResult cycle_detection_undirected(const vector<pair<int, int>> &edges, int n) {
     assert(n >= 0 && (n || edges.empty()));
     if (edges.empty()) return {};
     int m = min(size_t(n), edges.size());

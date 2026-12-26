@@ -28,7 +28,7 @@ int find(size_t n, Less less) {
 
 }
 
-int minimum_rotation_index(const string& s) {
+inline int minimum_rotation_index(const string& s) {
     return minimum_rotation_detail::find(s.size(), [&](size_t i, size_t j) {
         return (unsigned char)s[i] < (unsigned char)s[j];
     });

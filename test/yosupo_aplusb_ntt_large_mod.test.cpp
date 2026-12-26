@@ -33,9 +33,9 @@ inline vector<mint> product(const vector<mint> &a, const vector<mint> &b, int n)
 inline void check() {
     for (int i = 0; i <= 256; ++i) {
         mint a = mint(i) * i, root;
-        bool ok = mod_sqrt(a, root);
+        bool ok = ntt_detail::mod_sqrt(a, root);
         assert(ok && root * root == a);
-        if (i) assert(!mod_sqrt(a * 31, root));
+        if (i) assert(!ntt_detail::mod_sqrt(a * 31, root));
     }
     mt19937 rng(31927);
     for (int lead : {0, 2, 11}) {

@@ -166,7 +166,7 @@ inline int dense(int n, const vector<pair<int, int>>& edges, vector<int>& id) {
 }
 }
 
-ThreeEdgeConnectedComponents three_edge_connected_components(int n, const vector<pair<int, int>>& edges) {
+inline ThreeEdgeConnectedComponents three_edge_connected_components(int n, const vector<pair<int, int>>& edges) {
     ThreeEdgeConnectedComponents result;
     auto& [groups, id] = result;
     id.resize(n);

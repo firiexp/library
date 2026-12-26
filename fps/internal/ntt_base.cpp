@@ -13,15 +13,15 @@ static_assert(mint::get_mod() == ntt_mod, "NTT requires mint with MOD = 99824435
 #endif
 
 using NTT = NttPlan<ntt_mod, ntt_root, mint>;
-NTT ntt;
+inline NTT ntt;
 
-void ntt_ifft(vector<mint>& a) {
+inline void ntt_ifft(vector<mint>& a) {
     ntt.transform(a, 1);
     mint iz = ntt.inv_size((int)a.size());
     for (auto& x : a) x *= iz;
 }
 
-mint ntt_inv_size(int n) { return ntt.inv_size(n); }
+inline mint ntt_inv_size(int n) { return ntt.inv_size(n); }
 
 #endif
 
