@@ -249,6 +249,7 @@ math/convolution/min_plus_convolution_argmin.cpp: "添字取得付きmin-plus畳
 math/convolution/min_plus_convolution.cpp: "min-plus畳み込み(Min-Plus Convolution)"
 math/internal/bitwise_transform.cpp: "部分集合と上位集合のゼータ変換・メビウス変換"
 math/internal/fixed_mod_dot_product.cpp: "固定 mod の行列積に使う内積"
+math/internal/matrix_product.cpp: "半環と mod 付き行列積"
 math/internal/montgomery.cpp: "奇数 mod の Montgomery 乗算"
 math/internal/ntt_radix4.cpp: "NTT の基数 4 バタフライ"
 math/linear_algebra/inverse_matrix.cpp: "逆行列(Inverse Matrix)"

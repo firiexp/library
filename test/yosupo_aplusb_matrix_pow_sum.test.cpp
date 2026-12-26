@@ -65,13 +65,13 @@ void check_semiring() {
             if (tc == 3) x = H::one();
             a[i][j] = fixed[i][j] = x;
         }
-        auto original = a.A;
+        auto original = a;
         auto original_fixed = fixed.A;
         Matrix<H> expected_power = Matrix<H>::I(n), expected_sum(n);
         for (int k = 0; k <= 25; ++k) {
             auto [p, s] = a.pow_sum(k);
             auto [fp, fs] = fixed.pow_sum(k, n);
-            assert(p.A == expected_power.A && s.A == expected_sum.A);
+            assert(p == expected_power && s == expected_sum);
             for (int i = 0; i < 6; ++i) for (int j = 0; j < 6; ++j) {
                 assert(fp[i][j] == (i < n && j < n ? expected_power[i][j] : H::zero()));
                 assert(fs[i][j] == (i < n && j < n ? expected_sum[i][j] : H::zero()));
@@ -83,14 +83,14 @@ void check_semiring() {
                 assert(mp.A == fp.A && ms.A == fs.A);
                 assert(optimized.A == original_fixed);
             }
-            assert(a.A == original && fixed.A == original_fixed);
+            assert(a == original && fixed.A == original_fixed);
             expected_sum += expected_power;
             expected_power *= a;
         }
     }
-    auto [p, s] = SquareMatrix<H, 0>().pow_sum(LLONG_MAX);
+    auto [p, s] = SquareMatrix<H, 0>().pow_sum(numeric_limits<long long>::max());
     assert(p.A.empty() && s.A.empty());
-    assert(Matrix<H>(0).pow_sum(LLONG_MAX).first.A.empty());
+    assert(Matrix<H>(0).pow_sum(numeric_limits<long long>::max()).first.height() == 0);
 }
 
 void check_large() {
@@ -98,7 +98,7 @@ void check_large() {
     SquareMatrix<MintRing, 2> b = SquareMatrix<MintRing, 2>::I();
     SquareMatrixMint<2> c = SquareMatrixMint<2>::I();
     a[0][1] = b[0][1] = c[0][1] = 1;
-    for (ll k : {0LL, 1LL, 2LL, 1000000000000000000LL, LLONG_MAX}) {
+    for (ll k : {0LL, 1LL, 2LL, 1000000000000000000LL, numeric_limits<long long>::max()}) {
         auto [p, s] = a.pow_sum(k);
         auto [fp, fs] = b.pow_sum(k);
         auto [mp, ms] = c.pow_sum(k);
@@ -111,7 +111,7 @@ void check_large() {
             assert(s[i][j] == fs[i][j] && s[i][j] == ms[i][j]);
         }
     }
-    auto [p, s] = SquareMatrixMint<0>().pow_sum(LLONG_MAX);
+    auto [p, s] = SquareMatrixMint<0>().pow_sum(numeric_limits<long long>::max());
     assert(p.A.empty() && s.A.empty());
     Matrix<MinPlus> scalar(1);
     scalar[0][0] = 1;
