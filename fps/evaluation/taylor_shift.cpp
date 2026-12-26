@@ -3,32 +3,37 @@
 
 #include "../internal/poly.cpp"
 
-poly taylor_shift(const poly &f, mint c) {
-    int n = f.size();
-    if (n == 0) return poly();
-    static vector<mint> fact = {mint(1)}, ifact = {mint(1)};
-    auto ensure_fact = [&](int m) {
-        if ((int)fact.size() > m) return;
-        int old = fact.size();
-        fact.resize(m + 1);
-        for (int i = old; i <= m; ++i) fact[i] = fact[i - 1] * mint(i);
-        ifact.resize(m + 1);
-        ifact[m] = fact[m].inv();
-        for (int i = m; i > old; --i) ifact[i - 1] = ifact[i] * mint(i);
-        if (old == 1) ifact[0] = mint(1);
-    };
-    ensure_fact(n);
-    poly a(n), b(n);
-    mint pow_c = 1;
-    for (int i = 0; i < n; ++i) {
-        a[n - 1 - i] = f[i] * fact[i];
-        b[i] = pow_c * ifact[i];
-        pow_c *= c;
+inline poly taylor_shift(poly f, mint c) {
+    int n = f.size() - 1, k = 1;
+    assert(n < (1 << 22));
+    if (!c.val) return f;
+    while (n > 0 && !f[n].val) --n;
+    if (n < 48) {
+        for (int i = n; i > 0; --i)
+            for (int j = i; j <= n; ++j) f[j - 1] += c * f[j];
+        return f;
     }
-    poly d = a * b;
-    poly g(n);
-    for (int i = 0; i < n; ++i) g[i] = d[n - 1 - i] * ifact[i];
-    return g;
+    while (k < 2 * n) k *= 2;
+    vector<mint> a(k), b(k);
+    mint x = 1, y = ntt_inv_size(k);
+    for (int i = 0; i <= n; ++i) {
+        a[n - i] = x * f[i];
+        b[i] = y;
+        x *= i + 1;
+        y *= c;
+    }
+    x = x.inv();
+    for (int i = n; i >= 0; --i) {
+        x *= i + 1;
+        b[i] *= x;
+        if (i < n) f[i] = x;
+    }
+    ntt.transform(a, 0);
+    ntt.transform(b, 0);
+    for (int i = 0; i < k; ++i) a[i] *= b[i];
+    ntt.transform(a, 1);
+    for (int i = 0; i < n; ++i) f[i] *= a[n - i];
+    return f;
 }
 
 #endif
