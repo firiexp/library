@@ -45,7 +45,7 @@ struct Constraint {
 };
 
 template<class G>
-void check(const UndoableWeightedUnionFind<G> &uf, int n, const vector<Constraint<G>> &edges) {
+inline void check(const UndoableWeightedUnionFind<G> &uf, int n, const vector<Constraint<G>> &edges) {
     using T = typename G::T;
     vector<vector<pair<int, T>>> graph(n);
     for (const auto &edge : edges) {
@@ -90,7 +90,7 @@ void check(const UndoableWeightedUnionFind<G> &uf, int n, const vector<Constrain
 }
 
 template<class G>
-void check_group(typename G::T x, typename G::T y) {
+inline void check_group(typename G::T x, typename G::T y) {
     UndoableWeightedUnionFind<G> uf(8), empty(0);
     check(empty, 0, vector<Constraint<G>>{});
     vector<Constraint<G>> edges;
@@ -153,7 +153,7 @@ void check_group(typename G::T x, typename G::T y) {
 }
 
 template<class G>
-void check_intervals() {
+inline void check_intervals() {
     mt19937 rng(138);
     const int q = 37, base = 64;
     for (int trial = 0; trial < 50; ++trial) {
@@ -190,7 +190,61 @@ void check_intervals() {
     }
 }
 
+inline void check_skipped() {
+    const int n = 513;
+    UndoableWeightedUnionFind<AddGroup> uf(n);
+    for (int v = 0; v < n; ++v) {
+        auto first = uf.unite(v, v, 1);
+        auto repeated = uf.unite(v, v, 2);
+        auto valid = uf.unite(v, v, 0);
+        assert(!first && !repeated && valid && !valid.merged);
+    }
+    int state = uf.snapshot();
+    assert(state == 3 * n);
+    for (int v = 1; v < n; ++v) {
+        auto r = uf.unite(v, 0, v);
+        assert(r.ok && r.merged);
+    }
+    assert(uf.count() == 1 && !uf.consistent());
+    for (int i = 0; i < 100000; ++i) {
+        auto r = uf.unite(1, 2, -1 - (i & 1));
+        assert(r.ok == !(i & 1) && !r.merged);
+        assert(!uf.try_diff(1, 2) && !uf.consistent(0));
+    }
+    auto copy = uf;
+    copy.rollback();
+    assert(copy.count() == n && !copy.consistent());
+    copy.rollback(0);
+    assert(copy.consistent() && copy.get_state() == 0);
+    uf.rollback(state + n - 1 + 3);
+    uf.undo();
+    assert(uf.count() == 1 && !uf.consistent(0));
+    uf.rollback();
+    assert(uf.get_state() == state && uf.count() == n);
+    for (int i = n; i > 0; --i) {
+        uf.rollback(3 * i - 2);
+        assert(!uf.consistent(i - 1));
+        uf.undo();
+        assert(uf.consistent(i - 1) && uf.consistent() == (i == 1));
+    }
+    uf.rollback();
+    assert(uf.get_state() == 0 && uf.count() == n);
+    int empty = uf.snapshot();
+    for (int i = 0; i < 100000; ++i) {
+        auto r = uf.unite(5, 5, 0);
+        assert(r && !r.merged);
+    }
+    uf.undo();
+    assert(uf.get_state() == 99999);
+    uf.rollback(empty + 7);
+    auto r = uf.unite(2, 1, 10);
+    assert(r && r.merged && uf.diff(2, 1) == 10);
+    uf.rollback();
+    assert(!uf.same(2, 1) && uf.consistent());
+}
+
 int main() {
+    check_skipped();
     check_group<AddGroup>(3, -2);
     check_group<XorGroup>(1, 1);
     check_group<PermutationGroup>({1, 0, 2}, {0, 2, 1});
