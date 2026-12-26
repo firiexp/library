@@ -6,7 +6,8 @@
 struct BridgeTree {
     int n, component_count;
     TwoEdgeConnectedComponents tecc;
-    vector<vector<int>> tree, nodes;
+    vector<vector<int>> tree;
+    graph_detail::BlockList<int> nodes;
     vector<pair<int, int>> edges;
     vector<int> id;
 
@@ -16,8 +17,11 @@ struct BridgeTree {
         graph_detail::build_undirected(*this, adj);
     }
 
-    const vector<int> &component_vertices(int c) const { return nodes[c]; }
-    int component_id(int v) const { return id[v]; }
+    auto component_vertices(int c) const { return nodes[c]; }
+    int component_id(int v) const {
+        assert(0 <= v && v < n);
+        return id[v];
+    }
     bool is_bridge(int u, int v) const { return tecc.is_bridge(u, v); }
 
     void add_edge(int u, int v) {

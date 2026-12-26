@@ -2,12 +2,17 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cstddef>
+#include <limits>
+#include <numeric>
+#include <utility>
 #include <vector>
 using namespace std;
 
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <system_error>
 #include <type_traits>
 
 #include <charconv>

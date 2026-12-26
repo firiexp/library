@@ -11,7 +11,7 @@ using namespace std;
 #include "../graph/connectivity/block_cut_tree.cpp"
 #include "../graph/connectivity/vertex_failure_connectivity.cpp"
 
-void check_adjacency(const vector<vector<int>> &adj) {
+inline void check_adjacency(const vector<vector<int>> &adj) {
     LowLink g(adj);
     TwoEdgeConnectedComponents tecc(adj);
     BridgeTree bt(adj);
@@ -19,7 +19,8 @@ void check_adjacency(const vector<vector<int>> &adj) {
     BlockCutTree bct(adj);
     EdgeFailureConnectivity ef(adj);
     VertexFailureConnectivity vf(adj);
-    assert(tecc.id == bt.id && tecc.out == bt.nodes);
+    assert(tecc.id == bt.id);
+    assert(tecc.out.data == bt.nodes.data && tecc.out.ends == bt.nodes.ends);
     assert(bcc.bcc_vertices.size() == size_t(bct.block_count));
     auto ids = bcc.component_ids();
     assert(ids == bct.component_ids());
@@ -27,7 +28,8 @@ void check_adjacency(const vector<vector<int>> &adj) {
     for (int u = 0; u < int(adj.size()); ++u) {
         int c = tecc.component_id(u);
         assert(c == bt.component_id(u));
-        assert(tecc.component_vertices(c) == bt.component_vertices(c));
+        auto a = tecc.component_vertices(c), b = bt.component_vertices(c);
+        assert(equal(a.begin(), a.end(), b.begin(), b.end()));
         assert(!ids[u].empty());
         assert(g.is_cut_vertex(u) == (ids[u].size() > 1));
         assert(g.is_cut_vertex(u) == bct.is_cut_vertex(u));
@@ -55,7 +57,7 @@ void check_adjacency(const vector<vector<int>> &adj) {
     assert(e == int(tecc.edges.size()));
 }
 
-int components(int n, const vector<pair<int, int>> &edges, int vertex, int edge) {
+inline int components(int n, const vector<pair<int, int>> &edges, int vertex, int edge) {
     vector<vector<int>> g(n);
     for (int i = 0; i < (int)edges.size(); ++i) {
         auto [u, v] = edges[i];
@@ -81,7 +83,7 @@ int components(int n, const vector<pair<int, int>> &edges, int vertex, int edge)
     return count;
 }
 
-void check(int n, const vector<pair<int, int>> &edges) {
+inline void check(int n, const vector<pair<int, int>> &edges) {
     vector<vector<int>> adj(n);
     for (auto [u, v] : edges) {
         adj[u].push_back(v);
@@ -129,10 +131,25 @@ void check(int n, const vector<pair<int, int>> &edges) {
         int k = tecc.build();
         int tree_size = tree.build();
         assert(k == base + (int)bridges.size() && tree_size == k);
-        auto check_groups = [&](const vector<int> &id, const vector<vector<int>> &nodes) {
+        assert(tecc.ord == ord && tecc.low == low && tecc.par == par);
+        for (int v = 0; v < n; ++v) {
+            int subtree = 0;
+            for (int u = 0; u < n; ++u) {
+                int w = u;
+                while (w != -1 && w != v) w = par[w];
+                subtree += w == v;
+            }
+            assert(tecc.size[v] == subtree);
+        }
+        auto check_groups = [&](const vector<int> &id, const auto &nodes) {
+            assert(int(nodes.size()) == k && int(nodes.data.size()) == n);
             vector<int> seen(n);
+            int first = -1;
             for (int c = 0; c < k; ++c) {
-                for (int v : nodes[c]) {
+                auto row = nodes[c];
+                assert(!row.empty() && row[0] > first && is_sorted(row.begin(), row.end()));
+                first = row[0];
+                for (int v : row) {
                     assert(id[v] == c);
                     ++seen[v];
                 }
@@ -167,7 +184,29 @@ void check(int n, const vector<pair<int, int>> &edges) {
     }
 }
 
-void self_check() {
+inline void check_rebuild() {
+    int n = 200000;
+    TwoEdgeConnectedComponents g(n);
+    int count = g.build();
+    assert(count == n && g.out[n - 1][0] == n - 1);
+    g.add_edge(0, n - 2);
+    for (int i = n - 2; i > 1; --i) g.add_edge(i, i - 1);
+    int e = g.add_edge(n - 1, 0);
+    count = g.build();
+    assert(count == n && g.is_bridge_edge(e) && g.component_id(1) == 1);
+    g.add_edge(1, 0);
+    count = g.build();
+    assert(count == 2 && g.is_bridge_edge(e));
+    auto row = g.component_vertices(0);
+    assert(int(row.size()) == n - 1 && row[n - 2] == n - 2);
+    g.add_edge(1, n - 1);
+    count = g.build();
+    assert(count == 1 && !g.is_bridge_edge(e) && g.out.size() == 1);
+    assert(int(g.out[0].size()) == n && g.component_id(n - 1) == 0);
+}
+
+inline void self_check() {
+    check_rebuild();
     check_adjacency({{1, 0, 1, 0}, {0, 0, 2}, {1}, {}});
     const int path_size = 200000;
     LowLink path(path_size);
