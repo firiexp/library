@@ -35,5 +35,7 @@ tree.add_segment(-1, 6, 0, 3);
 auto [val, id] = tree.query_with_id(2);  // val = 4, id = 1
 ```
 
+他の CHT・凸最適化との使い分けは[CHT・凸最適化の選び方](../../guides/convex_optimization_guide.html)を参照。
+
 ## 実装上の補足
 オンライン版は整数区間 `[low, high)`（`low < high` かつ `high - low` が `T` に収まる）を扱う。クエリ座標は `[low, high)` 内とする。

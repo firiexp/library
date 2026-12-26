@@ -30,5 +30,7 @@ auto same = uf.unite(1, 0);         // !same, same.keep == 0, same.absorbed == -
 long long value = sum[uf.root(1)];  // 8
 ```
 
+他の UnionFind や木クエリとの使い分けは[木のパス・LCA・UnionFind の選び方](../../guides/tree_and_unionfind_guide.html)を参照。
+
 ## 実装上の補足
 大きい集合の代表元を残し、同じ大きさなら第1引数側を残す。

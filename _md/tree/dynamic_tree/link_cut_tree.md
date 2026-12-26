@@ -91,6 +91,8 @@ int first = lct.find_first_false(u, v, [&](long long sum) { return sum <= limit;
 - `get`・`set` は根を変更しない。
 - `connected`・`lca` は根を変更しない。同じ頂点同士ではそれぞれ `true`・その頂点を返す。
 
+他の木クエリ・UnionFind との使い分けは[木のパス・LCA・UnionFind の選び方](../../guides/tree_and_unionfind_guide.html)を参照。
+
 ## 実装上の補足
 補助木には splay 木を使い、回転の直前に対象の頂点から子へ反転を伝える。
 `jump` と `find_first_false` は補助木を下りながら、それぞれ部分木の大きさとパスの集約値を調べる。

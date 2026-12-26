@@ -33,3 +33,5 @@ BIT<long long> bit(vector<long long>{1, 0, 2});
 int pos = bit.lower_bound(3);      // 2
 int missing = bit.lower_bound(4);  // 3
 ```
+
+セグメント木や静的区間クエリとの使い分けは[セグメント木・BIT・静的区間クエリの選び方](../../guides/range_query_guide.html)を参照。

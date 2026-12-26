@@ -41,6 +41,7 @@ auto best = cht.query_increase_with_id(2);  // best == {6, 7}
 ```
 
 整数係数には 64 bit 以下の整数型を使い、傾き・切片は $|a|, |b| \le 2^{62}$ とする。
+他の CHT・凸最適化との使い分けは[CHT・凸最適化の選び方](../../guides/convex_optimization_guide.html)を参照。
 
 ## 実装上の補足
 整数の不要直線判定には `__int128`、浮動小数点数では `long double` を使う。

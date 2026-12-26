@@ -35,6 +35,8 @@ int w = tree.lca(2, 3);  // 1
 int d = tree.dist(2, 3); // 2
 ```
 
+木のパスクエリ・動的木との使い分けは[木のパス・LCA・UnionFind の選び方](../../guides/tree_and_unionfind_guide.html)を参照。
+
 ## 実装上の補足
 隣接先を CSR に格納し、DFS で親の初出位置を行きがけ順に並べる。
 最近共通祖先の検索には `StaticRangeMinimum<int>` を使う。

@@ -51,6 +51,7 @@ long long largest_two = st.sum_k(2);
 ```
 
 `second` は 5、`rank` は 2、`largest_two` は 10 となる。
+他の順序付き集合・動的列との使い分けは[順序付き集合・動的列の選び方](../../guides/ordered_set_guide.html)を参照。
 
 ## 実装上の補足
 B+ 木の葉に値と個数をまとめ、内部ノードには子ごとの末尾の値と要素数を持つ。`SumT` を指定したときだけ、子ごとの和も持つ。

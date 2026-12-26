@@ -49,6 +49,8 @@ auto q = st.query();  // q.lx = 2, q.rx = 5, q.min_f = 3
 long long y = st.eval(0);  // 5
 ```
 
+他の CHT・凸最適化との使い分けは[CHT・凸最適化の選び方](../../guides/convex_optimization_guide.html)を参照。
+
 ## 実装上の補足
 4 分ヒープで折れ点を管理し、`eval` のキャッシュにソート済みの座標と累積和を保存する。
 `add_all` の後もキャッシュを使え、64 bit 以下の符号付き整数型では `shift` の後も使える。
