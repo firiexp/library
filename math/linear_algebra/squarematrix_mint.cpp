@@ -15,69 +15,219 @@ struct SquareMatrixMint {
     using T = mint;
     using ar = array<T, SIZE>;
     using mat = array<ar, SIZE>;
-    struct PreparedMul {
-        array<uint, SIZE * SIZE> BT;
+
+private:
+    static constexpr unsigned mod = mint::get_mod();
+    static constexpr size_t block = !FIRIEXP_HAS_X86_SIMD || mod > (1u << 31) || SIZE < 8
+        ? 1 : SIZE == 8 ? 8 : 16;
+
+public:
+    class PreparedMul {
+        friend struct SquareMatrixMint;
+        static constexpr size_t stride = (SIZE + block - 1) / block * block;
+        array<uint, stride * SIZE> data;
+        size_t dim = 0, width = 1;
+
+    public:
+        PreparedMul() = default;
+        PreparedMul(const PreparedMul &b) { *this = b; }
+        PreparedMul &operator=(const PreparedMul &b) {
+            if (this == &b) return *this;
+            dim = b.dim;
+            width = b.width;
+            for (size_t j = 0; j < dim; j += width) {
+                size_t offset = j * (width == 1 ? SIZE : dim);
+                copy_n(b.data.begin() + offset, dim * width, data.begin() + offset);
+            }
+            return *this;
+        }
     };
 
-    struct MatrixMulScratch : PreparedMul {
-        array<uint, SIZE> row;
+    class MatrixMulScratch : public PreparedMul {
+        friend struct SquareMatrixMint;
+        array<uint, SIZE> row{};
+        array<ar, block / 2> left;
     };
 
-    struct VecMulScratch : PreparedMul {
-        array<uint, SIZE> res;
+    class VecMulScratch : public PreparedMul {
+        friend struct SquareMatrixMint;
+        array<uint, SIZE> res{};
+        array<ar, block == 1 ? 0 : 1> source;
     };
 
     mat A;
 private:
-    using DotProduct = squarematrix_mint_detail::FixedModDotProduct<mint::get_mod()>;
+    using Dot = squarematrix_mint_detail::FixedModDotProduct<mod>;
 
-    void mul_assign_prepared_impl(const PreparedMul &prepared, MatrixMulScratch &scratch, size_t n, bool clear_unused) {
-        for (size_t i = 0; i < n; ++i) {
-            T *row = A[i].data();
-            for (size_t j = 0; j < n; ++j) scratch.row[j] = row[j].value();
-            DotProduct::row(scratch.row.data(), prepared.BT.data(), SIZE, n, n, row);
-            if (clear_unused) {
-                for (size_t j = n; j < SIZE; ++j) row[j].value() = 0;
+#if FIRIEXP_HAS_X86_SIMD
+    using Block = squarematrix_mint_detail::ModularMatrixBlock<mod>;
+
+    template<size_t W>
+    void pack(PreparedMul &b, size_t n) const {
+        b.width = W;
+        for (size_t j = 0; j < n; j += W) {
+            size_t cols = min(W, n - j);
+            for (size_t k = 0; k < n; ++k) {
+                uint *dst = b.data.data() + j * n + W * k;
+                for (size_t t = 0; t < cols; ++t) dst[t] = A[k][j + t].value();
+                for (size_t t = cols; t < W; ++t) dst[t] = 0;
             }
         }
-        if (clear_unused) {
-            for (size_t i = n; i < SIZE; ++i) {
-                for (size_t j = 0; j < SIZE; ++j) A[i][j].value() = 0;
+    }
+
+    template<size_t W>
+    void packed(const PreparedMul &b, MatrixMulScratch &s, size_t n) {
+        constexpr size_t R = W / 2;
+        for (size_t i = 0; i < n; i += R) {
+            size_t rows = min(R, n - i);
+            const T *x[R];
+            T *z[R];
+            for (size_t r = 0; r < R; ++r) {
+                size_t u = r < rows ? r : 0;
+                if (r < rows) copy_n(A[i + r].begin(), n, s.left[r].begin());
+                x[r] = s.left[u].data();
             }
+            for (size_t j = 0; j < n; j += W) {
+                size_t cols = min(W, n - j);
+                for (size_t r = 0; r < rows; ++r) z[r] = A[i + r].data() + j;
+                const uint *y = b.data.data() + j * b.dim;
+                if constexpr (W == 16) Block::block16(x, y, z, rows, cols, n, mod);
+                else Block::block8(x, y, z, rows, cols, n, mod);
+            }
+        }
+    }
+
+    template<size_t W>
+    static ar &packed_vec(ar &v, const PreparedMul &b, ar &source, size_t n) {
+        copy_n(v.begin(), n, source.begin());
+        const T *x = source.data();
+        for (size_t j = 0; j < n; j += W) {
+            size_t cols = min(W, n - j);
+            T *z = v.data() + j;
+            const uint *y = b.data.data() + j * b.dim;
+            if constexpr (W == 16) Block::template block16<1>(&x, y, &z, 1, cols, n, mod);
+            else Block::template block8<1>(&x, y, &z, 1, cols, n, mod);
+        }
+        fill(v.begin() + n, v.end(), T());
+        return v;
+    }
+#endif
+
+    static void scalar_row(ar &v, const PreparedMul &b, array<uint, SIZE> &row, size_t n) {
+        if constexpr (SIZE <= 4 && SIZE <= Dot::safe_terms) {
+            if (n == SIZE) {
+                for (size_t j = 0; j < SIZE; ++j) {
+                    ull sum = 0;
+                    for (size_t k = 0; k < SIZE; ++k) sum += ull(v[k].value()) * b.data[j * SIZE + k];
+                    row[j] = sum % mod;
+                }
+                for (size_t j = 0; j < SIZE; ++j) v[j].value() = row[j];
+                return;
+            }
+        }
+        if (n <= min<size_t>(SIZE, 32) && n <= Dot::safe_terms) {
+            size_t j = 0;
+            if (n >= 4) {
+                for (; j + 1 < n; j += 2) {
+                    const uint *x = b.data.data() + j * SIZE;
+                    ull a = 0, c = 0;
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC unroll 4
+#endif
+                    for (size_t k = 0; k < n; ++k) {
+                        ull t = v[k].value();
+                        a += t * x[k];
+                        c += t * x[SIZE + k];
+                    }
+                    row[j] = a % mod;
+                    row[j + 1] = c % mod;
+                }
+            }
+            for (; j < n; ++j) {
+                ull sum = 0;
+#if defined(__GNUC__) || defined(__clang__)
+#pragma GCC unroll 4
+#endif
+                for (size_t k = 0; k < n; ++k) sum += ull(v[k].value()) * b.data[j * SIZE + k];
+                row[j] = sum % mod;
+            }
+            for (size_t j = 0; j < n; ++j) v[j].value() = row[j];
+        } else {
+            for (size_t j = 0; j < n; ++j) row[j] = v[j].value();
+            Dot::row(row.data(), b.data.data(), SIZE, n, n, v.data());
+        }
+    }
+
+    void product(const PreparedMul &b, MatrixMulScratch &s, size_t n) {
+#if FIRIEXP_HAS_X86_SIMD
+        if constexpr (block == 16) if (b.width == 16) return packed<16>(b, s, n);
+        if constexpr (block >= 8) if (b.width == 8) return packed<8>(b, s, n);
+#endif
+        for (size_t i = 0; i < n; ++i) scalar_row(A[i], b, s.row, n);
+    }
+
+    void mul_assign_prepared_impl(const PreparedMul &b, MatrixMulScratch &s, size_t n, bool clear_unused) {
+        assert(n <= b.dim && b.dim <= SIZE);
+        product(b, s, n);
+        if (clear_unused && n < SIZE) {
+            for (size_t i = 0; i < n; ++i) fill(A[i].begin() + n, A[i].end(), T());
+            for (size_t i = n; i < SIZE; ++i) A[i].fill(T());
         }
     }
 
 public:
-    SquareMatrixMint() {
-        for (size_t i = 0; i < SIZE; ++i) {
-            for (size_t j = 0; j < SIZE; ++j) {
-                A[i][j] = 0;
-            }
-        }
-    }
+    SquareMatrixMint() = default;
+
     static SquareMatrixMint I(size_t n = SIZE) {
-        SquareMatrixMint X;
-        for (size_t i = 0; i < n; ++i) X[i][i] = 1;
-        return X;
+        assert(n <= SIZE);
+        SquareMatrixMint x;
+        for (size_t i = 0; i < n; ++i) x[i][i] = 1;
+        return x;
     }
 
-    friend ar &operator*=(ar &x, const SquareMatrixMint &Y) {
-        return Y.mul_vec_assign(x);
-    }
-    friend ar operator*(ar x, const SquareMatrixMint &Y) { return x *= Y; }
+    friend ar &operator*=(ar &x, const SquareMatrixMint &b) { return b.mul_vec_assign(x); }
+    friend ar operator*(ar x, const SquareMatrixMint &b) { b.mul_vec_assign(x); return x; }
 
-    void prepare_mul(PreparedMul &prepared, size_t n = SIZE) const {
-        DotProduct::transpose_raw(A, prepared.BT.data(), n, n, SIZE);
+    void prepare_mul(PreparedMul &b, size_t n = SIZE) const {
+        assert(n <= SIZE);
+        b.dim = n;
+#if FIRIEXP_HAS_X86_SIMD
+        if constexpr (block == 16) if (n >= 9 && FIRIEXP_SIMD_HAS_AVX512F()) return pack<16>(b, n);
+        if constexpr (block >= 8) if (n >= 8 && FIRIEXP_SIMD_HAS_AVX2()) return pack<8>(b, n);
+#endif
+        b.width = 1;
+        Dot::transpose_raw(A, b.data.data(), n, n, SIZE);
     }
 
-    void prepare_vec_mul(PreparedMul &prepared, size_t n = SIZE) const {
-        prepare_mul(prepared, n);
-    }
+    void prepare_vec_mul(PreparedMul &b, size_t n = SIZE) const { prepare_mul(b, n); }
 
     ar &mul_vec_assign(ar &x, size_t n = SIZE) const {
-        VecMulScratch scratch;
-        prepare_vec_mul(scratch, n);
-        return mul_vec_assign_prepared_impl(x, scratch, n, scratch);
+        assert(n <= SIZE);
+        array<ull, SIZE> sums;
+        if (n <= 8 && n <= Dot::safe_terms) {
+            for (size_t j = 0; j < n; ++j) {
+                ull sum = 0;
+                for (size_t i = 0; i < n; ++i) sum += ull(x[i].value()) * A[i][j].value();
+                sums[j] = sum % mod;
+            }
+        } else {
+            fill_n(sums.begin(), n, 0);
+            for (size_t k = 0; k < n;) {
+                size_t end = k + min<ull>(n - k, Dot::safe_terms);
+                for (; k < end; ++k) {
+                    ull u = x[k].value();
+                    if (!u) continue;
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC unroll 4
+#endif
+                    for (size_t j = 0; j < n; ++j) sums[j] += u * A[k][j].value();
+                }
+                for (size_t j = 0; j < n; ++j) sums[j] %= mod;
+            }
+        }
+        for (size_t j = 0; j < n; ++j) x[j].value() = sums[j];
+        fill(x.begin() + n, x.end(), T());
+        return x;
     }
     ar mul_vec(ar x, size_t n = SIZE) const { return mul_vec_assign(x, n); }
     ar &mul_vec_assign(ar &x, VecMulScratch &scratch, size_t n) const {
@@ -100,32 +250,29 @@ public:
 
 private:
     ar &mul_vec_assign_prepared_impl(ar &x, const PreparedMul &prepared, size_t n, VecMulScratch &scratch) const {
-        for (size_t j = 0; j < n; ++j) scratch.res[j] = x[j].value();
-        DotProduct::row(scratch.res.data(), prepared.BT.data(), SIZE, n, n, x.data());
-        for (size_t j = n; j < SIZE; ++j) x[j].value() = 0;
+        assert(n <= prepared.dim && prepared.dim <= SIZE);
+#if FIRIEXP_HAS_X86_SIMD
+        if constexpr (block == 16)
+            if (prepared.width == 16) return packed_vec<16>(x, prepared, scratch.source[0], n);
+        if constexpr (block >= 8)
+            if (prepared.width == 8) return packed_vec<8>(x, prepared, scratch.source[0], n);
+#endif
+        scalar_row(x, prepared, scratch.res, n);
+        fill(x.begin() + n, x.end(), T());
         return x;
     }
 
 public:
-
-    inline const ar &operator[](int k) const { return A.at(k); }
-    inline ar &operator[](int k) { return A.at(k); }
+    const ar &operator[](size_t i) const { assert(i < SIZE); return A[i]; }
+    ar &operator[](size_t i) { assert(i < SIZE); return A[i]; }
 
     SquareMatrixMint &operator+=(const SquareMatrixMint &B) {
-        for (size_t i = 0; i < SIZE; ++i) {
-            for (size_t j = 0; j < SIZE; ++j) {
-                A[i][j] += B.A[i][j];
-            }
-        }
+        add(B, SIZE);
         return *this;
     }
 
     SquareMatrixMint &operator-=(const SquareMatrixMint &B) {
-        for (size_t i = 0; i < SIZE; ++i) {
-            for (size_t j = 0; j < SIZE; ++j) {
-                A[i][j] -= B.A[i][j];
-            }
-        }
+        add<true>(B, SIZE);
         return *this;
     }
 
@@ -146,114 +293,137 @@ public:
     }
     SquareMatrixMint &operator*=(const SquareMatrixMint &B) { return mul_assign(B); }
 
-    SquareMatrixMint pow(ll n, size_t dim = SIZE) const {
-        assert(n >= 0 && dim <= SIZE);
-        if (n == 0) return I(dim);
-        const ull exp = (ull)n;
-        MatrixMulScratch scratch;
-        auto binary_pow = [&](ull m) {
-            SquareMatrixMint a = *this, res;
-            bool started = false;
-            while (m > 0) {
-                if (m > 1 || started) a.prepare_mul(scratch, dim);
-                if (m & 1) {
-                    if (started) res.mul_assign_prepared(scratch, dim, false);
-                    else {
-                        for (size_t i = 0; i < dim; ++i) {
-                            for (size_t j = 0; j < dim; ++j) res[i][j] = a[i][j];
-                        }
-                        started = true;
-                    }
-                }
-                m >>= 1;
-                if (m) a.mul_assign_prepared(scratch, dim, false);
-            }
-            return res;
-        };
-        if (exp < 8) return binary_pow(exp);
+private:
+    void copy_into(SquareMatrixMint &b, size_t n) const {
+        for (size_t i = 0; i < n; ++i) copy_n(A[i].begin(), n, b[i].begin());
+    }
 
-        constexpr int window_bits = 3;
-        constexpr size_t window_size = size_t(1) << (window_bits - 1);
-        struct PowEntry {
-            SquareMatrixMint mat;
-            PreparedMul prepared;
-        };
-        array<PowEntry, window_size> odd;
-        if (dim == SIZE) {
-            odd[0].mat = *this;
-        } else {
-            for (size_t i = 0; i < dim; ++i)
-                copy_n(A[i].begin(), dim, odd[0].mat[i].begin());
-        }
-        odd[0].mat.prepare_mul(odd[0].prepared, dim);
-        if constexpr (window_size > 1) {
-            SquareMatrixMint base2 = odd[0].mat;
-            base2.mul_assign_prepared(odd[0].prepared, scratch, dim, false);
-            base2.prepare_mul(scratch, dim);
-            for (size_t i = 1; i < window_size; ++i) {
-                odd[i].mat = odd[i - 1].mat;
-                odd[i].mat.mul_assign_prepared(scratch, dim, false);
-                odd[i].mat.prepare_mul(odd[i].prepared, dim);
-            }
-        }
-
+    SquareMatrixMint prefix(size_t n) const {
         SquareMatrixMint res;
+        copy_into(res, n);
+        return res;
+    }
+
+    template<bool subtract = false>
+    void add(const SquareMatrixMint &b, size_t n) {
+        for (size_t i = 0; i < n; ++i) {
+            for (size_t j = 0; j < n; ++j) {
+                if constexpr (mod > (1u << 31)) {
+                    uint &x = A[i][j].value(), y = b[i][j].value();
+                    ull z = ull(x) + (subtract ? mod - y : y);
+                    x = uint(z >= mod ? z - mod : z);
+                } else if constexpr (subtract) A[i][j] -= b[i][j];
+                else A[i][j] += b[i][j];
+            }
+        }
+    }
+
+#if defined(__GNUC__) || defined(__clang__)
+    __attribute__((noinline))
+#endif
+    SquareMatrixMint binary(ull k, size_t n) const {
+        SquareMatrixMint a = *this, res;
+        MatrixMulScratch scratch;
         bool started = false;
-        for (int bit = 63 - __builtin_clzll(exp); bit >= 0;) {
-            if (((exp >> bit) & 1ULL) == 0) {
-                if (started) {
-                    res.prepare_mul(scratch, dim);
-                    res.mul_assign_prepared(scratch, dim, false);
+        for (; k; k >>= 1) {
+            if (k > 1 || started) a.prepare_mul(scratch, n);
+            if (k & 1) {
+                if (started) res.mul_assign_prepared(scratch, n, false);
+                else {
+                    a.copy_into(res, n);
+                    started = true;
                 }
-                --bit;
-                continue;
             }
-            int low = bit - (window_bits - 1);
-            if (low < 0) low = 0;
-            while (((exp >> low) & 1ULL) == 0) ++low;
-            uint value = 0;
-            for (int k = bit; k >= low; --k) value = (value << 1) | uint((exp >> k) & 1ULL);
-            const uint idx = value >> 1;
-            if (!started) {
-                res = odd[idx].mat;
-                started = true;
-            } else {
-                for (int k = low; k <= bit; ++k) {
-                    res.prepare_mul(scratch, dim);
-                    res.mul_assign_prepared(scratch, dim, false);
-                }
-                res.mul_assign_prepared(odd[idx].prepared, scratch, dim, false);
-            }
-            bit = low - 1;
+            if (k > 1) a.mul_assign_prepared(scratch, n, false);
         }
         return res;
     }
-    pair<SquareMatrixMint, SquareMatrixMint> pow_sum(ll n, size_t dim = SIZE) const {
-        assert(n >= 0 && dim <= SIZE);
-        if (n == 0) return {I(dim), SquareMatrixMint()};
-        SquareMatrixMint power, sum = I(dim);
-        for (size_t i = 0; i < dim; ++i) {
-            for (size_t j = 0; j < dim; ++j) power[i][j] = A[i][j];
+
+    static int window(ull k, int &bit) {
+        int low = max(bit - 2, 0);
+        while (((k >> low) & 1) == 0) ++low;
+        int odd = int((k >> low) & ((2u << (bit - low)) - 1));
+        bit = low - 1;
+        return odd >> 1;
+    }
+
+    SquareMatrixMint window_pow(ull k, size_t n, int bit, int first, int last, unsigned mask) const {
+        constexpr bool large = sizeof(PreparedMul) > (1u << 18);
+        conditional_t<large, vector<PreparedMul>, array<PreparedMul, 4>> odd;
+        if constexpr (large) odd.resize(last + 1);
+        MatrixMulScratch scratch;
+        SquareMatrixMint cur = *this, res;
+        prepare_mul(odd[0], n);
+        cur.mul_assign_prepared(odd[0], scratch, n, false);
+        cur.prepare_mul(scratch, n);
+        copy_into(cur, n);
+        if (first == 0) copy_into(res, n);
+        for (int i = 1; i <= last; ++i) {
+            cur.mul_assign_prepared(scratch, n, false);
+            if (i == first) cur.copy_into(res, n);
+            if (mask >> i & 1) cur.prepare_mul(odd[i], n);
         }
-        if (n == 1) return {move(power), move(sum)};
+
+        while (bit >= 0) {
+            int high = bit, idx = -1;
+            if ((k >> bit) & 1) idx = window(k, bit);
+            else --bit;
+            while (high-- > bit) {
+                res.prepare_mul(scratch, n);
+                res.mul_assign_prepared(scratch, n, false);
+            }
+            if (idx >= 0) res.mul_assign_prepared(odd[idx], scratch, n, false);
+        }
+        return res;
+    }
+
+public:
+    SquareMatrixMint pow(ll k, size_t n = SIZE) const {
+        assert(k >= 0 && n <= SIZE);
+        if (!k || !n) return I(n);
+        if (k == 1) return n == SIZE ? *this : prefix(n);
+        int top = 63 - __builtin_clzll(k), bit = top;
+        int first = window(k, bit), last = first, count = bit + 1;
+        unsigned mask = 0;
+        for (int i = bit; i >= 0;) {
+            if ((k >> i) & 1) {
+                int idx = window(k, i);
+                last = max(last, idx);
+                mask |= 1u << idx;
+                ++count;
+            } else --i;
+        }
+        if (!last || count + last + 1 >= top + __builtin_popcountll(k) - 1) return binary(k, n);
+        return window_pow(k, n, bit, first, last, mask);
+    }
+
+    pair<SquareMatrixMint, SquareMatrixMint> pow_sum(ll k, size_t n = SIZE) const {
+        assert(k >= 0 && n <= SIZE);
+        if (!k || !n) return {I(n), SquareMatrixMint()};
+        SquareMatrixMint power, sum = I(n);
+        copy_into(power, n);
+        if (k == 1) return {std::move(power), std::move(sum)};
         MatrixMulScratch scratch;
         PreparedMul base;
-        prepare_mul(base, dim);
-        for (int bit = 62 - __builtin_clzll(n); bit >= 0; --bit) {
-            SquareMatrixMint next_sum = power;
-            next_sum.mul_assign(sum, scratch, dim);
-            sum += next_sum;
-            power.mul_assign(power, scratch, dim);
-            if ((n >> bit) & 1) {
-                sum += power;
-                power.mul_assign_prepared(base, scratch, dim);
+        prepare_mul(base, n);
+        SquareMatrixMint tmp;
+        for (int bit = 62 - __builtin_clzll(k); bit >= 0; --bit) {
+            power.copy_into(tmp, n);
+            sum.prepare_mul(scratch, n);
+            tmp.mul_assign_prepared(scratch, n, false);
+            sum.add(tmp, n);
+            power.prepare_mul(scratch, n);
+            power.mul_assign_prepared(scratch, n, false);
+            if ((k >> bit) & 1) {
+                sum.add(power, n);
+                power.mul_assign_prepared(base, scratch, n, false);
             }
         }
-        return {move(power), move(sum)};
+        return {std::move(power), std::move(sum)};
     }
-    SquareMatrixMint operator+(const SquareMatrixMint &B) const { return SquareMatrixMint(*this) += B; }
-    SquareMatrixMint operator-(const SquareMatrixMint &B) const { return SquareMatrixMint(*this) -= B; }
-    SquareMatrixMint operator*(const SquareMatrixMint &B) const { return SquareMatrixMint(*this) *= B; }
+    SquareMatrixMint operator+(const SquareMatrixMint &B) const { SquareMatrixMint c = *this; c += B; return c; }
+    SquareMatrixMint operator-(const SquareMatrixMint &B) const { SquareMatrixMint c = *this; c -= B; return c; }
+    SquareMatrixMint operator*(const SquareMatrixMint &B) const { SquareMatrixMint c = *this; c *= B; return c; }
 };
 
 #endif

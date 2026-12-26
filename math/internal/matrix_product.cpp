@@ -53,97 +53,6 @@ struct ModularMatrixProduct {
     using U64 = unsigned long long;
 
 #if FIRIEXP_HAS_X86_SIMD
-    template<class V, size_t R, size_t... I>
-    [[gnu::always_inline]] static void reduce(V (&v)[R][2], U64 sub, index_sequence<I...>) {
-        ((v[I / 2][I % 2] = v[I / 2][I % 2] >= (1ULL << 63)
-            ? v[I / 2][I % 2] - sub : v[I / 2][I % 2]), ...);
-    }
-
-    template<class T, class V, size_t R>
-    [[gnu::always_inline]] static void write(T *const *c, V (&acc)[R][2], size_t rows, size_t cols, unsigned m) {
-        if (cols == 2 * R) {
-            for (size_t r = 0; r < rows; ++r) {
-#pragma GCC unroll 8
-                for (size_t j = 0; j < R; ++j) {
-                    c[r][2 * j].value() = acc[r][0][j] % m;
-                    c[r][2 * j + 1].value() = acc[r][1][j] % m;
-                }
-            }
-        } else {
-            for (size_t r = 0; r < rows; ++r)
-                for (size_t j = 0; j < cols; ++j) c[r][j].value() = acc[r][j % 2][j / 2] % m;
-        }
-    }
-
-    using Wide = U64 __attribute__((vector_size(64)));
-    using Words = int __attribute__((vector_size(64)));
-
-    __attribute__((target("avx512f")))
-    static Wide mul(Words x, Words y) {
-#if defined(__clang__)
-        return (Wide)__builtin_ia32_pmuludq512(x, y);
-#else
-        using Signed = long long __attribute__((vector_size(64)));
-        return (Wide)__builtin_ia32_pmuludq512_mask(x, y, Signed{}, (unsigned char)-1);
-#endif
-    }
-
-    template<class T>
-    __attribute__((target("avx512f")))
-    static void block16(const T *const *a, const unsigned *panel, T *const *c, size_t rows,
-                        size_t cols, size_t p, unsigned m) {
-        if constexpr (Mod) m = Mod;
-        size_t batch = (1ULL << 63) / (U64(m) * m);
-        U64 sub = U64(m) * m * batch;
-        Wide acc[8][2]{};
-        size_t k = 0;
-        while (k < p) {
-            size_t end = p - k < batch ? p : k + batch;
-            for (; k < end; ++k) {
-                Wide y;
-                __builtin_memcpy(&y, panel + 16 * k, 64);
-#pragma GCC unroll 8
-                for (int r = 0; r < 8; ++r) {
-                    Words x = Words{} + int(a[r][k].value());
-                    acc[r][0] += mul(x, (Words)y);
-                    acc[r][1] += mul(x, (Words)(y >> 32));
-                }
-            }
-            if (k == p) break;
-            reduce(acc, sub, make_index_sequence<16>{});
-        }
-        write(c, acc, rows, cols, m);
-    }
-
-    template<class T>
-    __attribute__((target("avx2")))
-    static void block8(const T *const *a, const unsigned *panel, T *const *c, size_t rows,
-                       size_t cols, size_t p, unsigned m) {
-        using Vec = U64 __attribute__((vector_size(32)));
-        using Ints = int __attribute__((vector_size(32)));
-        if constexpr (Mod) m = Mod;
-        size_t batch = (1ULL << 63) / (U64(m) * m);
-        U64 sub = U64(m) * m * batch;
-        Vec acc[4][2]{};
-        size_t k = 0;
-        while (k < p) {
-            size_t end = p - k < batch ? p : k + batch;
-            for (; k < end; ++k) {
-                Vec y;
-                __builtin_memcpy(&y, panel + 8 * k, 32);
-#pragma GCC unroll 4
-                for (int r = 0; r < 4; ++r) {
-                    Ints x = Ints{} + int(a[r][k].value());
-                    acc[r][0] += (Vec)__builtin_ia32_pmuludq256(x, (Ints)y);
-                    acc[r][1] += (Vec)__builtin_ia32_pmuludq256(x, (Ints)(y >> 32));
-                }
-            }
-            if (k == p) break;
-            reduce(acc, sub, make_index_sequence<8>{});
-        }
-        write(c, acc, rows, cols, m);
-    }
-
     template<size_t W, class T, class Rows>
     static void packed(const Rows &a, const Rows &b, Rows &c, size_t n, size_t p, size_t m, unsigned mod) {
         constexpr size_t R = W / 2;
@@ -161,8 +70,8 @@ struct ModularMatrixProduct {
                     x[r] = &a[row][0];
                     z[r] = &c[row][j];
                 }
-                if constexpr (W == 16) block16(x, panel.data(), z, rows, cols, p, mod);
-                else block8(x, panel.data(), z, rows, cols, p, mod);
+                if constexpr (W == 16) ModularMatrixBlock<Mod>::block16(x, panel.data(), z, rows, cols, p, mod);
+                else ModularMatrixBlock<Mod>::block8(x, panel.data(), z, rows, cols, p, mod);
             }
         }
     }

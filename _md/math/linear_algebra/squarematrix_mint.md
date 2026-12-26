@@ -4,50 +4,67 @@ documentation_of: //math/linear_algebra/squarematrix_mint.cpp
 ---
 
 ## 説明
-`mint` 専用の固定長正方行列。
-通常の加算と乗算による行列積と累乗を扱う。
+係数が `mint` の固定サイズの正方行列を扱う。同じ行列を右から何度も掛けるときは、右辺を準備して行列積と行ベクトル積の両方に使える。
 
 ## できること
+行列の次数 `SIZE` を $S$ とする。$0\le n\le S$ を指定すると、行列は左上の $n$ 行 $n$ 列、行ベクトルは先頭の $n$ 要素を使い、結果の残りの要素を $0$ にする。
+累乗の指数 $k$ は非負整数とする。
+
 - `SquareMatrixMint<SIZE> A`
-  `SIZE × SIZE` 行列を 0 初期化で作る。$O(SIZE^2)$
-- `SquareMatrixMint<SIZE>::I()`
-  単位行列を返す。$O(SIZE^2)$
-- `SquareMatrixMint<SIZE>::I(n)`
-  左上 `n × n` だけを使う単位行列を返す。$O(SIZE^2)$
-- `SquareMatrixMint<SIZE>::PreparedMul prepared`
-  転置済み右辺を保持する
+  零行列を作る。$O(S^2)$
+- `SquareMatrixMint<SIZE>::I(n = SIZE)`
+  左上に $n$ 次単位行列を置いた行列を返す。$O(S^2)$
+- `A[i]`
+  $0$ 始まりで第 $i$ 行への参照を返す。$O(1)$
 - `A += B`
-  `B` を加える。$O(SIZE^2)$
+  行列 `B` を加える。$O(S^2)$
 - `A -= B`
-  `B` を引く。$O(SIZE^2)$
+  行列 `B` を引く。$O(S^2)$
 - `A *= B`
-  `A` を行列積に置き換える。$O(SIZE^3)$
-- `A.pow(k)`
-  非負整数 `k` に対して $A^k$ を返す。$O(SIZE^3\log k)$
-- `A.pow(k, n)`
-  左上 `n × n` の部分行列を $k$ 乗し、残りの要素を0とした行列を返す（`k >= 0`、`n <= SIZE`）。時間 $O((SIZE^2+n^3)\log k)$
+  行列 `B` を右から掛ける。$O(S^3)$
+- `A.mul_assign(B, n = SIZE)`
+  両行列の左上の $n$ 行 $n$ 列を掛け、積を `A` に代入する。$O(S^2+n^3)$
+- `A.pow(k, n = SIZE)`
+  左上の $n$ 次正方行列を $k$ 乗する。$k=0$ なら `I(n)` を返す。$O(S^2+n^3\log k)$
 - `A.pow_sum(k, n = SIZE)`
-  非負整数 `k` に対し、左上 `n × n` の $(A^k, I+A+\cdots+A^{k-1})$ を返す。`k = 0` は単位行列と零行列。返り値の未使用領域は0。時間 $O((SIZE^2+n^3)\log k)$、作業領域 $O(SIZE^2)$
+  左上の $n$ 次正方行列を $X$ として $(X^k,I+X+\cdots+X^{k-1})$ を返す。$k=0$ なら `I(n)` と零行列を返す。$O(S^2+n^3\log k)$
 - `x * A`
-  長さ `SIZE` の行ベクトルに右から掛ける。$O(SIZE^2)$
-- `A.mul_vec(x, n)`
-  左上 `n × n` と行ベクトル `x` の積を返す。$O(SIZE+n^2)$
-- `A.mul_vec_assign(x, n)`
-  左上 `n × n` と行ベクトル `x` の積を `x` に代入する。$O(SIZE+n^2)$
-- `A.prepare_mul(prepared, n)`
-  `A` の左上 `n × n` の転置を `prepared` に格納する。$O(n^2)$
-- `A.mul_assign_prepared(prepared, scratch, n)`
-  `prepared` に格納した右辺との積を `A` に代入する。`scratch` は `MatrixMulScratch` 型の作業領域とする。$O(SIZE^2+n^3)$
-- `A.mul_vec_prepared(x, prepared, scratch, n)`
-  `prepared` に格納した右辺と行ベクトル `x` の積を返す。`scratch` は `VecMulScratch` 型の作業領域とする。$O(SIZE+n^2)$
+  長さ $S$ の行ベクトル `x` に右から `A` を掛けて返す。$O(S^2)$
+- `A.mul_vec(x, n = SIZE)`
+  `x` の先頭の $n$ 要素に `A` の左上の $n$ 次正方行列を右から掛けて返す。$O(S+n^2)$
+- `A.mul_vec_assign(x, n = SIZE)`
+  `A.mul_vec(x, n)` の結果を `x` に代入する。$O(S+n^2)$
+- `B.prepare_mul(p, n = SIZE)` / `B.prepare_vec_mul(p, n = SIZE)`
+  `B` の左上の $n$ 行 $n$ 列を右辺として `p` に保存する。$O(n^2)$
+- `A.mul_assign_prepared(p, work, n, clear_unused = true)`
+  `p` に保存した右辺を `A` に右から掛ける。`false` を指定すると左上の $n$ 行 $n$ 列以外を保つ。`true` なら $O(S^2+n^3)$、`false` なら $O(n^3)$
+- `B.mul_vec_prepared(x, p, vec, n)`
+  `p` に保存した右辺を `x` に右から掛けて返す。$O(S+n^2)$
+- `B.mul_vec_assign_prepared(x, p, vec, n)`
+  `B.mul_vec_prepared(x, p, vec, n)` の結果を `x` に代入する。$O(S+n^2)$
 
 ## 使い方
-固定 mod の `mint` で同じ右辺との積を繰り返すときは、右辺の転置を再利用できる。
-実際に使うサイズが `SIZE` 未満で、行ベクトル積も合わせて回したいときは `mul_vec(x, n)` を使う。
-`PreparedMul` に `prepare_mul` で転置を保存し、行列積と行ベクトル積の両方に使う。
-`auto [power, sum] = A.pow_sum(k);` で冪と累積和を同時に求める。逆元は使わず、$A-I$ が特異でもよい。
+`using Mat = SquareMatrixMint<100>;` のように次数を指定する。行ベクトルには `Mat::ar` を使う。係数の演算を自分で定義する場合は `SquareMatrix` を使う。
 
-汎用の半環版が必要なら `SquareMatrix<H, SIZE>` を使う。
+右辺は `Mat::PreparedMul` 型の `p` に保存する。`p` はコピーでき、準備後に `B` を書き換えても `p` には準備した時点の値が残る。積を求めるときの $n$ は準備したときの次数以下にする。
+行列積には `Mat::MatrixMulScratch` 型の `work`、行ベクトル積には `Mat::VecMulScratch` 型の `vec` を作業領域として渡す。
+`p` の代わりに `work` や `vec` に右辺を保存した場合は、積を求めるときに `p` を省略する。
+
+## 例
+```cpp
+using Mat = SquareMatrixMint<100>;
+Mat a = Mat::I(), b = Mat::I();
+b[0][1] = 2;
+Mat::PreparedMul p;
+Mat::MatrixMulScratch work;
+Mat::VecMulScratch vec;
+b.prepare_mul(p, 50);
+a.mul_assign_prepared(p, work, 50);
+Mat::ar x{};
+x[0] = 1;
+auto y = b.mul_vec_prepared(x, p, vec, 50);  // y[0] = 1, y[1] = 2
+```
 
 ## 実装上の補足
-`pow` は大きい指数で sliding window 法を使い、`pow_sum` は二分累乗で元の行列の転置を再利用する。
+`pow` は行列積の回数を比べ、二分累乗法と幅 3 のスライディングウィンドウ法から選ぶ。
+`pow_sum` は逆元を使わないので、$X-I$ が特異でも計算できる。
