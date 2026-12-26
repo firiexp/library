@@ -13,7 +13,7 @@ documentation_of: //graph/shortest_path/generated_shortest_path.cpp
 以下の時間計算量には `adj` 自体の処理を含めない。
 
 - `dijkstra_generated<T>(n, src, adj)`
-  辺重みが非負のグラフの最短路を求める。$O(S+(V+E)\log(V+E))$
+  辺重みが非負のグラフの最短路を求める。`T` が `bool` を除く 64 ビット以下の整数型なら時間 $O(V+E+S)$・補助領域 $O(V)$、それ以外の型では時間 $O(S+(V+E)\log(V+E))$・補助領域 $O(V+E)$
 - `bfs01_generated<T = int>(n, src, adj)`
   辺重みが0または1のグラフの最短路を求める。$O(V+E+S)$
 - `bfs_generated(n, src, adj)`
@@ -23,14 +23,11 @@ documentation_of: //graph/shortest_path/generated_shortest_path.cpp
 - `res.path_to(t)`
   いずれかの始点から `t` までの頂点列を返す。始点自身なら1頂点、未到達・範囲外なら空配列。最悪 $O(V)$
 
-### 終点を指定した版
-
-返り値は `ShortestPath<T>`
-
-`dist` は終点までの距離、`path` はそこまでの頂点列。未到達は `INF<T>` と空配列。始点に終点が含まれれば距離0と終点1個の経路
+### 終点指定
+返り値は `ShortestPath<T>`。`dist` は終点までの距離、`path` はそこまでの頂点列。未到達は `INF<T>` と空配列、始点に終点が含まれれば距離0と終点1個の経路となる。
 
 - `dijkstra_generated_to<T>(n, src, t, adj)`
-  非負重みのグラフで、終点 `t` の距離が確定した時点で探索を止める。最悪 $O(S+(V+E)\log(V+E))$
+  非負重みのグラフで、終点 `t` の距離が確定した時点で探索を止める。計算量は `dijkstra_generated` と同じ。
 - `bfs01_generated_to<T = int>(n, src, t, adj)`
   重み0/1のグラフで、終点 `t` の距離が確定した時点で探索を止める。$O(V+E+S)$
 - `bfs_generated_to(n, src, t, adj)`
@@ -60,8 +57,5 @@ auto path = res.path_to(t);
 終点の `adj` は呼ばない。途中まで探索した他の頂点の距離・親は返さない。
 
 ## 実装上の補足
-有限距離は `INF<T>` 未満を前提とする。Dijkstra は距離と辺重みの和が `INF<T>` 以上となる遷移を無視し、加算の overflow を避ける。
-同距離では親を更新せず、返す最短路の一意性は保証しない。
-
-辺の重複・自己ループも扱う。各到達頂点の `adj` は1回だけ呼ぶ。
-距離と親は $O(V)$ 領域。BFS / 01-BFS の queue は $O(V)$、Dijkstra の queue は $O(V+E)$。
+求める有限の距離は `INF<T>` 未満とする。各頂点の `adj` は高々 1 回呼び、多重辺・自己ループにも対応する（同距離の経路の一意性は保証しない）。
+Dijkstra 法では `T` が `bool` を除く 64 ビット以下の整数型で候補が増えたときに基数ヒープへ切り替え、BFS と 0-1 BFS の補助領域は $O(V)$。

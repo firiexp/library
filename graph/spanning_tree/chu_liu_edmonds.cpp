@@ -17,132 +17,182 @@ struct ChuLiuEdmonds {
         vector<int> edge_id;
     };
 
-    struct SkewHeapNode {
-        T key, lazy;
-        int idx;
-        SkewHeapNode *l, *r;
-
-        SkewHeapNode(T key, int idx) : key(key), lazy(0), idx(idx), l(nullptr), r(nullptr) {}
-    };
-
     int n, root;
     vector<Edge> edges;
 
-    explicit ChuLiuEdmonds(int n, int root) : n(n), root(root) {}
+    explicit ChuLiuEdmonds(int n, int root) : n(n), root(root) {
+        assert(0 <= root && root < n);
+    }
 
     int add_edge(int from, int to, T cost) {
+        assert(0 <= from && from < n && 0 <= to && to < n);
         edges.push_back({from, to, cost});
         return (int)edges.size() - 1;
     }
 
-    static void push(SkewHeapNode *node) {
-        if (node == nullptr || node->lazy == T(0)) return;
-        if (node->l != nullptr) {
-            node->l->key += node->lazy;
-            node->l->lazy += node->lazy;
-        }
-        if (node->r != nullptr) {
-            node->r->key += node->lazy;
-            node->r->lazy += node->lazy;
-        }
-        node->lazy = T(0);
-    }
-
-    static SkewHeapNode* meld(SkewHeapNode *a, SkewHeapNode *b) {
-        if (a == nullptr) return b;
-        if (b == nullptr) return a;
-        if (b->key < a->key) swap(a, b);
-        push(a);
-        a->r = meld(a->r, b);
-        swap(a->l, a->r);
-        return a;
-    }
-
-    static SkewHeapNode* pop(SkewHeapNode *a) {
-        push(a);
-        return meld(a->l, a->r);
-    }
-
     Result solve() const {
-        vector<SkewHeapNode> nodes;
-        nodes.reserve(edges.size());
-        vector<SkewHeapNode*> come(n, nullptr);
+        vector<int> best(n, -1);
         for (int i = 0; i < (int)edges.size(); ++i) {
-            nodes.emplace_back(edges[i].cost, i);
-            come[edges[i].to] = meld(come[edges[i].to], &nodes.back());
+            const auto &e = edges[i];
+            if (e.to == root || e.from == e.to) continue;
+            int &id = best[e.to];
+            if (id < 0 || e.cost < edges[id].cost) id = i;
         }
-
-        UnionFind uf(n);
-        vector<int> used(n, -1), from(n, -1), stem(n, -1);
-        vector<T> from_cost(n, T(0));
-        vector<int> parent_edge(edges.size(), -1), order, child_edges;
-        used[root] = root;
-        T total = T(0);
-
-        for (int start = 0; start < n; ++start) {
-            if (used[start] != -1) continue;
-            int cur = start;
-            child_edges.clear();
-            int cycle = 0;
-            while (used[cur] == -1 || used[cur] == start) {
-                used[cur] = start;
-                while (come[cur] != nullptr && uf.root(edges[come[cur]->idx].from) == cur) {
-                    come[cur] = pop(come[cur]);
-                }
-                if (come[cur] == nullptr) return {false, T(0), {}, {}};
-                int idx = come[cur]->idx;
-                int src = uf.root(edges[idx].from);
-                T cost = come[cur]->key;
-                come[cur] = pop(come[cur]);
-
-                from[cur] = src;
-                from_cost[cur] = cost;
-                if (stem[cur] == -1) stem[cur] = idx;
-                total += cost;
-                order.push_back(idx);
-                while (cycle) {
-                    parent_edge[child_edges.back()] = idx;
-                    child_edges.pop_back();
-                    --cycle;
-                }
-                child_edges.push_back(idx);
-
-                if (used[src] == start) {
-                    int p = cur;
-                    do {
-                        if (come[p] != nullptr) {
-                            come[p]->key -= from_cost[p];
-                            come[p]->lazy -= from_cost[p];
-                        }
-                        if (p != cur) {
-                            auto merged = uf.unite(p, cur);
-                            come[merged.keep] = meld(come[p], come[cur]);
-                            cur = merged.keep;
-                        }
-                        p = uf.root(from[p]);
-                        ++cycle;
-                    } while (p != cur);
-                } else {
-                    cur = src;
-                }
-            }
-        }
-
-        vector<int> used_edge(edges.size(), 0), edge_id(n, -1), parent(n, -1);
+        vector<int> parent(n);
         parent[root] = root;
-        for (int i = (int)order.size() - 1; i >= 0; --i) {
-            int idx = order[i];
-            if (used_edge[idx]) continue;
-            int v = edges[idx].to;
-            edge_id[v] = idx;
-            parent[v] = edges[idx].from;
-            int x = stem[v];
-            while (x != idx) {
-                used_edge[x] = 1;
-                x = parent_edge[x];
+        for (int v = 0; v < n; ++v) {
+            if (v == root) continue;
+            if (best[v] < 0) return {false, T(0), {}, {}};
+            parent[v] = edges[best[v]].from;
+        }
+        vector<int> seen(n, -1);
+        seen[root] = root;
+        for (int s = 0; s < n; ++s) {
+            if (seen[s] >= 0) continue;
+            int v = s;
+            while (seen[v] < 0) {
+                seen[v] = s;
+                v = parent[v];
+            }
+            if (seen[v] == s) {
+                if (!contract(best, parent, seen)) return {false, T(0), {}, {}};
+                for (int u = 0; u < n; ++u) if (u != root) parent[u] = edges[best[u]].from;
+                break;
             }
         }
-        return {true, total, std::move(parent), std::move(edge_id)};
+#ifdef __SIZEOF_INT128__
+        using Sum = conditional_t<is_integral_v<T> && sizeof(T) <= 8, __int128,
+                    conditional_t<is_same_v<T, __int128>, unsigned __int128, T>>;
+#else
+        using Sum = T;
+#endif
+        Sum total = T(0);
+        for (int v = 0; v < n; ++v) if (v != root) total += edges[best[v]].cost;
+#ifdef __SIZEOF_INT128__
+        if constexpr (is_integral_v<T> && sizeof(T) <= 8) assert(Sum(T(total)) == total);
+#endif
+        return {true, T(total), std::move(parent), std::move(best)};
+    }
+
+private:
+#ifdef __SIZEOF_INT128__
+    using Key = conditional_t<is_integral_v<T> && sizeof(T) <= 8, unsigned long long,
+                conditional_t<is_same_v<T, __int128>, unsigned __int128, T>>;
+#else
+    using Key = conditional_t<is_integral_v<T> && sizeof(T) <= 8, unsigned long long, T>;
+#endif
+    struct Node {
+        Key delta;
+        int edge, child, next;
+    };
+
+    bool contract(vector<int> &best, vector<int> &choice, vector<int> &seen) const {
+        vector<int> first(n, -1), prev_edge(edges.size());
+        for (int i = 0; i < (int)edges.size(); ++i) {
+            int v = edges[i].to;
+            if (v == root || i == best[v] || edges[i].from == v) continue;
+            prev_edge[i] = first[v];
+            first[v] = i;
+        }
+        vector<Node> nodes;
+        nodes.reserve(edges.size() - (n - 1));
+        vector<int> heap(n, -1);
+        auto meld = [&](int a, int b) {
+            if (a < 0) return b;
+            if (b < 0) return a;
+            if (nodes[b].delta < nodes[a].delta) swap(a, b);
+            nodes[b].delta -= nodes[a].delta;
+            nodes[b].next = nodes[a].child;
+            nodes[a].child = b;
+            return a;
+        };
+        UnionFind uf(n);
+        vector<int> outer(n, -1), pending;
+        vector<pair<int, Key>> lists;
+
+        auto take_min = [&](int v) {
+            int h = -1;
+            for (int u : pending) {
+                for (int i = first[u]; i >= 0; i = prev_edge[i]) {
+                    if (uf.root(edges[i].from) == v) continue;
+                    Key delta = Key(edges[i].cost);
+                    delta -= Key(edges[best[u]].cost);
+                    nodes.push_back({delta, i, -1, -1});
+                    h = meld(h, (int)nodes.size() - 1);
+                }
+            }
+            while (!lists.empty()) {
+                auto [i, d] = lists.back();
+                lists.pop_back();
+                int a = -1, list = -1;
+                while (i >= 0) {
+                    auto &x = nodes[i];
+                    int next = x.next;
+                    x.delta += d;
+                    if (uf.root(edges[x.edge].from) == v) {
+                        if (x.child >= 0) lists.emplace_back(x.child, x.delta);
+                    } else if (a < 0) {
+                        a = i;
+                    } else {
+                        int b = meld(a, i);
+                        nodes[b].next = list;
+                        list = b;
+                        a = -1;
+                    }
+                    i = next;
+                }
+                while (list >= 0) {
+                    int next = nodes[list].next;
+                    a = meld(list, a);
+                    list = next;
+                }
+                h = meld(h, a);
+            }
+            return h;
+        };
+
+        for (int v = 0; v < n; ++v) choice[v] = v;
+        fill(seen.begin(), seen.end(), -1);
+        seen[root] = root;
+        auto source = [&](int v) { return uf.root(edges[best[choice[v]]].from); };
+        for (int s = 0; s < n; ++s) {
+            if (seen[s] >= 0) continue;
+            int v = s;
+            while (true) {
+                seen[v] = s;
+                int p = source(v);
+                if (seen[p] != s) {
+                    if (seen[p] >= 0) break;
+                    v = p;
+                    continue;
+                }
+                pending.clear();
+                p = v;
+                do {
+                    int i = choice[p];
+                    outer[i] = best.size();
+                    if (i < n) pending.push_back(i);
+                    else if (heap[p] >= 0) lists.emplace_back(heap[p], 0);
+                    if (p != v) v = uf.unite(v, p).keep;
+                    p = uf.root(edges[best[i]].from);
+                } while (p != v);
+                int h = take_min(v);
+                if (h < 0) return false;
+                choice[v] = best.size();
+                best.push_back(nodes[h].edge);
+                outer.push_back(-1);
+                heap[v] = nodes[h].child;
+            }
+        }
+
+        for (int i = (int)best.size() - 1; i >= n; --i) {
+            if (best[i] < 0) continue;
+            int v = edges[best[i]].to;
+            for (int j = outer[v]; j != i; j = outer[j]) best[j] = -1;
+            best[v] = best[i];
+        }
+        best.resize(n);
+        return true;
     }
 };
 

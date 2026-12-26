@@ -5,23 +5,41 @@ template<class G>
 class UndoableWeightedUnionFind {
     using T = typename G::T;
     struct Change {
-        int a, b, size_a, size_b, bad_a, bad_b, total_bad;
-        T weight_b;
+        int state, vertex, old_parent;
     };
 
     vector<int> parent, bad;
     vector<T> weight;
     vector<Change> history;
-    int total_bad = 0;
-    int components, snap = 0;
+    int total_bad = 0, state = 0, snap = 0;
+    int components;
 
     pair<int, T> root_weight(int v) const {
-        T result = G::e();
+        assert(0 <= v && v < int(parent.size()));
+        if (parent[v] < 0) return {v, G::e()};
+        T result = weight[v];
+        v = parent[v];
         while (parent[v] >= 0) {
             result = G::op(weight[v], result);
             v = parent[v];
         }
         return {v, result};
+    }
+
+    void restore() {
+        auto c = history.back();
+        history.pop_back();
+        int v = c.vertex;
+        if (!c.old_parent) {
+            bad[v] = 0;
+            --total_bad;
+            return;
+        }
+        int p = parent[v];
+        parent[p] -= c.old_parent;
+        parent[v] = c.old_parent;
+        bad[p] -= bad[v];
+        ++components;
     }
 
 public:
@@ -30,9 +48,16 @@ public:
         explicit operator bool() const { return ok; }
     };
 
-    explicit UndoableWeightedUnionFind(int n) : parent(n, -1), bad(n), weight(n, G::e()), components(n) {}
+    explicit UndoableWeightedUnionFind(int n) : components(n) {
+        assert(n >= 0);
+        parent.assign(n, -1);
+        bad.assign(n, 0);
+        weight.assign(n, G::e());
+        history.reserve(n);
+    }
 
     int root(int v) const {
+        assert(0 <= v && v < int(parent.size()));
         while (parent[v] >= 0) v = parent[v];
         return v;
     }
@@ -47,30 +72,37 @@ public:
         auto [ra, wa] = root_weight(a);
         auto [rb, wb] = root_weight(b);
         if (ra != rb || bad[ra]) return nullopt;
+        if (ra == a) return wb;
         return G::op(G::inv(wa), wb);
     }
 
     T diff(int a, int b) const {
-        return *try_diff(a, b);
+        auto d = try_diff(a, b);
+        assert(d);
+        return *d;
     }
 
     ConstraintResult unite(int a, int b, const T &w) {
+        assert(state < numeric_limits<int>::max());
         auto [ra, wa] = root_weight(a);
         auto [rb, wb] = root_weight(b);
-        T delta = G::op(wa, G::op(w, G::inv(wb)));
-        if (parent[ra] > parent[rb]) {
-            swap(ra, rb);
-            delta = G::inv(delta);
-        }
-        history.push_back({ra, rb, parent[ra], parent[rb], bad[ra], bad[rb], total_bad, weight[rb]});
+        T delta = ra == a ? w : G::op(wa, w);
+        ++state;
         if (ra == rb) {
-            bool ok = delta == G::e();
-            if (!ok) {
-                ++bad[ra];
+            bool ok = delta == wb;
+            if (!ok && !bad[ra]) {
+                history.push_back({state, ra, 0});
+                bad[ra] = 1;
                 ++total_bad;
             }
             return {ok, false};
         }
+        if (rb != b) delta = G::op(delta, G::inv(wb));
+        if (parent[ra] > parent[rb]) {
+            swap(ra, rb);
+            delta = G::inv(delta);
+        }
+        history.push_back({state, rb, parent[rb]});
         parent[ra] += parent[rb];
         parent[rb] = ra;
         weight[rb] = delta;
@@ -79,27 +111,21 @@ public:
         return {true, true};
     }
 
-    int get_state() const { return (int)history.size(); }
+    int get_state() const { return state; }
 
     void undo() {
-        assert(!history.empty());
-        const auto &change = history.back();
-        parent[change.a] = change.size_a;
-        parent[change.b] = change.size_b;
-        bad[change.a] = change.bad_a;
-        bad[change.b] = change.bad_b;
-        weight[change.b] = change.weight_b;
-        total_bad = change.total_bad;
-        if (change.a != change.b) ++components;
-        history.pop_back();
+        assert(state > 0);
+        if (!history.empty() && history.back().state == state) restore();
+        --state;
     }
 
-    int snapshot() { snap = get_state(); return snap; }
+    int snapshot() { return snap = state; }
 
-    void rollback(int state = -1) {
-        if (state == -1) state = min(snap, get_state());
-        assert(0 <= state && state <= get_state());
-        while (get_state() > state) undo();
+    void rollback(int target = -1) {
+        if (target == -1) target = min(snap, state);
+        assert(0 <= target && target <= state);
+        while (!history.empty() && history.back().state > target) restore();
+        state = target;
     }
 };
 

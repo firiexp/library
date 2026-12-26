@@ -18,7 +18,7 @@ struct StringXor {
     static L l() { return 0; }
 };
 
-void check() {
+inline void check() {
     mt19937 rng(25);
     for (int tc = 0; tc < 400; ++tc) {
         string expected(rng() % 50, '\0');
@@ -37,7 +37,8 @@ void check() {
                 expected.insert(expected.begin() + l, c);
             } else if (op == 1 && n) {
                 int k = rng() % n;
-                assert(tr.erase(k) == expected.substr(k, 1));
+                auto removed = tr.erase(k);
+                assert(removed == expected.substr(k, 1));
                 expected.erase(k, 1);
             } else if (op == 2 && n) {
                 int k = rng() % n;
@@ -72,13 +73,15 @@ void check() {
             }
         }
         while (!expected.empty()) {
-            assert(tr.pop_back() == expected.substr(expected.size() - 1));
+            auto last = tr.pop_back();
+            assert(last == expected.substr(expected.size() - 1));
             expected.pop_back();
         }
         assert(tr.fold(0, 0).empty());
         tr.push_front("a");
         tr.set(0, "b");
-        assert(tr.pop_front() == "b");
+        auto first = tr.pop_front();
+        assert(first == "b");
     }
 }
 

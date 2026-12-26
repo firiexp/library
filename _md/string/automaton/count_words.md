@@ -4,17 +4,19 @@ documentation_of: //string/automaton/count_words.cpp
 ---
 
 ## 説明
-`DFA<W>` が受理する長さ $N$ の文字列数を、mod 998244353 の `mint` で求める。
+`DFA<W>` が受理する長さ $N$ の文字列数を $998244353$ で割った余りを求める。
+先頭の 0 も1文字として数える。数値の正規表記には `dp/digit_dp.cpp` を使う。
 
 ## できること
-状態数を $S$、文字種数を $W$ とする。
+状態数を $S$、初期状態から到達できる状態数を $R$、文字種数を $W$ とする。
+長さ $N$ は非負とする。線形漸化式の次数を $K$ とすると、$K \le R$ が成り立つ。漸化式を使う場合は $K<2^{22}$ とする。
 
 - `mint count_words(const DFA<W>& a, ll n)`
-  長さ `n` の受理文字列数を返す。時間 $O(WS^2+S\log S\log N)$。$N<2S$ なら $O(S+NWS)$ 時間
+  長さ `n` の受理文字列数を返す。`n == 0` なら、空列を受理するときに `1`、拒否するときに `0` を返す。$N < 2S$ なら $O(S + NWS)$、$N \ge 2S$ なら $O(S + WR^2 + K \log K \log N)$
 - `DFAWordCounter<W> counter(a)`
-  構築時の DFA に対応する初期項と漸化式・母関数を保持する。準備は $O(WS^2+S)$ 時間
+  同じ DFA で複数の長さを指定できるように前計算する。時間 $O(S+WR^2)$、作業領域 $O(S+WR)$。構築後に保持するデータは $O(R)$
 - `mint counter.count(ll n) const`
-  長さ `n` の受理文字列数を返す。既知の項は $O(1)$、未知の項は漸化式の次数を $K$ として $O(K\log K\log N)$ 時間。
+  長さ `n` の受理文字列数を返す。保存した項は $O(1)$、周期ごとの倍率を使う場合は $O(\log N)$、線形漸化式を使う場合は $O(K\log K\log N)$
 
 ## 使い方
 ```cpp
@@ -26,10 +28,8 @@ mint second = counter.count(123456789);
 ```
 
 禁止語の例には `string/automaton/avoid_patterns.cpp` も include する。
-固定長文字列なので先頭 0 も一文字として数える。数値の正規表記には `dp/digit_dp.cpp` を使う。
 
 ## 実装上の補足
-受理文字列数の列は次数 $S$ 以下の線形漸化式を満たす。最初の $2S$ 項を DP で生成し、Berlekamp-Massey で漸化式を求める。
-`n == 0` では空列を受理するなら `1`、拒否するなら `0` を返す。
-同じ状態への遷移が多い場合は行先と文字数の組に集約して DP を高速化する。
-`string/automaton/dfa_minimize.cpp` の `minimize(a)` で事前に状態数を減らすと前計算を軽くできる。
+到達可能な状態に絞って Berlekamp-Massey 法で漸化式を求め、Bostan–Mori 法で第 $N$ 項を計算する。
+`counter.count(n)` は `const` だが、NTT を使う 2 回目以降のクエリでは分母の変換結果を合計 1 MiB 以内で内部キャッシュして再利用するため、同じオブジェクトを並行して呼び出さない。
+事前に `string/automaton/dfa_minimize.cpp` の `minimize(a)` で状態数を減らすと前計算を軽くできる。

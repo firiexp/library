@@ -3,10 +3,11 @@
 #include <algorithm>
 #include <array>
 #include <cassert>
+#include <initializer_list>
 #include <numeric>
 #include <random>
 #include <string>
-#include <tuple>
+#include <type_traits>
 #include <utility>
 #include <vector>
 using namespace std;
@@ -23,9 +24,10 @@ struct SumAffine {
     static L l() { return {1, 0}; }
 };
 
-void sum_queries() {
+inline void sum_queries() {
     mt19937 rng(207);
-    for (int initial = 0; initial <= 60; ++initial) {
+    for (int tc = 0; tc < 65; ++tc) {
+        int initial = tc <= 60 ? tc : 1 << (tc - 52);
         vector<long long> expected(initial);
         vector<SumAffine::T> values;
         for (auto &x : expected) {
@@ -39,12 +41,13 @@ void sum_queries() {
             if (l > r) swap(l, r);
             int op = rng() % 7;
             long long x = rng() % 10;
-            if (op == 0 && n < 80) {
+            if (op == 0 && n < initial + 80) {
                 tr.insert(l, {x, 1});
                 expected.insert(expected.begin() + l, x);
             } else if (op == 1 && n) {
                 int k = rng() % n;
-                assert(tr.erase(k)[0] == expected[k]);
+                auto removed = tr.erase(k);
+                assert(removed[0] == expected[k]);
                 expected.erase(expected.begin() + k);
             } else if (op == 2 && n) {
                 int k = rng() % n;
@@ -85,9 +88,63 @@ void sum_queries() {
             assert(tr.free_nodes.size() == free_count && tr.root == root);
             assert(tr.size() == n && tr.all_fold()[0] == total);
             if (step % 71 == 0) {
-                for (int i = 0; i < n; ++i) assert(tr.get(i)[0] == expected[i]);
+                vector<SumAffine::T> v;
+                for (auto value : expected) v.push_back({value, 1});
+                assert(tr.to_vector() == v);
+                for (int i = 0; i < n; ++i) assert(tr.get(i) == v[i]);
             }
         }
+    }
+}
+
+inline void packed_ranges() {
+    using T = SumAffine::T;
+    mt19937 rng(726);
+    for (int n : {1, 2, 31, 32, 33, 128, 257, 2048}) {
+        vector<T> a;
+        ImplicitTreap<SumAffine, true> tr;
+        for (int i = 0; i < n; ++i) {
+            a.push_back({i, 1});
+            tr.push_back(a.back());
+        }
+        for (int step = 0; step < 2000; ++step) {
+            int l = rng() % (n + 1), r = rng() % (n + 1);
+            if (l > r) swap(l, r);
+            if (step % 5 == 0) l = 0;
+            if (step % 7 == 0) r = n;
+            T x{(int)(rng() & 1), (int)(rng() % 100)};
+            tr.apply(l, r, x);
+            for (int i = l; i < r; ++i) a[i][0] = x[0] * a[i][0] + x[1];
+            tr.reverse(0, n);
+            reverse(a.begin(), a.end());
+            if (step % 2) {
+                tr.reverse(l, r);
+                reverse(a.begin() + l, a.begin() + r);
+            } else {
+                int k = rng() % (n - (r - l) + 1);
+                tr.move_range(l, r, k);
+                if (k < l) rotate(a.begin() + k, a.begin() + l, a.begin() + r);
+                else rotate(a.begin() + l, a.begin() + r, a.begin() + k + (r - l));
+            }
+            T value = accumulate(a.begin() + l, a.begin() + r, SumAffine::e(), SumAffine::f);
+            assert(tr.fold_both(l, r) == make_pair(value, value));
+            int k = rng() % n;
+            assert(tr.get(k) == a[k]);
+            if (step % 23 == 0) {
+                auto removed = tr.erase(k);
+                assert(removed == a[k]);
+                tr.insert(k, a[k]);
+                auto copy = tr;
+                assert(copy.to_vector() == a);
+            }
+        }
+        while (!a.empty()) {
+            auto x = tr.pop_back();
+            assert(x == a.back());
+            a.pop_back();
+        }
+        assert(tr.empty() && tr.to_vector().empty());
+        assert(tr.free_nodes.size() == tr.nodes.size());
     }
 }
 
@@ -104,7 +161,7 @@ struct StringMap {
     static L l() { return {0, 1, 2}; }
 };
 
-void noncommutative_queries() {
+inline void noncommutative_queries() {
     mt19937 rng(208);
     for (int initial = 0; initial <= 40; ++initial) {
         string expected(initial, 'a');
@@ -125,7 +182,8 @@ void noncommutative_queries() {
                 expected.insert(expected.begin() + l, c);
             } else if (op == 1 && n) {
                 int k = rng() % n;
-                assert(tr.erase(k) == expected.substr(k, 1));
+                auto removed = tr.erase(k);
+                assert(removed == expected.substr(k, 1));
                 expected.erase(k, 1);
             } else if (op == 2 && n) {
                 int k = rng() % n;
@@ -167,7 +225,7 @@ void noncommutative_queries() {
     }
 }
 
-void whole_ranges() {
+inline void whole_ranges() {
     constexpr int n = 100000;
     ImplicitTreap<SumAffine, true> tr(vector<SumAffine::T>(n, {1, 1}));
     tr.apply(0, n, {0, 7});
@@ -189,6 +247,7 @@ void whole_ranges() {
 
 int main() {
     sum_queries();
+    packed_ranges();
     noncommutative_queries();
     whole_ranges();
 }

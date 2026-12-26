@@ -2,122 +2,134 @@
 #define FIRIEXP_LIBRARY_MATH_COMBINATORICS_MANY_FACTORIALS_CPP
 
 #include "../../fps/evaluation/sample_point_shift.cpp"
-#include "../modular/batch_inverse.cpp"
 
-namespace {
+namespace many_factorials_detail {
+inline constexpr int max_bits = clamp(NTT::max_base - 3, 1, 14);
+inline constexpr int max_blocks = ntt_mod >> min(10, max_bits + 1);
+inline vector<mint> cache[max_bits + 1];
 
-constexpr int factorial_block_size = 512;
-constexpr int factorial_block_count = ntt_mod / factorial_block_size;
-
-vector<mint> many_factorials_short_block(const vector<int> &uniq_ns) {
-    constexpr int block_size = factorial_block_size;
-    static const vector<mint> block_fact = []() {
-        vector<mint> f{mint(1)};
-        f.reserve(block_size);
-        for (int width = 1; width < block_size; width *= 2) {
-            vector<mint> g = sample_point_shift(f, mint(width), 3 * width);
-            auto get = [&](int j) -> mint {
-                return j < width ? f[j] : g[j - width];
-            };
-            f.resize(2 * width);
-            for (int j = 0; j < 2 * width; ++j) {
-                f[j] = get(2 * j) * get(2 * j + 1) * mint::raw((2 * j + 1) * width);
-            }
-        }
-        vector<mint> table{mint(1)};
-        table.reserve(factorial_block_count + 1);
-        auto append = [&](const vector<mint> &samples) {
-            for (mint x : samples) {
-                int end = (int)table.size() * block_size;
-                table.push_back(table.back() * (x * mint::raw(end)));
-            }
-        };
-        append(f);
-        constexpr int shift_count = 7 * block_size;
-        for (int start = block_size; start < factorial_block_count; start += shift_count) {
-            int count = min(shift_count, factorial_block_count - start);
-            append(sample_point_shift(f, mint(start), count));
-        }
-        return table;
-    }();
-
-    int m = uniq_ns.size();
-    vector<mint> uniq_ans(m);
-    vector<int> upper;
-    vector<mint> denominators;
-    for (int i = 0; i < m; ++i) {
-        int n = uniq_ns[i];
-        int quo = n / block_size;
-        int rem = n % block_size;
-        if (rem <= block_size / 2) {
-            uniq_ans[i] = block_fact[quo];
-            for (int x = n - rem + 1; x <= n; ++x) uniq_ans[i] *= mint::raw(x);
-        } else {
-            uniq_ans[i] = block_fact[quo + 1];
-            mint den = mint(1);
-            for (int x = n + 1; x <= (quo + 1) * block_size; ++x) den *= mint::raw(x);
-            upper.push_back(i);
-            denominators.push_back(den);
-        }
-    }
-    auto inverses = batch_inverse(denominators);
-    for (int j = 0; j < (int)upper.size(); ++j) uniq_ans[upper[j]] *= inverses[j];
-    return uniq_ans;
+inline bool follows(const vector<long long> &ns, int i) {
+    return i && (ns[i] == ns[i - 1] || ns[i] - 1 == ns[i - 1]);
 }
 
-}  // namespace
-
-vector<mint> many_factorials(const vector<long long> &ns) {
-    int q = ns.size();
-    vector<mint> ans(q);
-    if (q == 0) return ans;
-
-    int maximum = -1;
-    for (long long n : ns) {
-        assert(n >= 0);
-        if (n < ntt_mod) maximum = max(maximum, (int)n);
+inline int select_bits(const vector<long long> &ns, int max_n) {
+    long long best = 1LL << 60;
+    int result = 0;
+    if (max_n <= 2000000)
+        best = 3LL * max(0, max_n + 1 - int(cache[0].size()));
+    for (int b = 6; b <= max_bits; ++b) {
+        int w = 1 << b, count = (max_n + w / 2) >> b;
+        if (count > max_blocks) continue;
+        int extra = count + 1 - int(cache[b].size());
+        long long cost = extra > 0 ? 14LL * extra + 64 * w : 0;
+        if (cost >= best) continue;
+        for (int i = 0; i < int(ns.size()); ++i) {
+            if (ns[i] >= ntt_mod || follows(ns, i)) continue;
+            int r = int(ns[i]) & (w - 1);
+            cost += min(r, w - r);
+            if (cost >= best) break;
+        }
+        if (cost < best) best = cost, result = b;
     }
-    if (maximum == -1) return ans;
-    static vector<mint> fact{mint(1)};
-    if (maximum <= 2 * factorial_block_count) {
-        if (maximum >= (int)fact.size()) {
-            int old = fact.size();
-            fact.resize(maximum + 1);
-            for (int i = old; i <= maximum; ++i) fact[i] = fact[i - 1] * mint::raw(i);
-        }
-        for (int i = 0; i < q; ++i) {
-            if (ns[i] < ntt_mod) ans[i] = fact[ns[i]];
-        }
+    return result;
+}
+
+inline const vector<mint> &blocks(int bits, int n) {
+    auto &table = cache[bits];
+    if (table.empty()) table.push_back(1);
+    int start = int(table.size()) - 1, width = 1 << bits;
+    if (n <= start) return table;
+    if (!bits) {
+        table.resize(n + 1);
+        for (int i = start + 1; i <= n; ++i) table[i] = table[i - 1] * mint::raw(i);
+        return table;
+    }
+    n = min({max_blocks, ntt_mod / (2 * width), max(n, 2 * start)});
+    vector<mint> f{1};
+    f.reserve(width);
+    for (int w = 1; w < width; w *= 2) {
+        auto g = sample_point_shift(f, mint(w), 3 * w);
+        auto get = [&](int i) { return i < w ? f[i] : g[i - w]; };
+        f.resize(2 * w);
+        for (int j = 0; j < 2 * w; ++j)
+            f[j] = get(2 * j) * get(2 * j + 1) * mint((2 * j + 1) * w);
+    }
+    auto values = sample_point_shift(f, mint(start), n - start);
+    table.resize(n + 1);
+    for (int i = start; i < n; ++i)
+        table[i + 1] = table[i] * (values[i - start] * mint::raw((i + 1) * width));
+    return table;
+}
+
+inline mint product(int l, int r) {
+    mint a = 1, b = 1, c = 1, d = 1;
+    for (; l + 4 <= r; l += 4) {
+        a *= mint::raw(l + 1);
+        b *= mint::raw(l + 2);
+        c *= mint::raw(l + 3);
+        d *= mint::raw(l + 4);
+    }
+    for (; l < r; ++l) a *= mint::raw(l + 1);
+    return (a * b) * (c * d);
+}
+}
+
+inline vector<mint> many_factorials(const vector<long long> &ns) {
+    using namespace many_factorials_detail;
+    assert(ns.size() <= size_t(numeric_limits<int>::max()));
+    int q = ns.size(), max_n = -1;
+    bool upper = false;
+    vector<mint> ans(q);
+    for (auto n : ns) {
+        assert(n >= 0);
+        if (n >= ntt_mod) continue;
+        upper |= n > ntt_mod / 2;
+        max_n = max(max_n, min(int(n), ntt_mod - 1 - int(n)));
+    }
+    if (max_n < 0) return ans;
+    int bits = select_bits(ns, max_n);
+    int width = 1 << bits;
+    auto index = [&](int n) { return (n + width / 2) >> bits; };
+    const auto &table = blocks(bits, index(max_n));
+    if (!bits && !upper) {
+        for (int i = 0; i < q; ++i) if (ns[i] < ntt_mod) ans[i] = table[ns[i]];
         return ans;
     }
-
-    vector<pair<int, int>> order;
-    order.reserve(q);
+    vector<mint> den(q);
+    mint total = 1;
+    struct Item { int key; mint a, b; } memo[1021]{};
     for (int i = 0; i < q; ++i) {
-        if (ns[i] >= ntt_mod) {
-            ans[i] = mint(0);
-            continue;
+        if (ns[i] >= ntt_mod || follows(ns, i)) continue;
+        int n = ns[i];
+        auto &[key, a, b] = memo[n % 1021];
+        if (key != n + 1) {
+            key = n + 1;
+            int m = min(n, ntt_mod - 1 - n), k = index(m), x = k * width;
+            a = table[k];
+            b = 1;
+            if (m > x) a *= product(x, m);
+            if (m < x) b = product(m, x);
+            if (n != m) {
+                swap(a, b);
+                if (!(n & 1)) a = -a;
+            }
         }
-        order.push_back({(int)ns[i], i});
+        if (b == mint(1)) ans[i] = a;
+        else {
+            den[i] = b;
+            ans[i] = a * total;
+            total *= b;
+        }
     }
-    if (order.empty()) return ans;
-    sort(order.begin(), order.end());
-
-    vector<int> uniq_ns, group_begin;
-    uniq_ns.reserve(order.size());
-    group_begin.reserve(order.size() + 1);
-    for (int l = 0; l < (int)order.size();) {
-        int r = l + 1;
-        while (r < (int)order.size() && order[r].first == order[l].first) ++r;
-        uniq_ns.push_back(order[l].first);
-        group_begin.push_back(l);
-        l = r;
+    mint inv = total.inv();
+    for (int i = q - 1; i >= 0; --i) {
+        if (den[i] == mint(0)) continue;
+        ans[i] *= inv;
+        inv *= den[i];
     }
-    group_begin.push_back(order.size());
-
-    vector<mint> uniq_ans = many_factorials_short_block(uniq_ns);
-    for (int i = 0; i < (int)uniq_ns.size(); ++i) {
-        for (int j = group_begin[i]; j < group_begin[i + 1]; ++j) ans[order[j].second] = uniq_ans[i];
+    for (int i = 1; i < q; ++i) {
+        if (ns[i] >= ntt_mod || ans[i] != mint(0)) continue;
+        ans[i] = ns[i] == ns[i - 1] ? ans[i - 1] : ans[i - 1] * mint::raw(ns[i]);
     }
     return ans;
 }

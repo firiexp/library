@@ -2,24 +2,20 @@
 
 #include <algorithm>
 #include <cassert>
+#include <initializer_list>
 #include <limits>
 #include <map>
 #include <random>
-#include <vector>
-using namespace std;
-
-using ll = long long;
-
-#include <cstdio>
-#include <cstring>
 #include <string>
 #include <type_traits>
+#include <utility>
+#include <vector>
+using namespace std;
+using ll = long long;
 
 #include "../datastructure/wavelet_matrix/wavelet_matrix.cpp"
-#include <charconv>
-#include "../util/basic/fastio.cpp"
 
-vector<pair<int, ll>> brute_top_k_freq(const vector<ll> &a, int l, int r, int k) {
+inline vector<pair<int, ll>> brute_top_k_freq(const vector<ll> &a, int l, int r, int k) {
     map<ll, int> cnt;
     for (int i = l; i < r; ++i) ++cnt[a[i]];
     vector<pair<int, ll>> res;
@@ -32,7 +28,7 @@ vector<pair<int, ll>> brute_top_k_freq(const vector<ll> &a, int l, int r, int k)
     return res;
 }
 
-vector<pair<int, int>> brute_top_k_freq_index(const vector<int> &idx, int l, int r, int k) {
+inline vector<pair<int, int>> brute_top_k_freq_index(const vector<int> &idx, int l, int r, int k) {
     map<int, int> cnt;
     for (int i = l; i < r; ++i) ++cnt[idx[i]];
     vector<pair<int, int>> res;
@@ -46,7 +42,7 @@ vector<pair<int, int>> brute_top_k_freq_index(const vector<int> &idx, int l, int
 }
 
 template<class T>
-void check_majority(const WaveletMatrix<T> &wm, const vector<T> &a, int l, int r) {
+inline void check_majority(const WaveletMatrix<T> &wm, const vector<T> &a, int l, int r) {
     map<T, int> freq;
     for (int i = l; i < r; ++i) ++freq[a[i]];
     bool expected = false;
@@ -70,14 +66,14 @@ void check_majority(const WaveletMatrix<T> &wm, const vector<T> &a, int l, int r
 }
 
 template<class T>
-void check_majority_ranges(const vector<T> &a) {
+inline void check_majority_ranges(const vector<T> &a) {
     WaveletMatrix<T> wm(a);
     for (int l = 0; l <= (int)a.size(); ++l) {
         for (int r = l; r <= (int)a.size(); ++r) check_majority(wm, a, l, r);
     }
 }
 
-void majority_check() {
+inline void majority_check() {
     WaveletMatrix<int> empty;
     int value = 123;
     bool found = empty.majority(0, 0, value);
@@ -103,7 +99,7 @@ void majority_check() {
     check_majority_ranges(vector<unsigned long long>{0, high, high});
 }
 
-void self_check() {
+inline void self_check() {
     mt19937 rng(0);
     const vector<int> edge_sizes = {1, 7, 8, 15, 16, 63, 64, 65, 127, 128, 129};
     for (int tc = 0; tc < 300 + (int)edge_sizes.size(); ++tc) {
@@ -225,7 +221,30 @@ void self_check() {
     assert(!empty.next_value(0, 0, 1, value_int));
 }
 
+inline void sparse_check() {
+    mt19937 rng(2026);
+    WaveletMatrix<ll> wm;
+    for (int m : {31, 64, 257, 8193}) {
+        vector<ll> vals(m);
+        for (int i = 0; i < m; ++i) vals[i] = 1000000001LL * i - 123456789;
+        vector<int> idx(257);
+        vector<ll> a;
+        for (int &i : idx) {
+            i = rng() % m;
+            a.push_back(vals[i]);
+        }
+        wm.build_from_index(idx, vals);
+        for (int l : {0, 31, 64, 128, 255, 257}) {
+            for (int k : {0, 1, 2, 7, 64, 257, 1000000}) {
+                assert(wm.top_k_freq_index(l, 257, k) == brute_top_k_freq_index(idx, l, 257, k));
+                assert(wm.top_k_freq(l, 257, k) == brute_top_k_freq(a, l, 257, k));
+            }
+        }
+    }
+}
+
 int main() {
+    sparse_check();
     majority_check();
     self_check();
 

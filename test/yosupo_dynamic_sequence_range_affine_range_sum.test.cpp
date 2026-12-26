@@ -1,22 +1,23 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/dynamic_sequence_range_affine_range_sum"
 
-#include <cassert>
 #include <algorithm>
 #include <array>
+#include <cassert>
+#include <charconv>
+#include <cstddef>
+#include <cstdio>
+#include <cstring>
+#include <string>
+#include <system_error>
+#include <type_traits>
+#include <utility>
 #include <vector>
 using namespace std;
-
-static const int MOD = 998244353;
+inline constexpr int MOD = 998244353;
 using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
 
-#include <cstdio>
-#include <cstring>
-#include <string>
-#include <type_traits>
-
-#include <charconv>
 #include "../util/basic/fastio.cpp"
 #include "../math/modular/modint.cpp"
 #include "../datastructure/ordered_set/implicit_treap.cpp"

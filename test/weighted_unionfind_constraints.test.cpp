@@ -33,7 +33,7 @@ struct PermutationGroup {
 };
 
 template<class G>
-void check() {
+inline void check() {
     using T = typename G::T;
     mt19937 rng(320);
     WeightedUnionFind<G> empty(0);
@@ -97,7 +97,60 @@ void check() {
     }
 }
 
+struct CountedGroup : PermutationGroup {
+    static inline int products = 0, inverses = 0;
+    static T op(T a, T b) {
+        ++products;
+        return PermutationGroup::op(a, b);
+    }
+    static T inv(T a) {
+        ++inverses;
+        return PermutationGroup::inv(a);
+    }
+};
+
+inline void check_operations() {
+    using G = PermutationGroup;
+    using C = CountedGroup;
+    G::T p{1, 0, 2, 3}, q{0, 2, 1, 3}, r{0, 1, 3, 2};
+    WeightedUnionFind<C> uf(8);
+    uf.unite(0, 1, p);
+    uf.unite(0, 6, q);
+    uf.unite(2, 3, q);
+    uf.unite(2, 5, p);
+    uf.unite(0, 2, r);
+    auto link = G::op(G::inv(q), p);
+    C::products = C::inverses = 0;
+    auto same = uf.unite(3, 5, link);
+    auto conflict = uf.unite(3, 5, G::e());
+    assert(same && !same.merged && !conflict && !conflict.merged);
+    assert(C::inverses == 0);
+    assert(uf.try_diff(3, 5) == link);
+    assert(uf.weight(3) == G::op(r, q));
+    assert(uf.weight(5) == G::op(r, p));
+    C::products = C::inverses = 0;
+    int root = uf.root(3);
+    assert(root == uf.root(5) && !C::products && !C::inverses);
+    auto merged = uf.unite(4, 5, r);
+    assert(merged && merged.merged && C::inverses <= 1);
+    assert(uf.diff(4, 5) == r && uf.diff(5, 4) == G::inv(r));
+    assert(!uf.try_diff(7, 4));
+
+    WeightedUnionFind<C> chain(8);
+    for (int i = 0; i < 8; i += 2) chain.unite(i, i + 1, p);
+    chain.unite(0, 2, q);
+    chain.unite(4, 6, q);
+    chain.unite(0, 4, r);
+    auto nested = chain.unite(7, 6, G::inv(p));
+    assert(nested && !nested.merged);
+    assert(chain.weight(6) == G::op(r, q));
+    assert(chain.weight(7) == G::op(G::op(r, q), p));
+    assert(chain.diff(0, 0) == G::e());
+    assert(chain.size(6) == 8 && chain.count() == 1);
+}
+
 int main() {
+    check_operations();
     check<AddGroup>();
     check<PermutationGroup>();
 }

@@ -10,10 +10,9 @@ using ull = unsigned long long;
 #include "../string/automaton/avoid_patterns.cpp"
 #include "../dp/digit_dfa.cpp"
 #include "../string/automaton/dfa_minimize.cpp"
-#include "../util/basic/fastio.cpp"
 
 template<int W>
-vector<mint> direct(const DFA<W>& a, int length) {
+inline vector<mint> direct(const DFA<W>& a, int length) {
     vector<mint> result(length + 1), dp(a.next.size());
     if (a.initial == -1) return result;
     dp[a.initial] = 1;
@@ -29,7 +28,7 @@ vector<mint> direct(const DFA<W>& a, int length) {
 }
 
 template<int W>
-mint dense(const DFA<W>& a, ll n) {
+inline mint dense(const DFA<W>& a, ll n) {
     if (a.initial == -1) return 0;
     int s = a.next.size();
     vector<vector<mint>> mat(s, vector<mint>(s));
@@ -59,7 +58,7 @@ mint dense(const DFA<W>& a, ll n) {
     return result;
 }
 
-void self_check() {
+inline void self_check() {
     mt19937 rng(151);
     const ll largest = numeric_limits<ll>::max();
     DFA<2> only_a{{{0, -1}}, {true}, 0};
@@ -190,7 +189,7 @@ void self_check() {
 }
 
 template<int W>
-void check_compression() {
+inline void check_compression() {
     mt19937 rng(278 + W);
     for (int trial = 0; trial < 90; ++trial) {
         int s = 32 + rng() % 65;
@@ -249,8 +248,57 @@ void check_compression() {
     }
 }
 
+inline void check_periods() {
+    DFA<4> tail{{{1, 1, -1, -1}, {2, 2, 2, -1}, {3, -1, -1, -1}, {1, 1, 1, 1}}, {1, 0, 1, 1}, 0};
+    DFA<4> periodic{{{1, 1, 2, -1}, {3, 3, -1, -1}, {4, 4, -1, -1}, {1, 1, -1, -1},
+                     {2, 2, -1, -1}}, {1, 1, 0, 0, 1}, 0};
+    DFA<4> different = periodic;
+    different.next[4][2] = 2;
+    for (auto &a : {tail, periodic, different}) {
+        DFAWordCounter<4> counter(a);
+        for (ll n : {0LL, 1LL, 2LL, 3LL, 4LL, 7LL, 8LL, 9LL, 10LL, 101LL, LLONG_MAX}) {
+            mint expected = dense(a, n);
+            assert(count_words(a, n) == expected);
+            assert(counter.count(n) == expected);
+        }
+    }
+    DFA<3> subset{vector<array<int, 3>>(4096), vector<char>(4096), 0};
+    subset.next[0] = {0, 1, -1};
+    subset.next[1] = {1, 1, -1};
+    subset.accept[1] = true;
+    DFAWordCounter<3> counter(subset);
+    for (ll n : {0LL, 3LL, 4LL, 8191LL, 8192LL, LLONG_MAX}) {
+        mint expected = mint(2).pow(n) - 1;
+        assert(count_words(subset, n) == expected);
+        assert(counter.count(n) == expected);
+    }
+}
+
+inline void check_long_recurrence() {
+    for (int k : {1, 2, 15, 16, 17, 30, 31, 32, 127, 128, 2048}) {
+        DFA<2> a{vector<array<int, 2>>(k + 1), vector<char>(k + 1), 0};
+        for (int i = 0; i <= k; ++i) a.next[i] = {i, i < k ? i + 1 : -1};
+        a.accept[k] = true;
+        const DFAWordCounter<2> counter(a);
+        mint fact = 1;
+        for (int i = 1; i <= k; ++i) fact *= i;
+        for (ll n : {2LL * k + 2, LLONG_MAX, ll(ntt_mod) - 1, ll(ntt_mod), ll(ntt_mod) + k}) {
+            mint expected = 1;
+            for (int i = 0; i < k; ++i) expected *= mint(n - i);
+            expected /= fact;
+            assert(counter.count(n) == expected);
+            if (n == LLONG_MAX) assert(count_words(a, n) == expected);
+        }
+        auto copy = counter;
+        assert(copy.count(k) == mint(1));
+        assert(copy.count(LLONG_MAX - 1) == counter.count(LLONG_MAX - 1));
+    }
+}
+
 int main() {
     self_check();
+    check_periods();
+    check_long_recurrence();
     check_compression<6>();
     check_compression<26>();
     check_compression<64>();

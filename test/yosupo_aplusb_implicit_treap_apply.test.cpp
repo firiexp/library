@@ -3,9 +3,10 @@
 #include <algorithm>
 #include <array>
 #include <cassert>
+#include <initializer_list>
 #include <random>
 #include <string>
-#include <tuple>
+#include <type_traits>
 #include <utility>
 #include <vector>
 using namespace std;
@@ -25,7 +26,7 @@ struct StringAffine {
     static L l() { return {1, 0}; }
 };
 
-void check_both(ImplicitTreap<StringAffine> &tr, const string &expected, int l, int r) {
+inline void check_both(ImplicitTreap<StringAffine> &tr, const string &expected, int l, int r) {
     auto [forward, backward] = tr.fold_both(l, r);
     string part = expected.substr(l, r - l);
     assert(forward == part);
@@ -34,7 +35,7 @@ void check_both(ImplicitTreap<StringAffine> &tr, const string &expected, int l, 
     assert(tr.all_fold() == expected);
 }
 
-void check_vector(ImplicitTreap<StringAffine> &tr, const string &expected) {
+inline void check_vector(ImplicitTreap<StringAffine> &tr, const string &expected) {
     vector<string> oracle;
     for (char c : expected) oracle.emplace_back(1, c);
     int root = tr.root;
@@ -47,7 +48,7 @@ void check_vector(ImplicitTreap<StringAffine> &tr, const string &expected) {
     for (int i = 0; i < tr.size(); ++i) assert(tr.get(i) == oracle[i]);
 }
 
-void check_move(ImplicitTreap<StringAffine> &tr, string &expected, int l, int r, int k) {
+inline void check_move(ImplicitTreap<StringAffine> &tr, string &expected, int l, int r, int k) {
     auto count = tr.nodes.size(), capacity = tr.nodes.capacity();
     auto free_nodes = tr.free_nodes;
     auto rng_state = tr.rng_state;
@@ -60,7 +61,7 @@ void check_move(ImplicitTreap<StringAffine> &tr, string &expected, int l, int r,
     assert(tr.size() == (int)expected.size() && tr.all_fold() == expected);
 }
 
-void move_boundaries() {
+inline void move_boundaries() {
     for (int n = 0; n <= 8; ++n) {
         vector<string> values;
         for (int i = 0; i < n; ++i) values.emplace_back(1, 'a' + i);
@@ -92,7 +93,7 @@ void move_boundaries() {
     }
 }
 
-void mixed_operations() {
+inline void mixed_operations() {
     mt19937 rng(198), ranges(797);
     for (int initial = 0; initial <= 70; ++initial) {
         string expected(initial, '\0');
@@ -180,7 +181,7 @@ struct CountedSum {
 };
 
 template<bool commutative>
-void leaf_application() {
+inline void leaf_application() {
     ImplicitTreap<CountedSum, commutative> tr(vector<CountedSum::T>{ {2, 1}});
     CountedSum::calls = 0;
     tr.apply(0, 1, 3);
@@ -199,7 +200,7 @@ void leaf_application() {
     assert((tr.all_fold() == CountedSum::T{9, 1}));
 }
 
-void whole_and_empty_ranges() {
+inline void whole_and_empty_ranges() {
     constexpr int n = 100000;
     ImplicitTreap<CountedSum> tr(vector<CountedSum::T>(n, {0, 1}));
     for (int i = 0; i < 1000; ++i) {
@@ -215,7 +216,7 @@ void whole_and_empty_ranges() {
     }
 }
 
-void insertion_and_erasure() {
+inline void insertion_and_erasure() {
     mt19937 rng(254);
     for (bool equal_priority : {false, true}) {
         ImplicitTreap<StringAffine> tr;
@@ -280,7 +281,7 @@ void insertion_and_erasure() {
     }
 }
 
-void delayed_operations() {
+inline void delayed_operations() {
     mt19937 rng(9876);
     for (int n : {1, 2, 31, 32, 33, 255, 514}) {
         vector<CountedSum::T> v(n);

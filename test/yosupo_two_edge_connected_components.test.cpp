@@ -2,12 +2,17 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cstddef>
+#include <limits>
+#include <numeric>
+#include <utility>
 #include <vector>
 using namespace std;
 
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <system_error>
 #include <type_traits>
 
 #include <charconv>
@@ -28,12 +33,8 @@ int main() {
     }
 
     int k = g.build();
-    auto comp = g.out;
-    for (auto &&v : comp) sort(v.begin(), v.end());
-    sort(comp.begin(), comp.end());
-
     pr.puts(k);
-    for (auto &&v : comp) {
+    for (auto v : g.out) {
         pr.print((int)v.size());
         for (auto &&x : v) {
             pr.print(' ');

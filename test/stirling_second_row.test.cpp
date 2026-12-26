@@ -21,7 +21,7 @@ int main() {
         expected[0] = 0;
     }
     for (ll n : {1LL, 2LL, 998244352LL, 998244353LL, 998244354LL, LLONG_MAX - 1, LLONG_MAX}) {
-        assert(stirling_second_row(n, 0) == vector<mint>({0}));
+        assert(stirling_second_row(n, 0) == vector<mint>{0});
         auto row = stirling_second_row(n, 20);
         assert(row[0] == mint(0) && row[1] == mint(1));
         assert(row[2] == mint(2).pow(n - 1) - mint(1));

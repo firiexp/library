@@ -5,16 +5,26 @@
 
 namespace wavelet_matrix_detail {
 
+inline int count_bits(unsigned long long x) {
+#if defined(__GNUC__) || defined(__clang__)
+    return __builtin_popcountll(x);
+#else
+    int n = 0;
+    for (; x; x &= x - 1) ++n;
+    return n;
+#endif
+}
+
 inline int popcount(unsigned long long x) {
 #if FIRIEXP_HAS_X86_SIMD
     if (FIRIEXP_SIMD_HAS_POPCNT()) {
         unsigned long long result;
-        __asm__("popcnt{q %1, %0| %0, %1}"
-                : "=r"(result) : "r"(x) : "cc");
+        __asm__ volatile("popcnt{q %1, %0| %0, %1}"
+                         : "=r"(result) : "r"(x) : "cc");
         return (int)result;
     }
 #endif
-    return __builtin_popcountll(x);
+    return count_bits(x);
 }
 
 inline void popcount_pair(unsigned long long x,
@@ -23,172 +33,142 @@ inline void popcount_pair(unsigned long long x,
 #if FIRIEXP_HAS_X86_SIMD
     if (FIRIEXP_SIMD_HAS_POPCNT()) {
         unsigned long long x_result, y_result;
-        __asm__("popcnt{q %1, %0| %0, %1}"
-                : "=r"(x_result) : "r"(x) : "cc");
-        __asm__("popcnt{q %1, %0| %0, %1}"
-                : "=r"(y_result) : "r"(y) : "cc");
+        __asm__ volatile("popcnt{q %1, %0| %0, %1}"
+                         : "=r"(x_result) : "r"(x) : "cc");
+        __asm__ volatile("popcnt{q %1, %0| %0, %1}"
+                         : "=r"(y_result) : "r"(y) : "cc");
         x_count = (int)x_result;
         y_count = (int)y_result;
         return;
     }
 #endif
-    x_count = __builtin_popcountll(x);
-    y_count = __builtin_popcountll(y);
+    x_count = count_bits(x);
+    y_count = count_bits(y);
 }
 
-template<bool UsePopcount = false>
+template<bool UsePopcount = false, bool Padded = false>
 inline void rank1_pair(const unsigned long long *row,
                        const int *row_pref,
                        int l, int r, int &l1, int &r1) {
-    int l_block = l >> 6;
-    l1 = row_pref[l_block];
-    int l_rem = l & 63;
-    int r_block = r >> 6;
-    r1 = row_pref[r_block];
-    int r_rem = r & 63;
-    if (UsePopcount && l_rem && r_rem) {
-        int l_count, r_count;
-        popcount_pair(
-                row[l_block] & ((1ULL << l_rem) - 1),
-                row[r_block] & ((1ULL << r_rem) - 1),
-                l_count, r_count);
-        l1 += l_count;
-        r1 += r_count;
-        return;
-    }
-    if (l_rem) {
-        auto word = row[l_block] & ((1ULL << l_rem) - 1);
-        l1 += UsePopcount ? popcount(word) : __builtin_popcountll(word);
-    }
-    if (r_rem) {
-        auto word = row[r_block] & ((1ULL << r_rem) - 1);
-        r1 += UsePopcount ? popcount(word) : __builtin_popcountll(word);
+    l1 = row_pref[l >> 6];
+    r1 = row_pref[r >> 6];
+    auto bits = [&](int p) { return row[p >> 6] & ((1ULL << (p & 63)) - 1); };
+    if constexpr (UsePopcount) {
+        if (Padded || ((l & 63) && (r & 63))) {
+            int x, y;
+            popcount_pair(bits(l), bits(r), x, y);
+            l1 += x;
+            r1 += y;
+        } else {
+            if (l & 63) l1 += popcount(bits(l));
+            if (r & 63) r1 += popcount(bits(r));
+        }
+    } else {
+        if (Padded || (l & 63)) l1 += count_bits(bits(l));
+        if (Padded || (r & 63)) r1 += count_bits(bits(r));
     }
 }
 
 #if FIRIEXP_HAS_X86_SIMD
 __attribute__((target("popcnt,bmi2")))
 inline void rank1_pair_bmi2(const unsigned long long *row, const int *row_pref, int l, int r,
-                                   int &l1, int &r1) {
-    int l_block = l >> 6;
-    l1 = row_pref[l_block] + __builtin_popcountll(__builtin_ia32_bzhi_di(row[l_block], l & 63));
-
-    int r_block = r >> 6;
-    r1 = row_pref[r_block] + __builtin_popcountll(__builtin_ia32_bzhi_di(row[r_block], r & 63));
+                            int &l1, int &r1) {
+    l1 = row_pref[l >> 6] + count_bits(__builtin_ia32_bzhi_di(row[l >> 6], l & 63));
+    r1 = row_pref[r >> 6] + count_bits(__builtin_ia32_bzhi_di(row[r >> 6], r & 63));
 }
 #endif
 
-template <class U>
-auto encode_key(U x) -> typename make_unsigned<U>::type {
-    using Key = typename make_unsigned<U>::type;
-    Key key = static_cast<Key>(x);
-    if constexpr (is_signed<U>::value) key ^= (Key(1) << (sizeof(U) * 8 - 1));
-    return key;
-}
-
 template<class T>
-void compress_generic(const vector<T> &v, vector<int> &cur, vector<T> &vals) {
-    int n = (int)v.size();
-    vector<pair<T, int>> ord(n);
-    for (int i = 0; i < n; ++i) ord[i] = {v[i], i};
-    sort(ord.begin(), ord.end(), [](const pair<T, int> &a, const pair<T, int> &b) {
-        return a.first < b.first;
-    });
+inline void compress_generic(const vector<T> &v, vector<int> &cur, vector<T> &vals) {
+    int n = v.size();
     vals.clear();
     vals.reserve(n);
-    for (int i = 0; i < n; ++i) {
-        if (vals.empty() || vals.back() < ord[i].first || ord[i].first < vals.back()) {
-            vals.push_back(ord[i].first);
+    if constexpr (is_integral_v<T> || is_floating_point_v<T>) {
+        vector<pair<T, int>> ord(n);
+        for (int i = 0; i < n; ++i) ord[i] = {v[i], i};
+        sort(ord.begin(), ord.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
+        for (const auto &[x, i] : ord) {
+            if (vals.empty() || vals.back() < x) vals.push_back(x);
+            cur[i] = int(vals.size()) - 1;
         }
-        cur[ord[i].second] = (int)vals.size() - 1;
+    } else {
+        vector<int> ord(n);
+        for (int i = 0; i < n; ++i) ord[i] = i;
+        sort(ord.begin(), ord.end(), [&](int i, int j) { return v[i] < v[j]; });
+        for (int i : ord) {
+            if (vals.empty() || vals.back() < v[i]) vals.push_back(v[i]);
+            cur[i] = int(vals.size()) - 1;
+        }
     }
 }
 
 template<class T>
-void compress_small_integral(const vector<T> &v, vector<int> &cur, vector<T> &vals) {
-    if (all_of(v.begin(), v.end(), [&](T x) { return x == v[0]; })) {
-        vals.assign(1, v[0]);
-        fill(cur.begin(), cur.end(), 0);
-    } else compress_generic(v, cur, vals);
-}
-
-template<class T>
-void compress_integral(const vector<T> &v, vector<int> &cur, vector<T> &vals) {
-    int n = (int)v.size();
-    using Key = typename make_unsigned<T>::type;
-    vector<Key> keys(n);
-    vector<int> ord(n), buf(n);
-    Key min_key = encode_key(v[0]);
-    Key max_key = min_key;
-    for (int i = 0; i < n; ++i) {
-        keys[i] = encode_key(v[i]);
-        ord[i] = i;
-        min_key = min(min_key, keys[i]);
-        max_key = max(max_key, keys[i]);
-    }
-
-    const int B = 16;
-    const int MASK = (1 << B) - 1;
-    const int bucket_count = 1 << B;
-    auto pass_count = [&](Key x) {
-        int passes = 0;
-        while (x) {
-            ++passes;
-            x >>= B;
-        }
-        return passes;
-    };
-    int passes = pass_count(min_key ^ max_key);
-    int normalized_passes = pass_count(max_key - min_key);
-    if (normalized_passes < passes) {
-        for (int i = 0; i < n; ++i) keys[i] -= min_key;
-        passes = normalized_passes;
-    }
-
-    vector<int> cnt(passes ? bucket_count : 0);
-    for (int pass = 0; pass < passes; ++pass) {
-        fill(cnt.begin(), cnt.end(), 0);
-        int shift = pass * B;
-        for (int i = 0; i < n; ++i) ++cnt[(keys[ord[i]] >> shift) & MASK];
-        int sum = 0;
-        for (int i = 0; i < bucket_count; ++i) {
-            int count = cnt[i];
-            cnt[i] = sum;
-            sum += count;
-        }
+inline void compress_integral(const vector<T> &v, vector<int> &cur, vector<T> &vals) {
+    int n = v.size();
+    if (is_sorted(v.begin(), v.end())) {
+        vals.clear();
+        vals.reserve(n);
         for (int i = 0; i < n; ++i) {
-            int id = ord[i];
-            buf[cnt[(keys[id] >> shift) & MASK]++] = id;
+            if (!i || v[i - 1] != v[i]) vals.push_back(v[i]);
+            cur[i] = int(vals.size()) - 1;
         }
-        ord.swap(buf);
+        return;
     }
-
+    using U = conditional_t<(sizeof(T) <= 4), unsigned, unsigned long long>;
+    T low = v[0], high = low;
+    for (T x : v) {
+        low = min(low, x);
+        high = max(high, x);
+        if (n <= 1024 && U(high) - U(low) > v.size()) return compress_generic(v, cur, vals);
+    }
+    U width = U(high) - U(low);
     vals.clear();
-    vals.reserve(n);
-    bool has_prev = false;
-    Key prev = 0;
-    for (int i = 0; i < n; ++i) {
-        int id = ord[i];
-        if (!has_prev || keys[id] != prev) {
-            vals.push_back(v[id]);
-            prev = keys[id];
-            has_prev = true;
+    if (width <= v.size()) {
+        vector<int> rank(width + 1, -1);
+        for (int i = 0; i < n; ++i) rank[U(v[i]) - U(low)] = i;
+        vals.reserve(width + 1);
+        for (int &i : rank) if (i >= 0) {
+            vals.push_back(v[i]);
+            i = int(vals.size()) - 1;
         }
-        cur[id] = (int)vals.size() - 1;
+        for (int i = 0; i < n; ++i) cur[i] = rank[U(v[i]) - U(low)];
+        return;
     }
+    const int bits = n < 65536 ? 11 : 16;
+    const unsigned mask = (1u << bits) - 1;
+    vector<int> count(mask + 1), buf(n);
+    for (int i = 0; i < n; ++i) cur[i] = i;
+    for (int shift = 0; width; shift += bits, width >>= bits) {
+        auto digit = [&](T x) { return (U(x) - U(low)) >> shift & mask; };
+        int buckets = width > mask ? mask + 1 : width + 1;
+        fill_n(count.begin(), buckets, 0);
+        for (T x : v) ++count[digit(x)];
+        int sum = 0;
+        for (int i = 0; i < buckets; ++i) {
+            int c = count[i];
+            count[i] = sum;
+            sum += c;
+        }
+        for (int i : cur) buf[count[digit(v[i])]++] = i;
+        cur.swap(buf);
+    }
+    vals.reserve(n);
+    for (int i : cur) {
+        if (vals.empty() || vals.back() != v[i]) vals.push_back(v[i]);
+        buf[i] = int(vals.size()) - 1;
+    }
+    cur.swap(buf);
 }
 
 template<class T>
-void compress_values(const vector<T> &v, vector<int> &cur, vector<T> &vals) {
-    int n = (int)v.size();
+inline void compress_values(const vector<T> &v, vector<int> &cur, vector<T> &vals) {
+    cur.resize(v.size());
     if (v.empty()) {
         vals.clear();
         return;
     }
-    if constexpr (is_integral<T>::value && !is_same<T, bool>::value && sizeof(T) <= 8) {
-        if (n <= 1024) compress_small_integral(v, cur, vals);
-        else compress_integral(v, cur, vals);
-    }
+    if constexpr (is_integral_v<T> && !is_same_v<T, bool> && sizeof(T) <= 8)
+        compress_integral(v, cur, vals);
     else compress_generic(v, cur, vals);
 }
 

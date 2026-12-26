@@ -2,20 +2,17 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cstddef>
+#include <initializer_list>
 #include <limits>
 #include <random>
 #include <string>
 #include <type_traits>
+#include <utility>
 #include <vector>
 using namespace std;
 
 #include "../datastructure/wavelet_matrix/weighted_wavelet_matrix.cpp"
-
-#include <cstdio>
-#include <cstring>
-
-#include <charconv>
-#include "../util/basic/fastio.cpp"
 
 using ll = long long;
 
@@ -24,7 +21,7 @@ struct BruteResult {
     ll sum;
 };
 
-BruteResult brute_less(const vector<ll> &values, const vector<ll> &weights,
+inline BruteResult brute_less(const vector<ll> &values, const vector<ll> &weights,
                        int l, int r, ll x, bool equal) {
     BruteResult res{0, 0};
     for (int i = l; i < r; ++i) {
@@ -37,7 +34,7 @@ BruteResult brute_less(const vector<ll> &values, const vector<ll> &weights,
 }
 
 template<class T, class U>
-void check_kth(const WeightedWaveletMatrix<T, U> &wm,
+inline void check_kth(const WeightedWaveletMatrix<T, U> &wm,
                const vector<T> &values, const vector<U> &weights,
                int l, int r, const vector<int> &orders) {
     vector<int> order;
@@ -56,7 +53,7 @@ void check_kth(const WeightedWaveletMatrix<T, U> &wm,
 }
 
 template <class T>
-void check_cursor_tree(const WeightedWaveletMatrix<T, ll> &wm,
+inline void check_cursor_tree(const WeightedWaveletMatrix<T, ll> &wm,
                        typename WeightedWaveletMatrix<T, ll>::Cursor cur,
                        const vector<pair<T, ll>> &items) {
     ll sum = 0;
@@ -79,7 +76,7 @@ void check_cursor_tree(const WeightedWaveletMatrix<T, ll> &wm,
     assert(cur.count() == (int)items.size() && cur.sum() == sum);
 }
 
-void check_two_ranges(const WeightedWaveletMatrix<ll, ll> &wm,
+inline void check_two_ranges(const WeightedWaveletMatrix<ll, ll> &wm,
                       const vector<ll> &values, const vector<ll> &weights,
                       int l1, int r1, int l2, int r2, int k) {
     vector<ll> sorted;
@@ -110,7 +107,7 @@ void check_two_ranges(const WeightedWaveletMatrix<ll, ll> &wm,
     assert(sum == expected_sum);
 }
 
-void check_random() {
+inline void check_random() {
     mt19937_64 rng(0);
     for (int tc = 0; tc < 1000; ++tc) {
         const int sizes[] = {0, 1, 2, 3, 63, 64, 65, 127, 128, 129};
@@ -140,7 +137,12 @@ void check_random() {
         WeightedWaveletMatrix<ll, ll> wm_index;
         wm_index.build_from_index(index, sorted_values, weights);
         size_t sum_size = 0;
-        for (int mid : wm.mid) sum_size += mid + 1;
+        for (int d = 0; d < (int)wm.mid.size(); ++d) {
+            int zeros = 0;
+            for (int x : index) zeros += !(x >> (wm.lg - d - 1) & 1);
+            assert(wm.mid[d] == zeros);
+            sum_size += (d + 1 == wm.lg ? n : zeros) + 1;
+        }
         assert(wm.zero_sum.size() == sum_size);
         assert(wm_index.zero_sum.size() == sum_size);
 
@@ -169,6 +171,15 @@ void check_random() {
             assert(got_less_equal.count == less_equal.count && got_less_equal.sum == less_equal.sum);
             assert(wm.count_less_equal(l, r, x) == less_equal.count);
             assert(wm.sum_less_equal(l, r, x) == less_equal.sum);
+            auto equal = wm.count_sum_equal(l, r, x);
+            assert(equal.count == less_equal.count - less.count && equal.sum == less_equal.sum - less.sum);
+            if (l < r) {
+                ll key = values[l + rng() % (r - l)];
+                auto same = brute_less(values, weights, l, r, key, true);
+                auto low = brute_less(values, weights, l, r, key, false);
+                assert(wm.freq(l, r, key) == same.count - low.count);
+                assert(wm.sum_equal(l, r, key) == same.sum - low.sum);
+            }
 
             int xi = (int)(rng() % (sorted_values.size() + 5)) - 2;
             BruteResult index_less{0, 0};
@@ -209,7 +220,20 @@ void check_random() {
     }
 }
 
-void check_generic_value() {
+inline void check_bool() {
+    vector<bool> v{true, false, false, true};
+    vector<ll> w{1, -2, 3, 4};
+    const WeightedWaveletMatrix<bool, ll> wm(v, w);
+    auto children = wm.split(wm.range_cursor(0, 4));
+    static_assert(is_same_v<decltype(children.low.value()), bool>);
+    assert(!children.low.value() && children.high.value());
+    assert(children.low.sum() == 1 && children.high.sum() == 5);
+    assert(wm.sum_less_equal(0, 4, false) == 1);
+    assert(wm.sum_equal(1, 4, true) == 4);
+    check_kth(wm, v, w, 0, 4, {0, 1, 2, 3});
+}
+
+inline void check_generic_value() {
     vector<string> values{"bb", "aa", "cc", "aa"};
     vector<ll> weights{3, -2, 5, 7};
     WeightedWaveletMatrix<string, ll> wm(values, weights);
@@ -219,7 +243,7 @@ void check_generic_value() {
     check_kth(wm, values, weights, 0, 4, {0, 1, 2, 3});
 }
 
-void check_value_ranges() {
+inline void check_value_ranges() {
     vector<int> bounds{numeric_limits<int>::min(), -2, -1, 0, 1, 2, numeric_limits<int>::max()};
     vector<int> values{2, bounds.front(), 2, 0, bounds.back(), -2, 2};
     vector<ll> weights{8, -14, 0, 3, 1LL << 40, 5, -9};
@@ -251,7 +275,7 @@ void check_value_ranges() {
     }
 }
 
-void check_integral_widths() {
+inline void check_integral_widths() {
     vector<signed char> values{-128, 127, 0, -1, 0};
     vector<int> weights{1, 2, 4, 8, 16};
     WeightedWaveletMatrix<signed char, int> wm(values, weights);
@@ -260,7 +284,7 @@ void check_integral_widths() {
     check_kth(wm, values, weights, 0, 5, {0, 1, 2, 3, 4});
 }
 
-void check_kth_all_ranges() {
+inline void check_kth_all_ranges() {
     for (const vector<int> &values : {vector<int>{-2, 3, 3, -2, 0, 3}, vector<int>(5, -7)}) {
         vector<__int128_t> weights{3, -5, 0, 7, -11, 19};
         weights.resize(values.size());
@@ -297,7 +321,7 @@ void check_kth_all_ranges() {
     }
 }
 
-void check_weighted_kth() {
+inline void check_weighted_kth() {
     const ll big = 1LL << 40;
     WeightedWaveletMatrix<int, ll> wm({0, 1, 3, 9}, {-1, big, 0, big});
     assert(wm.weighted_kth(1, 4, big - 1) == 1);
@@ -327,9 +351,41 @@ void check_weighted_kth() {
     }
 }
 
+inline void check_sparse_indices() {
+    vector<ll> vals(32769);
+    for (int i = 0; i < (int)vals.size(); ++i) vals[i] = 5LL * i - 100;
+    vals.front() = numeric_limits<ll>::min();
+    vals.back() = numeric_limits<ll>::max();
+    WeightedWaveletMatrix<ll, ll> wm;
+    for (int n : {23, 24, 25, 64, 128, 1025, 0, 17}) {
+        vector<int> idx;
+        vector<ll> v, w;
+        for (int i = 0; i < n; ++i) {
+            idx.push_back(i < 25 ? i % 4 : i % 3 ? i * 31 % 32768 : 32768);
+            v.push_back(vals[idx.back()]);
+            w.push_back(1 + i % 19);
+        }
+        wm.build_from_index(idx, vals, w);
+        for (int x : {0, 1, 2, 3, 4, 8, 8192, 32767, 32768}) {
+            auto a = wm.count_sum_less(0, n, vals[x]);
+            auto b = brute_less(v, w, 0, n, vals[x], false);
+            assert(a.count == b.count && a.sum == b.sum);
+            auto c = brute_less(v, w, 0, n, vals[x], true);
+            assert(wm.freq(0, n, vals[x]) == c.count - b.count);
+            assert(wm.sum_equal(0, n, vals[x]) == c.sum - b.sum);
+        }
+        if (n) {
+            check_kth(wm, v, w, 0, n, {0, 2, n / 2, n - 1});
+            assert(wm.weighted_kth(0, n, 0) == vals[0]);
+        }
+    }
+}
+
 int main() {
+    check_sparse_indices();
     check_weighted_kth();
     WeightedWaveletMatrix<ll, ll> empty;
+    static_assert(is_same_v<decltype(empty.range_cursor(0, 0).value()), const ll &>);
     check_cursor_tree(empty, empty.range_cursor(0, 0), {});
     assert(empty.sum_k_smallest(0, 0, 0) == 0);
     assert(empty.count_sum_equal(0, 0, 0).count == 0);
@@ -337,6 +393,7 @@ int main() {
     check_random();
     check_value_ranges();
     check_generic_value();
+    check_bool();
     check_integral_widths();
     check_kth_all_ranges();
 

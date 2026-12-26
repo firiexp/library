@@ -23,13 +23,12 @@ struct WeightedWaveletMatrix {
 
         const WeightedWaveletMatrix *owner_;
         int depth_, l_, r_, value_index_;
-        size_t sum_offset_;
         CountSum all_;
 
         Cursor(const WeightedWaveletMatrix *owner, int depth, int l, int r,
-               int value_index, size_t sum_offset, CountSum all)
+               int value_index, CountSum all)
             : owner_(owner), depth_(depth), l_(l), r_(r), value_index_(value_index),
-              sum_offset_(sum_offset), all_(all) {}
+              all_(all) {}
 
     public:
         int count() const { return all_.count; }
@@ -38,7 +37,7 @@ struct WeightedWaveletMatrix {
         bool empty() const { return all_.count == 0; }
         bool is_leaf() const { return depth_ == owner_->lg; }
 
-        const T &value() const {
+        typename vector<T>::const_reference value() const {
             assert(is_leaf() && !empty());
             return owner_->vals[value_index_];
         }
@@ -55,245 +54,287 @@ struct WeightedWaveletMatrix {
     vector<int> pref;
     vector<U> zero_sum;
     vector<U> base_sum;
-    vector<U> leaf_sum;
     vector<T> vals;
 
     WeightedWaveletMatrix() : n(0), lg(0), blocks(0) {}
     WeightedWaveletMatrix(const vector<T> &v, const vector<U> &w) { build(v, w); }
 
 private:
+    using Key = unsigned long long;
+    vector<int> start, tail;
+    vector<size_t> offset;
+    vector<U> weights;
+    int height = 0;
+    int shift_ = 0;
+
+    void build_index() {
+        start.clear();
+        if constexpr (is_integral_v<T> && sizeof(T) <= 8) {
+            int m = vals.size();
+            if (m < 2) return;
+            Key base = vals[0], span = Key(vals.back()) - base;
+            shift_ = 0;
+            while ((span >> shift_) > vals.size() / 4 + 8) ++shift_;
+            start.resize((span >> shift_) + 2);
+            int j = 0;
+            for (int i = 0; i < m; ++i) {
+                int bucket = (Key(vals[i]) - base) >> shift_;
+                while (j <= bucket) start[j++] = i;
+            }
+            start[j] = m;
+        }
+    }
+
+    template<bool Upper = false>
+    int bound(const T &x) const {
+        auto a = vals.begin(), b = vals.end();
+        if constexpr (is_integral_v<T> && sizeof(T) <= 8) {
+            if (!start.empty()) {
+                if (x < vals[0]) return 0;
+                Key i = (Key(x) - Key(vals[0])) >> shift_;
+                if (i >= start.size() - 1) return vals.size();
+                if (!shift_) return start[i + Upper];
+                b = a + start[i + 1];
+                a += start[i];
+            }
+        }
+        if constexpr (Upper) return upper_bound(a, b, x) - vals.begin();
+        else return lower_bound(a, b, x) - vals.begin();
+    }
+
 #if FIRIEXP_HAS_X86_SIMD
     __attribute__((target("avx512f,avx512vl,popcnt")))
-    void build_level_avx512(const int *cur, const long long *w, int shift,
-                            unsigned long long *row, int *row_pref,
-                            int *nxt, long long *nxt_w) const {
-        __m512i mask_bit = _mm512_set1_epi32(1 << shift);
-        for (int block = 0; block < blocks; ++block) {
-            int begin = block << 6, end = min(begin + 64, n);
-            unsigned long long word = 0;
-            int i = begin;
-            for (; i + 16 <= end; i += 16) {
-                __m512i x = _mm512_loadu_si512(cur + i);
-                word |= (unsigned long long)_mm512_test_epi32_mask(x, mask_bit) << (i - begin);
-            }
-            for (; i < end; ++i) word |= (unsigned long long)((cur[i] >> shift) & 1) << (i - begin);
-            row[block] = word;
-            row_pref[block + 1] = row_pref[block] + __builtin_popcountll(word);
-        }
-        int zero_cnt = n - row_pref[blocks];
-        int zi = 0, oi = zero_cnt;
+    int scatter(const int *v, const long long *w, int shift, Key *row,
+                int *next, long long *out, int &z, int &o) const {
+        auto bitmask = _mm256_set1_epi32(1 << shift);
         int i = 0;
-        for (; i + 8 <= n; i += 8) {
-            __mmask8 mask = row[i >> 6] >> (i & 63);
-            __m256i x = _mm256_loadu_si256((const __m256i *)(cur + i));
-            __m512i y = _mm512_loadu_si512(w + i);
-            _mm256_mask_compressstoreu_epi32(nxt + zi, ~mask, x);
-            _mm256_mask_compressstoreu_epi32(nxt + oi, mask, x);
-            _mm512_mask_compressstoreu_epi64(nxt_w + zi, ~mask, y);
-            _mm512_mask_compressstoreu_epi64(nxt_w + oi, mask, y);
-            int count = __builtin_popcount(mask);
-            oi += count;
-            zi += 8 - count;
+        for (; i <= n - 8; i += 8) {
+            auto x = _mm256_loadu_si256((const __m256i *)(v + i));
+            auto y = _mm512_loadu_si512(w + i);
+            auto m = _mm256_test_epi32_mask(x, bitmask);
+            row[i >> 6] |= Key(m) << (i & 63);
+            _mm256_mask_compressstoreu_epi32(next + z, ~m, x);
+            _mm256_mask_compressstoreu_epi32(next + o, m, x);
+            _mm512_mask_compressstoreu_epi64(out + z, ~m, y);
+            _mm512_mask_compressstoreu_epi64(out + o, m, y);
+            int k = __builtin_popcount(m);
+            o += k;
+            z += 8 - k;
         }
-        for (; i < n; ++i) {
-            int dst = ((row[i >> 6] >> (i & 63)) & 1) ? oi++ : zi++;
-            nxt[dst] = cur[i];
-            nxt_w[dst] = w[i];
-        }
+        return i;
     }
 #endif
 
-public:
-    void build_from_index_internal(vector<int> cur, const vector<U> &w) {
-        n = (int)cur.size();
+    void build_indexed(vector<int> cur, const vector<U> &w) {
+        assert(cur.size() == w.size() && max(cur.size(), vals.size()) < numeric_limits<int>::max());
+        assert(adjacent_find(vals.begin(), vals.end(),
+                             [](const T &a, const T &b) { return !(a < b); }) == vals.end());
+        build_index();
+        n = cur.size();
+        int m = vals.size();
+        lg = n > 0;
+        while (n && (1LL << lg) < m) ++lg;
+        blocks = (n >> 6) + bool(n & 63);
+        mid.resize(lg);
+        height = lg;
+        vector<int> freq(m);
+        for (int x : cur) {
+            assert(0 <= x && x < m);
+            ++freq[x];
+        }
+        for (int d = lg - 1; d >= 0; --d) {
+            mid[d] = 0;
+            int most = 0;
+            for (int i = 0; i < m; i += 2) {
+                mid[d] += freq[i];
+                freq[i / 2] = freq[i] + (i + 1 < m ? freq[i + 1] : 0);
+                most = max(most, freq[i / 2]);
+            }
+            if (lg - d >= 3 && most <= 24) height = d;
+            m = (m + 1) / 2;
+        }
+        vector<int>().swap(freq);
+        mid.resize(height);
+        bit.assign(height * blocks + 1, 0);
+        pref.assign(height * (blocks + 1), 0);
         base_sum.assign(n + 1, U());
         for (int i = 0; i < n; ++i) base_sum[i + 1] = base_sum[i] + w[i];
-
-        if (n == 0) {
-            lg = 0;
-            blocks = 0;
-            mid.clear();
-            bit.clear();
-            pref.clear();
-            zero_sum.clear();
-            leaf_sum.clear();
-            return;
+        offset.resize(height);
+        size_t len = 0;
+        for (int d = 0; d < height; ++d) {
+            offset[d] = len;
+            len += size_t(d + 1 == lg ? n : mid[d]) + 1;
         }
-
-        int m = (int)vals.size();
-        lg = 0;
-        while ((1LL << lg) < m) ++lg;
-        if (lg == 0) lg = 1;
-        blocks = (n + 63) >> 6;
-        vector<U> cur_w = w;
-
-        mid.assign(lg, 0);
-        bit.assign(lg * blocks + 1, 0);
-        pref.assign(lg * (blocks + 1), 0);
-        size_t sum_size = lg;
-        for (int x : cur) sum_size += lg - __builtin_popcount((unsigned)x);
-        zero_sum.assign(sum_size, U());
-        vector<int> nxt(n);
-        vector<U> nxt_w(n);
-
-        auto *row_zero_sum = zero_sum.data();
-        for (int d = 0, shift = lg - 1; d < lg; ++d, --shift) {
-            auto *row = bit.data() + d * blocks;
-            auto *row_pref = pref.data() + d * (blocks + 1);
+        zero_sum.assign(len, U());
+        vector<U> cur_w = w, out(n);
+        vector<int> next(n);
+        for (int d = 0; d < height; ++d) {
+            auto row = bit.data() + d * blocks;
+            int shift = lg - d - 1, z = 0, o = mid[d], i = 0;
 #if FIRIEXP_HAS_X86_SIMD
-            bool built = false;
-            if constexpr (is_same<U, long long>::value) {
-                if (FIRIEXP_SIMD_HAS_AVX512F() && FIRIEXP_SIMD_HAS_AVX512VL() &&
-                    FIRIEXP_SIMD_HAS_POPCNT()) {
-                    build_level_avx512(cur.data(), cur_w.data(), shift, row, row_pref, nxt.data(), nxt_w.data());
-                    built = true;
-                }
+            if constexpr (is_same_v<U, long long>) {
+                if (FIRIEXP_SIMD_HAS_AVX512F() && FIRIEXP_SIMD_HAS_AVX512VL() && FIRIEXP_SIMD_HAS_POPCNT())
+                    i = scatter(cur.data(), cur_w.data(), shift, row, next.data(), out.data(), z, o);
             }
-            if (!built)
 #endif
-            {
-                for (int i = 0; i < n; ++i) {
-                    row[i >> 6] |= (unsigned long long)((cur[i] >> shift) & 1) << (i & 63);
-                }
-                for (int i = 0; i < blocks; ++i) row_pref[i + 1] = row_pref[i] + __builtin_popcountll(row[i]);
-                int zero_cnt = n - row_pref[blocks];
-                int zi = 0, oi = zero_cnt;
-                for (int i = 0; i < n; ++i) {
-                    int x = cur[i];
-                    int b = (x >> shift) & 1;
-                    int dst = b ? oi : zi;
-                    nxt[dst] = x;
-                    nxt_w[dst] = cur_w[i];
-                    zi += b ^ 1;
-                    oi += b;
-                }
+            for (; i < n; ++i) {
+                int b = cur[i] >> shift & 1;
+                row[i >> 6] |= Key(b) << (i & 63);
+                int j = b ? o : z;
+                next[j] = cur[i];
+                out[j] = cur_w[i];
+                o += b;
+                z += 1 - b;
             }
-            int zero_cnt = n - row_pref[blocks];
-            mid[d] = zero_cnt;
-            for (int i = 0; i < zero_cnt; ++i) row_zero_sum[i + 1] = row_zero_sum[i] + nxt_w[i];
-            cur.swap(nxt);
-            cur_w.swap(nxt_w);
-            row_zero_sum += zero_cnt + 1;
+            auto cnt = pref.data() + d * (blocks + 1);
+            for (int j = 0; j < blocks; ++j) cnt[j + 1] = cnt[j] + wavelet_matrix_detail::popcount(row[j]);
+            auto s = zero_sum.data() + offset[d];
+            int k = shift ? z : n;
+            for (int j = 0; j < k; ++j) s[j + 1] = s[j] + out[j];
+            cur.swap(next);
+            cur_w.swap(out);
         }
-        leaf_sum.assign(n + 1, U());
-        for (int i = 0; i < n; ++i) leaf_sum[i + 1] = leaf_sum[i] + cur_w[i];
+        if (height < lg) {
+            tail.swap(cur);
+            weights.swap(cur_w);
+        } else {
+            tail.clear();
+            weights.clear();
+        }
     }
 
+public:
     void build(const vector<T> &v, const vector<U> &w) {
-        n = (int)v.size();
-        if (n == 0) {
-            lg = 0;
-            blocks = 0;
-            vals.clear();
-            mid.clear();
-            bit.clear();
-            pref.clear();
-            zero_sum.clear();
-            leaf_sum.clear();
-            base_sum.assign(1, U());
-            return;
-        }
-
-        vector<int> cur(n);
+        vector<int> cur(v.size());
         wavelet_matrix_detail::compress_values(v, cur, vals);
-        build_from_index_internal(move(cur), w);
+        build_indexed(std::move(cur), w);
     }
 
     void build_from_index(const vector<int> &idx, const vector<T> &sorted_vals, const vector<U> &w) {
         vals = sorted_vals;
-        build_from_index_internal(idx, w);
+        build_indexed(idx, w);
     }
 
 private:
-    template <bool NeedSum>
-    CountSum query_less_index_fallback(int l, int r, int xi) const {
-        const int *mid_data = mid.data();
-        const auto *bit_data = bit.data();
-        const int *pref_data = pref.data();
-        const U *zero_sum_data = zero_sum.data();
-        CountSum res{0, U()};
-        for (int d = 0, shift = lg - 1; d < lg; ++d, --shift) {
+    template<bool Sum, bool Equal, auto Rank>
+#if defined(__GNUC__) || defined(__clang__)
+    __attribute__((always_inline))
+#endif
+    CountSum query_impl(int l, int r, int x) const {
+        CountSum ans{0, U()};
+        auto row = bit.data();
+        auto cnt = pref.data();
+        const U *from[32], *to[32];
+        int end = height;
+#if defined(__GNUC__) || defined(__clang__)
+        if constexpr (!Equal) end = min(height, lg - __builtin_ctz(x));
+#endif
+        int k = 0;
+        for (int d = 0; d < end; ++d) {
             int l1, r1;
-            wavelet_matrix_detail::rank1_pair<>(bit_data, pref_data, l, r, l1, r1);
-            int l0 = l - l1, r0 = r - r1;
-            if ((xi >> shift) & 1) {
-                res.count += r0 - l0;
-                if constexpr (NeedSum) res.sum += zero_sum_data[r0] - zero_sum_data[l0];
-                l = mid_data[d] + l1;
-                r = mid_data[d] + r1;
+            Rank(row, cnt, l, r, l1, r1);
+            int a = l - l1, b = r - r1;
+            int h = -(x >> (lg - d - 1) & 1);
+            if constexpr (!Equal) {
+                ans.count += (b - a) & h;
+                if constexpr (Sum) {
+                    auto s = zero_sum.data() + offset[d];
+                    from[k] = s + a;
+                    to[k] = s + b;
+                    k -= h;
+                }
             }
-            else {
-                l = l0;
-                r = r0;
-            }
+            l = (a & ~h) | ((mid[d] + l1) & h);
+            r = (b & ~h) | ((mid[d] + r1) & h);
             if (l == r) break;
-            bit_data += blocks;
-            pref_data += blocks + 1;
-            zero_sum_data += mid_data[d] + 1;
+            row += blocks;
+            cnt += blocks + 1;
         }
-        return res;
+        if (lg > height && end == height) {
+            for (int i = l; i < r; ++i) {
+                bool take = Equal ? tail[i] == x : tail[i] < x;
+                ans.count += take;
+                if constexpr (Sum) ans.sum += take ? weights[i] : U();
+            }
+        } else if constexpr (Equal) {
+            ans.count = r - l;
+            if constexpr (Sum) {
+                auto leaf = zero_sum.end() - (n + 1);
+                ans.sum = leaf[r] - leaf[l];
+            }
+        }
+        if constexpr (Sum && !Equal)
+            for (int i = 0; i < k; ++i) ans.sum += *to[i] - *from[i];
+        return ans;
     }
 
 #if FIRIEXP_HAS_X86_SIMD
-    template <bool NeedSum>
+    template<bool Sum, bool Equal>
     __attribute__((target("popcnt,bmi2")))
-    CountSum query_less_index_bmi2(int l, int r, int xi) const {
-        const int *mid_data = mid.data();
-        const auto *bit_data = bit.data();
-        const int *pref_data = pref.data();
-        const U *zero_sum_data = zero_sum.data();
-        CountSum res{0, U()};
-        for (int d = 0, shift = lg - 1; d < lg; ++d, --shift) {
-            int l1, r1;
-            wavelet_matrix_detail::rank1_pair_bmi2(bit_data, pref_data, l, r, l1, r1);
-            int l0 = l - l1, r0 = r - r1;
-            if ((xi >> shift) & 1) {
-                res.count += r0 - l0;
-                if constexpr (NeedSum) res.sum += zero_sum_data[r0] - zero_sum_data[l0];
-                l = mid_data[d] + l1;
-                r = mid_data[d] + r1;
-            }
-            else {
-                l = l0;
-                r = r0;
-            }
-            if (l == r) break;
-            bit_data += blocks;
-            pref_data += blocks + 1;
-            zero_sum_data += mid_data[d] + 1;
-        }
-        return res;
+    CountSum query_bmi2(int l, int r, int x) const {
+        return query_impl<Sum, Equal, wavelet_matrix_detail::rank1_pair_bmi2>(l, r, x);
     }
 #endif
+
+    template<bool Sum, bool Equal = false>
+    CountSum query(int l, int r, int x) const {
+        assert(0 <= l && l <= r && r <= n);
+        if (l >= r) return {0, U()};
+        if constexpr (!Equal) {
+            if (x <= 0) return {0, U()};
+            if (x >= (int)vals.size()) return {r - l, Sum ? base_sum[r] - base_sum[l] : U()};
+        }
+#if FIRIEXP_HAS_X86_SIMD
+        if (FIRIEXP_SIMD_HAS_POPCNT() && FIRIEXP_SIMD_HAS_BMI2()) return query_bmi2<Sum, Equal>(l, r, x);
+#endif
+        return query_impl<Sum, Equal, wavelet_matrix_detail::rank1_pair<false, true>>(l, r, x);
+    }
+
+    template<bool Sum>
+    CountSum equal(int l, int r, const T &x) const {
+        assert(0 <= l && l <= r && r <= n);
+        int i = bound(x);
+        if (i == (int)vals.size() || x < vals[i]) return {0, U()};
+        return query<Sum, true>(l, r, i);
+    }
 
 public:
     Cursor range_cursor(int l, int r) const {
         assert(0 <= l && l <= r && r <= n);
-        return Cursor(this, 0, l, r, 0, 0,
-                      {r - l, n ? base_sum[r] - base_sum[l] : U()});
+        return Cursor(this, 0, l, r, 0, {r - l, n ? base_sum[r] - base_sum[l] : U()});
     }
 
+#if defined(__GNUC__) || defined(__clang__)
+    __attribute__((always_inline))
+#endif
     Children split(const Cursor &cur) const {
         assert(cur.owner_ == this && !cur.is_leaf());
-        const auto *row = bit.data() + cur.depth_ * blocks;
-        const int *row_pref = pref.data() + cur.depth_ * (blocks + 1);
-        int l1, r1;
-        wavelet_matrix_detail::rank1_pair<>(row, row_pref, cur.l_, cur.r_, l1, r1);
-        int l0 = cur.l_ - l1, r0 = cur.r_ - r1;
-        CountSum low{r0 - l0, zero_sum[cur.sum_offset_ + r0] - zero_sum[cur.sum_offset_ + l0]};
+        int d = cur.depth_, x = cur.value_index_ << 1;
+        int l = cur.l_, r = cur.r_, a = l, b = r;
+        CountSum low{};
+        if (d < height) {
+            int i, j;
+            wavelet_matrix_detail::rank1_pair<true, true>(bit.data() + d * blocks,
+                pref.data() + d * (blocks + 1), l, r, i, j);
+            a -= i;
+            b -= j;
+            auto s = zero_sum.data() + offset[d];
+            low = {b - a, s[b] - s[a]};
+            l = mid[d] + i;
+            r = mid[d] + j;
+        } else {
+            for (int i = l; i < r; ++i) if (tail[i] >> (lg - d - 1) == x) {
+                ++low.count;
+                low.sum += weights[i];
+            }
+        }
         CountSum high{cur.count() - low.count, cur.sum() - low.sum};
-        int depth = cur.depth_ + 1, prefix = cur.value_index_ << 1;
-        size_t offset = cur.sum_offset_ + mid[cur.depth_] + 1;
-        return {
-            Cursor(this, depth, l0, r0, prefix, offset, low),
-            Cursor(this, depth, mid[cur.depth_] + l1, mid[cur.depth_] + r1,
-                   prefix | 1, offset, high)
-        };
+        return {Cursor(this, d + 1, a, b, x, low), Cursor(this, d + 1, l, r, x | 1, high)};
     }
 
     KthResult kth_smallest_with_sum(int l, int r, int k) const {
-        assert(0 <= k && k < r - l);
         auto cur = range_cursor(l, r);
+        assert(0 <= k && k < cur.count());
         U sum{};
         while (!cur.is_leaf()) {
             auto children = split(cur);
@@ -305,7 +346,15 @@ public:
                 cur = children.high;
             }
         }
-        sum += leaf_sum[cur.l_ + k + 1] - leaf_sum[cur.l_];
+        if (height < lg) {
+            for (int i = cur.l_; k >= 0; ++i) if (tail[i] == cur.value_index_) {
+                sum += weights[i];
+                --k;
+            }
+        } else {
+            auto leaf_sum = zero_sum.end() - (n + 1);
+            sum += leaf_sum[cur.l_ + k + 1] - leaf_sum[cur.l_];
+        }
         return {cur.value(), sum};
     }
 
@@ -324,87 +373,44 @@ public:
         return cur.value();
     }
 
-    T kth_smallest(int l, int r, int k) const {
-        return kth_smallest_with_sum(l, r, k).value;
-    }
+    T kth_smallest(int l, int r, int k) const { return kth_smallest_with_sum(l, r, k).value; }
 
     T kth_largest(int l, int r, int k) const {
-        assert(0 <= k && k < r - l);
+        assert(0 <= l && l <= r && r <= n && 0 <= k && k < r - l);
         return kth_smallest(l, r, r - l - 1 - k);
     }
 
     U sum_k_smallest(int l, int r, int k) const {
-        assert(0 <= k && k <= r - l);
+        assert(0 <= l && l <= r && r <= n && 0 <= k && k <= r - l);
         if (k == 0) return U();
         if (k == r - l) return base_sum[r] - base_sum[l];
         return kth_smallest_with_sum(l, r, k - 1).sum;
     }
 
-    CountSum count_sum_less_index(int l, int r, int xi) const {
-        if (xi <= 0 || l >= r || n == 0) return {0, U()};
-        if (xi >= (int)vals.size()) return {r - l, base_sum[r] - base_sum[l]};
-#if FIRIEXP_HAS_X86_SIMD
-        if (FIRIEXP_SIMD_HAS_POPCNT() && FIRIEXP_SIMD_HAS_BMI2()) {
-            return query_less_index_bmi2<true>(l, r, xi);
-        }
-#endif
-        return query_less_index_fallback<true>(l, r, xi);
-    }
+    CountSum count_sum_less_index(int l, int r, int xi) const { return query<true>(l, r, xi); }
 
-    int count_less_index(int l, int r, int xi) const {
-        if (xi <= 0 || l >= r || n == 0) return 0;
-        if (xi >= (int)vals.size()) return r - l;
-#if FIRIEXP_HAS_X86_SIMD
-        if (FIRIEXP_SIMD_HAS_POPCNT() && FIRIEXP_SIMD_HAS_BMI2()) {
-            return query_less_index_bmi2<false>(l, r, xi).count;
-        }
-#endif
-        return query_less_index_fallback<false>(l, r, xi).count;
-    }
+    int count_less_index(int l, int r, int xi) const { return query<false>(l, r, xi).count; }
 
-    CountSum count_sum_less(int l, int r, const T &x) const {
-        int xi = (int)(lower_bound(vals.begin(), vals.end(), x) - vals.begin());
-        return count_sum_less_index(l, r, xi);
-    }
+    CountSum count_sum_less(int l, int r, const T &x) const { return count_sum_less_index(l, r, bound(x)); }
 
-    CountSum count_sum_less_equal(int l, int r, const T &x) const {
-        int xi = (int)(upper_bound(vals.begin(), vals.end(), x) - vals.begin());
-        return count_sum_less_index(l, r, xi);
-    }
+    CountSum count_sum_less_equal(int l, int r, const T &x) const { return count_sum_less_index(l, r, bound<true>(x)); }
 
-    int count_less(int l, int r, const T &x) const {
-        int xi = (int)(lower_bound(vals.begin(), vals.end(), x) - vals.begin());
-        return count_less_index(l, r, xi);
-    }
+    int count_less(int l, int r, const T &x) const { return count_less_index(l, r, bound(x)); }
 
-    int count_less_equal(int l, int r, const T &x) const {
-        int xi = (int)(upper_bound(vals.begin(), vals.end(), x) - vals.begin());
-        return count_less_index(l, r, xi);
-    }
+    int count_less_equal(int l, int r, const T &x) const { return count_less_index(l, r, bound<true>(x)); }
 
-    U sum_less(int l, int r, const T &x) const {
-        return count_sum_less(l, r, x).sum;
-    }
+    U sum_less(int l, int r, const T &x) const { return count_sum_less(l, r, x).sum; }
 
-    U sum_less_equal(int l, int r, const T &x) const {
-        return count_sum_less_equal(l, r, x).sum;
-    }
+    U sum_less_equal(int l, int r, const T &x) const { return count_sum_less_equal(l, r, x).sum; }
 
-    CountSum count_sum_equal(int l, int r, const T &x) const {
-        auto hi = count_sum_less_equal(l, r, x);
-        auto lo = count_sum_less(l, r, x);
-        return {hi.count - lo.count, hi.sum - lo.sum};
-    }
+    CountSum count_sum_equal(int l, int r, const T &x) const { return equal<true>(l, r, x); }
 
-    int freq(int l, int r, const T &x) const {
-        return count_less_equal(l, r, x) - count_less(l, r, x);
-    }
+    int freq(int l, int r, const T &x) const { return equal<false>(l, r, x).count; }
 
-    U sum_equal(int l, int r, const T &x) const {
-        return count_sum_equal(l, r, x).sum;
-    }
+    U sum_equal(int l, int r, const T &x) const { return count_sum_equal(l, r, x).sum; }
 
     CountSum range_count_sum(int l, int r, const T &lower, const T &upper) const {
+        assert(0 <= l && l <= r && r <= n);
         if (l >= r || !(lower < upper)) return {0, U()};
         auto hi = count_sum_less(l, r, upper);
         auto lo = count_sum_less(l, r, lower);
@@ -412,6 +418,7 @@ public:
     }
 
     bool prev_value(int l, int r, const T &upper, T &res) const {
+        assert(0 <= l && l <= r && r <= n);
         if (l >= r) return false;
         int k = count_less(l, r, upper);
         if (!k) return false;
@@ -420,6 +427,7 @@ public:
     }
 
     bool next_value(int l, int r, const T &lower, T &res) const {
+        assert(0 <= l && l <= r && r <= n);
         if (l >= r) return false;
         int k = count_less(l, r, lower);
         if (k == r - l) return false;
@@ -428,13 +436,12 @@ public:
     }
 
     int range_freq(int l, int r, const T &lower, const T &upper) const {
+        assert(0 <= l && l <= r && r <= n);
         if (l >= r || !(lower < upper)) return 0;
         return count_less(l, r, upper) - count_less(l, r, lower);
     }
 
-    U range_sum(int l, int r, const T &lower, const T &upper) const {
-        return range_count_sum(l, r, lower, upper).sum;
-    }
+    U range_sum(int l, int r, const T &lower, const T &upper) const { return range_count_sum(l, r, lower, upper).sum; }
 };
 
 /**

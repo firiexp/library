@@ -3,10 +3,9 @@
 #include <bits/stdc++.h>
 using namespace std;
 using ll = long long;
-#include "../util/basic/fastio.cpp"
 #include "../math/integer/min_of_mod_of_linear.cpp"
 
-__int128 sum_floor(__int128 n, __int128 m, __int128 a, __int128 b) {
+inline __int128 sum_floor(__int128 n, __int128 m, __int128 a, __int128 b) {
     __int128 ans = 0;
     while (true) {
         ans += n * (n - 1) / 2 * (a / m) + n * (b / m);
@@ -20,7 +19,7 @@ __int128 sum_floor(__int128 n, __int128 m, __int128 a, __int128 b) {
     }
 }
 
-ll binary_search_min(ll n, ll m, ll a, ll b) {
+inline ll binary_search_min(ll n, ll m, ll a, ll b) {
     __int128 base = sum_floor(n, m, a, b);
     ll lo = -1, hi = m - 1;
     while (hi - lo > 1) {
@@ -32,14 +31,15 @@ ll binary_search_min(ll n, ll m, ll a, ll b) {
     return hi;
 }
 
-void check_large(ll n, ll m, ll a, ll b) {
+inline void check_large(ll n, ll m, ll a, ll b) {
     auto [value, x] = min_of_mod_of_linear_with_index(n, m, a, b);
     assert(value == binary_search_min(n, m, a, b));
+    assert(value == min_of_mod_of_linear(n, m, a, b));
     assert(0 <= x && x < n && x < m / gcd(a, m));
     assert(((__int128)a * x + b) % m == value);
 }
 
-void self_check() {
+inline void self_check() {
     assert(min_of_mod_of_linear_with_index(10, 12, 8, 10) == make_pair(2LL, 2LL));
     assert(min_of_mod_of_linear_with_index(LLONG_MAX, LLONG_MAX, 1, 1) == make_pair(0LL, LLONG_MAX - 1));
     for (ll m = 1; m <= 50; ++m) {
@@ -74,6 +74,17 @@ void self_check() {
                 }
             }
         }
+    }
+    for (ll a = 1, m = 2; ; ) {
+        for (ll b : {a - 1, a, m - 1}) {
+            check_large(a, m, a, b);
+            check_large(m - 1, m, a, b);
+            check_large(LLONG_MAX, m, a, b);
+        }
+        if (a > LLONG_MAX - m) break;
+        ll next = a + m;
+        a = m;
+        m = next;
     }
     for (int tc = 0; tc < 1000; ++tc) {
         ll n = 1 + rng() % LLONG_MAX, m = 1 + rng() % LLONG_MAX;
