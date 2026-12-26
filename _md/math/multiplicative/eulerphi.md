@@ -4,22 +4,22 @@ documentation_of: //math/multiplicative/eulerphi.cpp
 ---
 
 ## 説明
-オイラーのφ関数 $\varphi(n)$ を求める。
-$1$ 以上 $n$ 以下で $n$ と互いに素な整数の個数を返す。
+$1$ 以上 $x$ 以下で $x$ と互いに素な整数の個数 $\varphi(x)$ を求める。
 
 ## できること
 - `T eulerphi(T x)`
-  正の整数 `x` に対して $\varphi(x)$ を返す。`int` や `long long` に対応。$O(\sqrt{x})$
+  正の整数 $x$ に対して $\varphi(x)$ を返す。$x<2^{32}$ なら $O(\sqrt{x}/\log x)$、それ以外は $O(\sqrt{x})$
 - `T eulerphi_from_factors(const vector<T>& factors)`
-  昇順・重複ありの素因数列が表す整数の $\varphi$ を返す。空列なら `1`。素因数列の長さを $F$ として $O(F)$
+  $x$ の素因数を重複も含めて昇順に並べた長さ $F$ の列を受け取り、$\varphi(x)$ を返す。空列なら `1`。$\varphi(x)$ が `T` に収まる必要がある。$O(F)$
 
 ## 使い方
-`eulerphi(x)` は試し割りで素因数分解しながら $\varphi(x)=x\prod_{p\mid x}(1-1/p)$ を求める。
-`eulerphi_from_factors` は素因数分解をやり直さず、`prime_factor` の結果をそのまま渡せる。
+`T` には `bool` 以外の整数型を使う。
+素因数分解済みなら `prime_factor` の結果を `eulerphi_from_factors` にそのまま渡せる。
 
 ```cpp
-auto phi = eulerphi(1000000000000LL);  // 400000000000
-auto factors = prime_factor(1000000000000LL);
-auto phi_from_factors = eulerphi_from_factors(factors);  // 400000000000
-auto divisors = divisor_from_factors(factors);
+auto a = eulerphi(1000000000000LL);  // 400000000000
+auto b = eulerphi_from_factors(vector<int>{2, 2, 3});  // 4
 ```
+
+## 実装上の補足
+`eulerphi` は素因数 $p$ ごとに $1-1/p$ を掛けていく。$2^{16}$ 未満の素数はあらかじめ表にまとめている。

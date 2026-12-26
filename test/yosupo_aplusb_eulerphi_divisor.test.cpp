@@ -2,7 +2,7 @@
 
 #include <algorithm>
 #include <cassert>
-#include <climits>
+#include <limits>
 #include <numeric>
 #include <random>
 #include <vector>
@@ -32,18 +32,32 @@ void check_phi() {
         assert(eulerphi(n) == expected);
         assert(eulerphi(static_cast<long long>(n)) == expected);
     }
+    for (unsigned p : {65519U, 65521U, 65537U, 65539U, 999983U}) {
+        assert(eulerphi(1ULL * p * p) == 1ULL * p * (p - 1));
+    }
+    assert(eulerphi(static_cast<unsigned char>(255)) == 128);
+    assert(eulerphi(static_cast<unsigned short>(65535)) == 32768);
+    assert(eulerphi(4294967291U) == 4294967290U);
+    assert(eulerphi(~0U) == 2147483648U);
+    assert(eulerphi(~0ULL) == 9208981628670443520ULL);
+#ifdef __SIZEOF_INT128__
+    using U = unsigned __int128;
+    U power = U(1) << 122;
+    assert(eulerphi(power) == (power >> 1));
+    assert(eulerphi(15 * power) == 4 * power);
+#endif
     assert(eulerphi(1000000000000LL) == 400000000000LL);
     assert(eulerphi(1000000000039LL) == 1000000000038LL);
     assert(eulerphi(1000003LL * 1000003) == 1000003LL * 1000002);
     assert(eulerphi(1LL << 62) == (1LL << 61));
-    assert(eulerphi(LLONG_MAX) == 7713001620195508224LL);
+    assert(eulerphi(numeric_limits<long long>::max()) == 7713001620195508224LL);
     vector<pair<long long, long long>> cases{
         {1, 1}, {2, 1}, {1000000007, 1000000006},
         {1000000000000LL, 400000000000LL},
         {1LL << 62, 1LL << 61},
         {4052555153018976267LL, 2701703435345984178LL},
         {1000000007LL * 1000000009LL, 1000000006LL * 1000000008LL},
-        {LLONG_MAX, 7713001620195508224LL}
+        {numeric_limits<long long>::max(), 7713001620195508224LL}
     };
     for (auto [n, expected] : cases) {
         assert(eulerphi_from_factors(prime_factor(n)) == expected);
@@ -75,9 +89,9 @@ void self_check() {
     vector<int> cases;
     for (int n = 1; n <= 10000; ++n) cases.push_back(n);
     for (int n : {46340 * 46340 - 1, 46340 * 46340, 46340 * 46340 + 1,
-                  1000000007, 1 << 30, INT_MAX - 1, INT_MAX}) cases.push_back(n);
+                  1000000007, 1 << 30, numeric_limits<int>::max() - 1, numeric_limits<int>::max()}) cases.push_back(n);
     mt19937 rng(71);
-    for (int i = 0; i < 64; ++i) cases.push_back(INT_MAX - int(rng() % 100000));
+    for (int i = 0; i < 64; ++i) cases.push_back(numeric_limits<int>::max() - int(rng() % 100000));
     for (int n : cases) {
         int remaining = n;
         vector<pair<int, int>> factors;

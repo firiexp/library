@@ -285,7 +285,7 @@ math/convolution/multivariate_convolution.cpp: "多次元配列の打ち切り�
 math/convolution/subset_convolution.cpp: "部分集合畳み込み(Subset Convolution)"
 math/convolution/set_power_series.cpp: "集合冪級数の指数と対数"
 math/combinatorics/subset_sum_counts.cpp: "和ごとの部分集合数"
-math/modular_equation/tetration.cpp: "Tetration Mod"
+math/modular_equation/tetration.cpp: "テトレーションの剰余"
 math/gf2/range_xor_max.cpp: "区間の部分集合による XOR の最大化"
 math/gf2/xor_basis_with_ids.cpp: "入力IDの復元付きXOR基底"
 math/gf2/xor_basis.cpp: "XOR基底(Linear Basis)"

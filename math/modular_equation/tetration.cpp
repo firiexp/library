@@ -4,47 +4,62 @@
 #include "../multiplicative/eulerphi.cpp"
 #include "../modular/pow.cpp"
 
-ll totient(ll n) {
+inline ll totient(ll n) {
     return eulerphi(n);
 }
 
 namespace tetration_detail {
-bool at_least(ll a, ll n, ull limit) {
-    if (a <= 1) return limit == 1 && (a == 1 || n % 2 == 0);
-    while (n > 0 && limit > 1) {
-        ull exponent = 0;
-        for (unsigned __int128 power = 1; power < limit; power *= a) {
-            ++exponent;
-        }
-        limit = exponent;
-        --n;
+inline ull capped(ull a, ull n) {
+    if (!n) return 1;
+    if (a < 2) return a | (~n & 1);
+    if (n == 1) return a;
+    if (a >= 16 || n >= 5) return ~0ULL;
+    if (n >= 3 && (a >= 4 || (a == 3 && n == 4))) return ~0ULL;
+    ull x = a;
+    while (--n) {
+        ull e = x;
+        x = 1;
+        while (e--) x *= a;
     }
-    return limit <= 1;
-}
+    return x;
 }
 
-ll tetration(ll a, ll n, ll M) {
-    if (M == 1) return 0;
-    if (a == 0) return n % 2 == 0;
-    if (a == 1 || n == 0) return 1;
-    if (n == 1) return a % M;
+inline ll phi(ll m) {
+    struct Entry { ll m, value; };
+    static thread_local Entry table[256]{};
+    auto &e = table[ull(m) * 11400714819323198485ULL >> 56];
+    if (e.m != m) e = {m, totient(m)};
+    return e.value;
+}
 
-    ull exponent = a;
-    if (n > 2) {
-        ll phi = totient(M);
-        exponent = tetration(a, n - 1, phi);
-        if (tetration_detail::at_least(a, n - 1, phi)) exponent += phi;
+inline ull solve(ull a, ull n, ull m) {
+    if (m == 1) return 0;
+    ull exponent = capped(a, n - 1);
+    if (exponent == ~0ULL) {
+        ull next = phi(m);
+        exponent = solve(a, n - 1, next) + next;
     }
-    return pow_<ull>(a % M, exponent, M);
+    return pow_(a, exponent, m);
+}
 }
 
-ull tetration(ll a, ll n, ll M, bool &large) {
-    large = tetration_detail::at_least(a, n, M);
-    return static_cast<ull>(tetration(a, n, M)) + (large ? M : 0);
+inline ll tetration(ll a, ll n, ll M) {
+    assert(a >= 0 && n >= 0 && M >= 1);
+    ull value = tetration_detail::capped(a, n);
+    if (value < ull(M)) return value;
+    return value == ~0ULL ? tetration_detail::solve(a, n, M) : value % M;
+}
+
+inline ull tetration(ll a, ll n, ll M, bool &large) {
+    assert(a >= 0 && n >= 0 && M >= 1);
+    ull value = tetration_detail::capped(a, n);
+    large = value >= ull(M);
+    if (!large) return value;
+    return (value == ~0ULL ? tetration_detail::solve(a, n, M) : value % M) + M;
 }
 
 #endif
 
 /**
- * @brief Tetration Mod
+ * @brief テトレーションの剰余
  */
