@@ -5,15 +5,15 @@ using namespace std;
 #include "../tree/dynamic_tree/lazy_link_cut_tree.cpp"
 
 struct PathComposite {
-    using S = pair<uint64_t, uint64_t>;
-    struct F {
+    using T = pair<uint64_t, uint64_t>;
+    struct L {
         uint64_t mul, add;
     };
-    static S op(S l, S r) { return {r.first * l.first, r.first * l.second + r.second}; }
-    static S e() { return {1, 0}; }
-    static S mapping(F f, S x) { return {x.first, f.mul * x.second + f.add * (x.first - 1)}; }
-    static F composition(F f, F g) { return {f.mul * g.mul, f.mul * g.add + f.add}; }
-    static F id() { return {1, 0}; }
+    static T f(T l, T r) { return {r.first * l.first, r.first * l.second + r.second}; }
+    static T e() { return {1, 0}; }
+    static T g(T x, L act) { return {x.first, act.mul * x.second + act.add * (x.first - 1)}; }
+    static L h(L old_act, L new_act) { return {new_act.mul * old_act.mul, new_act.mul * old_act.add + new_act.add}; }
+    static L l() { return {1, 0}; }
 };
 
 struct ForestCheck {
@@ -60,9 +60,9 @@ struct ForestCheck {
         tree.set(v, {2, x});
     }
 
-    void apply(int u, int v, PathComposite::F f) {
-        tree.apply(u, v, f);
-        for (int x : path(u, v)) values[x] = f.mul * values[x] + f.add;
+    void apply(int u, int v, PathComposite::L act) {
+        tree.apply(u, v, act);
+        for (int x : path(u, v)) values[x] = act.mul * values[x] + act.add;
     }
 
     void check_fold(const vector<int> &vertices) {
@@ -78,16 +78,38 @@ struct ForestCheck {
     void check_all() {
         for (int u = 0; u < (int)values.size(); ++u) {
             auto actual = tree.get(u);
-            assert(actual == PathComposite::S(2, values[u]));
+            assert(actual == PathComposite::T(2, values[u]));
+            int root = tree.get_root(u);
+            assert(tree.connected(u, root));
             for (int v = 0; v < (int)values.size(); ++v) {
                 auto vertices = path(u, v);
-                if (!vertices.empty()) check_fold(vertices);
+                assert(tree.connected(u, v) == !vertices.empty());
+                if (!vertices.empty()) {
+                    assert(tree.dist(u, v) == (int)vertices.size() - 1);
+                    assert(tree.jump(u, v, -1) == -1);
+                    assert(tree.jump(u, v, (int)vertices.size()) == -1);
+                    for (int k = 0; k < (int)vertices.size(); ++k)
+                        assert(tree.jump(u, v, k) == vertices[k]);
+                    check_fold(vertices);
+                } else {
+                    assert(tree.lca(u, v) == -1);
+                    assert(tree.jump(u, v, 0) == -1);
+                }
             }
         }
     }
 };
 
 int main() {
+    LazyLinkCutTree<PathComposite> from_vec(vector<PathComposite::T>{{2, 10}, {2, 20}, {2, 30}});
+    assert(from_vec.link(0, 1) && from_vec.link(1, 2));
+    from_vec.evert(0);
+    assert(from_vec.get_root(2) == 0 && from_vec.parent(0) == -1 && from_vec.parent(1) == 0 && from_vec.parent(2) == 1);
+    assert(from_vec.lca(1, 2) == 1 && from_vec.lca(2, 0) == 0);
+    assert(from_vec.dist(0, 2) == 2 && from_vec.jump(0, 2, 1) == 1);
+    from_vec.apply(0, 2, {3, 1});
+    assert(from_vec.get(0).second == 31 && from_vec.get(1).second == 61 && from_vec.get(2).second == 91);
+
     ForestCheck empty(0);
     empty.check_all();
     ForestCheck one(1);
@@ -160,7 +182,7 @@ int main() {
                 break;
             case 4: {
                 auto value = forest.tree.get(v);
-                assert(value == PathComposite::S(2, forest.values[v]));
+                assert(value == PathComposite::T(2, forest.values[v]));
                 break;
             }
             case 5:

@@ -14,7 +14,7 @@ class WeightedUnionFind {
     int compress(int a, int p) {
         int r = uni[p];
         if (uni[r] >= 0) r = compress(p, r);
-        weights[a] = G::op(weights[p], weights[a]);
+        weights[a] = G::f(weights[p], weights[a]);
         return uni[a] = r;
     }
 
@@ -51,16 +51,16 @@ public:
 
     ConstraintResult unite(int a, int b, T w) {
         assert(0 <= a && a < int(uni.size()) && 0 <= b && b < int(uni.size()));
-        if (uni[a] >= 0 && uni[a] == uni[b]) return {G::op(weights[a], w) == weights[b], false};
+        if (uni[a] >= 0 && uni[a] == uni[b]) return {G::f(weights[a], w) == weights[b], false};
         int ra = root(a), rb = root(b);
-        if (ra != a) w = G::op(weights[a], w);
+        if (ra != a) w = G::f(weights[a], w);
         if (ra == rb) return {w == weights[b], false};
         if (uni[ra] > uni[rb]) {
             w = G::inv(w);
-            if (rb != b) w = G::op(weights[b], w);
+            if (rb != b) w = G::f(weights[b], w);
             swap(ra, rb);
         } else if (rb != b) {
-            w = G::op(w, G::inv(weights[b]));
+            w = G::f(w, G::inv(weights[b]));
         }
         uni[ra] += uni[rb];
         uni[rb] = ra;
@@ -80,7 +80,7 @@ public:
         if (x == y) return G::e();
         if (uni[x] < 0) return weights[y];
         if (uni[y] < 0) return G::inv(weights[x]);
-        return G::op(G::inv(weights[x]), weights[y]);
+        return G::f(G::inv(weights[x]), weights[y]);
     }
 
     T diff(int x, int y) {
@@ -92,7 +92,7 @@ public:
         }
         if (uni[x] < 0) return weights[y];
         if (uni[y] < 0) return G::inv(weights[x]);
-        return G::op(G::inv(weights[x]), weights[y]);
+        return G::f(G::inv(weights[x]), weights[y]);
     }
 };
 

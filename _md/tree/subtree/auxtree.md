@@ -19,7 +19,7 @@ documentation_of: //tree/subtree/auxtree.cpp
   頂点 `root` を根として前処理する。根を変えて呼び直せる。$O(N)$
 - `int lca(int u, int v) const`
   最近共通祖先を返す。$O(1)$
-- `int distance(int u, int v) const`
+- `int dist(int u, int v) const`
   元の木で `u` と `v` を結ぶ経路の辺数を返す。$O(1)$
 - `VirtualTree make(vector<int> vertices) const`
   重複を除いて補助木を作る。空集合なら `root = -1` で、`vertices` と `parent` は空になる。入力が DFS 訪問順かその逆順なら $O(K)$。並べ替えが必要な場合は $K \le (2N-1)/512$ で $O(K\log K)$、$K > (2N-1)/512$ で $O(N+K)$

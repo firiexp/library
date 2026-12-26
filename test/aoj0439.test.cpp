@@ -59,7 +59,7 @@ int main() {
         };
         for (int i = (int)tree.vertices.size() - 1; i > 0; --i) {
             int v = tree.vertices[i], p = tree.parent[i];
-            weight[v] = vt.distance(v, p);
+            weight[v] = vt.dist(v, p);
             relax(v, p, weight[v]);
         }
         for (int i = 1; i < (int)tree.vertices.size(); ++i) {

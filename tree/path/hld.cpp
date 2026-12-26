@@ -114,12 +114,19 @@ public:
         assert(n >= 0);
     }
 
-    HeavyLightDecomposition(int n, const vector<pair<int, int>> &edges) : HeavyLightDecomposition(n) {
+    HeavyLightDecomposition(int n, const vector<pair<int, int>> &edges, int root = 0) : HeavyLightDecomposition(n) {
         for (auto [u, v] : edges) assert(0 <= u && u < n && 0 <= v && v < n);
         pending = edges;
+        build(root);
     }
 
-    explicit HeavyLightDecomposition(const vector<vector<int>> &g) : HeavyLightDecomposition(g.size()) {
+    HeavyLightDecomposition(int n, const vector<pair<int, int>> &edges, vector<int> roots) : HeavyLightDecomposition(n) {
+        for (auto [u, v] : edges) assert(0 <= u && u < n && 0 <= v && v < n);
+        pending = edges;
+        build(std::move(roots));
+    }
+
+    explicit HeavyLightDecomposition(const vector<vector<int>> &g, int root = 0) : HeavyLightDecomposition(g.size()) {
         G.start.resize(n + 1);
         G.elist.reserve(2ULL * n);
         for (int v = 0; v < n; ++v) {
@@ -127,6 +134,18 @@ public:
             G.elist.insert(G.elist.end(), g[v].begin(), g[v].end());
             G.start[v + 1] = G.elist.size();
         }
+        build(root);
+    }
+
+    HeavyLightDecomposition(const vector<vector<int>> &g, vector<int> roots) : HeavyLightDecomposition(g.size()) {
+        G.start.resize(n + 1);
+        G.elist.reserve(2ULL * n);
+        for (int v = 0; v < n; ++v) {
+            for (int u : g[v]) assert(0 <= u && u < n);
+            G.elist.insert(G.elist.end(), g[v].begin(), g[v].end());
+            G.start[v + 1] = G.elist.size();
+        }
+        build(std::move(roots));
     }
 
     void add_edge(int u, int v) {
@@ -136,7 +155,15 @@ public:
         built = false;
     }
 
-    void build(vector<int> roots = {0}) {
+    void build(int root = 0) {
+        if (n == 0) {
+            built = true;
+            return;
+        }
+        build(vector<int>{root});
+    }
+
+    void build(vector<int> roots) {
         built = true;
         if (n == 0) return;
         build_adjacency();
@@ -198,7 +225,7 @@ public:
         return ascend(id[v], k);
     }
 
-    int distance(int u, int v) const {
+    int dist(int u, int v) const {
         int w = lca(u, v);
         return (dep[u] - dep[w]) + (dep[v] - dep[w]);
     }

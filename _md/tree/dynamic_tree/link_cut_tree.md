@@ -11,6 +11,8 @@ documentation_of: //tree/dynamic_tree/link_cut_tree.cpp
 
 - `LinkCutTree<M> lct(n)`
   頂点数 `n` の森を作り、各頂点の値を `M::e()` にする。$O(N)$
+- `LinkCutTree<M> lct(values)`
+  頂点値の配列 `const vector<T>& values` から森を作る。$O(N)$
 - `LinkCutTree<> lct(n)`
   頂点の値とパスの集約値を保存せずに、頂点数 `n` の森を作る。$O(N)$
 - `bool link(int u, int v)`

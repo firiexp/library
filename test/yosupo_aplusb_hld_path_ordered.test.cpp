@@ -19,8 +19,7 @@ vector<int> parents(const vector<vector<int>> &g, int root) {
 
 void check_tree(const vector<vector<int>> &g, vector<int> roots) {
     int n = g.size();
-    HeavyLightDecomposition hld(g);
-    hld.build(roots);
+    HeavyLightDecomposition hld(g, roots);
     const auto &ordered = hld;
     vector<int> parent(n);
     for (int root : roots) {
@@ -84,7 +83,7 @@ void check_tree(const vector<vector<int>> &g, vector<int> roots) {
             while (up < length && parent[path[up]] == path[up + 1]) ++up;
             assert(ordered.lca(u, v) == path[up]);
             assert(ordered.ancestor(u, up) == path[up]);
-            assert(ordered.distance(u, v) == length);
+            assert(ordered.dist(u, v) == length);
             for (bool edge : {false, true}) {
                 vector<int> expected;
                 if (!edge) expected = path;
@@ -185,7 +184,7 @@ void self_check() {
     star.build();
     assert(star.head(1) == 0 && star.head(n - 1) == n - 1);
     assert(star.jump(n - 1, n - 2, 1) == 0);
-    star.build({n - 1});
+    star.build(n - 1);
     assert(star.component_root(1) == n - 1 && star.is_ancestor(n - 1, 0));
     assert(star.head(1) == n - 1 && star.jump(1, n - 1, 2) == n - 1);
 }

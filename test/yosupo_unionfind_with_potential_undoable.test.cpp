@@ -8,7 +8,7 @@ using namespace std;
 
 struct Group {
     using T = int;
-    static T op(T a, T b) { return a + b < 998244353 ? a + b : a + b - 998244353; }
+    static T f(T a, T b) { return a + b < 998244353 ? a + b : a + b - 998244353; }
     static T inv(T a) { return a ? 998244353 - a : 0; }
     static T e() { return 0; }
 };

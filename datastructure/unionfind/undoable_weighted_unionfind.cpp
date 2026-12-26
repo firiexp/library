@@ -20,7 +20,7 @@ class UndoableWeightedUnionFind {
         T result = weight[v];
         v = parent[v];
         while (parent[v] >= 0) {
-            result = G::op(weight[v], result);
+            result = G::f(weight[v], result);
             v = parent[v];
         }
         return {v, result};
@@ -73,7 +73,7 @@ public:
         auto [rb, wb] = root_weight(b);
         if (ra != rb || bad[ra]) return nullopt;
         if (ra == a) return wb;
-        return G::op(G::inv(wa), wb);
+        return G::f(G::inv(wa), wb);
     }
 
     T diff(int a, int b) const {
@@ -86,7 +86,7 @@ public:
         assert(state < numeric_limits<int>::max());
         auto [ra, wa] = root_weight(a);
         auto [rb, wb] = root_weight(b);
-        T delta = ra == a ? w : G::op(wa, w);
+        T delta = ra == a ? w : G::f(wa, w);
         ++state;
         if (ra == rb) {
             bool ok = delta == wb;
@@ -97,7 +97,7 @@ public:
             }
             return {ok, false};
         }
-        if (rb != b) delta = G::op(delta, G::inv(wb));
+        if (rb != b) delta = G::f(delta, G::inv(wb));
         if (parent[ra] > parent[rb]) {
             swap(ra, rb);
             delta = G::inv(delta);

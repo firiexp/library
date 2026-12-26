@@ -70,7 +70,7 @@ int main() {
     int n = 200000;
     HeavyLightDecomposition path(n);
     for (int i = 1; i < n; ++i) path.add_edge(i - 1, i);
-    path.build({n / 2});
+    path.build(n / 2);
     for (int i = 0; i < n; i += 97) {
         assert(path.path_intersection(0, n - 1, i, i) == make_pair(i, i));
         assert(path.path_intersection(n - 1, 0, i, n - 1) == make_pair(n - 1, i));

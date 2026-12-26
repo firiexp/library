@@ -15,7 +15,7 @@ using namespace std;
 
 struct Group {
     using T = long long;
-    static T op(T a, T b) { return a + b; }
+    static T f(T a, T b) { return a + b; }
     static T inv(T a) { return -a; }
     static T e() { return 0; }
 };

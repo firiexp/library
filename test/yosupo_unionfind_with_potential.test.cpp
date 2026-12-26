@@ -32,7 +32,7 @@ struct PotentialGroup {
         }
     };
 
-    static T op(T lhs, const T &rhs) {
+    static T f(T lhs, const T &rhs) {
         lhs.v += rhs.v;
         if (lhs.v >= 998244353) lhs.v -= 998244353;
         return lhs;

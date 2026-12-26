@@ -13,7 +13,7 @@ documentation_of: //tree/subtree/static_top_tree.cpp
   根付き木を HL 分解した `HeavyLightDecomposition hld` と、頂点番号順の初期値 `values` から構築する。時間・領域ともに $O(N)$
 - `void set(int v, Value x)`
   頂点 `v` の値を `x` に更新する。$O(\log N)$
-- `const Path &all_prod() const`
+- `const Path &all_query() const`
   根から始まるパスとその枝に木全体をまとめた `Path` を返す。$O(1)$
 
 ## 使い方
@@ -51,9 +51,9 @@ hld.add_edge(0, 1);
 hld.add_edge(0, 2);
 hld.add_edge(0, 3);
 hld.add_edge(1, 4);
-hld.build({0});
+hld.build();
 StaticTopTree<MaxRootPath> tree(hld, {2, 3, 6, 1, 5});
-auto before = tree.all_prod().best;  // 10 (0 -> 1 -> 4)
+auto before = tree.all_query().best;  // 10 (0 -> 1 -> 4)
 tree.set(2, 11);
-auto after = tree.all_prod().best;   // 13 (0 -> 2)
+auto after = tree.all_query().best;   // 13 (0 -> 2)
 ```

@@ -130,7 +130,7 @@ public:
         }
     }
 
-    const Path &all_prod() const { return get<0>(nodes.back().summary); }
+    const Path &all_query() const { return get<0>(nodes.back().summary); }
 };
 
 #endif

@@ -218,7 +218,6 @@ public:
             return;
         }
         HeavyLightDecomposition hld(g);
-        hld.build();
         tree.emplace(hld);
     }
 
