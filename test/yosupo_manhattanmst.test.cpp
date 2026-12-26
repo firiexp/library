@@ -1,5 +1,6 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/manhattanmst"
 
+#include <cassert>
 #include <algorithm>
 #include <utility>
 #include <vector>

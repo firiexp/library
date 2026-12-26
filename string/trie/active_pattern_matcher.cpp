@@ -41,8 +41,7 @@ public:
         __int128 delta = (__int128)value - weight[id];
         weight[id] = value;
         int v = terminal[id];
-        bit.add(begin[v], delta);
-        bit.add(end[v], -delta);
+        bit.add_difference(begin[v], end[v], delta);
     }
 
     long long query(const string &text) {

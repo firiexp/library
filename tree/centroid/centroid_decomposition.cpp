@@ -84,14 +84,18 @@ struct CentroidDecomposition {
     vector<vector<int>> G, children;
     vector<int> parent;
 
-    explicit CentroidDecomposition(int n) : n(n), G(n), children(n), parent(n, -1) {}
+    explicit CentroidDecomposition(int n) : n(n), G(n), children(n), parent(n, -1) {
+        assert(n >= 0);
+    }
 
     void add_edge(int u, int v) {
+        assert(0 <= u && u < n && 0 <= v && v < n);
         G[u].push_back(v);
         G[v].push_back(u);
     }
 
     int build(int start = 0) {
+        assert(n == 0 || (0 <= start && start < n));
         centroid_decomposition_detail::Builder builder{G, children, parent};
         return root = builder.build(start);
     }

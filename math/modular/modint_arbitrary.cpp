@@ -9,11 +9,11 @@ class dynamic_modint {
     static ull &reciprocal() { static ull reciprocal_ = 0; return reciprocal_; }
 public:
     uint val;
-    static dynamic_modint raw(int v) { dynamic_modint x; x.val = v; return x; }
+    static dynamic_modint raw(int v) { assert(M() != 0); dynamic_modint x; x.val = v; return x; }
     dynamic_modint() : val(0) {}
     template <class T>
-    dynamic_modint(T v) { ll x = (ll)(v % (ll)(M())); if (x < 0) x += M(); val = uint(x); }
-    dynamic_modint(bool v) { val = ((unsigned int)(v) % M()); }
+    dynamic_modint(T v) { assert(M() != 0); ll x = (ll)(v % (ll)(M())); if (x < 0) x += M(); val = uint(x); }
+    dynamic_modint(bool v) { assert(M() != 0); val = ((unsigned int)(v) % M()); }
     static uint get_mod() { return M(); }
     static uint M() { return mod(); }
     static void set_mod(uint x) {
@@ -25,23 +25,24 @@ public:
     }
     uint &value() noexcept { return val; }
     const uint &value() const noexcept { return val; }
-    dynamic_modint &operator++() { val++; if (val == M()) val = 0; return *this; }
-    dynamic_modint &operator--() { if (val == 0) val = M(); val--; return *this; }
+    dynamic_modint &operator++() { assert(M() != 0); val++; if (val == M()) val = 0; return *this; }
+    dynamic_modint &operator--() { assert(M() != 0); if (val == 0) val = M(); val--; return *this; }
     dynamic_modint operator++(int) { dynamic_modint result = *this; ++*this; return result; }
     dynamic_modint operator--(int) { dynamic_modint result = *this; --*this; return result; }
     dynamic_modint &operator+=(const dynamic_modint &b) {
-        assert(M() <= (1U << 31));
+        assert(M() != 0 && M() <= (1U << 31));
         val += b.val;
         if (val >= M()) val -= M();
         return *this;
     }
     dynamic_modint &operator-=(const dynamic_modint &b) {
-        assert(M() <= (1U << 31));
+        assert(M() != 0 && M() <= (1U << 31));
         val -= b.val;
         if (val >= M()) val += M();
         return *this;
     }
     dynamic_modint &operator*=(const dynamic_modint &b) {
+        assert(M() != 0);
         ull z = (ull)val * b.val;
 #ifdef __SIZEOF_INT128__
         ull q = (unsigned __int128)z * reciprocal() >> 64;
@@ -66,6 +67,7 @@ public:
         return r;
     }
     dynamic_modint inv() const {
+        assert(M() != 0);
         ll x, y;
         [[maybe_unused]] ll gcd = extgcd<ll>(val, M(), x, y);
         assert(gcd == 1);

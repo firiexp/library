@@ -1,5 +1,6 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/point_add_range_sum"
 
+#include <cassert>
 #include <vector>
 
 using ll = long long;

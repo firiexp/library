@@ -114,6 +114,7 @@ inline int condense(int n, const vector<pair<int, int>> &edges, vector<int> &cmp
 class SCC {
     int n = 0;
     vector<pair<int, int>> edges;
+    bool built = false;
 
 public:
     graph_detail::BlockList<int> G_out;
@@ -128,6 +129,7 @@ public:
         assert(0 <= a && a < n && 0 <= b && b < n);
         assert(edges.size() < size_t(numeric_limits<int>::max()));
         edges.emplace_back(a, b);
+        built = false;
     }
 
     int build(bool build_dag = true) {
@@ -141,16 +143,17 @@ public:
         }
         sz.assign(k, 0);
         for (int c : cmp) ++sz[c];
+        built = true;
         return k;
     }
 
     int operator[](int v) const {
-        assert(0 <= v && v < (int)cmp.size());
+        assert(built && 0 <= v && v < (int)cmp.size());
         return cmp[v];
     }
 
     graph_detail::BlockList<int> groups() const {
-        assert((int)cmp.size() == n);
+        assert(built && (int)cmp.size() == n);
         graph_detail::BlockList<int> result;
         result.ends.assign(sz.begin(), sz.end());
         result.allocate();

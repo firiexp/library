@@ -32,7 +32,8 @@ struct PrimeOrderLog {
             if (const ll *it = baby.find(x)) return i + *it;
             x = multiply(x, inverse_step, p);
         }
-        std::abort();
+        assert(false);
+        return -1;
     }
 };
 

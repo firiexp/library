@@ -9,6 +9,7 @@ public:
     BIT() : BIT(0) {}
 
     BIT(int n): bit(n), m(1), n(n) {
+        assert(n >= 0);
         while (m < n) m <<= 1;
     }
 
@@ -23,12 +24,14 @@ public:
     int size() const { return n; }
 
     T sum(int k) const {
+        assert(0 <= k && k <= n);
         T ret = 0;
         for (; k > 0; k -= (k & -k)) ret += bit[k - 1];
         return ret;
     }
 
     T sum(int l, int r) const {
+        assert(0 <= l && l <= r && r <= n);
         T positive = 0, negative = 0;
         for (; r > l; r -= r & -r) positive += bit[r - 1];
         for (; l > r; l -= l & -l) negative += bit[l - 1];
@@ -36,10 +39,12 @@ public:
     }
 
     void add(int k, T x){
+        assert(0 <= k && k < n);
         for (k++; k <= n; k += (k & -k)) bit[k - 1] += x;
     }
 
     void add_difference(int l, int r, T x) {
+        assert(0 <= l && l <= n && 0 <= r && r <= n);
         if (l >= r) return;
         for (; l < r; l |= l + 1) bit[l] += x;
         l = min(l, n);

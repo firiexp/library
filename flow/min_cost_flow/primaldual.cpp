@@ -19,9 +19,12 @@ struct PrimalDual {
     vector<C> potential, min_cost;
     vector<int> prevv, preve;
 
-    explicit PrimalDual(int n) : G(n), potential(n), min_cost(n), prevv(n), preve(n) {}
+    explicit PrimalDual(int n) : G(n), potential(n), min_cost(n), prevv(n), preve(n) {
+        assert(n >= 0);
+    }
 
     int add_edge(int u, int v, F cap, C cost){
+        assert(0 <= u && u < int(G.size()) && 0 <= v && v < int(G.size()) && cap >= 0);
         has_negative_cost |= cap > 0 && cost < 0;
         need_potential = has_negative_cost;
         int from_id = G[u].size(), to_id = G[v].size();
@@ -34,6 +37,7 @@ struct PrimalDual {
     }
 
     Edge get_edge(int id) const {
+        assert(0 <= id && id < int(positions.size()));
         const auto &p = positions[id];
         const auto &e = G[p.from][p.index];
         return {p.from, e.to, p.capacity, e.cost, F(p.capacity - e.cap)};
@@ -48,16 +52,19 @@ struct PrimalDual {
     }
 
     void dijkstra(int s, int t = -1) {
+        assert(0 <= s && s < int(G.size()) && (t == -1 || (0 <= t && t < int(G.size()))));
         if (need_potential) initialize_potential();
         DistanceQueue queue;
         shortest_path<false>(s, t, queue, nullptr);
     }
 
     pair<F, C> flow(int s, int t, F limit = INF<F>) {
+        assert(0 <= s && s < int(G.size()) && 0 <= t && t < int(G.size()) && limit >= 0);
         return run_flow(s, t, limit, [](F, C, C) {});
     }
 
     vector<pair<F, C>> slope(int s, int t, F limit = INF<F>) {
+        assert(0 <= s && s < int(G.size()) && 0 <= t && t < int(G.size()) && limit >= 0);
         vector<pair<F, C>> result{{0, 0}};
         C previous = 0;
         run_flow(s, t, limit, [&](F amount, C cost, C marginal) {

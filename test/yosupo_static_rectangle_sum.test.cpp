@@ -1,5 +1,6 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/rectangle_sum"
 
+#include <cassert>
 #include <algorithm>
 #include <vector>
 

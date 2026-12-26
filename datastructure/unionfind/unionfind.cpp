@@ -12,9 +12,12 @@ public:
         explicit operator bool() const { return absorbed != -1; }
     };
 
-    explicit UnionFind(int n) : n(n), uni(n, -1), forest_size(n) {};
+    explicit UnionFind(int n) : n(n), uni(n, -1), forest_size(n) {
+        assert(n >= 0);
+    }
 
     int root(int a){
+        assert(0 <= a && a < n);
         if (uni[a] < 0) return a;
         else return (uni[a] = root(uni[a]));
     }

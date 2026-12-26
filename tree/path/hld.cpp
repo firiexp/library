@@ -18,6 +18,7 @@ class HeavyLightDecomposition {
 
     vector<int> component_roots;
     vector<pair<int, int>> pending;
+    bool built = false;
 
     void build_adjacency() {
         if (!G.start.empty() && pending.empty()) return;
@@ -109,9 +110,12 @@ public:
     vector<int> par, dep, sub_size, id, id_inv, tree_id;
 
     explicit HeavyLightDecomposition(int n)
-        : n(n), chain(n), par(n), dep(n), sub_size(n), id(n), id_inv(n), tree_id(n) {}
+        : n(n), chain(n), par(n), dep(n), sub_size(n), id(n), id_inv(n), tree_id(n) {
+        assert(n >= 0);
+    }
 
     HeavyLightDecomposition(int n, const vector<pair<int, int>> &edges) : HeavyLightDecomposition(n) {
+        for (auto [u, v] : edges) assert(0 <= u && u < n && 0 <= v && v < n);
         pending = edges;
     }
 
@@ -119,17 +123,21 @@ public:
         G.start.resize(n + 1);
         G.elist.reserve(2ULL * n);
         for (int v = 0; v < n; ++v) {
+            for (int u : g[v]) assert(0 <= u && u < n);
             G.elist.insert(G.elist.end(), g[v].begin(), g[v].end());
             G.start[v + 1] = G.elist.size();
         }
     }
 
     void add_edge(int u, int v) {
+        assert(0 <= u && u < n && 0 <= v && v < n);
         if (pending.empty()) pending.reserve(n - 1);
         pending.emplace_back(u, v);
+        built = false;
     }
 
     void build(vector<int> roots = {0}) {
+        built = true;
         if (n == 0) return;
         build_adjacency();
         int c = 0, pos = 0;
@@ -137,23 +145,28 @@ public:
         order.reserve(n);
         component_roots = move(roots);
         for (int root : component_roots) {
+            assert(0 <= root && root < n);
             decompose(root, c++, pos, order);
         }
     }
 
     int head(int v) const {
+        assert(built && 0 <= v && v < n);
         return id_inv[chain[id[v]].first];
     }
 
     int component_root(int v) const {
+        assert(built && 0 <= v && v < n);
         return component_roots[tree_id[v]];
     }
 
     bool is_ancestor(int u, int v) const {
+        assert(built && 0 <= u && u < n && 0 <= v && v < n);
         return id[u] <= id[v] && id[v] < id[u] + sub_size[u];
     }
 
     int lca(int u, int v) const {
+        assert(built && 0 <= u && u < n && 0 <= v && v < n);
         int a = id[u], b = id[v];
         while (true) {
             if (a > b) swap(a, b);
@@ -163,18 +176,24 @@ public:
     }
 
     int parent(int v) const {
+        assert(built && 0 <= v && v < n);
         return par[v];
     }
 
-    int edge_index(int v) const { return par[v] == -1 ? -1 : id[v]; }
+    int edge_index(int v) const {
+        assert(built && 0 <= v && v < n);
+        return par[v] == -1 ? -1 : id[v];
+    }
 
     int edge_index(int u, int v) const {
+        assert(built && 0 <= u && u < n && 0 <= v && v < n);
         if (par[u] == v) return id[u];
         if (par[v] == u) return id[v];
         return -1;
     }
 
     int ancestor(int v, int k) const {
+        assert(built && 0 <= v && v < n);
         if (k < 0 || k > dep[v]) return -1;
         return ascend(id[v], k);
     }
@@ -185,6 +204,7 @@ public:
     }
 
     int jump(int u, int v, int k) const {
+        assert(built && 0 <= u && u < n && 0 <= v && v < n);
         if (k < 0 || tree_id[u] != tree_id[v]) return -1;
         int a = id[u], b = id[v], down = 0;
         while (chain[a].first != chain[b].first) {
@@ -205,6 +225,7 @@ public:
     }
 
     pair<int, int> path_intersection(int a, int b, int c, int d) const {
+        assert(built && 0 <= a && a < n && 0 <= b && b < n && 0 <= c && c < n && 0 <= d && d < n);
         if (tree_id[a] != tree_id[b] || tree_id[a] != tree_id[c] ||
             tree_id[a] != tree_id[d]) return {-1, -1};
         int ab = lca(a, b);
@@ -225,6 +246,7 @@ public:
     }
 
     pair<int, int> subtree(int v, bool edge = false) const {
+        assert(built && 0 <= v && v < n);
         return {id[v] + edge, id[v] + sub_size[v]};
     }
 
@@ -256,6 +278,7 @@ public:
 
     template<typename F>
     void path(int u, int v, const F &f, bool edge = false) const {
+        assert(built && 0 <= u && u < n && 0 <= v && v < n);
         int a = id[u], b = id[v];
         while (true) {
             if (a > b) swap(a, b);
@@ -268,6 +291,7 @@ public:
 
     template<typename F>
     void path_ordered(int u, int v, const F &f, bool edge = false) const {
+        assert(built && 0 <= u && u < n && 0 <= v && v < n);
         struct Interval { int l, r; };
         Interval pending[numeric_limits<unsigned>::digits];
         int size = 0;

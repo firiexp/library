@@ -1,4 +1,5 @@
 #define PROBLEM "https://onlinejudge.u-aizu.ac.jp/challenges/sources/PCK/Final/0403"
+#include <cassert>
 #include <algorithm>
 #include <utility>
 #include <vector>
