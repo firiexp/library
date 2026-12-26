@@ -249,6 +249,25 @@ inline void self_check() {
     path.add_edge(0, path_size - 1);
     path.build();
     assert(path.articulation.empty() && path.bridge.empty());
+    path.edges.clear();
+    path.add_edge(1, 1);
+    path.build();
+    assert(path.articulation.empty() && path.bridge.empty());
+    for (int i = 0; i < path_size; ++i) {
+        assert(path.par[i] == -1 && path.ord[i] == i && path.low[i] == i);
+        assert(!path.is_cut_vertex(i));
+    }
+    for (int pivot : {2, 12345, path_size - 1}) {
+        LowLink tree(path_size);
+        tree.add_edge(0, pivot);
+        tree.add_edge(pivot, 1);
+        for (int i = path_size - 1; i >= 2; --i) if (i != pivot) tree.add_edge(1, i);
+        tree.build();
+        assert(tree.articulation == vector<int>({1, pivot}));
+        assert(int(tree.bridge.size()) == path_size - 1);
+        assert(tree.bridge[0] == make_pair(0, pivot));
+        for (int i = 2; i < path_size; ++i) assert(tree.bridge[i - 1] == make_pair(1, i));
+    }
     for (int n = 0; n <= 5; ++n) {
         vector<pair<int, int>> all;
         for (int u = 0; u < n; ++u)
@@ -268,9 +287,7 @@ inline void self_check() {
         check(n, edges);
     }
     for (int n : {2, 31, 32, 33, 1000, 65536}) {
-        int threshold = 1;
-        while (threshold < n - 1 && 1LL * (threshold + 1) * (32 - __builtin_clz((unsigned)threshold)) <= n) ++threshold;
-        for (int b : {0, 1, threshold - 1, threshold, min(n - 1, threshold + 1), n - 1}) {
+        for (int b : {0, 1, n / 8, n / 2, n - 1}) {
             vector<pair<int, int>> edges;
             for (int v = 1; v <= b; ++v) edges.emplace_back(0, v);
             auto expected = edges;

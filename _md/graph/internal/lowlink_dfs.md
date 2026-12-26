@@ -8,5 +8,5 @@ documentation_of: //graph/internal/lowlink_dfs.cpp
 明示的なスタックで無向グラフを深さ優先探索し、訪問順、親、LowLink の値を求める。
 
 ## 実装上の補足
-`LowLink`、`VertexFailureConnectivity` は CSR に辺番号を格納し、親から来た辺を番号で区別する。
-`TwoEdgeConnectedComponents`、`BiconnectedComponents`、`EdgeFailureConnectivity` は CSR に隣接頂点を格納し、親に戻る辺を 1 本だけ読み飛ばす。
+`VertexFailureConnectivity` は CSR に辺番号を格納し、親から来た辺を番号で区別する。
+`LowLink`、`TwoEdgeConnectedComponents`、`BiconnectedComponents`、`EdgeFailureConnectivity` は CSR に隣接頂点を格納し、親に戻る辺を 1 本だけ読み飛ばす。

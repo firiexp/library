@@ -4,28 +4,29 @@
 #include "../internal/lowlink_dfs.cpp"
 
 class LowLink : public graph_detail::LowLinkDFS {
-    void sort_bridges(Graph &G) {
-        int b = (int)bridge.size();
-        if (b <= 1) return;
-        int lg = 32 - __builtin_clz((unsigned)(b - 1));
-        if (1LL * b * lg <= n) {
-            sort(bridge.begin(), bridge.end());
-            return;
+    void collect(vector<int> &end) {
+        for (int v = 0; v < n; ++v) {
+            if (cut[v]) articulation.push_back(v);
+            end[v] = 0;
+            if (par[v] >= 0 && low[v] == ord[v]) ++end[min(par[v], v)];
         }
-        fill(G.start.begin(), G.start.end(), 0);
-        for (auto [u, v] : bridge) ++G.start[v + 1];
-        for (int i = 0; i < n; ++i) G.start[i + 1] += G.start[i];
-        for (auto [u, v] : bridge) {
-            int p = G.start[v]++;
-            G.elist[2 * p] = u;
-            G.elist[2 * p + 1] = v;
-        }
-        fill(G.start.begin(), G.start.end(), 0);
-        for (int i = 0; i < b; ++i) ++G.start[G.elist[2 * i] + 1];
-        for (int i = 0; i < n; ++i) G.start[i + 1] += G.start[i];
-        for (int i = 0; i < b; ++i) {
-            int u = G.elist[2 * i], v = G.elist[2 * i + 1];
-            bridge[G.start[u]++] = {u, v};
+        end[n] = 0;
+        for (int v = 0; v < n; ++v) end[v + 1] += end[v];
+        bridge.resize(end[n]);
+        if (bridge.empty()) return;
+        for (int v = n - 1; v >= 0; --v) {
+            int p = par[v];
+            if (p < 0 || low[v] != ord[v]) continue;
+            if (p < v) {
+                bridge[--end[p]] = {p, v};
+                continue;
+            }
+            int i = --end[v];
+            while (i + 1 < end[v + 1] && bridge[i + 1].second < p) {
+                bridge[i] = bridge[i + 1];
+                ++i;
+            }
+            bridge[i] = {v, p};
         }
     }
 public:
@@ -40,27 +41,35 @@ public:
     }
 
     void add_edge(int u, int v) {
+        assert(0 <= u && u < n && 0 <= v && v < n);
         if (u != v) edges.emplace_back(u, v);
     }
 
-    bool is_cut_vertex(int v) const { return cut[v]; }
+    bool is_cut_vertex(int v) const {
+        assert(0 <= v && v < n);
+        return cut[v];
+    }
 
     void build() {
-        Graph G(n, edges);
+        assert(edges.size() <= size_t(numeric_limits<int>::max() / 2));
         fill(cut.begin(), cut.end(), 0);
         articulation.clear();
-        bridge.clear();
-        int children = 0;
-        traverse(G, [&](int, int p) {
-            if (p < 0) children = 0;
-            else if (par[p] < 0 && ++children > 1) cut[p] = 1;
-        }, [&](int p, int v) {
-            if (par[p] >= 0 && ord[p] <= low[v]) cut[p] = 1;
-            if (ord[p] < low[v]) bridge.emplace_back(min(p, v), max(p, v));
+        if (edges.empty()) {
+            bridge.clear();
+            for (int i = 0; i < n; ++i) {
+                ord[i] = low[i] = i;
+                par[i] = -1;
+            }
+            return;
+        }
+        Neighbors g(n, edges);
+        int root_with_child = -1;
+        traverse(g, [](int, int) {}, [&](int p, int v) {
+            if (low[v] < ord[p]) return;
+            if (par[p] >= 0 || p == root_with_child) cut[p] = 1;
+            else root_with_child = p;
         });
-        for (int i = 0; i < n; ++i)
-            if (cut[i]) articulation.push_back(i);
-        sort_bridges(G);
+        collect(g.start);
     }
 };
 
