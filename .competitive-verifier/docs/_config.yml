@@ -81,3 +81,205 @@ directory_titles:
   util/basic/: 入出力・配列・座標圧縮・乱数
   util/misc/: 構文解析・サイコロ・その他
   util/offline/: オフラインクエリ・Mo・並列二分探索
+search_aliases:
+  datastructure/bitset/: bit set bitset ビットセット
+  datastructure/cht/: cht convex hull trick 凸包トリック
+  datastructure/container/: unordered_map hashmap queue
+  datastructure/heap/: priority_queue pq heap ヒープ
+  datastructure/interval/: odt old driver tree chtolly 区間管理
+  datastructure/ordered_set/: pbds bst bbst treap avl 平衡二分木 順序付き集合 動的列
+  datastructure/range_query_2d/: 2d 矩形 長方形 平面走査
+  datastructure/range_statistics/: range query 区間クエリ 統計
+  datastructure/segmenttree/: segtree segment tree fenwick bit セグ木
+  datastructure/static_range/: rmq range minimum query 静的区間
+  datastructure/unionfind/: dsu uf union-find disjoint set union 素集合
+  datastructure/wavelet_matrix/: wm wavelet tree ウェーブレット行列
+  dp/: dynamic programming 動的計画法
+  flow/max_flow/: maxflow max-flow 最大流
+  flow/min_cost_flow/: mcf mcmf min-cost-flow 最小費用流
+  flow/min_cut/: mincut min-cut 最小カット 燃やす埋める
+  fps/: fps poly polynomial formal power series 形式的冪級数 多項式
+  geometry/: geo computational geometry 計算幾何
+  geometry/convex/: convex polygon 凸多角形
+  graph/connectivity/: bcc tecc bct bridge articulation cut vertex 橋 関節点 二重連結
+  graph/directed/: dag scc 2sat 有向グラフ
+  graph/dynamic/: dynamic connectivity 動的連結性
+  graph/matching/: matching bipartite 二部マッチング 割当
+  graph/shortest_path/: sssp apsp shortest path 最短路 最短経路
+  graph/spanning_tree/: mst dmst spanning tree 全域木
+  math/combinatorics/: ncr npr comb binom combination 組合せ 二項係数
+  math/convolution/: conv convolution 畳み込み ゼータ メビウス
+  math/gf2/: gf2 f2 xor linear basis
+  math/linear_algebra/: matrix mat linalg 行列 連立一次方程式
+  math/modular/: mod modint 剰余
+  math/modular_equation/: mod equation 合同式
+  math/multiplicative/: totient mobius dirichlet 乗法的関数
+  math/prime/: prime sieve factor 素数 篩 素因数分解
+  snippets/: template macro dbg local fastio テンプレート デバッグ
+  string/automaton/: dfa automaton オートマトン
+  string/palindrome/: palindrome eertree 回文
+  string/pattern_matching/: pattern match 文字列検索 パターン照合
+  string/rolling_hash/: roliha rh hash ローリングハッシュ
+  string/subsequence/: lcs edit distance levenshtein 部分列
+  string/suffix/: sa lcp sam suffix 接尾辞
+  string/trie/: trie aho corasick ac トライ
+  tree/centroid/: cd centroid 重心分解
+  tree/dynamic_tree/: lct ett dynamic tree 動的木
+  tree/path/: hld lca la path パス
+  tree/subtree/: rerooting virtual tree auxtree stt 部分木
+  util/offline/: offline mo pbs オフライン
+  datastructure/segmenttree/binaryindexedtree.cpp: fenwick tree bit binary indexed tree フェニック木
+  datastructure/segmenttree/range_add_range_sum_bit.cpp: fenwick raq rsq
+  datastructure/segmenttree/segtree.cpp: rmq rsq segment tree segtree セグ木
+  datastructure/segmenttree/lazysegtree.cpp: lazy segtree lazy segment tree 遅延セグ木 raq ruq rmq rsq
+  datastructure/segmenttree/dualsegtree.cpp: dual segtree 双対セグ木
+  datastructure/segmenttree/segbeats.cpp: beats chmin chmax segment tree beats セグ木beats
+  datastructure/segmenttree/dynamic_segtree.cpp: sparse segtree dynamic segment tree
+  datastructure/segmenttree/persistent_segtree.cpp: persistent segment tree 永続セグ木
+  datastructure/static_range/static_range_minimum.cpp: rmq range minimum query sparse table
+  datastructure/static_range/sparsetable.cpp: rmq range minimum query
+  datastructure/static_range/disjoint_sparse_table.cpp: dst static range product
+  datastructure/static_range/swag.cpp: sliding window aggregation fold queue
+  datastructure/static_range/slidingwindow.cpp: sliding minimum maximum deque スライド最小
+  datastructure/ordered_set/order_statistic_tree.cpp: ost pbds kth find_by_order order_of_key multiset
+  datastructure/ordered_set/fast_set.cpp: 64-ary tree van emde boas veb predecessor successor
+  datastructure/ordered_set/implicit_treap.cpp: rope treap reverse split merge 動的列
+  datastructure/ordered_set/packed_avl_sequence.cpp: avl rope sequence 動的列
+  datastructure/ordered_set/binarytrie.cpp: xor trie bitwise trie
+  datastructure/interval/interval_set.cpp: odt old driver tree chtolly
+  datastructure/interval/interval_map.cpp: odt old driver tree chtolly
+  datastructure/cht/li_chao_tree.cpp: lichao li chao segment cht
+  datastructure/cht/dynamic_cht.cpp: line container lichao cht
+  datastructure/cht/monotoniccht.cpp: cht convex hull trick
+  datastructure/cht/slope_trick.cpp: slope trick 凸区分線形
+  datastructure/unionfind/unionfind.cpp: dsu uf disjoint set union-find
+  datastructure/unionfind/weightedunionfind.cpp: potential dsu weighted uf ポテンシャル
+  datastructure/unionfind/undoableunionfind.cpp: rollback dsu undo uf ロールバック
+  datastructure/unionfind/undoable_weighted_unionfind.cpp: rollback potential dsu
+  datastructure/range_query_2d/fenwick_tree_2d.cpp: 2d bit 2d fenwick
+  datastructure/range_query_2d/point_add_rectangle_sum.cpp: cdq 2d bit offline rectangle
+  datastructure/range_statistics/static_range_inversions.cpp: inversion 転倒数 mo
+  datastructure/range_statistics/static_range_mex.cpp: mex 最小除外数
+  datastructure/heap/double_ended_priority_queue.cpp: depq minmax heap 両端ヒープ
+  datastructure/heap/leftist_heap.cpp: meldable heap mergeable heap マージ可能ヒープ
+  dp/larsch.cpp: monge concave totally monotone smawk オンラインmonge
+  dp/monotone_minima.cpp: monge smawk divide and conquer dp 分割統治dp
+  dp/lis.cpp: longest increasing subsequence 最長増加部分列
+  dp/bounded_knapsack.cpp: knapsack sliding window 個数制限ナップサック
+  dp/digit_dp.cpp: keta dp 桁dp
+  flow/max_flow/dinic.cpp: maxflow max-flow mincut 最大流 最小カット
+  flow/max_flow/hlpp.cpp: push-relabel preflow-push maxflow 最大流
+  flow/min_cost_flow/primaldual.cpp: mcf mcmf min-cost-flow 最小費用流
+  flow/min_cost_flow/minimum_cost_b_flow.cpp: b-flow bflow mcf mcmf circulation 下限付き最小費用流
+  flow/min_cut/project_selection_problem.cpp: psp moyasu umeru 燃やす埋める 最小カット
+  flow/min_cut/multi_project_selection.cpp: psp moyasu umeru 燃やす埋める 多値
+  flow/min_cut/gomory_hu_tree.cpp: all-pairs min-cut gomory hu
+  flow/min_cut/stoer_wagner.cpp: global min-cut stoer wagner 全域最小カット
+  fps/core/ntt.cpp: fft ntt fps poly convolution 畳み込み 998244353
+  fps/core/fft.cpp: arbitrary mod convolution garner 任意mod畳み込み
+  fps/recurrence/nth_term.cpp: bostan-mori bostan mori linear recurrence
+  fps/recurrence/berlekamp_massey.cpp: bm berlekamp massey 線形漸化式復元
+  fps/recurrence/fastkitamasa.cpp: kitamasa 北まさ
+  fps/evaluation/multipoint_evaluation.cpp: mpe multipoint eval 多点評価
+  fps/evaluation/taylor_shift.cpp: polynomial shift
+  fps/evaluation/sample_point_shift.cpp: lagrange shift 標本点シフト
+  geometry/basic/geometry.cpp: point segment line circle polygon ccw cross dot 幾何
+  geometry/basic/int_point.cpp: integer geometry 整数幾何
+  geometry/convex/convex_hull.cpp: andrew monotone chain 凸包
+  geometry/convex/half_plane_intersection.cpp: hpi 半平面交差
+  geometry/point_set/delaunay_triangulation.cpp: delaunay ドロネー
+  geometry/point_set/voronoi_diagram.cpp: voronoi ボロノイ
+  geometry/point_set/euclidean_mst.cpp: emst ユークリッドmst
+  geometry/point_set/minimum_enclosing_circle.cpp: welzl mec 最小包含円
+  geometry/polygon/polygon_lattice_points.cpp: pick theorem ピックの定理 格子点
+  graph/basic/eulerian_trail.cpp: euler path circuit tour オイラー路 オイラー閉路
+  graph/connectivity/lowlink.cpp: bridge articulation point cut vertex 橋 関節点
+  graph/connectivity/twoedgeconnectedcomponents.cpp: tecc 2ecc bridge 二辺連結成分
+  graph/connectivity/three_edge_connected_components.cpp: 3ecc 三辺連結成分
+  graph/connectivity/biconnected_components.cpp: bcc 2vcc 二重頂点連結成分
+  graph/connectivity/block_cut_tree.cpp: bct block-cut tree ブロックカット木
+  graph/directed/scc.cpp: tarjan kosaraju strongly connected components 強連結成分
+  graph/directed/twosat.cpp: 2-sat 2sat sat
+  graph/directed/topological_sort.cpp: toposort kahn dag トポロジカルソート
+  graph/directed/dominatortree.cpp: lengauer-tarjan dominator ドミネータ木
+  graph/dynamic/offlinedynamicconnectivity.cpp: odc dynamic connectivity 動的連結性
+  graph/matching/hopcroft_karp.cpp: bipartite matching 二部マッチング 最大マッチング
+  graph/matching/general_matching.cpp: blossom edmonds 一般グラフマッチング
+  graph/matching/general_weighted_matching.cpp: blossom weighted matching 最大重みマッチング
+  graph/matching/hungarian.cpp: assignment problem bipartite weighted matching 割当問題
+  graph/matching/dag_minimum_path_cover.cpp: dilworth path cover パス被覆
+  graph/shortest_path/dijkstra.cpp: sssp ダイクストラ 最短路
+  graph/shortest_path/bellman_ford.cpp: negative cycle 負閉路 ベルマンフォード
+  graph/shortest_path/floyd_warshall.cpp: warshall-floyd warshall floyd apsp ワーシャルフロイド
+  graph/shortest_path/bfs01.cpp: 01bfs 0-1 bfs deque bfs
+  graph/shortest_path/k_shortest_walk.cpp: eppstein k shortest path
+  graph/spanning_tree/kruskal.cpp: mst minimum spanning tree クラスカル
+  graph/spanning_tree/dense_prim.cpp: mst prim プリム
+  graph/spanning_tree/chu_liu_edmonds.cpp: dmst directed mst arborescence 最小全域有向木
+  graph/spanning_tree/count_spanning_trees.cpp: kirchhoff matrix tree theorem 行列木定理
+  graph/subgraph/independentset.cpp: mis maximum clique 最大独立集合 最大クリーク
+  graph/subgraph/minimum_steiner_tree.cpp: dreyfus-wagner steiner tree シュタイナー木
+  math/combinatorics/factorial.cpp: ncr npr comb fact invfact 組合せ 階乗
+  math/combinatorics/binom_mod.cpp: lucas garner arbitrary mod ncr
+  math/convolution/fwht.cpp: fwt xor convolution hadamard
+  math/convolution/and_convolution.cpp: zeta mobius superset
+  math/convolution/or_convolution.cpp: zeta mobius subset
+  math/convolution/subset_convolution.cpp: ranked mobius bitmask
+  math/convolution/set_power_series.cpp: sps exp log 集合冪級数
+  math/convolution/min_plus_convolution.cpp: tropical smawk convex min-plus
+  math/gf2/xor_basis.cpp: linear basis gaussian elimination xor基底
+  math/integer/extgcd.cpp: extended euclidean 拡張ユークリッド 一次不定方程式
+  math/integer/floor_sum.cpp: atcoder floor_sum 格子点
+  math/integer/biginteger.cpp: bigint multiprecision 多倍長
+  math/linear_algebra/simplex.cpp: lp linear programming 線形計画法 単体法
+  math/linear_algebra/gauss_jordan.cpp: rref 掃き出し法
+  math/modular/modint.cpp: mint static modint
+  math/modular/modint_arbitrary.cpp: dynamic_modint dynamic modint 任意mod
+  math/modular_equation/crt.cpp: chinese remainder theorem 中国剰余定理
+  math/modular_equation/garner.cpp: crt garner 任意mod
+  math/modular_equation/discrete_logarithm.cpp: bsgs dlog baby-step giant-step pohlig-hellman 離散対数
+  math/modular_equation/mod_sqrt.cpp: tonelli-shanks tonelli shanks 平方剰余
+  math/multiplicative/min25_sieve.cpp: lucy hedgehog min25 乗法的関数総和
+  math/prime/miller_rabin.cpp: is_prime primality test 素数判定
+  math/prime/primefactor_ll.cpp: pollard rho factorize 素因数分解
+  math/prime/linear_sieve.cpp: spf osa_k smallest prime factor 線形篩
+  math/prime/get_prime.cpp: eratosthenes sieve wheel エラトステネスの篩
+  snippets/template.cpp: template fastio dbg local chmin chmax ifloor テンプレート
+  string/palindrome/manacher.cpp: manacher palindrome 回文半径
+  string/palindrome/palindromic_tree.cpp: eertree palindromic tree 回文木
+  string/pattern_matching/kmp.cpp: mp morris-pratt border kmp
+  string/pattern_matching/z_algorithm.cpp: z-algo z algorithm lcp
+  string/rolling_hash/rolling_hash.cpp: roliha rh string hash ローリングハッシュ
+  string/rolling_hash/rolling_hash_ull.cpp: roliha rh mersenne ローリングハッシュ
+  string/suffix/suffix_array.cpp: sa sais lcp array kasai 接尾辞配列
+  string/suffix/suffix_automaton.cpp: sam dawg 接尾辞オートマトン
+  string/trie/ahocorasick.cpp: aho-corasick aho corasick multi-pattern
+  tree/centroid/centroid_decomposition.cpp: cd centroid 重心分解
+  tree/dynamic_tree/link_cut_tree.cpp: lct link-cut linkcut splay 動的木
+  tree/dynamic_tree/lazy_link_cut_tree.cpp: lct lazy link-cut 動的木
+  tree/dynamic_tree/euler_tour_tree.cpp: ett euler tour tree 動的木
+  tree/path/hld.cpp: heavy-light decomposition hld hl分解 パスクエリ
+  tree/path/lca.cpp: lowest common ancestor lca 最近共通祖先
+  tree/path/schieber_vishkin.cpp: lca lowest common ancestor
+  tree/path/jump_on_tree.cpp: la level ancestor kth ancestor 木のジャンプ
+  tree/subtree/auxtree.cpp: virtual tree auxiliary tree 圧縮木 補助木
+  tree/subtree/rerooting.cpp: 全方位木dp rerooting
+  tree/subtree/static_top_tree.cpp: stt top tree 動的木dp
+  tree/subtree/dsu_on_tree.cpp: sack small-to-large マージテク
+  util/basic/fastio.cpp: scanner printer io 高速入出力
+  util/basic/coordinate_compression.cpp: zaatsu compress 座標圧縮
+  util/offline/mo.cpp: mo algorithm クエリ平方分割
+  util/offline/parallel_binary_search.cpp: pbs parallel binary search 並列二分探索
+  guides/ordered_set_guide.md: ost pbds treap avl fastset 比較 選び方
+  guides/range_query_guide.md: segtree lazy bit fenwick rmq sparse table swag 比較 選び方
+  guides/range_2d_and_statistics_guide.md: 2d rectangle wavelet matrix wm distinct frequency mode mex 比較 選び方
+  guides/convex_optimization_guide.md: cht lichao slope trick monge larsch 比較 選び方
+  guides/shortest_path_and_matching_guide.md: dijkstra bfs01 bellman floyd dinic hlpp mcf bflow hopcroft blossom hungarian 比較 選び方
+  guides/tree_and_unionfind_guide.md: lca hld lct ett stt rerooting auxtree dsu uf 比較 選び方
+  guides/geometry_guide.md: geometry point int_point convex hull delaunay voronoi 比較 選び方
+  guides/lazy_segtree_monoids.md: lazy segtree monoid 遅延セグ木 モノイド
+  guides/hld_recipes.md: hld segtree 辺クエリ 非可換
+  guides/monge_dp.md: monge larsch monotone minima smawk
+  guides/project_selection_modeling.md: psp mincut 燃やす埋める モデリング
+  guides/connectivity.md: lowlink bridge articulation bcc tecc bct
+  guides/persistent_segtree_cursor.md: persistent segtree kth cursor

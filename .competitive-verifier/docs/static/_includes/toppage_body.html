@@ -27,7 +27,7 @@
 
 <div class="library-search-bar">
   <div class="library-search-input-wrap">
-    <input type="search" id="library-search" class="library-search-input" placeholder="ライブラリ名・パス・カテゴリで絞り込み ( / でフォーカス )" aria-label="ライブラリを絞り込み">
+    <input type="search" id="library-search" class="library-search-input" placeholder="ライブラリ名・別名(DSU/RMQ/BIT等)・パスで絞り込み ( / でフォーカス )" aria-label="ライブラリを絞り込み">
     <button type="button" id="library-search-clear" class="library-search-clear hidden" aria-label="検索条件をクリア">×</button>
   </div>
   <span class="library-search-status" id="library-search-status">全 {{ total_library_files }} 件</span>
@@ -88,7 +88,7 @@
         {%- else -%}
           {%- assign name = item.path -%}
         {%- endif -%}
-        {%- capture search_text -%}{{ item.title }} {{ item.path }} {{ root_title }} {{ root_dir }}{%- endcapture -%}
+        {%- capture search_text -%}{{ item.title }} {{ item.path }} {{ root_title }} {{ root_dir }} {{ site.search_aliases[root_dir] }} {{ site.search_aliases[item.path] }}{%- endcapture -%}
         <li class="library-file" data-search="{{ search_text | downcase | xml_escape }}">
           <a href="{{ item.path | relative_url }}">{{ site.icons[item.icon] }} {% if item.title %}<span class="file-title">{{ item.title | xml_escape }}</span> <small>({{ name | xml_escape }})</small>{% else %}<span class="file-title">{{ name | xml_escape }}</span>{% endif %}</a>
         </li>
@@ -127,7 +127,7 @@
           {%- else -%}
             {%- assign name = item.path -%}
           {%- endif -%}
-          {%- capture search_text -%}{{ item.title }} {{ item.path }} {{ root_title }} {{ sub_title }} {{ category.name }}{%- endcapture -%}
+          {%- capture search_text -%}{{ item.title }} {{ item.path }} {{ root_title }} {{ sub_title }} {{ category.name }} {{ site.search_aliases[root_dir] }} {{ site.search_aliases[category.name] }} {{ site.search_aliases[item.path] }}{%- endcapture -%}
           <li class="library-file" data-search="{{ search_text | downcase | xml_escape }}">
             <a href="{{ item.path | relative_url }}">{{ site.icons[item.icon] }} {% if item.title %}<span class="file-title">{{ item.title | xml_escape }}</span> <small>({{ name | xml_escape }})</small>{% else %}<span class="file-title">{{ name | xml_escape }}</span>{% endif %}</a>
           </li>
@@ -155,7 +155,7 @@
       {%- for p in sorted_pages -%}
         {%- assign p_parts = p.path | split: "/" -%}
         {%- if p_parts[0] == "guides" and p.title -%}
-          {%- capture search_text -%}{{ p.title }} {{ p.path }} ガイド 応用例 guides{%- endcapture -%}
+          {%- capture search_text -%}{{ p.title }} {{ p.path }} ガイド 応用例 guides {{ site.search_aliases[p.path] }}{%- endcapture -%}
         <li class="library-file" data-search="{{ search_text | downcase | xml_escape }}">
           <a href="{{ p.url | relative_url }}"><span class="file-title">{{ p.title | xml_escape }}</span> <small>({{ p.path | xml_escape }})</small></a>
         </li>
