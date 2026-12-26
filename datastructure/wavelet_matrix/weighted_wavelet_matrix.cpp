@@ -127,6 +127,8 @@ private:
 
     void build_indexed(vector<int> cur, const vector<U> &w) {
         assert(cur.size() == w.size() && max(cur.size(), vals.size()) < numeric_limits<int>::max());
+        assert(adjacent_find(vals.begin(), vals.end(),
+                             [](const T &a, const T &b) { return !(a < b); }) == vals.end());
         build_index();
         n = cur.size();
         int m = vals.size();

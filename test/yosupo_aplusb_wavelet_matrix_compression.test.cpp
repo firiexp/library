@@ -7,7 +7,7 @@ using namespace std;
 #include "../datastructure/wavelet_matrix/weighted_wavelet_matrix.cpp"
 
 template<class T>
-void check_compression() {
+inline void check_compression() {
     mt19937_64 rng(256);
     WaveletMatrix<T> wm;
     WeightedWaveletMatrix<T, long long> weighted;
@@ -77,7 +77,50 @@ struct Key {
     bool operator<(const Key &other) const { return value < other.value; }
 };
 
+template<class T>
+inline void check_integer_ranks() {
+    mt19937_64 rng(100452);
+    vector<int> rank;
+    vector<T> vals;
+    for (int n : {0, 1, 2, 31, 257, 1023, 1024, 1025, 2048, 65535, 65536, 65537, 0}) {
+        for (int t = 0; t < 7; ++t) {
+            vector<T> v(n);
+            for (int i = 0; i < n; ++i) {
+                if (t == 0) v[i] = T(rng());
+                if (t == 1) v[i] = T(i / 7);
+                if (t == 2) v[i] = T(n - i);
+                if (t == 3) v[i] = T(rng() % (n + 1));
+                if (t == 4) v[i] = T(rng() % 5 - 2);
+                if (t == 5) v[i] = T(i % 2 ? numeric_limits<T>::min() : numeric_limits<T>::max());
+            }
+            if (t == 1) sort(v.begin(), v.end());
+            if (t == 6 && n >= 3) {
+                v[0] = 1;
+                v[n - 1] = T(n + 1);
+            }
+            if (n > 1 && t == 3) {
+                v[0] = T(n);
+                v[1] = 0;
+            }
+            wavelet_matrix_detail::compress_values(v, rank, vals);
+            auto sorted = v;
+            sort(sorted.begin(), sorted.end());
+            sorted.erase(unique(sorted.begin(), sorted.end()), sorted.end());
+            assert(vals == sorted && rank.size() == v.size());
+            for (int i = 0; i < n; ++i) {
+                assert(0 <= rank[i] && rank[i] < (int)sorted.size());
+                assert(sorted[rank[i]] == v[i]);
+            }
+        }
+    }
+}
+
 int main() {
+    check_integer_ranks<signed char>();
+    check_integer_ranks<unsigned short>();
+    check_integer_ranks<int>();
+    check_integer_ranks<long long>();
+    check_integer_ranks<unsigned long long>();
     check_compression<int>();
     check_compression<unsigned>();
     check_compression<long long>();

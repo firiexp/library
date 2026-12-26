@@ -73,117 +73,97 @@ inline void rank1_pair_bmi2(const unsigned long long *row, const int *row_pref, 
 }
 #endif
 
-template <class U>
-auto encode_key(U x) -> typename make_unsigned<U>::type {
-    using Key = typename make_unsigned<U>::type;
-    Key key = static_cast<Key>(x);
-    if constexpr (is_signed<U>::value) key ^= (Key(1) << (sizeof(U) * 8 - 1));
-    return key;
-}
-
 template<class T>
-void compress_generic(const vector<T> &v, vector<int> &cur, vector<T> &vals) {
-    int n = (int)v.size();
-    vector<pair<T, int>> ord(n);
-    for (int i = 0; i < n; ++i) ord[i] = {v[i], i};
-    sort(ord.begin(), ord.end(), [](const pair<T, int> &a, const pair<T, int> &b) {
-        return a.first < b.first;
-    });
+inline void compress_generic(const vector<T> &v, vector<int> &cur, vector<T> &vals) {
+    int n = v.size();
     vals.clear();
     vals.reserve(n);
-    for (int i = 0; i < n; ++i) {
-        if (vals.empty() || vals.back() < ord[i].first || ord[i].first < vals.back()) {
-            vals.push_back(ord[i].first);
+    if constexpr (is_integral_v<T> || is_floating_point_v<T>) {
+        vector<pair<T, int>> ord(n);
+        for (int i = 0; i < n; ++i) ord[i] = {v[i], i};
+        sort(ord.begin(), ord.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
+        for (const auto &[x, i] : ord) {
+            if (vals.empty() || vals.back() < x) vals.push_back(x);
+            cur[i] = int(vals.size()) - 1;
         }
-        cur[ord[i].second] = (int)vals.size() - 1;
+    } else {
+        vector<int> ord(n);
+        for (int i = 0; i < n; ++i) ord[i] = i;
+        sort(ord.begin(), ord.end(), [&](int i, int j) { return v[i] < v[j]; });
+        for (int i : ord) {
+            if (vals.empty() || vals.back() < v[i]) vals.push_back(v[i]);
+            cur[i] = int(vals.size()) - 1;
+        }
     }
 }
 
 template<class T>
-void compress_small_integral(const vector<T> &v, vector<int> &cur, vector<T> &vals) {
-    if (all_of(v.begin(), v.end(), [&](T x) { return x == v[0]; })) {
-        vals.assign(1, v[0]);
-        fill(cur.begin(), cur.end(), 0);
-    } else compress_generic(v, cur, vals);
-}
-
-template<class T>
-void compress_integral(const vector<T> &v, vector<int> &cur, vector<T> &vals) {
-    int n = (int)v.size();
-    using Key = typename make_unsigned<T>::type;
-    vector<Key> keys(n);
-    vector<int> ord(n), buf(n);
-    Key min_key = encode_key(v[0]);
-    Key max_key = min_key;
-    for (int i = 0; i < n; ++i) {
-        keys[i] = encode_key(v[i]);
-        ord[i] = i;
-        min_key = min(min_key, keys[i]);
-        max_key = max(max_key, keys[i]);
-    }
-
-    const int B = 16;
-    const int MASK = (1 << B) - 1;
-    const int bucket_count = 1 << B;
-    auto pass_count = [&](Key x) {
-        int passes = 0;
-        while (x) {
-            ++passes;
-            x >>= B;
-        }
-        return passes;
-    };
-    int passes = pass_count(min_key ^ max_key);
-    int normalized_passes = pass_count(max_key - min_key);
-    if (normalized_passes < passes) {
-        for (int i = 0; i < n; ++i) keys[i] -= min_key;
-        passes = normalized_passes;
-    }
-
-    vector<int> cnt(passes ? bucket_count : 0);
-    for (int pass = 0; pass < passes; ++pass) {
-        fill(cnt.begin(), cnt.end(), 0);
-        int shift = pass * B;
-        for (int i = 0; i < n; ++i) ++cnt[(keys[ord[i]] >> shift) & MASK];
-        int sum = 0;
-        for (int i = 0; i < bucket_count; ++i) {
-            int count = cnt[i];
-            cnt[i] = sum;
-            sum += count;
-        }
+inline void compress_integral(const vector<T> &v, vector<int> &cur, vector<T> &vals) {
+    int n = v.size();
+    if (is_sorted(v.begin(), v.end())) {
+        vals.clear();
+        vals.reserve(n);
         for (int i = 0; i < n; ++i) {
-            int id = ord[i];
-            buf[cnt[(keys[id] >> shift) & MASK]++] = id;
+            if (!i || v[i - 1] != v[i]) vals.push_back(v[i]);
+            cur[i] = int(vals.size()) - 1;
         }
-        ord.swap(buf);
+        return;
     }
-
+    using U = conditional_t<(sizeof(T) <= 4), unsigned, unsigned long long>;
+    T low = v[0], high = low;
+    for (T x : v) {
+        low = min(low, x);
+        high = max(high, x);
+        if (n <= 1024 && U(high) - U(low) > v.size()) return compress_generic(v, cur, vals);
+    }
+    U width = U(high) - U(low);
     vals.clear();
-    vals.reserve(n);
-    bool has_prev = false;
-    Key prev = 0;
-    for (int i = 0; i < n; ++i) {
-        int id = ord[i];
-        if (!has_prev || keys[id] != prev) {
-            vals.push_back(v[id]);
-            prev = keys[id];
-            has_prev = true;
+    if (width <= v.size()) {
+        vector<int> rank(width + 1, -1);
+        for (int i = 0; i < n; ++i) rank[U(v[i]) - U(low)] = i;
+        vals.reserve(width + 1);
+        for (int &i : rank) if (i >= 0) {
+            vals.push_back(v[i]);
+            i = int(vals.size()) - 1;
         }
-        cur[id] = (int)vals.size() - 1;
+        for (int i = 0; i < n; ++i) cur[i] = rank[U(v[i]) - U(low)];
+        return;
     }
+    const int bits = n < 65536 ? 11 : 16;
+    const unsigned mask = (1u << bits) - 1;
+    vector<int> count(mask + 1), buf(n);
+    for (int i = 0; i < n; ++i) cur[i] = i;
+    for (int shift = 0; width; shift += bits, width >>= bits) {
+        auto digit = [&](T x) { return (U(x) - U(low)) >> shift & mask; };
+        int buckets = width > mask ? mask + 1 : width + 1;
+        fill_n(count.begin(), buckets, 0);
+        for (T x : v) ++count[digit(x)];
+        int sum = 0;
+        for (int i = 0; i < buckets; ++i) {
+            int c = count[i];
+            count[i] = sum;
+            sum += c;
+        }
+        for (int i : cur) buf[count[digit(v[i])]++] = i;
+        cur.swap(buf);
+    }
+    vals.reserve(n);
+    for (int i : cur) {
+        if (vals.empty() || vals.back() != v[i]) vals.push_back(v[i]);
+        buf[i] = int(vals.size()) - 1;
+    }
+    cur.swap(buf);
 }
 
 template<class T>
-void compress_values(const vector<T> &v, vector<int> &cur, vector<T> &vals) {
-    int n = (int)v.size();
+inline void compress_values(const vector<T> &v, vector<int> &cur, vector<T> &vals) {
+    cur.resize(v.size());
     if (v.empty()) {
         vals.clear();
         return;
     }
-    if constexpr (is_integral<T>::value && !is_same<T, bool>::value && sizeof(T) <= 8) {
-        if (n <= 1024) compress_small_integral(v, cur, vals);
-        else compress_integral(v, cur, vals);
-    }
+    if constexpr (is_integral_v<T> && !is_same_v<T, bool> && sizeof(T) <= 8)
+        compress_integral(v, cur, vals);
     else compress_generic(v, cur, vals);
 }
 
