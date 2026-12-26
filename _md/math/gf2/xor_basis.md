@@ -45,5 +45,14 @@ $$
 を求められる。
 `{1, 2}` と `{3, 4}` が生成する空間の共通部分は `{0, 3}` であり、`intersection` はこれを生成する基底を返す。
 
+```cpp
+XorBasis<unsigned long long> xb;
+xb.add(3);
+xb.add(5);
+bool ok = xb.contains(6);              // true (3 ^ 5)
+unsigned long long mx = xb.get_max();  // 6
+auto val = xb.kth(2);                  // 5
+```
+
 ## 実装上の補足
 - `T` は `bool` 以外の整数型を使う。値は `make_unsigned_t<T>` の bit 列として扱い、大小は符号なしで比較する

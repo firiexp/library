@@ -31,6 +31,15 @@ documentation_of: //geometry/polygon/dualgraph.cpp
 非連結なグラフでは、辺を持つ連結成分ごとに外周面が分かれて作られる。
 辺がない場合は `A` と `G` がともに空になる。
 
+```cpp
+DualGraph dual(Polygon{ {0, 0}, {2, 0}, {1, 2} });
+dual.add_edge(0, 1);
+dual.add_edge(1, 2);
+dual.add_edge(2, 0);
+dual.build();
+int faces = dual.A.size();  // 2（有界面 1 個 + 外周面 1 個）
+```
+
 ## 実装上の補足
 各頂点から出る辺を偏角順に並べ、面の輪郭をたどる。
 `area(A[f])` で外周面を判定するときは、座標の大きさや丸め誤差によって符号が正しく求まらないことがある。

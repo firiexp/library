@@ -17,6 +17,11 @@ documentation_of: //math/linear_algebra/gauss_jordan.cpp
 係数がすべて 0 で右辺が 0 でない行があれば、解は存在しない。
 特殊解と零空間の基底を直接得る場合は `math/linear_algebra/solve_linear_system.cpp` の `solve_linear_system(A, b)` を使う。
 
+```cpp
+vector<vector<mint>> A = { {1, 2, 5}, {3, 4, 11} };
+int rank = gauss_jordan(A, true);  // rank == 2, x == A[0][2] == 1, y == A[1][2] == 2
+```
+
 ## 実装上の補足
 前進消去でピボット列を決める。後退代入では自由変数の列と右辺をまとめて更新し、最後に元の列順に戻す。
 

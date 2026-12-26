@@ -21,6 +21,12 @@ documentation_of: //graph/directed/offline_reachability.cpp
 長さ0の経路を認めるので、同じ頂点への答えは `1` となる。
 自己ループ・多重辺・非連結グラフに対応する。`n == 0` なら辺とクエリも空とする。
 
+```cpp
+vector<pair<int, int>> edges = { {0, 1}, {1, 2} };
+vector<pair<int, int>> queries = { {0, 2}, {2, 0} };
+vector<char> ans = offline_reachability(3, edges, queries);  // {1, 0}
+```
+
 ## 実装上の補足
 パスが少ないときは、各パス上で最初に到達できる成分を動的計画法で求める。
 それ以外は、始点と終点のうち成分の種類が少ない側から64成分または256成分ずつビット列で伝播する。

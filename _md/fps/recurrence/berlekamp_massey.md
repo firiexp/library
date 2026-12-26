@@ -20,3 +20,8 @@ documentation_of: //fps/recurrence/berlekamp_massey.cpp
 - `T` は加減乗除と `T(0)`, `T(1)` が使える体上の型を想定。
 - 返り値の長さが最小次数 `L`。
 - 返り値 `c[i]` は上式の係数 `c_i`。
+
+```cpp
+vector<mint> s = {1, 1, 2, 3, 5, 8};
+vector<mint> c = berlekamp_massey(s);  // {1, 1}
+```

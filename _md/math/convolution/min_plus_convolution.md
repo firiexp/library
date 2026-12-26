@@ -26,3 +26,9 @@ $N,M$ をそれぞれ `a`, `b` の長さとする。
 
 `T` は `+` と `<` が使える型を想定する。
 空配列を渡したときは空配列を返す。
+
+```cpp
+vector<long long> a = {3, 1, 4};
+vector<long long> b = {0, 1, 3, 6};  // 差分 1, 2, 3（凸）
+auto c = min_plus_convolution_arbitrary_convex(a, b);  // {3, 1, 2, 4, 7, 10}
+```

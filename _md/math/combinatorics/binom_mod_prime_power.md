@@ -20,6 +20,11 @@ documentation_of: //math/combinatorics/binom_mod_prime_power.cpp
 `BinomModPrimePower binom(p, q);` を作り、`binom.C(n, k)` を呼ぶ。
 一般の mod には `math/combinatorics/binom_mod.cpp` の `BinomMod(m)` を使う。
 
+```cpp
+BinomModPrimePower binom(3, 2);  // mod 9
+long long c = binom.C(5, 2);     // 1
+```
+
 ## 実装上の補足
 $q=1$ では Lucas の定理を使う。$q>1$ では階乗から $p$ の因子を取り除いた部分と $p$ の指数を別々に求める。
 $1\le i<p^q$ のうち $p$ の倍数を除いた $i$ と $p^q-i$ を組にすると、同じテーブルから分母の逆元も求められる。

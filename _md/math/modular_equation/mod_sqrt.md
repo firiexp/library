@@ -17,7 +17,7 @@ $p\equiv 1\pmod 4$ のとき、$z$ を $p$ に対する最小の正の平方非�
 `p` には $2\le p<2^{63}$ の素数を指定する。`a` には負数も使える。
 
 ```cpp
-long long x = mod_sqrt(10, 13);
+long long x = mod_sqrt(10, 13);  // 6 または 7
 ```
 
 ## 実装上の補足

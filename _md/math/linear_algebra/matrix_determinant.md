@@ -12,3 +12,8 @@ documentation_of: //math/linear_algebra/matrix_determinant.cpp
 
 ## 使い方
 `A` を `vector<vector<T>>` で渡す。合成数 mod の場合は、逆元を使わない `matrix_determinant_mod` を使う。
+
+```cpp
+vector<vector<mint>> A = { {1, 2}, {3, 5} };
+mint det = matrix_determinant(A);  // -1 (mod MOD)
+```

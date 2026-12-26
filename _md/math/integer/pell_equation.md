@@ -23,3 +23,8 @@ $L$ を平方根の連分数展開の周期長とする。
 `pell_equation(d)` は正の `long long` の `d` に対し、平方数または最小解の両成分が `long long` に収まる入力を扱う。
 収束分数と解の判定・二乗の中間計算には `__int128` を使う。
 最小解が `long long` を超える入力は対象外とする。
+
+```cpp
+auto [x, y] = pell_equation(5);  // x == 9, y == 4
+auto cf = sqrt_fraction(13);     // {3, 1, 1, 1, 1, 6}
+```

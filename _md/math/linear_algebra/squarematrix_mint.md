@@ -51,6 +51,16 @@ documentation_of: //math/linear_algebra/squarematrix_mint.cpp
 `p` の代わりに `work` や `vec` に右辺を保存した場合は、積を求めるときに `p` を省略する。
 
 ## 例
+### 行列の累乗と累積和
+```cpp
+SquareMatrixMint<2> A;
+A[0][0] = 1; A[0][1] = 1;
+A[1][0] = 1; A[1][1] = 0;
+auto Ak = A.pow(5);                // A^5
+auto [power, sum] = A.pow_sum(5);  // A^5 と I + A + ... + A^4
+```
+
+### 同じ行列を右から繰り返し掛ける場合
 ```cpp
 using Mat = SquareMatrixMint<100>;
 Mat a = Mat::I(), b = Mat::I();

@@ -40,6 +40,17 @@ documentation_of: //flow/min_cost_flow/minimum_cost_b_flow.cpp
 4. `auto [ok, cost] = g.solve();` を呼ぶ
 5. `ok == true` なら `get_flows()` で各辺流量を取得する
 
+```cpp
+MinimumCostBFlow<> g(3);
+g.add_supply(0, 2);
+g.add_demand(2, 2);
+g.add_edge(0, 1, 1, 2, 3);
+g.add_edge(1, 2, 0, 2, 4);
+g.add_edge(0, 2, 0, 2, 10);
+auto [ok, cost] = g.solve();  // ok == true, cost == 14
+auto flows = g.get_flows();   // {2, 2, 0}
+```
+
 ## 実装上の補足
 容量スケーリングで各頂点の残余辺を容量が $\Delta$ 以上・$\Delta$ 未満・$0$ の3区間に分けて管理し、縮約費用が $0$ の辺が作る DAG 上でまとめて流量を送る。
 逆辺の費用は符号反転の桁溢れを避ける形で保持するため、`cost` が `Cost` の最小値でも扱える。

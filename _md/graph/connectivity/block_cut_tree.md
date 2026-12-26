@@ -42,3 +42,14 @@ documentation_of: //graph/connectivity/block_cut_tree.cpp
 `nodes[k]` と `component_vertices(k)` は `auto` で受け取る。
 各範囲は `begin()`、`end()`、`size()`、`empty()`、`operator[]` を備える。
 `build` を呼び直すと以前の範囲は無効になる。
+
+```cpp
+BlockCutTree bct(4);
+bct.add_edge(0, 1);
+bct.add_edge(1, 2);
+bct.add_edge(2, 0);
+bct.add_edge(1, 3);
+int m = bct.build();              // 3（成分 2 個 + 関節点 1 個）
+bool cut = bct.is_cut_vertex(1);  // true
+auto verts = bct.component_vertices(0);
+```

@@ -60,6 +60,14 @@ $N$ は bitset の長さとする。
 部分和 DP では `bs.set(0)` で初期化し、各重み `w` に対して `bs.or_shift_left(w)` で更新する。
 部分集合を和ごとに mod 2 で数えるときは、同じ初期状態から `bs.xor_shift_left(w)` で更新する。
 
+```cpp
+StaticBitset<16> dp;
+dp.set(0);
+for (int w : {3, 4}) dp.or_shift_left(w);
+bool ok = dp.test(7);  // true
+int cnt = dp.count();  // 4
+```
+
 ## 実装上の補足
 `count()`、`count_and()`、`count_xor()` は word 数と CPU に応じて POPCNT または SIMD を使う。
 AVX2 対応 CPU では、64 bit の倍数以外のシフトで処理対象が十分に長い場合に SIMD を使う。
