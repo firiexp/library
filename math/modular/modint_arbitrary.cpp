@@ -77,6 +77,10 @@ public:
     friend dynamic_modint operator/(const dynamic_modint &a, const dynamic_modint &b) { return dynamic_modint(a) /= b; }
     friend bool operator==(const dynamic_modint &a, const dynamic_modint &b) { return a.val == b.val; }
     friend bool operator!=(const dynamic_modint &a, const dynamic_modint &b) { return a.val != b.val; }
+    template <class Os, class = decltype(declval<Os&>().rdbuf(), declval<Os&>() << 0U)>
+    friend Os& operator<<(Os& os, const dynamic_modint &a) { os << a.val; return os; }
+    template <class Is, class = decltype(declval<Is&>().rdbuf(), declval<Is&>() >> declval<long long&>())>
+    friend Is& operator>>(Is& is, dynamic_modint &a) { long long x; if (is >> x) a = dynamic_modint(x); return is; }
 };
 using dynamic_mint = dynamic_modint<>;
 

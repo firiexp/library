@@ -68,14 +68,17 @@ void check_values() {
     Range a;
     Number n;
     pair<Token, int> p;
+    tuple<int, Token, pair<int, int>> tup;
     vector<array<int, 2>> rows(2);
     string text;
     double d;
-    in.read(a, n, p, rows);
-    in >> text >> d;
-    out.puts(a, n, p.first, p.second, rows);
+    long double ld;
+    in.read(a, n, p, tup, rows);
+    in >> text >> d >> ld;
+    out.puts(a, n, p, tup, rows);
     out << text << " ok\n";
     out.puts_fixed(d, 2);
+    out.puts_fixed(ld, 18);
 }
 
 int main() {
@@ -87,16 +90,16 @@ int main() {
         "-9999999999999999\n10000000000000000\n"
         "9999999999999999999\n-10000000000000000000\n18446744073709551617\n"
         "-9223372036854775808\n18446744073709551615\n-42\n1\nZ\n";
-    const string objects = "1 2 -3 word 4 5 6 7 8\n" + string((1 << 18) + 7, 'a');
+    const string objects = "1 2 -3 word 4 9 mid 10 11 5 6 7 8\n" + string((1 << 18) + 7, 'a');
     ostringstream fixed_value;
     fixed_value << fixed << setprecision(1024) << -numeric_limits<double>::max() << '\n';
     const string lines = "\n1 -2 3\n-1.250\n7\n0.500000000000000\n0.250000000000000\n"
-                         + fixed_value.str() + objects + " ok\n-1.25\n";
+                         + fixed_value.str() + objects + " ok\n-1.25\n3.141592653589793238\n";
     FILE *output = tmpfile();
     if (!output || dup2(fileno(output), STDOUT_FILENO) < 0) abort();
     for (int padding : {0, 1024}) {
         FILE *input = tmpfile();
-        string data = string(padding, ' ') + values + objects + " -1.25";
+        string data = string(padding, ' ') + values + objects + " -1.25 3.141592653589793238";
         if (!input || fputs(data.c_str(), input) < 0 || fflush(input)) abort();
         if (dup2(fileno(input), STDIN_FILENO) < 0) abort();
         check_values<library_io::Scanner, library_io::Printer>();

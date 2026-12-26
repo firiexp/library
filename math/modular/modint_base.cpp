@@ -60,6 +60,10 @@ public:
     friend modint operator/(const modint& a, const modint& b) { return modint(a) /= b; }
     friend bool operator==(const modint& a, const modint& b) { return a.val == b.val; }
     friend bool operator!=(const modint& a, const modint& b) { return a.val != b.val; }
+    template <class Os, class = decltype(declval<Os&>().rdbuf(), declval<Os&>() << 0U)>
+    friend Os& operator<<(Os& os, const modint& a) { os << a.val; return os; }
+    template <class Is, class = decltype(declval<Is&>().rdbuf(), declval<Is&>() >> declval<long long&>())>
+    friend Is& operator>>(Is& is, modint& a) { long long x; if (is >> x) a = modint(x); return is; }
 };
 
 #endif

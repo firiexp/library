@@ -12,6 +12,9 @@ template<> struct FastIoUnsigned<__int128> { using type = unsigned __int128; };
 template<> struct FastIoUnsigned<unsigned __int128> : FastIoUnsigned<__int128> {};
 #endif
 
+template<int K> struct FastIoTag : FastIoTag<K - 1> {};
+template<> struct FastIoTag<0> {};
+
 struct Scanner {
     static constexpr int BUFSIZE = 1 << 17, OFFSET = 64;
     char buf[BUFSIZE + 1];
@@ -116,28 +119,37 @@ struct Scanner {
             load();
         } while (size);
     }
-    void read(double &x) {
+    template<class T, enable_if_t<is_floating_point_v<T>, int> = 0>
+    void read(T &x) {
         read(token);
         const char *p = token.data(), *end = p + token.size();
         auto r = from_chars(p, end, x);
         if (r.ec != errc{} || r.ptr != end) __builtin_trap();
     }
 
-    template<class T> auto get(T &a, int) -> decltype(a.begin(), a.end(), void()) {
+    template<class T, size_t I = 0> void read_tuple(T &t) {
+        if constexpr (I < tuple_size<T>::value) {
+            read(std::get<I>(t));
+            read_tuple<T, I + 1>(t);
+        }
+    }
+    template<class T> auto get(T &a, FastIoTag<3>) -> decltype(a.begin(), a.end(), void()) {
         for (auto &x : a) read(x);
     }
-    template<class T> auto get(T &x, long) -> decltype(declval<const T&>().value(), void()) {
+    template<class T> auto get(T &x, FastIoTag<2>) -> decltype(declval<const T&>().value(), void()) {
         long long v;
         read(v);
         x = T(v);
     }
-    template<class T> auto get(T &x, ...) -> decltype(x.assign(declval<const string&>()), void()) {
+    template<class T> auto get(T &t, FastIoTag<1>) -> decltype(tuple_size<T>::value, void()) {
+        read_tuple(t);
+    }
+    template<class T> auto get(T &x, FastIoTag<0>) -> decltype(x.assign(declval<const string&>()), void()) {
         string s;
         read(s);
         if (!x.assign(s)) __builtin_trap();
     }
-    template<class T> auto read(T &x) -> decltype(get(x, 0)) { get(x, 0); }
-    template<class T, class U> void read(pair<T, U> &p) { read(p.first, p.second); }
+    template<class T> auto read(T &x) -> decltype(get(x, FastIoTag<3>{})) { get(x, FastIoTag<3>{}); }
     template<class T, class U, class... Ts> void read(T &x, U &y, Ts &...xs) { read(x); read(y, xs...); }
 };
 
@@ -248,17 +260,30 @@ struct Printer {
         pos = int(p - buf);
     }
 
-    void print_fixed(double x, int precision = PRECISION) {
+    template<class T, enable_if_t<is_floating_point_v<T>, int> = 0>
+    void write_float(T x, int precision) {
         if (precision < 0) __builtin_trap();
-        size_t n = size_t(precision) + 512;
+        size_t n = size_t(precision) + (sizeof(T) > 8 ? 5120 : 512);
         if (digits.size() < n) digits.resize(n);
         char *p = digits.data();
         auto r = to_chars(p, p + n, x, chars_format::fixed, precision);
         if (r.ec != errc{}) __builtin_trap();
         write(p, r.ptr - p);
     }
-    void print(double x) { print_fixed(x); }
-    template<class T> auto put(const T &a, int) -> decltype(a.begin(), a.end(), void()) {
+    void print_fixed(double x, int precision = PRECISION) { write_float(x, precision); }
+    template<class T, enable_if_t<is_floating_point_v<T> && !is_same_v<T, double>, int> = 0>
+    void print_fixed(T x, int precision = PRECISION) { write_float(x, precision); }
+    template<class T, enable_if_t<is_floating_point_v<T>, int> = 0>
+    void print(T x) { write_float(x, PRECISION); }
+
+    template<class T, size_t I = 0> void print_tuple(const T &t) {
+        if constexpr (I < tuple_size<T>::value) {
+            if constexpr (I > 0) pc(' ');
+            print(std::get<I>(t));
+            print_tuple<T, I + 1>(t);
+        }
+    }
+    template<class T> auto put(const T &a, FastIoTag<3>) -> decltype(a.begin(), a.end(), void()) {
         bool first = true;
         for (auto &&x : a) {
             if (!first) pc(' ');
@@ -266,9 +291,10 @@ struct Printer {
             print(x);
         }
     }
-    template<class T> auto put(const T &x, long) -> decltype(x.value(), void()) { print(x.value()); }
-    template<class T> auto put(const T &x, ...) -> decltype(x.to_string(), void()) { print(x.to_string()); }
-    template<class T> auto print(const T &x) -> decltype(put(x, 0)) { put(x, 0); }
+    template<class T> auto put(const T &x, FastIoTag<2>) -> decltype(x.value(), void()) { print(x.value()); }
+    template<class T> auto put(const T &t, FastIoTag<1>) -> decltype(tuple_size<T>::value, void()) { print_tuple(t); }
+    template<class T> auto put(const T &x, FastIoTag<0>) -> decltype(x.to_string(), void()) { print(x.to_string()); }
+    template<class T> auto print(const T &x) -> decltype(put(x, FastIoTag<3>{})) { put(x, FastIoTag<3>{}); }
 
     void puts() { pc('\n'); }
     template<class T, class... Ts> void puts(const T &x, const Ts &...xs) {
@@ -276,7 +302,9 @@ struct Printer {
         ((pc(' '), print(xs)), ...);
         pc('\n');
     }
-    void puts_fixed(double x, int precision = PRECISION) { print_fixed(x, precision); pc('\n'); }
+    void puts_fixed(double x, int precision = PRECISION) { write_float(x, precision); pc('\n'); }
+    template<class T, enable_if_t<is_floating_point_v<T> && !is_same_v<T, double>, int> = 0>
+    void puts_fixed(T x, int precision = PRECISION) { write_float(x, precision); pc('\n'); }
 };
 
 template<class T> Scanner &operator>>(Scanner &in, T &x) { in.read(x); return in; }
