@@ -1,36 +1,46 @@
 #ifndef FIRIEXP_LIBRARY_MATH_INTEGER_MIN_OF_MOD_OF_LINEAR_CPP
 #define FIRIEXP_LIBRARY_MATH_INTEGER_MIN_OF_MOD_OF_LINEAR_CPP
 
-#include "../modular/modinv.cpp"
-
-ll min_of_mod_of_linear(ll n, ll m, ll a, ll b) {
-    ll ans = b;
-    while (true) {
-        if (a > m / 2) {
-            b = ((__int128)a * (n - 1) + b) % m;
-            a = m - a;
+inline pair<ll, ll> min_of_mod_of_linear_with_index(ll n, ll m, ll a, ll b) {
+    assert(1 <= n && 0 <= a && a < m && 0 <= b && b < m);
+    ll x = 0, up = 1, down = 0;
+    while (a && b) {
+        if (m - a < a) {
+            m -= a;
+            down += up;
+        } else {
+            ll k = (m - max(0LL, b - a + 1)) / a;
+            m -= k * a;
+            down += k * up;
         }
-        ans = min(ans, b);
-        if (a == 0) return ans;
-        ll k = ((__int128)a * (n - 1) + b) / m;
-        if (k == 0) return ans;
-        ll next_a = (a - m % a) % a;
-        ll next_b = (b - m) % a;
-        if (next_b < 0) next_b += a;
-        n = k;
-        m = a;
-        a = next_a;
-        b = next_b;
+        if (!m || down >= n - x) break;
+        if (m <= b) {
+            ll count = b / m;
+            if (__int128(count) * down >= n - x) {
+                ll steps = (n - 1 - x) / down;
+                return {b - steps * m, x + steps * down};
+            }
+            x += count * down;
+            b %= m;
+        }
+        up += (a / m) * down;
+        a %= m;
     }
+    return {b, x};
 }
 
-pair<ll, ll> min_of_mod_of_linear_with_index(ll n, ll m, ll a, ll b) {
-    ll value = min_of_mod_of_linear(n, m, a, b);
-    if (value == b) return {value, 0};
-    ll g = gcd(a, m), period = m / g;
-    ll x = ((__int128)value - b) / g * mod_inv(a / g, period) % period;
-    if (x < 0) x += period;
-    return {value, x};
+inline ll min_of_mod_of_linear(ll n, ll m, ll a, ll b) {
+    assert(1 <= n && 0 <= a && a < m && 0 <= b && b < m);
+    if (!a || !b || n == 1) return b;
+    if (n >= m) {
+        while (a) {
+            ll r = m % a;
+            m = a;
+            a = r;
+        }
+        return b % m;
+    }
+    return min_of_mod_of_linear_with_index(n, m, a, b).first;
 }
 
 #endif
