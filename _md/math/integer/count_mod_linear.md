@@ -27,6 +27,3 @@ $$
 \sum_{i=0}^{n-1}\left\lfloor\frac{ai+b+m-l}{m}\right\rfloor
 -\sum_{i=0}^{n-1}\left\lfloor\frac{ai+b+m-r}{m}\right\rfloor
 $$
-
-それぞれの床和は $n(n+1)/2$ 以下で、上記の範囲では `long long` に収まる。
-ずらした定数項は $2m$ 未満であり、床和内部の積は既存の `floor_sum` が `__int128` で計算する。

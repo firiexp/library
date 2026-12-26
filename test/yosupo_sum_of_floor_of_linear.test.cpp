@@ -1,13 +1,18 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/sum_of_floor_of_linear"
-using ll = long long;
 
+#include <algorithm>
+#include <cassert>
+#include <charconv>
+#include <cstddef>
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <system_error>
 #include <type_traits>
-
-#include <charconv>
+#include <utility>
+using ll = long long;
 using namespace std;
+
 #include "../util/basic/fastio.cpp"
 #include "../math/integer/floor_sum.cpp"
 
