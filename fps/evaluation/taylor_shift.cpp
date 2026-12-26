@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_FPS_EVALUATION_TAYLOR_SHIFT_CPP
 #define FIRIEXP_LIBRARY_FPS_EVALUATION_TAYLOR_SHIFT_CPP
 
-#include "../core/ntt.cpp"
+#include "../internal/poly.cpp"
 
 poly taylor_shift(const poly &f, mint c) {
     int n = f.size();

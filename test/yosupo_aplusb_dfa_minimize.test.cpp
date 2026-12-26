@@ -2,6 +2,7 @@
 #include <bits/stdc++.h>
 using namespace std;
 
+#include "../string/automaton/dfa.cpp"
 #include "../string/automaton/dfa_minimize.cpp"
 #include "../string/automaton/avoid_patterns.cpp"
 #include "../dp/digit_dfa.cpp"

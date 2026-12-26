@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_FPS_CORE_ONLINE_CONVOLUTION_CPP
 #define FIRIEXP_LIBRARY_FPS_CORE_ONLINE_CONVOLUTION_CPP
 
-#include "ntt.cpp"
+#include "../internal/ntt_base.cpp"
 
 namespace online_convolution_detail {
 constexpr int block_size = 32;

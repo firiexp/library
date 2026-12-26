@@ -1,0 +1,1924 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>高速化 統合レポート｜第1回〜第6回 · firiexp/library</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#183044;background:#f4f6f7;font:15px/1.75 system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}main,header div{width:min(1120px,92%);margin:auto}header{background:#10293c;color:white;padding:28px 0 38px;border-top:5px solid #41d5bf}nav,footer,.filters{display:flex;gap:18px;align-items:center;flex-wrap:wrap}nav{color:#98ede1;font:600 14px monospace}nav b{margin-right:auto}a{color:#08665f;text-underline-offset:4px}nav a{color:white}h1{font-size:clamp(27px,4vw,44px);line-height:1.35;letter-spacing:.02em;margin:28px 0 10px}h1 span{font-size:.55em;color:#88e3d6;display:inline-block}header p{margin:0;color:#d5e2ea}h2{margin:38px 0 8px;font-size:23px}h2:before{content:"";border-left:5px solid #098576;margin-right:11px}p{margin:6px 0 16px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}article,details,.panel{background:white;border:1px solid #d7e1e5;border-radius:10px}article{padding:19px;display:flex;flex-direction:column}article b,small{color:#466276;font-size:13px}h3{margin:5px 0 0;font-size:18px}strong{font-size:24px;color:#05786b;float:right;line-height:1.2}article p{font-size:14px;margin:6px 0 14px}article div{margin-top:auto}i{display:block;height:9px;background:#dbe4ea;border-radius:3px;margin:8px 0}i:before{display:block;content:"";height:100%;background:#088575;width:var(--w);border-radius:3px}.panel{padding:18px;margin-bottom:14px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:right;font-size:14px}td,th{padding:10px;border-bottom:1px solid #dde4e8}td:first-child,th:first-child{text-align:left}th{background:#edf3f5}td:last-child{color:#05786b;font-weight:bold}td.loss{color:#b03c17}details{margin-bottom:6px}summary{cursor:pointer;padding:13px 16px;font-weight:600}summary:hover,details[open] summary{background:#e6f6f3}summary small:first-child{display:inline-block;min-width:170px}summary small:last-child{margin-left:auto}#list summary{display:flex;gap:12px;align-items:center}#list summary:before{content:"+";color:#007568}#list details[open] summary:before{content:"−"}#list small{white-space:nowrap}.record{padding:12px 20px;font-size:14px}blockquote{white-space:pre-line;margin:0;padding:14px 18px;background:#f3f7f9;border-left:3px solid #93aebb}.filters{gap:8px;margin:18px 0}input,select,button{font:inherit;color:inherit;background:white;padding:8px;border:1px solid #a5bac6;border-radius:6px;min-width:0}input{flex:1;min-width:190px}button{cursor:pointer}output{padding:0 6px}footer{justify-content:space-between;margin:40px 0;color:#466276}li{margin-bottom:6px}ul{padding-left:22px}#list{margin-bottom:26px}
+@media(max-width:940px){.grid{grid-template-columns:repeat(2,1fr)}#list summary{display:block}summary small{display:block;margin-left:6px}summary span{display:block}}
+@media(max-width:620px){.grid{grid-template-columns:1fr}nav b{width:100%}input{flex-basis:100%}.panel{padding:12px}nav{gap:12px}article{padding:15px}h2{font-size:20px}}
+@media print{nav,.filters{display:none}details,article{break-inside:avoid}.grid{grid-template-columns:repeat(2,1fr)}body{font-size:11px}header,header p,h1 span{color:#183044;background:white}}
+
+#orders{margin-bottom:30px}
+#orders h3{font-size:19px;margin:24px 0 5px}
+#orders section{scroll-margin-top:12px}
+.jump{display:flex;gap:8px;flex-wrap:wrap}
+.jump a{padding:8px 12px;background:#d7efe9;border-radius:6px;font-weight:650;text-decoration:none}
+.jump a:last-child{background:#dfeafa;color:#265082}
+.jump a:hover{text-decoration:underline}
+#space h3,#orders #space td:nth-child(3),#space th a{color:#265082}
+#time h3{color:#08665f}
+#orders #space details[open] summary,#space summary:hover{background:#e7effb}
+@media(max-width:430px){.jump a{font-size:13px;padding:8px}}
+#orders summary span{color:#456176;margin-left:14px;font-weight:400}
+#orders table{table-layout:fixed;white-space:normal;text-align:left}
+#orders th{width:23%}
+#orders th:last-child{width:31%}
+#orders td{font-size:15px}
+#orders td:last-child{font-size:14px;font-weight:400;color:inherit}
+#orders td:nth-child(3){color:#007265;font-weight:700}
+#orders tbody th{background:transparent}
+#orders tr:target,#list details:target{background:#fff6da}
+#orders tr,#list details{scroll-margin:12px}
+@media(max-width:760px){
+#orders summary span{display:block;margin:0;font-size:14px}
+#orders table,#orders tbody,#orders th{display:block;width:100%}
+#orders thead{display:none}
+#orders tr{display:grid;grid-template-columns:1fr 1fr;padding:10px 14px;border-top:1px solid #dae2e7}
+#orders td,#orders th{border:0;padding:5px 0}
+#orders td{padding-right:7px}
+#orders th,#orders td:last-child{grid-column:1/-1}
+#orders td:nth-child(2):before,#orders td:nth-child(3):before{display:block;font-size:12px;content:"変更前"}
+#orders td:nth-child(3):before{content:"変更後"}
+}
+</style>
+<header id="top"><div>
+<nav><b>firiexp / library　 C++17</b><a href="#orders">計算量</a><a href="#totals">合計時間</a><a href="#changes">変更一覧</a><a href="#sources">出典</a></nav>
+<h1>高速化 統合レポート　<span>第1回〜第6回</span></h1>
+<p>2026年12月19日〜24日　｜　10分野の変更199件を収録。うち158件に計測記録を掲載。</p>
+</div></header>
+<main>
+<section id="orders">
+<h2>計算量の改善</h2>
+<p>第1〜6回から50件を選んだ。時間と領域の両方を改善した11件は、両方の表に掲載した。各回を開くと変更前後の式を比較でき、対象名から変更記録に移動できる。</p>
+<div class="jump"><a href="#time">時間計算量　35件 ↓</a><a href="#space">空間計算量　26件 ↓</a></div>
+<section id="time"><h3>時間計算量の改善</h3>
+<p>第6回では、N 頂点の木で頂点を有効・無効に切り替える最悪時間が <b>O(log² N) → O(log N)</b> に短縮した。</p>
+<details><summary>第6回　10件<span>素数冪を法とする二項係数、最長共通部分列の復元 など</span></summary>
+<table aria-label="第6回の時間計算量"><thead><tr><th>対象</th><th>変更前</th><th>変更後</th><th>条件と変更点</th></tr></thead><tbody>
+<tr id="time-cd5258f1"><th scope="row"><a href="#change-cd5258f1">素数冪を法とする二項係数</a></th>
+<td>O(log n + q log p)</td><td>O(log n)</td><td>法が p の q 乗で q > 1 の場合。前計算後に n 個から選ぶ二項係数を1回求める時間。</td></tr>
+<tr id="time-e8ef6c29"><th scope="row"><a href="#change-e8ef6c29">最長共通部分列の復元</a></th>
+<td>O(NM/64 + N log N)</td><td>O(N⌈M/64⌉ + M log N)</td><td>2列の長さは N ≥ M。短い列の長さに応じて分割の負担が減る。一方が他方の部分列なら O(N)。</td></tr>
+<tr id="time-34920f52"><th scope="row"><a href="#change-34920f52">木の最近傍有効頂点の更新</a></th>
+<td>O(log² N)</td><td>O(log N)</td><td>N 頂点。有効・無効を切り替える最悪時間。構築時間も O(N log N) から O(N) に短縮した。最近傍の探索は O(log N) のまま。</td></tr>
+<tr id="time-eeda2d80"><th scope="row"><a href="#change-eeda2d80">部分集合和の個数</a></th>
+<td>O(N + T log T)</td><td>O(N + T + L log L)</td><td>重み N 個のうち、上限 T 以下の正の重みの総和 S、最大公約数 g に対し L = ⌊min(S, T)/g⌋。該当する重みがなければ L = 0。</td></tr>
+<tr id="time-cc0bee00"><th scope="row"><a href="#change-cc0bee00">有理型母関数の第 n 項</a></th>
+<td>O(D log D log n)</td><td>O(D log D log(2 + n/D))</td><td>分子と分母の係数列を n + 1 項までに切り詰め、長い方の長さを D とする。n と D が同程度なら対数因子が一つ減る。</td></tr>
+<tr id="time-cfa62f0b"><th scope="row"><a href="#change-cfa62f0b">Monotone Minima</a></th>
+<td>O(H + W log H)</td><td>O(H + W)</td><td>H 行 W 列で、すべての行の最左の最小位置が同じ場合。比較1回を定数時間とする。</td></tr>
+<tr id="time-3697cbe7"><th scope="row"><a href="#change-3697cbe7">多値の絶対差費用の登録</a></th>
+<td>O(max(kᵤ, kᵥ))</td><td>O(1)</td><td>変数 u と v のラベル数を kᵤ、kᵥ とする。登録1回の償却時間。辺は求解時に展開する。</td></tr>
+<tr id="time-f6db736b"><th scope="row"><a href="#change-f6db736b">区間 mex</a></th>
+<td>O((N + Q) log N)</td><td>O(N + Q)</td><td>長さ N の配列で Q 件のクエリの左端がすべて同じ場合。一般の上限は変更前と同じ。</td></tr>
+<tr id="time-57e6174f"><th scope="row"><a href="#change-57e6174f">受理語数の前計算</a></th>
+<td>O(nSW)</td><td>O(DSW)</td><td>最大長 n、状態数 S、文字種数 W。長さ別の個数表に現れる行が D 種類なら、重複する行の計算を省ける。</td></tr>
+<tr id="time-88957adf"><th scope="row"><a href="#change-88957adf">全域木の数え上げ</a></th>
+<td>O(N + M + C³)</td><td>O(N + M + K³)</td><td>N 頂点、M 辺。自己ループと葉を取り除いた後の C 頂点のうち、次数3以上が K 頂点。</td></tr>
+</tbody></table></details>
+<details><summary>第5回　5件<span>多次元畳み込み、三角形内の点数の前計算 など</span></summary>
+<table aria-label="第5回の時間計算量"><thead><tr><th>対象</th><th>変更前</th><th>変更後</th><th>条件と変更点</th></tr></thead><tbody>
+<tr id="time-7e936068"><th scope="row"><a href="#change-7e936068">多次元畳み込み</a></th>
+<td>O(K + KN log N + K²N)</td><td>O(K + DN log N)</td><td>要素数 N。全 K 軸のうち長さ2以上の軸が D 本の場合。</td></tr>
+<tr id="time-067b8ae1"><th scope="row"><a href="#change-067b8ae1">三角形内の点数の前計算</a></th>
+<td>O(N(N + M) log(N + M))</td><td>O(N log N + U(U + M) log U)</td><td>候補の頂点 N 個、異なる座標 U 個、数える点 M 個。重複座標をまとめる。各クエリは O(1)。</td></tr>
+<tr id="time-1171fb21"><th scope="row"><a href="#change-1171fb21">Stoer–Wagner 法</a></th>
+<td>O(V³)</td><td>O(V²)</td><td>V 頂点の完全グラフで全辺の容量が1の場合。一般の最悪時間は O(V³) のまま。</td></tr>
+<tr id="time-12c0d196"><th scope="row"><a href="#change-12c0d196">Gomory–Hu 木のカット値取得</a></th>
+<td>O(log N)</td><td>O(1)</td><td>N 頂点。GCC・Clang で構築後に2頂点間の最小カット値を取得する場合。</td></tr>
+<tr id="time-a9b043a4"><th scope="row"><a href="#change-a9b043a4">二値の Project Selection Problem</a></th>
+<td>O(N²(N + M))</td><td>O(N + M)</td><td>補助変数を含む N 変数、M 辺の制約グラフが森の場合。縮約後に V 頂点、E 辺が残る場合は O(N + M + V²E)。</td></tr>
+</tbody></table></details>
+<details><summary>第4回　6件<span>最近共通祖先の前処理、関数グラフの構築 など</span></summary>
+<table aria-label="第4回の時間計算量"><thead><tr><th>対象</th><th>変更前</th><th>変更後</th><th>条件と変更点</th></tr></thead><tbody>
+<tr id="time-42ca3d9b"><th scope="row"><a href="#change-42ca3d9b">最近共通祖先の前処理</a></th>
+<td>O(N log N)</td><td>O(N)</td><td>N 頂点の木。第3回で構築を線形にした静的 RMQ を利用する。</td></tr>
+<tr id="time-957f0d30"><th scope="row"><a href="#change-957f0d30">関数グラフの構築</a></th>
+<td>O(N log N)</td><td>O(N)</td><td>N 頂点。長距離のジャンプ用に表を持つ頂点を絞った。</td></tr>
+<tr id="time-4801bb8f"><th scope="row"><a href="#change-4801bb8f">無向グラフの閉路検出</a></th>
+<td>O(N + M)</td><td>O(N)</td><td>N 頂点、M 辺。辺列を受け取り、先頭から高々 N 辺を調べる。辺列の読み込み時間は除く。</td></tr>
+<tr id="time-950b84dc"><th scope="row"><a href="#change-950b84dc">頂点除去後の連結判定</a></th>
+<td>O(log V)</td><td>O(1)</td><td>V 頂点、E 辺のグラフを O(V + E) で前処理した後の1クエリ。連結成分の大きさも定数時間で求められる。</td></tr>
+<tr id="time-7754612b"><th scope="row"><a href="#change-7754612b">共通区間分解木の構築</a></th>
+<td>O(N log N)</td><td>O(N)</td><td>長さ N の順列。最上位ビットの位置を定数時間で求める場合。W ビットを順に調べる場合は O(NW)。</td></tr>
+<tr id="time-89e53926"><th scope="row"><a href="#change-89e53926">TopKSum の順位変更</a></th>
+<td>O(Δ log N)</td><td>O(log D)</td><td>要素数 N、値の種類数 D、順位の変更幅 Δ。順位の移動幅に依存しなくなった。</td></tr>
+</tbody></table></details>
+<details><summary>第3回　10件<span>一般グラフの最大マッチング、辞書順で k 番目の部分文字列 など</span></summary>
+<table aria-label="第3回の時間計算量"><thead><tr><th>対象</th><th>変更前</th><th>変更後</th><th>条件と変更点</th></tr></thead><tbody>
+<tr id="time-ddd73e0a"><th scope="row"><a href="#change-ddd73e0a">一般グラフの最大マッチング</a></th>
+<td>O(N³)</td><td>O(N + NM α(N))</td><td>N 頂点、M 辺。疎なグラフで有利。α は逆アッカーマン関数で、密な場合に一律の改善はない。</td></tr>
+<tr id="time-57267c89"><th scope="row"><a href="#change-57267c89">辞書順で k 番目の部分文字列</a></th>
+<td>O(WV + QWN)</td><td>O(WV + Q log N)</td><td>文字列長 N、文字種数 W、接尾辞オートマトンの状態数 V。文字を追加しない Q 回の合計で、索引の準備を含む。</td></tr>
+<tr id="time-7fe62be3"><th scope="row"><a href="#change-7fe62be3">部分和の復元</a></th>
+<td>O(N + T + NT/64)</td><td>O(N + T + min(N, √S) T/64)</td><td>重み N 個、目標値 T。T 以下の重みの総和 S が N² より十分小さい場合に更新回数が減る。</td></tr>
+<tr id="time-78e647d6"><th scope="row"><a href="#change-78e647d6">静的 RMQ の構築</a></th>
+<td>O(N log N)</td><td>O(N)</td><td>配列の長さが N のとき。区間最小値の取得は O(1) のまま。</td></tr>
+<tr id="time-0d86adb0"><th scope="row"><a href="#change-0d86adb0">文字列中の run の列挙</a></th>
+<td>O(N log N)</td><td>O(N)</td><td>長さ N の文字列。周期ごとに候補をまとめ、周期と両端の辞書順で返す。</td></tr>
+<tr id="time-c293538f"><th scope="row"><a href="#change-c293538f">単一始点の Dijkstra 法</a></th>
+<td>O((V + E) log(V + E))</td><td>O(V + E log V)</td><td>V 頂点、E 辺の隣接リスト。古い候補をまとめて除いた。</td></tr>
+<tr id="time-db151c26"><th scope="row"><a href="#change-db151c26">Mo 法によるクエリの整列</a></th>
+<td>O(Q log Q)</td><td>O(Q)</td><td>Q 件の並べ替えにかかる時間。第1回の区間転倒数の式でも末尾の Q log Q が Q になった。</td></tr>
+<tr id="time-82b7afbb"><th scope="row"><a href="#change-82b7afbb">ボロノイセルの構築</a></th>
+<td>O(N log N + NM log M)</td><td>O(N log N + M + K)</td><td>母点 N 個、境界の頂点 M 個、出力する頂点の総数 K。母点がすべて異なれば K は O(N + M)。</td></tr>
+<tr id="time-b560dbcc"><th scope="row"><a href="#change-b560dbcc">凸包層分解</a></th>
+<td>O(N log² N)</td><td>O(N log N)</td><td>N 点を処理する。各層で同時に削除する点をまとめた。</td></tr>
+<tr id="time-94b37831"><th scope="row"><a href="#change-94b37831">最大独立集合</a></th>
+<td>O(V² 2<sup>V</sup>)</td><td>O(φ<sup>V</sup>)</td><td>V は頂点数で最大64。φ は黄金比 (1 + √5)/2。孤立点を先に選び、分岐時には候補が少なくとも1個と2個ずつ減る。</td></tr>
+</tbody></table></details>
+<details><summary>第2回　1件<span>木のパス和</span></summary>
+<table aria-label="第2回の時間計算量"><thead><tr><th>対象</th><th>変更前</th><th>変更後</th><th>条件と変更点</th></tr></thead><tbody>
+<tr id="time-7a822d06"><th scope="row"><a href="#change-7a822d06">木のパス和</a></th>
+<td>O(log² N)</td><td>O(log N)</td><td>N 頂点。HL 分解と BIT の組み合わせに対し、頂点加算とパス和に特化した構造を追加。頂点加算は引き続き O(log N)。</td></tr>
+</tbody></table></details>
+<details><summary>第1回　3件<span>静的区間の転倒数、整数点の凸包 など</span></summary>
+<table aria-label="第1回の時間計算量"><thead><tr><th>対象</th><th>変更前</th><th>変更後</th><th>条件と変更点</th></tr></thead><tbody>
+<tr id="time-0238388a"><th scope="row"><a href="#change-0238388a">静的区間の転倒数</a></th>
+<td>O(N√Q log N + Q log Q)</td><td>O(N√N + N√Q + Q log Q)</td><td>長さ N の配列に Q 件のクエリ。Q が N と同程度なら対数因子が一つ減る。Q が小さいときには N√N の項が残る。</td></tr>
+<tr id="time-fd7e5185"><th scope="row"><a href="#change-fd7e5185">整数点の凸包</a></th>
+<td>O(N log N)</td><td>O(N)</td><td>N 点の座標が 64 ビット整数なら、基数ソートで辞書順に並べられる。</td></tr>
+<tr id="time-aaf12bd7"><th scope="row"><a href="#change-aaf12bd7">Kruskal 法</a></th>
+<td>O(N + M log M)</td><td>O(N + M α(N))</td><td>N 頂点、M 辺。重みが 64 ビット以下の整数の場合。α は逆アッカーマン関数。</td></tr>
+</tbody></table></details>
+</section>
+<section id="space"><h3>空間計算量の改善</h3>
+<p>第6回では、長さ N の配列で区間内の初出位置を列挙する索引が <b>O(N log N) → O(N)</b> に縮小した。作業領域には入力と出力を含めない。</p>
+<details><summary>第6回　9件<span>並列二分探索、有向オイラー路の探索 など</span></summary>
+<table aria-label="第6回の空間計算量"><thead><tr><th>対象</th><th>変更前</th><th>変更後</th><th>条件と変更点</th></tr></thead><tbody>
+<tr id="space-51efc257"><th scope="row"><a href="#change-51efc257">並列二分探索</a></th>
+<td>O(M + Q)</td><td>O(Q)</td><td>操作 M 件、クエリ Q 件。同じ探索範囲のクエリをまとめ、操作ごとの配列を省いた。</td></tr>
+<tr id="space-2989173e"><th scope="row"><a href="#change-2989173e">有向オイラー路の探索</a></th>
+<td>O(N + M)</td><td>O(N)</td><td>N 頂点、M 辺。経路を格納する出力配列をスタックにも使う。無向版には辺ごとの使用済みフラグが必要。</td></tr>
+<tr id="space-34920f52"><th scope="row"><a href="#change-34920f52">木の最近傍有効頂点の索引</a></th>
+<td>O(N log N)</td><td>O(N)</td><td>N 頂点の木で、有効な頂点のうち最も近いものを探すために保持する領域。</td></tr>
+<tr id="space-5dc86c7e"><th scope="row"><a href="#change-5dc86c7e">辞書順で k 番目の部分列</a></th>
+<td>O(N)</td><td>O(1)</td><td>長さ N のバイト列から復元する。返す文字列を除いた作業領域。</td></tr>
+<tr id="space-eeda2d80"><th scope="row"><a href="#change-eeda2d80">部分集合和の個数</a></th>
+<td>O(T)</td><td>O(L)</td><td>上限 T 以下の正の重みの総和 S、最大公約数 g に対し L = ⌊min(S, T)/g⌋。該当する重みがなければ L = 0。出力は除く。</td></tr>
+<tr id="space-c712a2ed"><th scope="row"><a href="#change-c712a2ed">支配木の DFS</a></th>
+<td>O(N)</td><td>O(1)</td><td>N 頂点。再帰を反復処理に変えた。比較対象は関数呼び出し用のスタックだけで、探索用の配列は別に必要。</td></tr>
+<tr id="space-ab178a0e"><th scope="row"><a href="#change-ab178a0e">区間内の初出位置の索引</a></th>
+<td>O(N log N)</td><td>O(N)</td><td>長さ N の配列。区間内の各値の初出位置をブロックごとに列挙するための索引。</td></tr>
+<tr id="space-57e6174f"><th scope="row"><a href="#change-57e6174f">受理語数の表</a></th>
+<td>O(nS)</td><td>O(DS)</td><td>最大長 n、状態数 S。長さ別の表に現れる行は D 種類。同じ行が再び現れたら、周期を使って復元する。遷移表は除く。</td></tr>
+<tr id="space-88957adf"><th scope="row"><a href="#change-88957adf">全域木の数え上げ</a></th>
+<td>O(N + M + C²)</td><td>O(N + K²)</td><td>N 頂点、M 辺。自己ループと葉を取り除いた後の C 頂点のうち、次数3以上が K 頂点。次数2の頂点をまとめて行列を小さくした。</td></tr>
+</tbody></table></details>
+<details><summary>第5回　9件<span>多次元畳み込み、オンライン畳み込み など</span></summary>
+<table aria-label="第5回の空間計算量"><thead><tr><th>対象</th><th>変更前</th><th>変更後</th><th>条件と変更点</th></tr></thead><tbody>
+<tr id="space-7e936068"><th scope="row"><a href="#change-7e936068">多次元畳み込み</a></th>
+<td>O(KN)</td><td>O(N)</td><td>全 K 軸で要素数 N。軸ごとの変換結果を一度に保持する必要がなくなった。</td></tr>
+<tr id="space-4a72b5c7"><th scope="row"><a href="#change-4a72b5c7">オンライン畳み込み</a></th>
+<td>O(M + N)</td><td>O(M)</td><td>片方が既知の M 項で、もう片方を N 回入力する場合。両方を逐次入力するときは O(N) のまま。</td></tr>
+<tr id="space-067b8ae1"><th scope="row"><a href="#change-067b8ae1">三角形内の点数の前計算</a></th>
+<td>O(N² + M)</td><td>O(N + U²)</td><td>候補の頂点 N 個、異なる座標 U 個、数える点 M 個。重複座標をまとめる。</td></tr>
+<tr id="space-12c0d196"><th scope="row"><a href="#change-12c0d196">Gomory–Hu 木の保持領域</a></th>
+<td>O(N log N)</td><td>O(N)</td><td>N 頂点。構築後に保持する木と索引の合計。</td></tr>
+<tr id="space-700c65cd"><th scope="row"><a href="#change-700c65cd">連続標本点からの1点評価</a></th>
+<td>O(N)</td><td>O(1)</td><td>標本数 N。未知の1点を評価する際に、補間係数を順に計算する。</td></tr>
+<tr id="space-16c9d32e"><th scope="row"><a href="#change-16c9d32e">動的遅延セグメント木</a></th>
+<td>O(Q log N)</td><td>O(K)</td><td>長さ N、更新 Q 回。K は配列と更新区間の両端、点代入した位置とその次の位置を合わせた座標の種類数。</td></tr>
+<tr id="space-70a91484"><th scope="row"><a href="#change-70a91484">DFA の最小化</a></th>
+<td>O(WS)</td><td>O(S + W + E)</td><td>状態数 S、文字種数 W、到達可能な状態からの定義済み遷移数 E。出力する遷移表は除く。</td></tr>
+<tr id="space-0e179fbc"><th scope="row"><a href="#change-0e179fbc">等比数列上の多点評価</a></th>
+<td>O(N + M)</td><td>O(min(N, M))</td><td>係数数 N、評価点数 M。NTT に使う領域を短い列の長さに合わせた。</td></tr>
+<tr id="space-1ed2e973"><th scope="row"><a href="#change-1ed2e973">三辺連結成分分解</a></th>
+<td>O(V + E)</td><td>O(V)</td><td>V 頂点、E 辺。辺を分けて縮約する。</td></tr>
+</tbody></table></details>
+<details><summary>第4回　4件<span>最近共通祖先の前処理、関数グラフの構築 など</span></summary>
+<table aria-label="第4回の空間計算量"><thead><tr><th>対象</th><th>変更前</th><th>変更後</th><th>条件と変更点</th></tr></thead><tbody>
+<tr id="space-42ca3d9b"><th scope="row"><a href="#change-42ca3d9b">最近共通祖先の前処理</a></th>
+<td>O(N log N)</td><td>O(N)</td><td>N 頂点の木。親の初出位置を調べるために静的 RMQ を使う。</td></tr>
+<tr id="space-957f0d30"><th scope="row"><a href="#change-957f0d30">関数グラフの構築</a></th>
+<td>O(N log N)</td><td>O(N)</td><td>N 頂点。長距離のジャンプ用に表を持つ頂点を絞った。</td></tr>
+<tr id="space-f99996fe"><th scope="row"><a href="#change-f99996fe">彩色数の厳密計算</a></th>
+<td>O(2<sup>n</sup>)</td><td>O(2<sup>(4n/5)</sup>)</td><td>n 頂点。部分集合 DP の表を分割した。分枝限定だけで求まるときは O(n)。</td></tr>
+<tr id="space-0da3fd47"><th scope="row"><a href="#change-0da3fd47">最短ウォーク列挙</a></th>
+<td>O(N + M + N log M + K)</td><td>O(N + M + K)</td><td>N 頂点、M 辺で最大 K 件を列挙する二分ヒープ版。大きなグラフでヒープの複製を省いた。</td></tr>
+</tbody></table></details>
+<details><summary>第3回　2件<span>静的 RMQ の構築、単一始点の Dijkstra 法</span></summary>
+<table aria-label="第3回の空間計算量"><thead><tr><th>対象</th><th>変更前</th><th>変更後</th><th>条件と変更点</th></tr></thead><tbody>
+<tr id="space-78e647d6"><th scope="row"><a href="#change-78e647d6">静的 RMQ の構築</a></th>
+<td>O(N log N)</td><td>O(N)</td><td>長さ N の配列。ブロックごとに最小値をまとめ、索引の大きさを線形に抑えた。</td></tr>
+<tr id="space-c293538f"><th scope="row"><a href="#change-c293538f">単一始点の Dijkstra 法</a></th>
+<td>O(V + E)</td><td>O(V)</td><td>V 頂点、E 辺。距離の配列とヒープの合計。古い候補を除き、ヒープの要素数を頂点数に比例する範囲に抑えた。</td></tr>
+</tbody></table></details>
+<details><summary>第2回　2件<span>密グラフの最小全域木、動的セグメント木</span></summary>
+<table aria-label="第2回の空間計算量"><thead><tr><th>対象</th><th>変更前</th><th>変更後</th><th>条件と変更点</th></tr></thead><tbody>
+<tr id="space-aca42885"><th scope="row"><a href="#change-aca42885">密グラフの最小全域木</a></th>
+<td>O(N²)</td><td>O(N)</td><td>N 頂点の完全グラフで全辺を列挙する Kruskal 法と dense_prim を比較。入力の隣接行列は除く。</td></tr>
+<tr id="space-9d3b24dd"><th scope="row"><a href="#change-9d3b24dd">動的セグメント木</a></th>
+<td>O(K log N)</td><td>O(K)</td><td>長さ N の配列で更新した位置が K 種類のときのノード数。分岐のない経路を圧縮した。</td></tr>
+</tbody></table></details>
+</section>
+</section>
+<h2>実行時間の比較例</h2>
+<p>灰色の棒全体が変更前の時間、緑の部分が変更後の時間を示す。倍率は変更前の時間を変更後の時間で割った値。各回で計測対象が異なるため、6回を通した倍率は算出していない。</p>
+<section class="grid">
+<article><b>第1回　36件</b><h3>任意 mod の行列式</h3><p>商が 0 の行更新を省いた。整数版の max_random_00 を交互に5回ずつ測った中央値。</p><div><strong>2.39倍</strong>129.15 → 54.03 ms<i style="--w:41.84%"></i></div></article>
+<article><b>第2回　35件</b><h3>HL 分解</h3><p>隣接リストを連続配置した。jump_on_tree_hld の max_random_00 を交互に7回ずつ測った中央値。</p><div><strong>2.54倍</strong>328.02 → 129.19 ms<i style="--w:39.38%"></i></div></article>
+<article><b>第3回　30件</b><h3>Dijkstra 法</h3><p>古い候補を一括で除いた。10万頂点、約40万辺の乱数グラフで各21回測った中央値。</p><div><strong>1.54倍</strong>18.632 → 12.119 ms<i style="--w:65.04%"></i></div></article>
+<article><b>第4回　48件</b><h3>最近共通祖先（LCA）</h3><p>隣接先を連続配置し、親の初出位置を静的区間最小値で求めた。乱数木での比較。</p><div><strong>5.43倍</strong>155.83 → 28.70 ms<i style="--w:18.42%"></i></div></article>
+<article><b>第5回　25件</b><h3>多次元畳み込み</h3><p>補間を使い、作業領域を要素数に比例する大きさに抑えた。GCC で既存問題の17入力を計測した合計。</p><div><strong>2.87倍</strong>905.23 → 315.52 ms<i style="--w:34.86%"></i></div></article>
+<article><b>第6回　25件</b><h3>オイラーの φ 関数の総和</h3><p>奇数に絞って累積和を求めた。GCC で既存問題の48入力を計測した合計。両処理系で短縮時間が最も大きかった。</p><div><strong>2.33倍</strong>1,789.94 → 767.68 ms<i style="--w:42.89%"></i></div></article>
+</section>
+<h2 id="totals">既存問題の合計時間</h2>
+<p>第4回は問題ごとに最遅ケースの中央値を、第5・6回は入力ごとの中央値を足した。第1〜3回は同じ範囲で集計した記録を確認できなかったため、個別の結果を変更一覧に示す。</p>
+<section class="panel">
+<div class="scroll"><table>
+<tr><th>回・対象</th><th>処理系</th><th>変更前（ms）</th><th>変更後（ms）</th><th>短縮時間（ms）</th><th>倍率</th></tr>
+<tr><td>第4回　69本の最遅ケース</td><td>記載なし</td><td>9,103.9</td><td>5,517.3</td><td>3,586.6</td><td>1.65倍</td></tr>
+<tr><td>第5回　38本・950入力</td><td>GCC</td><td>35,018.64</td><td>25,766.43</td><td>9,252.21</td><td>1.36倍</td></tr>
+<tr><td>第5回　38本・950入力</td><td>Clang</td><td>35,047.97</td><td>25,722.01</td><td>9,325.96</td><td>1.36倍</td></tr>
+<tr><td>第6回　16本・348入力</td><td>GCC</td><td>10,003.32</td><td>7,303.80</td><td>2,699.52</td><td>1.370倍</td></tr>
+<tr><td>第6回　16本・348入力</td><td>Clang</td><td>10,073.87</td><td>7,491.30</td><td>2,582.57</td><td>1.345倍</td></tr>
+</table></div>
+<ul>
+<li>第4回は CPU を固定して直列に計測した。69本のうち5%以上遅くなった問題はなかった。追試の合計も 9,055.5 → 5,511.2 ms に短縮した。</li>
+<li>第5回は GCC で38本中25本、Clang で30本が短縮した。増加率が最大だったのは GCC で AOJ 0396（0.91%）、Clang で GF(2) 行列積（2.99%）だった。</li>
+<li>第6回は固定根の木 DP だけが両処理系で遅くなった。増加率は GCC で0.43%、Clang で0.25%だった。</li>
+</ul>
+</section>
+<details><summary>第5回　GCC による問題別の合計時間（38 本）</summary><div class="scroll"><table><tr><th>問題</th><th>入力数</th><th>変更前 → 変更後（ms）</th><th>短縮時間（ms）</th></tr><tr><td>area_of_union_of_rectangles</td><td>21</td><td>4,102.21→1,711.74</td><td class="">2,390.470</td></tr><tr><td>yuki957_project_selection_problem</td><td>48</td><td>2,186.15→925.09</td><td class="">1,261.060</td></tr><tr><td>static_rectangle_add_rectangle_sum</td><td>13</td><td>1,747.60→573.28</td><td class="">1,174.320</td></tr><tr><td>range_affine_range_sum_large_array</td><td>31</td><td>1,628.73→767.69</td><td class="">861.040</td></tr><tr><td>euclidean_mst</td><td>29</td><td>2,431.79→1,685.71</td><td class="">746.080</td></tr><tr><td>multivariate_convolution</td><td>17</td><td>905.23→315.52</td><td class="">589.710</td></tr><tr><td>inv_of_polynomials</td><td>18</td><td>807.07→371.66</td><td class="">435.410</td></tr><tr><td>bipartite_edge_coloring</td><td>26</td><td>551.59→233.48</td><td class="">318.110</td></tr><tr><td>point_add_range_sum_persistent</td><td>21</td><td>2,317.87→2,007.74</td><td class="">310.130</td></tr><tr><td>log_of_set_power_series</td><td>12</td><td>639.92→375.78</td><td class="">264.140</td></tr><tr><td>three_edge_connected_components</td><td>20</td><td>280.78→117.52</td><td class="">163.260</td></tr><tr><td>persistent_range_affine_range_sum</td><td>26</td><td>860.43→717.48</td><td class="">142.950</td></tr><tr><td>exp_of_set_power_series</td><td>13</td><td>620.10→477.29</td><td class="">142.810</td></tr><tr><td>many_factorials</td><td>12</td><td>744.99→614.78</td><td class="">130.210</td></tr><tr><td>shift_of_sampling_points_of_polynomial</td><td>32</td><td>462.11→333.25</td><td class="">128.860</td></tr><tr><td>count_points_in_triangle</td><td>10</td><td>291.27→230.56</td><td class="">60.710</td></tr><tr><td>multipoint_evaluation_on_geometric_sequence</td><td>25</td><td>322.05→267.47</td><td class="">54.580</td></tr><tr><td>bitwise_or_convolution</td><td>13</td><td>153.60→111.85</td><td class="">41.750</td></tr><tr><td>bitwise_and_convolution</td><td>13</td><td>151.90→110.25</td><td class="">41.650</td></tr><tr><td>gcd_convolution</td><td>29</td><td>296.49→277.36</td><td class="">19.130</td></tr><tr><td>common_interval_decomposition_tree</td><td>30</td><td>898.40→893.69</td><td class="">4.710</td></tr><tr><td>incremental_scc</td><td>23</td><td>1,191.10→1,189.74</td><td class="">1.360</td></tr><tr><td>biconnected_components</td><td>22</td><td>419.50→418.44</td><td class="">1.060</td></tr><tr><td>counting_spanning_tree_directed</td><td>22</td><td>113.12→112.95</td><td class="">0.170</td></tr><tr><td>aoj0349</td><td>30</td><td>42.63→42.49</td><td class="">0.140</td></tr><tr><td>aoj_grl_6_a_dinic_scaling</td><td>40</td><td>45.21→45.26</td><td class="loss">-0.050</td></tr><tr><td>aoj_grl_6_a_maxflow_lower_bound</td><td>40</td><td>41.31→41.37</td><td class="loss">-0.060</td></tr><tr><td>yuki1326_block_cut_tree</td><td>25</td><td>193.65→193.73</td><td class="loss">-0.080</td></tr><tr><td>matrix_rank_mod_2</td><td>35</td><td>1,547.45→1,547.56</td><td class="loss">-0.110</td></tr><tr><td>twosat</td><td>18</td><td>571.91→572.03</td><td class="loss">-0.120</td></tr><tr><td>scc</td><td>12</td><td>261.90→262.47</td><td class="loss">-0.570</td></tr><tr><td>system_of_linear_equations_mod_2</td><td>36</td><td>1,117.39→1,118.52</td><td class="loss">-1.130</td></tr><tr><td>subset_convolution</td><td>11</td><td>901.73→903.48</td><td class="loss">-1.750</td></tr><tr><td>matrix_det_mod_2</td><td>36</td><td>988.36→990.43</td><td class="loss">-2.070</td></tr><tr><td>matrix_product_mod_2</td><td>26</td><td>1,024.03→1,026.98</td><td class="loss">-2.950</td></tr><tr><td>aoj0396</td><td>46</td><td>349.25→352.44</td><td class="loss">-3.190</td></tr><tr><td>yuki957</td><td>48</td><td>2,203.61→2,209.60</td><td class="loss">-5.990</td></tr><tr><td>area_of_union_of_rectangles_beats</td><td>21</td><td>1,606.23→1,619.74</td><td class="loss">-13.510</td></tr></table></div></details><details><summary>第6回　GCC による問題別の合計時間（16 本）</summary><div class="scroll"><table><tr><th>問題</th><th>入力数</th><th>変更前 → 変更後（ms）</th><th>短縮時間（ms）</th></tr><tr><td>φ の総和</td><td>48</td><td>1,789.94 → 767.68</td><td class="">1,022.260</td></tr><tr><td>漸化式（linear_recurrence）</td><td>20</td><td>1,063.66 → 585.82</td><td class="">477.840</td></tr><tr><td>漸化式（nth_term）</td><td>20</td><td>865.17 → 397.65</td><td class="">467.520</td></tr><tr><td>部分集合和の個数</td><td>24</td><td>794.20 → 517.37</td><td class="">276.830</td></tr><tr><td>二項係数</td><td>30</td><td>654.40 → 411.04</td><td class="">243.360</td></tr><tr><td>直線の追加と最小値</td><td>15</td><td>528.70 → 459.34</td><td class="">69.360</td></tr><tr><td>st-numbering</td><td>28</td><td>346.06 → 309.83</td><td class="">36.230</td></tr><tr><td>ベルヌーイ数</td><td>11</td><td>81.98 → 48.87</td><td class="">33.110</td></tr><tr><td>無向オイラー路</td><td>27</td><td>413.34 → 388.18</td><td class="">25.160</td></tr><tr><td>最小包含円</td><td>25</td><td>73.65 → 50.29</td><td class="">23.360</td></tr><tr><td>有向オイラー路</td><td>27</td><td>315.11 → 298.81</td><td class="">16.300</td></tr><tr><td>支配木</td><td>13</td><td>240.97 → 233.42</td><td class="">7.550</td></tr><tr><td>全域木</td><td>22</td><td>121.34 → 115.25</td><td class="">6.090</td></tr><tr><td>AOJ 0294</td><td>7</td><td>306.83 → 301.98</td><td class="">4.850</td></tr><tr><td>AOJ LCS 長</td><td>5</td><td>5.862 → 5.832</td><td class="">0.030</td></tr><tr><td>固定根の木 DP</td><td>26</td><td>2,402.11 → 2,412.45</td><td class="loss">-10.340</td></tr></table></div></details>
+<p>問題別の短縮時間は表示値の差で、負の値は時間の増加を示す。丸めのため、各行の和と集計値には差が生じることがある。</p>
+<h2 id="changes">変更一覧</h2>
+<p>行を開くと、変更したファイルと計測記録を確認できる。RSS はプロセスが使用した常駐メモリの量を示す。測定条件と出典は<a href="#sources">末尾</a>にまとめた。</p>
+<form class="filters">
+<select id="round" aria-label="回"><option value="">すべての回</option><option value="1">第1回</option><option value="2">第2回</option><option value="3">第3回</option><option value="4">第4回</option><option value="5">第5回</option><option value="6">第6回</option></select>
+<select id="domain" aria-label="分野"><option value="">全分野</option><option value="datastructure">datastructure（44）</option><option value="dp">dp（5）</option><option value="flow">flow（8）</option><option value="fps">fps（13）</option><option value="geometry">geometry（12）</option><option value="graph">graph（44）</option><option value="math">math（22）</option><option value="string">string（22）</option><option value="tree">tree（26）</option><option value="util">util（3）</option></select>
+<input type="search" aria-label="キーワード" placeholder="変更名、ファイル名、コミットで検索">
+<button type="reset">解除</button><output aria-live="polite">199 件</output>
+</form>
+<section id="list">
+<details data-r="1" data-d="math">
+<summary><small>第1回　math</small><span>任意 mod の行列式で不要な行演算と除算を省く</span><small>計測記録</small></summary>
+<div class="record"><b>34f4aa33</b>　<a href="https://github.com/firiexp/library/commit/34f4aa33ba5b4310d2506447f07402017ec07699">GitHub で差分を見る ↗</a>
+<p>math/linear_algebra/matrix_determinant_mod.cpp</p>
+<blockquote>matrix_det_arbitrary_mod の最遅は 126.94 → 51.93 ms、最大メモリは 7.40 → 7.36 MB。modint 版の最遅は 133.28 → 54.37 ms。GCC -O2 -ULOCAL -DNDEBUG で各5回交互に計測し、整数版の max_random_00 の中央値は 129.15 → 54.03 ms、追加の疎行列は 55.59 → 25.07 ms。</blockquote>
+</div></details>
+<details data-r="1" data-d="string">
+<summary><small>第1回　string</small><span>ワイルドカード照合で巡回畳み込みを使い、NTT の回数を減らす</span><small>計測記録</small></summary>
+<div class="record"><b>dd119131</b>　<a href="https://github.com/firiexp/library/commit/dd1191313ae543a3051cdca4396efa6841b8ec41">GitHub で差分を見る ↗</a>
+<p>string/pattern_matching/wildcard_pattern_matching.cpp</p>
+<blockquote>wildcard_pattern_matching の最遅は 111.45 → 31.29 ms、最大メモリは 18.13 → 11.98 MB。GCC -O2 -ULOCAL -DNDEBUG で各5回交互に実行した中央値は random_ab_00 で 107.64 → 26.06 ms、拡張バイトを含む追加の一致例で 236.40 → 118.98 ms。</blockquote>
+</div></details>
+<details data-r="1" data-d="tree">
+<summary><small>第1回　tree</small><span>親配列または順不同の無向辺から部分木の区間を求める</span><small>計測記録</small></summary>
+<div class="record"><b>82b50f3a</b>　<a href="https://github.com/firiexp/library/commit/82b50f3a7ed726da05a641aeaa8f392c369fc621">GitHub で差分を見る ↗</a>
+<p>tree/subtree/subtree_ranges.cpp</p>
+<blockquote>50 万頂点の乱択木で区間の構築時間を 9 回ずつ計測した。中央値は親配列版が変更前 1.76 ms、変更後 0.98 ms、辺の列を渡す場合が 49.40 ms だった。親配列版の実装は同じで、測定値の差は高速化を示すものではない。</blockquote>
+</div></details>
+<details id="change-0238388a" data-r="1" data-d="datastructure">
+<summary><small>第1回　datastructure</small><span>静的区間の転倒数を接頭辞ごとにまとめて高速化</span><small>計測記録</small></summary>
+<div class="record"><b>0238388a</b>　<a href="#time-0238388a">時間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/0238388aa4a8778ee91b1fdd9aaf4bd3618f60df">GitHub で差分を見る ↗</a>
+<p>datastructure/range_statistics/static_range_inversions.cpp</p>
+<blockquote>static_range_inversions_query の最遅は 501.44 → 47.53 ms、最大メモリは 9.00 → 9.74 MB。GCC -O2 -ULOCAL -DNDEBUG で各5回交互に実行した中央値は max_01 で 455.81 → 40.20 ms、small_a_00 で 246.20 → 29.77 ms。追加の57入力も全出力が一致した。</blockquote>
+</div></details>
+<details data-r="1" data-d="datastructure">
+<summary><small>第1回　datastructure</small><span>出現位置を使って静的区間の頻度を求める構造を追加する</span><small>計測記録</small></summary>
+<div class="record"><b>0b01dde4</b>　<a href="https://github.com/firiexp/library/commit/0b01dde4a1373c450b50fb0bf6541b20d6b97624">GitHub で差分を見る ↗</a>
+<p>datastructure/range_statistics/static_range_frequency.cpp</p>
+<blockquote>static_range_frequency → static_range_frequency_positions の最遅 223.10 → 43.74 ms、最大メモリ 15.96 → 13.89 MB。random_05 の5回中央値は 213.67 → 31.28 ms。直接構築した WaveletMatrix との比較は同じ入力で 167.83 → 33.95 ms、PointSetRangeFrequency との7回中央値は 47.36 → 31.10 ms。</blockquote>
+</div></details>
+<details data-r="1" data-d="math">
+<summary><small>第1回　math</small><span>特性多項式の列更新を行ごとの内積にまとめる</span><small>計測記録</small></summary>
+<div class="record"><b>0384208c</b>　<a href="https://github.com/firiexp/library/commit/0384208cb3e30af39647cd720ceb95071e7c8d77">GitHub で差分を見る ↗</a>
+<p>math/linear_algebra/characteristic_polynomial.cpp</p>
+<blockquote>characteristic_polynomial の最遅 146.59 → 69.33 ms、最大メモリ 5.692 → 5.688 MB。max_random_00 の5回中央値は 142.30 → 72.12 ms。500 次の下三角行列は7回中央値 143.01 → 2.89 ms、動的な法の密行列は5回中央値 297.48 → 126.12 ms。</blockquote>
+</div></details>
+<details data-r="1" data-d="tree">
+<summary><small>第1回　tree</small><span>辺の列から葉を取り除いて木の直径と経路を求める</span><small>計測記録</small></summary>
+<div class="record"><b>4e660e10</b>　<a href="https://github.com/firiexp/library/commit/4e660e10c50e1c43ca344bc3b25d332af32274d5">GitHub で差分を見る ↗</a>
+<p>tree/structure/diameter_from_edges.cpp</p>
+<blockquote>tree_diameter → tree_diameter_edges の最遅 233.86 → 42.74 ms、最大メモリ 52.92 → 25.27 MB。max_random_00 の5回中央値 225.28 → 29.78 ms。50 万頂点のランダム木では入力済みの隣接リストと辺の列からの計算だけでも7回中央値 85.16 → 10.11 ms。</blockquote>
+</div></details>
+<details data-r="1" data-d="tree">
+<summary><small>第1回　tree</small><span>JumpOnTree の親と探索順を葉の除去で求める</span><small>計測記録</small></summary>
+<div class="record"><b>d4981628</b>　<a href="https://github.com/firiexp/library/commit/d4981628de8ff2e79cc33b7ba4ebd9272edeb1ed">GitHub で差分を見る ↗</a>
+<p>tree/path/jump_on_tree.cpp</p>
+<blockquote>jump_on_tree の最遅 255.88 → 76.67 ms、最大メモリ 45.00 → 23.49 MB。5回中央値で almost_line_00 は 217.92 → 62.92 ms、uni_00 は 69.00 → 23.14 ms。50 万頂点・1,000 クエリの二分木は 125.57 → 23.24 ms。</blockquote>
+</div></details>
+<details data-r="1" data-d="datastructure">
+<summary><small>第1回　datastructure</small><span>上限付き区間和と個数を値の昇順にまとめて求める</span><small>計測記録</small></summary>
+<div class="record"><b>a56b591c</b>　<a href="https://github.com/firiexp/library/commit/a56b591c0e6a90ecd2053c040577f08d59994d93">GitHub で差分を見る ↗</a>
+<p>datastructure/range_statistics/static_range_sum_leq.cpp</p>
+<blockquote>static_range_sum_with_upper_bound の WeightedWaveletMatrix 版から offline 版で最遅 367.44 → 153.96 ms、最大メモリ 70.21 → 46.35 MB。5回中央値で max_random_00 は 364.61 → 149.27 ms、small_a_x_00 は 46.88 → 29.25 ms。追加の 62,501 要素・50 万クエリでは 94.43 → 42.68 ms、11,180 → 20,620 KiB。</blockquote>
+</div></details>
+<details data-r="1" data-d="graph">
+<summary><small>第1回　graph</small><span>長さ4の閉路を次数順に数え、辺ごとの個数も求める</span><small>計測記録</small></summary>
+<div class="record"><b>227324cb</b>　<a href="https://github.com/firiexp/library/commit/227324cbc13d4fcd229c881e2d906f0e523b9480">GitHub で差分を見る ↗</a>
+<p>graph/subgraph/count_c4.cpp</p>
+<blockquote>counting_c4 の最遅 471.63 → 159.93 ms、最大メモリ 40.83 → 31.56 MB。max_complete_00 の5回中央値は 427.80 → 153.90 ms。旧版から総数の照合を除いた比較でも 300.22 → 154.06 ms、21,604 → 24,616 KiB。総数だけなら 128.34 → 95.38 ms。</blockquote>
+</div></details>
+<details data-r="1" data-d="tree">
+<summary><small>第1回　tree</small><span>Schieber-Vishkin 法で任意の根と頂点番号に対応</span><small>計測記録</small></summary>
+<div class="record"><b>b8d5d25d</b>　<a href="https://github.com/firiexp/library/commit/b8d5d25d280b8d29cfa5c820672d4f50d1e8f360">GitHub で差分を見る ↗</a>
+<p>tree/path/schieber_vishkin.cpp</p>
+<blockquote>50万頂点のランダム木で9回計測した。親の番号が子より小さい場合、構築時間の中央値は変更前の3.75 msから3.60 msに、50万クエリは3.38 msから3.48 msになった。番号を逆順にすると、構築は親配列で27.75 ms、辺の列で26.37 msだった。</blockquote>
+</div></details>
+<details data-r="1" data-d="math">
+<summary><small>第1回　math</small><span>mod 2 の連立一次方程式で8列分の消去をまとめる</span><small>計測記録</small></summary>
+<div class="record"><b>b23432c0</b>　<a href="https://github.com/firiexp/library/commit/b23432c0409263583ffd3b44f5f6ab5dc59c9a47">GitHub で差分を見る ↗</a>
+<p>math/gf2/matrix_mod2.cpp　math/gf2/solve_linear_system_mod2.cpp</p>
+<blockquote>system_of_linear_equations_mod_2 の最遅 206.76 → 112.15 ms、最大メモリ 8.10 → 8.12 MB。max_random_01 の5回中央値 181.91 → 80.05 ms。両版で基底を1行ずつ出力しても 184.31 → 79.96 ms、求解だけの7回中央値 128.00 → 18.77 ms。特解のみの5回中央値 182.86 → 78.81 ms。</blockquote>
+</div></details>
+<details data-r="1" data-d="fps">
+<summary><small>第1回　fps</small><span>合成逆元をラグランジュの反転公式でまとめて求める</span><small>計測記録</small></summary>
+<div class="record"><b>11e4d186</b>　<a href="https://github.com/firiexp/library/commit/11e4d18692ba90f1886725f1ddb73d95812d4cb7">GitHub で差分を見る ↗</a>
+<p>fps/evaluation/composition.cpp</p>
+<blockquote>compositional_inverse_of_formal_power_series_large の最遅 426.08 → 159.55 ms、最大メモリ 41.84 → 11.04 MB。max_random_00 の5回中央値 397.24 → 144.83 ms。131,073 項の追加例は3回中央値 593.52 → 153.93 ms、83,856 → 10,800 KiB。8 項の計算を 2,500 回繰り返しても 7.77 → 4.14 ms。</blockquote>
+</div></details>
+<details data-r="1" data-d="datastructure">
+<summary><small>第1回　datastructure</small><span>静的長方形和で点の順位を使って端点のソートを省く</span><small>計測記録</small></summary>
+<div class="record"><b>20571f82</b>　<a href="https://github.com/firiexp/library/commit/20571f82304fbddc1b2ab695b0665a2aed5ef35b">GitHub で差分を見る ↗</a>
+<p>datastructure/range_query_2d/static_rectangle_sum.cpp</p>
+<blockquote>yosupo_static_rectangle_sum の最遅 153.69 → 62.82 ms、最大メモリ 29.40 → 21.78 MB。GCC -O2 -ULOCAL -DNDEBUG、逐次交互5回の max_random_00 中央値 137.00 → 51.05 ms。64 ビット整数で座標が2種類の例は3回中央値 47.19 → 33.07 ms。</blockquote>
+</div></details>
+<details data-r="1" data-d="datastructure">
+<summary><small>第1回　datastructure</small><span>静的区間の種類数を右端順にまとめて求める関数を追加</span><small>計測記録</small></summary>
+<div class="record"><b>5d86e725</b>　<a href="https://github.com/firiexp/library/commit/5d86e725f685e625b2145159f8487040120443cf">GitHub で差分を見る ↗</a>
+<p>datastructure/range_statistics/offline_range_distinct.cpp</p>
+<blockquote>yosupo_static_range_count_distinct と yosupo_static_range_count_distinct_offline の最遅 137.78 → 41.40 ms、最大メモリ 22.80 → 15.58 MB。GCC -O2 -ULOCAL -DNDEBUG、逐次交互5回の random_04 中央値 125.14 → 29.51 ms。旧版も端点と答えを符号なしで入出力すると 125.40 → 30.19 ms。</blockquote>
+</div></details>
+<details data-r="1" data-d="graph">
+<summary><small>第1回　graph</small><span>辺追加時の強連結成分の合流時刻の候補を絞る</span><small>計測記録</small></summary>
+<div class="record"><b>7c79f1bd</b>　<a href="https://github.com/firiexp/library/commit/7c79f1bd3428d5421fdf2add4e9ef824b81e50db">GitHub で差分を見る ↗</a>
+<p>graph/directed/incremental_scc.cpp</p>
+<blockquote>yosupo_incremental_scc の最遅 402.03 → 155.45 ms、最大メモリ 44.79 → 38.65 MB。GCC -O2 -ULOCAL -DNDEBUG、逐次交互5回の中央値は max_random_02 が 376.38 → 39.72 ms、large_cycle_01 が 289.09 → 39.35 ms。</blockquote>
+</div></details>
+<details data-r="1" data-d="string">
+<summary><small>第1回　string</small><span>接頭辞と部分文字列の LCS をビット列と順位で高速化</span><small>計測記録</small></summary>
+<div class="record"><b>9862f779</b>　<a href="https://github.com/firiexp/library/commit/9862f77962e959857914037275983062172228e8">GitHub で差分を見る ↗</a>
+<p>string/subsequence/prefix_substring_lcs.cpp</p>
+<blockquote>yosupo_prefix_substring_lcs の最遅 70.43 → 26.42 ms、最大メモリ 8.304 → 8.304 MB。GCC -O2 -ULOCAL -DNDEBUG、逐次交互5回の max_random_00 中央値 59.67 → 18.49 ms。旧版も符号なしの入出力にそろえると 58.74 → 19.23 ms。入出力を除く7回中央値は構築 5.207 → 3.057 ms、照会 50.391 → 6.928 ms。</blockquote>
+</div></details>
+<details id="change-fd7e5185" data-r="1" data-d="geometry">
+<summary><small>第1回　geometry</small><span>整数点の凸包を安定な基数ソートで線形時間に短縮</span><small>計測記録</small></summary>
+<div class="record"><b>fd7e5185</b>　<a href="#time-fd7e5185">時間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/fd7e5185a95c210f5daed758a18bcd3f9104a91f">GitHub で差分を見る ↗</a>
+<p>geometry/convex/convex_hull.cpp</p>
+<blockquote>GCC -O2 -ULOCAL -DNDEBUG、直列。最遅時間と最大メモリは static_convex_hull が 83.22 → 49.82 ms、34.816 → 35.004 MB。添字版は 82.51 → 49.03 ms、17.156 → 17.348 MB。furthest_pair は 77.56 → 44.16 ms、34.860 → 35.056 MB。max_random_03 の5回中央値は順に 57.01 → 36.82、64.82 → 36.33、57.51 → 36.99 ms。</blockquote>
+</div></details>
+<details data-r="1" data-d="datastructure">
+<summary><small>第1回　datastructure</small><span>非負整数の順序集合に 32 分木を追加</span><small>計測記録</small></summary>
+<div class="record"><b>50efc57d</b>　<a href="https://github.com/firiexp/library/commit/50efc57dec066c31b19e531157956e95252693d3">GitHub で差分を見る ↗</a>
+<p>datastructure/ordered_set/radix_ordered_set.cpp</p>
+<blockquote>ordered_set と ordered_set_radix を GCC -O2 -ULOCAL -DNDEBUG で直列に比較。最遅 267.39 → 74.19 ms、最大メモリ 27.04 → 10.584 MB。max_random_25 の5回中央値は 160.20 → 52.29 ms。両側でクエリの入力を符号なしにそろえると 178.81 → 56.32 ms。入出力を除く構築と操作の合計は7回中央値で 153.012 → 44.816 ms。</blockquote>
+</div></details>
+<details data-r="1" data-d="flow">
+<summary><small>第1回　flow</small><span>最小費用流の探索で不要なヒープ操作と飽和辺の走査を省く</span><small>計測記録</small></summary>
+<div class="record"><b>68a802fc</b>　<a href="https://github.com/firiexp/library/commit/68a802fc7ab72583082aed0b144fddd8060c86fa">GitHub で差分を見る ↗</a>
+<p>flow/min_cost_flow/primaldual.cpp</p>
+<blockquote>assignment_primaldual の最遅 992.51 → 350.96 ms、最大メモリ 23.556 → 20.228 MB。交互 5 回の中央値は multiplication_table_00 が 905.14 → 340.66 ms、max_random_00 が 179.63 → 121.57 ms。AOJ 0274 の最遅は 182.55 → 181.55 ms、GRL_6_B は 2.80 → 2.53 ms。</blockquote>
+</div></details>
+<details data-r="1" data-d="dp">
+<summary><small>第1回　dp</small><span>最長増加部分列の復元と各要素の判定を高速化する</span><small>計測記録</small></summary>
+<div class="record"><b>22f9cd32</b>　<a href="https://github.com/firiexp/library/commit/22f9cd326255cca0860d61ffa579ac36f16ecfcc">GitHub で差分を見る ↗</a>
+<p>dp/lis.cpp</p>
+<blockquote>longest_increasing_subsequence の最遅 32.85 → 17.49 ms、最大メモリ 11.548 → 9.644 MB。交互 5 回の中央値は max_random_00 が 27.99 → 15.48 ms、hand_max_00 が 14.27 → 8.57 ms。50 万要素の乱数列で入出力を除くと、復元は 21.64 → 10.07 ms、各要素の判定は 39.46 → 11.62 ms。</blockquote>
+</div></details>
+<details data-r="1" data-d="datastructure">
+<summary><small>第1回　datastructure</small><span>ブロックごとに最小値をまとめる静的区間最小値を追加する</span><small>計測記録</small></summary>
+<div class="record"><b>d14f0bcf</b>　<a href="https://github.com/firiexp/library/commit/d14f0bcf27dee455bceb78369404020febfadd0e">GitHub で差分を見る ↗</a>
+<p>datastructure/static_range/static_range_minimum.cpp</p>
+<blockquote>staticrmq の最遅は Sparse Table の 68.64 ms、Disjoint Sparse Table の 84.89 ms に対し 34.87 ms。最大メモリは順に 40.572、46.568、11.048 MB。Sparse Table と交互に 5 回測った中央値は max_random_00 が 33.03 → 16.01 ms、small_width_query_04 が 47.55 → 20.56 ms。非負の入力を両方とも unsigned で読むと、7 回中央値で 29.92 → 15.27 ms、42.35 → 19.25 ms。</blockquote>
+</div></details>
+<details data-r="1" data-d="geometry">
+<summary><small>第1回　geometry</small><span>偏角順の添字を整数の比で振り分けて求める</span><small>計測記録</small></summary>
+<div class="record"><b>99f091a4</b>　<a href="https://github.com/firiexp/library/commit/99f091a42b177e30ae446606b7a9b31f61fb2fa8">GitHub で差分を見る ↗</a>
+<p>geometry/basic/argsort.cpp</p>
+<blockquote>sort_points_by_argument の最遅 38.82 → 23.14 ms、最大メモリ 7.512 → 9.912 MB。交互 5 回の中央値は near_arg_shuffle_01 が 26.91 → 13.94 ms、max_random_00 が 24.49 → 12.54 ms。20 万点の乱数例で入出力を除いた 7 回中央値は 19.98 → 5.90 ms。</blockquote>
+</div></details>
+<details data-r="1" data-d="datastructure">
+<summary><small>第1回　datastructure</small><span>動的列の要素を AVL 木の葉にまとめて区間操作を高速化</span><small>計測記録</small></summary>
+<div class="record"><b>8260cd6b</b>　<a href="https://github.com/firiexp/library/commit/8260cd6bf13e91115718e45a968992c2b845edc4">GitHub で差分を見る ↗</a>
+<p>datastructure/ordered_set/packed_avl_sequence.cpp</p>
+<blockquote>dynamic_sequence_range_affine_range_sum の最遅 1,050.83 → 573.27 ms、最大メモリ 50.46 → 19.696 MB。GCC C++17 -O2 -ULOCAL -DNDEBUG、直列で交互に 5 回測った max_02 の中央値は 1,026.15 → 568.77 ms。追加の混合操作で構築と操作の合計は 720.43 → 400.42 ms。</blockquote>
+</div></details>
+<details data-r="1" data-d="datastructure">
+<summary><small>第1回　datastructure</small><span>XOR 最小値を求める集合に経路圧縮した16分木を追加</span><small>計測記録</small></summary>
+<div class="record"><b>374b3218</b>　<a href="https://github.com/firiexp/library/commit/374b321829f5bbe3fbbaadd5bf2d4dc195ef453a">GitHub で差分を見る ↗</a>
+<p>datastructure/ordered_set/xor_min_set.cpp</p>
+<blockquote>set_xor_min の最遅 104.10 → 38.91 ms、最大メモリ 65.296 → 17.496 MB。GCC C++17 -O2 -ULOCAL -DNDEBUG、直列で交互に7回測った中央値は almost_all_insert_00 が 100.72 → 28.10 ms、almost_all_query_00 が 54.61 → 6.97 ms。追加入力で乱数50万操作だけを測ると 43.92 → 11.00 ms。</blockquote>
+</div></details>
+<details data-r="1" data-d="tree">
+<summary><small>第1回　tree</small><span>無向辺から部分木の同型類を求める TreeHash::classify を追加</span><small>計測記録</small></summary>
+<div class="record"><b>a1c0cbec</b>　<a href="https://github.com/firiexp/library/commit/a1c0cbece5984fe9f08143cf784c208f707bc998">GitHub で差分を見る ↗</a>
+<p>tree/structure/tree_hash.cpp</p>
+<blockquote>同じ無向辺の列から TreeHash の構築・add_edge・build と辺の列を渡す classify を交互に各 5 回測定した。50 万頂点のランダム木で処理時間の中央値は 130.75 → 12.27 ms、最大常駐メモリの中央値は 48.12 → 19.04 MiB。パスは 159.30 → 13.69 ms、スターは 52.45 → 4.86 ms、二分木は 110.41 → 11.73 ms。1 万・10 万・50 万頂点の全 12 条件で時間とメモリが減った。別途、親配列を入力とする Library Checker の最遅ケースは 24.12 ms、最大メモリは 17.476 MB。</blockquote>
+</div></details>
+<details id="change-aaf12bd7" data-r="1" data-d="graph">
+<summary><small>第1回　graph</small><span>Kruskal 法で整数重みの辺を基数ソートする</span><small>計測記録</small></summary>
+<div class="record"><b>aaf12bd7</b>　<a href="#time-aaf12bd7">時間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/aaf12bd76318c6980b9187d6e2399fe3ba424cff">GitHub で差分を見る ↗</a>
+<p>graph/spanning_tree/kruskal.cpp</p>
+<blockquote>minimum_spanning_tree の最遅 65.18 → 61.74 ms、最大メモリ 30.784 → 26.952 MB。GCC C++17 -O2 -ULOCAL -DNDEBUG で直列に交互に13回測定。中央値は変更後の最遅ケース random_01 が 52.34 → 29.87 ms、変更前の最遅ケース star_00 が 49.66 → 26.54 ms。euclidean_mst の最遅は 197.07 → 190.03 ms、最大メモリ 49.16 → 49.112 MB。</blockquote>
+</div></details>
+<details data-r="1" data-d="string">
+<summary><small>第1回　string</small><span>相異なる部分列の計数で整数の値域に応じて参照先を切り替える</span><small>計測記録</small></summary>
+<div class="record"><b>2921eecc</b>　<a href="https://github.com/firiexp/library/commit/2921eeccfcb23534f66748e755b7df25301fea6a">GitHub で差分を見る ↗</a>
+<p>string/subsequence/count_distinct_subsequences.cpp</p>
+<blockquote>number_of_subsequences の最遅 32.08 → 14.58 ms、最大メモリ 32.476 → 11.74 MB。GCC C++17 -O2 -ULOCAL -DNDEBUG で新旧を交互に7回ずつ直列に測った中央値は narrow_max_00 が 30.13 → 6.56 ms、wide_max_01 が 32.40 → 11.28 ms。入出力を除く乱数50万要素で 25.11 → 6.15 ms。</blockquote>
+</div></details>
+<details data-r="1" data-d="geometry">
+<summary><small>第1回　geometry</small><span>長方形の和集合面積に使う区間 chmax と重み付き和の増分を分離</span><small>計測記録</small></summary>
+<div class="record"><b>480e9054</b>　<a href="https://github.com/firiexp/library/commit/480e905424f27e1df47cf89e1a88d6267859e0a6">GitHub で差分を見る ↗</a>
+<p>datastructure/segmenttree/weighted_range_chmax.cpp　geometry/point_set/rectangle_union_beats.cpp</p>
+<blockquote>長方形50万個で分離前後の solve を交互に7回ずつ計測した。中央値は乱数で29.31 msから30.07 ms、左右の端が昇順の場合は94.40 msから94.85 ms、各長方形が1帯だけを覆う場合は5.68 msから5.59 msになった。</blockquote>
+</div></details>
+<details data-r="1" data-d="datastructure">
+<summary><small>第1回　datastructure</small><span>値の種類が少ない配列の区間最頻値をビット列で高速化する</span><small>計測記録</small></summary>
+<div class="record"><b>97b068d9</b>　<a href="https://github.com/firiexp/library/commit/97b068d9f85cd5bf3306f657c87770d6d599b9a8">GitHub で差分を見る ↗</a>
+<p>datastructure/range_statistics/static_range_mode.cpp</p>
+<blockquote>static_range_mode_query の最遅 100.61 → 49.98 ms、最大メモリ 7.16 → 6.876 MB。GCC -O2 -ULOCAL -DNDEBUG、直列7回の中央値は random_03 が 92.94 → 7.03 ms、random_05 が 36.52 → 30.78 ms。</blockquote>
+</div></details>
+<details data-r="1" data-d="graph">
+<summary><small>第1回　graph</small><span>交互木を同時に伸ばす最大二部マッチングを追加する</span><small>計測記録</small></summary>
+<div class="record"><b>c3125f8d</b>　<a href="https://github.com/firiexp/library/commit/c3125f8d8e64e88650fac6ae3f6de7a9a49d1cc0">GitHub で差分を見る ↗</a>
+<p>graph/matching/bipartite_matching_forest.cpp</p>
+<blockquote>bipartitematching の HopcroftKarp → forest で最遅 416.61 → 189.74 ms、最大メモリ 11.14 → 8.564 MB。GCC -O2 -ULOCAL -DNDEBUG、直列5回の中央値は augmented_cycle_02 が 427.89 → 192.99 ms、cycle_00 が 292.20 → 10.57 ms、max_random_00 が 15.27 → 10.51 ms。入出力を除く augmented_cycle_02 は 430.526 → 197.744 ms。</blockquote>
+</div></details>
+<details data-r="1" data-d="geometry">
+<summary><small>第1回　geometry</small><span>整数の最近点対を帯ごとに走査して分割統治を減らす</span><small>計測記録</small></summary>
+<div class="record"><b>6a9b5aad</b>　<a href="https://github.com/firiexp/library/commit/6a9b5aad264a1e1770826c2d8265c22eecdcccea">GitHub で差分を見る ↗</a>
+<p>geometry/point_set/closest_pair.cpp</p>
+<blockquote>closest_pair の最遅 92.85 → 36.37 ms、最大メモリ 23.156 → 23.352 MB。GCC -O2 -ULOCAL -DNDEBUG、直列5回の中央値で max_random_04 が 78.90 → 31.03 ms、near_grid_01 が 80.58 → 37.54 ms。入出力を除く乱数50万点は 71.881 → 19.029 ms。</blockquote>
+</div></details>
+<details data-r="1" data-d="graph">
+<summary><small>第1回　graph</small><span>マンハッタン最小全域木の座標と候補辺を基数ソートで並べる</span><small>計測記録</small></summary>
+<div class="record"><b>eb75d811</b>　<a href="https://github.com/firiexp/library/commit/eb75d8113204f05579c147c61dc7a8e2dd76b9c8">GitHub で差分を見る ↗</a>
+<p>graph/spanning_tree/manhattanmst.cpp</p>
+<blockquote>manhattanmst 最遅 141.55 → 68.59 ms、最大メモリ 29.948 → 26.236 MB。many_cluster_02 の交互5回の中央値は 144.45 → 61.81 ms。両版で座標を long long にそろえて入出力を除くと 125.37 → 60.26 ms。AOJ 0403 は最遅 70.10 → 28.39 ms、最大メモリ 13.004 → 14.972 MB。</blockquote>
+</div></details>
+<details data-r="1" data-d="tree">
+<summary><small>第1回　tree</small><span>木の距離分布で一本道の再帰と葉の走査を減らす</span><small>計測記録</small></summary>
+<div class="record"><b>35756d49</b>　<a href="https://github.com/firiexp/library/commit/35756d49b0d1176759d6c3b0cb08d0cebf0b3ae3">GitHub で差分を見る ↗</a>
+<p>tree/centroid/frequency_table_of_tree_distance.cpp</p>
+<blockquote>frequency_table_of_tree_distance 最遅 132.56 → 38.94 ms、最大メモリ 22.476 → 12.792 MB。交互5回の中央値は line_00 が 136.02 → 11.96 ms、max_random_00 が 49.26 → 32.99 ms。隣接リスト構築後の9回の中央値は、頂点番号を並べ替えた20万頂点の一本道が 153.82 → 14.69 ms、星が 3.85 → 2.49 ms。</blockquote>
+</div></details>
+<details data-r="1" data-d="datastructure">
+<summary><small>第1回　datastructure</small><span>点と長方形のオフライン操作で走査順を座標の順位から作る</span><small>計測記録</small></summary>
+<div class="record"><b>6a95066d</b>　<a href="https://github.com/firiexp/library/commit/6a95066d8ff0d4ef95d03d51f9866b52d1ba3a04">GitHub で差分を見る ↗</a>
+<p>datastructure/range_query_2d/detail/offline_rectangle_sweep.cpp</p>
+<blockquote>point_add_rectangle_sum 最遅 137.87 → 81.06 ms、最大メモリ 21.804 → 19.400 MB。rectangle_add_point_get 最遅 146.84 → 82.34 ms、24.304 → 19.872 MB。交互5回の中央値は max_random_00 が順に 114.37 → 68.49 ms、135.13 → 77.74 ms。入出力を除いた追加乱数の solve は 110.55 → 63.03 ms、132.69 → 72.68 ms。</blockquote>
+</div></details>
+<details data-r="1" data-d="datastructure">
+<summary><small>第1回　datastructure</small><span>線形領域で末尾追加が償却定数時間の永続キューを追加する</span><small>計測記録</small></summary>
+<div class="record"><b>5c21b304</b>　<a href="https://github.com/firiexp/library/commit/5c21b304b9120ed3342f7a3da1e12f0a5d43970d">GitHub で差分を見る ↗</a>
+<p>datastructure/container/skew_persistent_queue.cpp</p>
+<blockquote>persistent_queue 最遅 60.93 → 30.36 ms、最大メモリ 51.916 → 15.848 MB。交互7回の中央値は two_stacks_killer_00 が 55.29 → 12.08 ms、random_01 が 27.06 → 22.32 ms。入出力を除くと順に 49.49 → 6.09 ms、12.88 → 11.18 ms。追加と削除を毎回交互に行う入力では 14.66 → 11.16 ms、最大メモリ 13,272 → 14,268 KiB。</blockquote>
+</div></details>
+<details data-r="2" data-d="datastructure">
+<summary><small>第2回　datastructure</small><span>両端優先度付きキューの構築と取り出しで要素の交換を減らす</span><small>計測記録</small></summary>
+<div class="record"><b>bfc85eb0</b>　<a href="https://github.com/firiexp/library/commit/bfc85eb01b4433528a92769786b3f15f47cec3f3">GitHub で差分を見る ↗</a>
+<p>datastructure/heap/double_ended_priority_queue.cpp</p>
+<blockquote>yosupo_double_ended_priority_queue の最遅は 69.27 → 57.87 ms、最大 RSS は 7.344 → 7.404 MB。GCC 13.3、C++17、-O2 -ULOCAL -DNDEBUG で交互に9回ずつ実行し、many_pop_01 の中央値は 55.95 → 45.26 ms、many_pop_00 は 59.49 → 48.00 ms。入出力を除く50万要素の構築と両端の交互取り出しは7回の中央値で 45.71 → 32.78 ms。</blockquote>
+</div></details>
+<details data-r="2" data-d="graph">
+<summary><small>第2回　graph</small><span>三角形列挙で高次数の頂点どうしの共通隣接先をビット列で求める</span><small>計測記録</small></summary>
+<div class="record"><b>35bed007</b>　<a href="https://github.com/firiexp/library/commit/35bed00775a22fd5a1edab8ea43be9ce6507405b">GitHub で差分を見る ↗</a>
+<p>graph/subgraph/enumerate_triangles.cpp</p>
+<blockquote>yosupo_enumerate_triangles の最遅は 40.31 → 37.22 ms、最大 RSS は 6.588 → 7.744 MB。同じ verify で重み付き入力を交互に11回ずつ実行し、中央値は10万辺の乱数グラフで630頂点が 63.18 → 15.20 ms、895頂点が 27.05 → 8.12 ms、密な部分にパスをつないだ5万頂点が 27.22 → 9.15 ms。公式の max_random_00 は 6.48 → 5.75 ms、star_00 は 5.47 → 3.70 ms。max_complete_00 は11回で 37.92 → 38.64 ms、再計測23回で 37.92 → 36.36 ms と差は小さい。</blockquote>
+</div></details>
+<details data-r="2" data-d="datastructure">
+<summary><small>第2回　datastructure</small><span>整数キーの HashMap でスロットをキーと値だけにする</span><small>計測記録</small></summary>
+<div class="record"><b>8eb2b0fd</b>　<a href="https://github.com/firiexp/library/commit/8eb2b0fdec19b13815c431d996d108e9ef2c9ab4">GitHub で差分を見る ↗</a>
+<p>datastructure/container/hash_map.cpp</p>
+<blockquote>yosupo_associative_array の最遅は 289.73 → 116.78 ms、最大 RSS は 102.132 → 52.748 MB。交互7回の中央値は max_many_updates_00 で 184.53 → 121.52 ms、max_random_00 で 100.30 → 62.57 ms。入出力を除く50万件の挿入と検索は交互9回で 51.98 → 28.28 ms。64件の表を使った検索成功時も交互17回で 8.02 → 7.26 ms。</blockquote>
+</div></details>
+<details data-r="2" data-d="math">
+<summary><small>第2回　math</small><span>XOR 基底の消去と共通部分の計算で不要なビットの走査を省く</span><small>計測記録</small></summary>
+<div class="record"><b>759350ae</b>　<a href="https://github.com/firiexp/library/commit/759350ae00866f2164debf8b012f30be66ac240f">GitHub で差分を見る ↗</a>
+<p>math/gf2/xor_basis.cpp</p>
+<blockquote>intersection_of_f2_vector_spaces の最遅は 1423.86 → 251.14 ms、最大 RSS は 4.128 → 4.148 MB。交互5回の中央値は max_minus_1_random_00 で 1294.19 → 213.79 ms、nmk_all_00 で 775.11 → 104.42 ms。yuki2672_xor_basis は最遅 27.53 → 8.64 ms、最大 RSS 4.104 → 4.108 MB、large_nonzero_04 の交互7回中央値 27.00 → 8.26 ms。32ビットで30万回追加したときのコア処理は7回中央値 27.08 → 3.57 ms。</blockquote>
+</div></details>
+<details data-r="2" data-d="datastructure">
+<summary><small>第2回　datastructure</small><span>静的な配列で区間ごとに k 番目に小さい値をまとめて求める</span><small>計測記録</small></summary>
+<div class="record"><b>109832b3</b>　<a href="https://github.com/firiexp/library/commit/109832b32fc1aff2ce0eb446934e54c2f2fe29cb">GitHub で差分を見る ↗</a>
+<p>datastructure/range_statistics/offline_range_kth_smallest.cpp</p>
+<blockquote>range_kth_smallest で WaveletMatrix と比較した。最遅は 55.00 → 39.33 ms、最大 RSS は 8.516 → 9.956 MB。入出力を含む交互15回の中央値は max_random_01 で 44.58 → 24.88 ms、dense_large_a_00 で 7.77 → 5.71 ms、dense_small_a_00 で 5.17 → 4.21 ms。20万要素、20万クエリでの構築と全回答は交互9回の中央値で 37.68 → 16.05 ms。約99%が0の乱数を2回処理すると 16.33 → 4.38 ms。100万要素、100万クエリの乱数では 318.76 → 124.58 ms、最大 RSS は 38904 → 50624 KiB。</blockquote>
+</div></details>
+<details data-r="2" data-d="math">
+<summary><small>第2回　math</small><span>Min_25 篩で商が等しい区間の更新量を一度だけ求める</span><small>計測記録</small></summary>
+<div class="record"><b>54790508</b>　<a href="https://github.com/firiexp/library/commit/5479050800b2ccc0650deac6c2d463f6b25e8d0a">GitHub で差分を見る ↗</a>
+<p>math/multiplicative/min25_sieve.cpp</p>
+<blockquote>sum_of_multiplicative_function の最遅は 852.88 → 339.28 ms、最大 RSS は 13.544 → 13.744 MB。交互5回の中央値は max_01 で 851.70 → 345.28 ms、boundaryA_00 で 770.80 → 344.29 ms、small_00 で 1.14 → 1.11 ms。上限100億で入出力を除いた交互7回の中央値は、素数の個数と和の表で 87.73 → 31.80 ms、乗法的関数の総和まで含めると 159.80 → 68.89 ms。</blockquote>
+</div></details>
+<details data-r="2" data-d="math">
+<summary><small>第2回　math</small><span>掃き出し法の行更新で剰余計算と零要素の走査を減らす</span><small>計測記録</small></summary>
+<div class="record"><b>be89db57</b>　<a href="https://github.com/firiexp/library/commit/be89db57a328071ddb59bb8266fe57fa635adff4">GitHub で差分を見る ↗</a>
+<p>math/linear_algebra/gauss_jordan.cpp</p>
+<blockquote>最遅と交互7回の中央値はいずれも ms。inverse_matrix は 142.69 → 91.53、max_random_00 は 111.02 → 81.15、最大 RSS は 6.060 → 6.068 MB。matrix_det は 52.97 → 28.51、max_random_03 は 38.07 → 25.96、5.480 → 5.480 MB。matrix_rank は 48.86 → 28.68、max_05 は 39.98 → 27.03、17.112 → 17.184 MB。system_of_linear_equations は 72.91 → 49.70、max_00 は 59.91 → 42.29、7.024 → 7.028 MB。入出力を除いた500次の逆行列の交互9回中央値は乱数で 106.78 → 72.83 ms、上三角で 52.53 → 13.91 ms。</blockquote>
+</div></details>
+<details data-r="2" data-d="fps">
+<summary><small>第2回　fps</small><span>Berlekamp–Massey 法で内積の剰余計算をまとめる</span><small>計測記録</small></summary>
+<div class="record"><b>874bece8</b>　<a href="https://github.com/firiexp/library/commit/874bece83288423f4a115efdc50f42edc4ff9c9d">GitHub で差分を見る ↗</a>
+<p>fps/recurrence/berlekamp_massey.cpp</p>
+<blockquote>find_linear_recurrence の最遅は 68.26 → 25.14 ms、最大 RSS は 4.300 → 4.112 MB。交互9回の中央値は random_01 で 50.69 → 22.38 ms、long_02 で 23.57 → 5.94 ms。入出力を除いた交互11回の中央値は長さ10000の乱数列で 48.44 → 20.11 ms、長さ1を18万回で 8.27 → 6.01 ms。sparse_matrix_det の最遅は 126.55 → 122.04 ms、最大 RSS は 4.536 → 4.540 MB、max_random_01 の交互7回中央値は 121.18 → 111.56 ms。</blockquote>
+</div></details>
+<details data-r="2" data-d="string">
+<summary><small>第2回　string</small><span>接尾辞配列の構築で文字列のコピーを省き、整列用の配列を再利用する</span><small>計測記録</small></summary>
+<div class="record"><b>bf3967be</b>　<a href="https://github.com/firiexp/library/commit/bf3967be4c76631bd24014c5f0a5d6b93b2d407c">GitHub で差分を見る ↗</a>
+<p>string/suffix/suffix_array.cpp</p>
+<blockquote>suffix_array の最遅は 63.91 → 52.26 ms、最大 RSS は 19.472 → 10.644 MB。max_random_00 の交互9回中央値は 45.99 → 38.98 ms。number_of_substrings は最遅 41.31 → 26.29 ms、最大 RSS 15.968 → 11.024 MB、max_random_01 の交互9回中央値 30.99 → 23.79 ms。runenumerate は最遅 80.06 → 43.04 ms、最大 RSS 38.392 → 38.616 MB、max_random_04 の交互7回中央値 42.26 → 36.84 ms。長さ200万の乱数列の構築は交互7回中央値 123.99 → 68.36 ms、最大 RSS 59756 → 34820 KiB。</blockquote>
+</div></details>
+<details data-r="2" data-d="fps">
+<summary><small>第2回　fps</small><span>多項式列の積で因子と中間積を小さい順に併合する</span><small>計測記録</small></summary>
+<div class="record"><b>60b84634</b>　<a href="https://github.com/firiexp/library/commit/60b846349354994c264e2159e6406bf6da30a828">GitHub で差分を見る ↗</a>
+<p>fps/core/product_polynomials.cpp</p>
+<blockquote>product_of_polynomial_sequence の最遅は 384.78 → 308.05 ms、最大 RSS は 39.092 → 37.236 MB。交互7回の中央値は all_degree_one_03 で 336.84 → 212.73 ms、max_random_01 で 309.02 → 254.86 ms、unbalanced_01 で 70.19 → 64.70 ms、max_and_zero_00 で 33.68 → 33.59 ms。入出力を除くと一次式20万個で 109.38 → 72.36 ms、64次以上を切り捨てると 51.76 → 18.41 ms。131072次式2個の積を3回求める時間は交互7回で 24.52 → 26.18 ms、交互25回で 24.50 → 24.11 ms。</blockquote>
+</div></details>
+<details data-r="2" data-d="fps">
+<summary><small>第2回　fps</small><span>多項式の積で最高次係数を先に求めて NTT の変換長を半分にする</span><small>計測記録</small></summary>
+<div class="record"><b>cd101d5a</b>　<a href="https://github.com/firiexp/library/commit/cd101d5ae88a7b373867dc41798bb94df3dfde3c">GitHub で差分を見る ↗</a>
+<p>fps/core/ntt.cpp</p>
+<blockquote>product_of_polynomial_sequence の最遅は 384.78 → 313.70 ms、最大 RSS は 39.092 → 37.300 MB。交互7回の中央値は all_degree_one_00 で 337.42 → 265.85 ms、all_degree_one_03 で 341.20 → 298.77 ms、random_01 で 255.73 → 211.96 ms。262144次式どうしを掛けると入出力込みで交互11回の中央値は 64.72 → 55.00 ms、最大 RSS は 13856 → 9824 KiB。乗算だけを2回行うと交互9回で 33.74 → 17.21 ms、最大 RSS は 15144 → 10988 KiB。</blockquote>
+</div></details>
+<details data-r="2" data-d="string">
+<summary><small>第2回　string</small><span>2文字列の最長共通部分文字列の位置を接尾辞配列で求める</span><small>計測記録</small></summary>
+<div class="record"><b>f7ab8099</b>　<a href="https://github.com/firiexp/library/commit/f7ab80994def55843553868b86c79c3ea4d535b1">GitHub で差分を見る ↗</a>
+<p>string/suffix/longest_common_substring_pair.cpp</p>
+<blockquote>SuffixAutomaton&lt;26&gt; の構築と検索を合わせて比較した。最遅は 352.80 → 149.83 ms、最大 RSS は 121.952 → 88.936 MB。交互7回の中央値は max_random_01 で 188.91 → 70.32 ms、max_random_00 で 182.62 → 58.06 ms、max_large_ans_01 で 151.66 → 66.42 ms。長さ50万の英小文字の乱数列は入出力を除くと 123.33 → 67.84 ms、最大 RSS は 81868 → 26244 KiB。長さが偏る random_02 では交互7回で 13.17 → 13.76 ms、交互21回で 13.43 → 13.42 ms。</blockquote>
+</div></details>
+<details data-r="2" data-d="graph">
+<summary><small>第2回　graph</small><span>Floyd–Warshall 法で経由頂点から到達できる列をまとめて更新</span><small>計測記録</small></summary>
+<div class="record"><b>3ab7c978</b>　<a href="https://github.com/firiexp/library/commit/3ab7c978a13fc27c85898c208b1f488c934e94d1">GitHub で差分を見る ↗</a>
+<p>graph/shortest_path/floyd_warshall.cpp</p>
+<blockquote>AOJ の最遅は 5.98 → 6.04 ms、最大 RSS は 4.336 → 4.328 MB。交互15回の中央値は 09_maximum_02 で 1.93 → 1.74 ms。新版で最遅の 06_grid_01 は交互21回で 1.17 → 1.13 ms。同じ入出力の512頂点で交互9回の中央値は完全グラフで 64.94 → 24.47 ms、最大 RSS は 9704 → 9712 KiB。負辺を含むと 66.18 → 25.96 ms、辺がなければ 2.98 → 2.84 ms。入出力を除いた500頂点の完全グラフでは別のコアに固定して交互9回で 57.87 → 17.14 ms、AVX2 を無効にすると 56.69 → 54.89 ms。</blockquote>
+</div></details>
+<details data-r="2" data-d="tree">
+<summary><small>第2回　tree</small><span>HL 分解の隣接リストを連続領域にまとめて構築を高速化</span><small>計測記録</small></summary>
+<div class="record"><b>f6ebd041</b>　<a href="https://github.com/firiexp/library/commit/f6ebd041b25807069a1278d2ddb89dcab7265195">GitHub で差分を見る ↗</a>
+<p>tree/path/hld.cpp</p>
+<blockquote>CPU 16 に固定した jump_on_tree_hld の最遅は 404.86 → 123.54 ms、最大 RSS は 49.508 → 30.784 MB。交互7回の中央値は max_random_00 で 328.02 → 129.19 ms、line_00 で 273.79 → 66.57 ms、small_random_01 で 16.65 → 16.61 ms。部分木和の max_random_01 は 246.69 → 86.23 ms、順序付きパス集約の worst_for_path_decomposition_00 は 240.23 → 209.56 ms、Static Top Tree の typical_tree_max_degree_04 は 204.10 → 152.63 ms。入出力を除いた30万頂点の乱数の木で構築は 73.68 → 20.83 ms、最大 RSS は 35116 → 23404 KiB。順不同の辺をまとめて渡す場合は旧版の add_edge と比べて 85.17 → 21.89 ms。</blockquote>
+</div></details>
+<details data-r="2" data-d="graph">
+<summary><small>第2回　graph</small><span>終点を指定して最短路の辺列を復元する Dijkstra 法を追加</span><small>計測記録</small></summary>
+<div class="record"><b>247c3582</b>　<a href="https://github.com/firiexp/library/commit/247c3582b22b17e3cd249b13a36f7572bb3c3362">GitHub で差分を見る ↗</a>
+<p>graph/shortest_path/dijkstra_to.cpp</p>
+<blockquote>同じ入出力で shortest_path の dijkstra_restore と比較した。最遅 120.15 → 108.37 ms、最大 RSS 31.428 → 34.828 MB。交互7回の中央値は max_star_01 で 124.29 → 49.31 ms、max_sparse_random_01 で 61.02 → 33.88 ms。入出力を除く10万頂点約50万辺は 28.09 → 15.28 ms。almost_line_00 は初回 41.73 → 46.63 ms、交互21回で 45.73 → 45.95 ms。line_00 は交互21回で 118.22 → 112.84 ms。</blockquote>
+</div></details>
+<details data-r="2" data-d="datastructure">
+<summary><small>第2回　datastructure</small><span>静的区間の種類数の構築で整数の比較ソートを削減</span><small>計測記録</small></summary>
+<div class="record"><b>4fbf70c2</b>　<a href="https://github.com/firiexp/library/commit/4fbf70c2bdb322efc19cd250ff6001ab7dc1add1">GitHub で差分を見る ↗</a>
+<p>datastructure/range_statistics/static_range_distinct.cpp</p>
+<blockquote>static_range_count_distinct の最遅 165.27 → 153.25 ms、最大 RSS 22.752 → 20.972 MB。交互11回の中央値は random_04 で 158.30 → 115.77 ms、small_q_00 で 57.91 → 17.19 ms。入出力を除く50万要素10万種類の構築は 54.87 → 12.25 ms、50万クエリを含めると 120.91 → 89.77 ms。</blockquote>
+</div></details>
+<details data-r="2" data-d="string">
+<summary><small>第2回　string</small><span>編集回数の上限を指定せずに使えるビット並列の編集距離を追加</span><small>計測記録</small></summary>
+<div class="record"><b>731b85e2</b>　<a href="https://github.com/firiexp/library/commit/731b85e2c694ecf0fa5a5933f03364e7c8485343">GitHub で差分を見る ↗</a>
+<p>string/subsequence/edit_distance.cpp</p>
+<blockquote>AOJ DPL_1_E で master の bounded_edit_distance に長い方の文字列長を上限として渡し、同じ入出力で比較した。最遅 7.74 → 2.91 ms、最大 RSS 4.144 → 4.148 MB。交互11回の中央値は 07_maximum_02 で 2.18 → 1.31 ms、同じプログラムに9000文字の乱数列2本を渡して 75.15 → 4.87 ms。入出力を除く6000文字では 31.99 → 1.46 ms。</blockquote>
+</div></details>
+<details data-r="2" data-d="graph">
+<summary><small>第2回　graph</small><span>ハンガリアン法で未割当の列を優先し、訪問済みの列を探索から除外</span><small>計測記録</small></summary>
+<div class="record"><b>698294d2</b>　<a href="https://github.com/firiexp/library/commit/698294d23bbd76aafc33b80534f85950bda9b88d">GitHub で差分を見る ↗</a>
+<p>graph/matching/hungarian.cpp</p>
+<blockquote>assignment_hungarian の最遅 48.55 → 46.08 ms、最大 RSS 5.480 → 5.444 MB。交互11回の中央値は max_random_03 で 12.53 → 9.63 ms、multiplication_table_00 で 46.04 → 42.85 ms。入出力なしで交互9回、900行の乱数行列は 23.15 → 15.97 ms、全要素が等しい500行の行列は 34.64 → 0.20 ms、180行2400列を15回解くと 8.62 → 6.16 ms。</blockquote>
+</div></details>
+<details data-r="2" data-d="graph">
+<summary><small>第2回　graph</small><span>最小シュタイナー木で最短路に不要な辺とヒープへの挿入を削減</span><small>計測記録</small></summary>
+<div class="record"><b>a44a2cc1</b>　<a href="https://github.com/firiexp/library/commit/a44a2cc17c723b227c50fd7299eba2868f6f837d">GitHub で差分を見る ↗</a>
+<p>graph/subgraph/minimum_steiner_tree.cpp</p>
+<blockquote>minimum_steiner_tree の最遅 116.12 → 37.26 ms、最大 RSS 9.256 → 9.140 MB。交互7回の中央値は random_max_01 で 68.87 → 28.22 ms、overflow_killer_00 で 65.25 → 34.56 ms。入出力を除いた68条件のうち、100頂点1000辺で指定頂点12個の乱数入力は復元あり 70.10 → 29.11 ms、なし 66.93 → 26.62 ms。別の成分に25万辺がある場合は 0.37 → 0.25 ms。random_small_03 は交互31回で 1.09 → 1.11 ms、交互15回で1頂点238辺を各2万回構築すると 8.86 → 7.89 ms。</blockquote>
+</div></details>
+<details data-r="2" data-d="dp">
+<summary><small>第2回　dp</small><span>個数制限付きナップサックで到達できない重さの更新を削減</span><small>計測記録</small></summary>
+<div class="record"><b>d9022e94</b>　<a href="https://github.com/firiexp/library/commit/d9022e94b490290196c8a1e26d2ab97f657211a6">GitHub で差分を見る ↗</a>
+<p>dp/bounded_knapsack.cpp</p>
+<blockquote>DPL_1_G の最遅 4.43 → 3.54 ms、最大 RSS 4.332 → 4.324 MB。交互11回の中央値は 06_critical_07 で 3.31 → 2.32 ms。同じ入出力で交互9回、容量10万の100種類は 13.41 → 7.70 ms、容量200万で重さが倍々に増える14種類は 154.56 → 23.52 ms。最大 RSS はそれぞれ4668 KiB、19068 KiB で変更前後の差はなかった。入出力を除くと重さが32の倍数の100種類で 9.88 → 1.05 ms。</blockquote>
+</div></details>
+<details data-r="2" data-d="datastructure">
+<summary><small>第2回　datastructure</small><span>点更新と区間頻度で頻出値の出現位置をビット列にまとめる</span><small>計測記録</small></summary>
+<div class="record"><b>85b1927e</b>　<a href="https://github.com/firiexp/library/commit/85b1927e2b37112ff19790c7394c34568edf2a0f">GitHub で差分を見る ↗</a>
+<p>datastructure/range_statistics/point_set_range_frequency.cpp</p>
+<blockquote>point_set_range_frequency_order_statistic_tree の最遅は 99.39 → 74.68 ms、最大 RSS は 9.640 → 13.288 MB。交互7回の中央値は max_02 で 81.98 → 16.25 ms、max_03 で 81.19 → 26.47 ms、max_04 で 71.57 → 65.00 ms。入出力を除く20万要素・20万操作は100種類で 72.49 → 18.45 ms、64ビット乱数で 9.78 → 9.03 ms。</blockquote>
+</div></details>
+<details data-r="2" data-d="datastructure">
+<summary><small>第2回　datastructure</small><span>Disjoint Sparse Table の重複する段を省いて左右の積を同時に作る</span><small>計測記録</small></summary>
+<div class="record"><b>8dcdcc05</b>　<a href="https://github.com/firiexp/library/commit/8dcdcc05b11ae5a9758005fbedaf2a2b509c4aee">GitHub で差分を見る ↗</a>
+<p>datastructure/static_range/disjoint_sparse_table.cpp</p>
+<blockquote>staticrmq_disjoint_sparse_table の最遅は 87.97 → 80.74 ms、最大 RSS は 46.524 → 42.668 MB。交互7回の中央値は max_random_00 で 58.99 → 47.02 ms、small_width_query_02 で 69.16 → 66.97 ms。アフィン変換50万個に同じ入出力で500クエリを出すと交互9回で 64.14 → 52.41 ms、50万クエリで 120.66 → 103.90 ms。入出力を除き、5万要素の区間和を30回構築して毎回1万クエリを出すと 11.22 → 7.24 ms。</blockquote>
+</div></details>
+<details data-r="2" data-d="graph">
+<summary><small>第2回　graph</small><span>二部マッチングで長さの違う増加路をまとめて探す</span><small>計測記録</small></summary>
+<div class="record"><b>0777071a</b>　<a href="https://github.com/firiexp/library/commit/0777071a94ed8d283859f146734c2a1e474142ac">GitHub で差分を見る ↗</a>
+<p>graph/matching/hopcroft_karp.cpp</p>
+<blockquote>bipartitematching_hopcroft_karp の公式44ケースで最遅 485.09 → 269.49 ms、最大 RSS 11.180 → 12.884 MB。各ケースを交互に7回測り、両方の出力を公式チェッカーで検証した。中央値は augmented_cycle_02 が 462.97 → 285.55 ms、cycle_00 が 287.74 → 33.79 ms、many_paths_00 が 175.95 → 39.25 ms。最大のランダム入力 max_random_00 は交互21回で 15.96 → 16.13 ms。bipartitematching_forest の augmented_cycle_02 は交互9回で 207.92 → 205.02 ms。計算だけでも左右各10万頂点の閉路で 286.22 → 32.39 ms。</blockquote>
+</div></details>
+<details data-r="2" data-d="math">
+<summary><small>第2回　math</small><span>XOR 畳み込みで変換の2段をまとめて読み書きを減らす</span><small>計測記録</small></summary>
+<div class="record"><b>2901e17c</b>　<a href="https://github.com/firiexp/library/commit/2901e17cfac771ad09694214ad22aeab5d6ffcc5">GitHub で差分を見る ↗</a>
+<p>math/convolution/fwht.cpp</p>
+<blockquote>bitwise_xor_convolution の最遅 79.60 → 54.35 ms、最大 RSS 11.764 → 11.776 MB。交互9回の中央値は max_random_00 で 58.78 → 35.45 ms、整数版を使う aoj0402 の 06_maximum_04 で 21.41 → 17.60 ms。長さ 2^20 の modint 同士の畳み込みは計算だけで交互7回の中央値が 26.19 → 7.27 ms。AVX2 を使わない版でも 26.26 → 20.27 ms、入出力込みの max_random_00 は 56.45 → 46.97 ms になった。</blockquote>
+</div></details>
+<details data-r="2" data-d="math">
+<summary><small>第2回　math</small><span>疎行列の行列式で非零要素が1個の列を余因子展開する</span><small>計測記録</small></summary>
+<div class="record"><b>a46b01ca</b>　<a href="https://github.com/firiexp/library/commit/a46b01cad3f1aa894983ef319bea06e9fee6315f">GitHub で差分を見る ↗</a>
+<p>math/linear_algebra/sparse_matrix_determinant.cpp</p>
+<blockquote>sparse_matrix_det の最遅 126.55 → 83.33 ms、最大 RSS 4.536 → 4.452 MB。交互7回の中央値は perm_plus_random_01 が 126.67 → 73.89 ms、列を取り除けない hack2_00 が 106.10 → 75.03 ms、零行を含む max_random_01 が 121.40 → 1.96 ms。計算だけを測ると、各行各列に非零要素が1個ある3000行の行列に各行2項を加えた場合は 103.23 → 53.12 ms。2400行の最小多項式は 69.71 → 42.22 ms、1600行の行列の累乗とベクトルの積は 49.20 → 36.85 ms。</blockquote>
+</div></details>
+<details id="change-aca42885" data-r="2" data-d="graph">
+<summary><small>第2回　graph</small><span>密グラフの最小全域木を Prim 法で求める dense_prim を追加</span><small>計測記録</small></summary>
+<div class="record"><b>aca42885</b>　<a href="#space-aca42885">空間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/aca42885a27a307958aa3c52deb21e009fec3f63">GitHub で差分を見る ↗</a>
+<p>graph/spanning_tree/dense_prim.cpp</p>
+<blockquote>master の Kruskal 法と同じ入出力で比較。AOJ ALDS1_12_A の最遅は 2.57 → 2.88 ms、最大 RSS は 4.324 → 4.084 MB。全6ケースを交互に19回測ると差は再現せず、testcase_05 の中央値は 1.32 → 1.31 ms。1,400頂点の完全グラフは交互9回の中央値が 35.29 → 14.77 ms、最大 RSS が 41,924 → 12,016 KiB。辺密度約2/3で 31.64 → 20.00 ms、パスに残りの辺を確率1%で加えると交互25回で 9.30 → 9.04 ms。入出力を除く交互7回では完全グラフで 23.36 → 1.74 ms、1,500点の距離の二乗を関数で与えると 47.19 → 1.42 ms。</blockquote>
+</div></details>
+<details id="change-9d3b24dd" data-r="2" data-d="datastructure">
+<summary><small>第2回　datastructure</small><span>動的セグメント木の経路を圧縮し、近い位置の値をまとめて保持</span><small>計測記録</small></summary>
+<div class="record"><b>9d3b24dd</b>　<a href="#space-9d3b24dd">空間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/9d3b24dd9f6b281ac120658cc02df5a4ff7faa8e">GitHub で差分を見る ↗</a>
+<p>datastructure/segmenttree/dynamic_segtree.cpp</p>
+<blockquote>point_add_range_sum_dynamic_segtree の最遅は 231.18 → 171.74 ms、最大 RSS は 19.072 → 9.092 MB。交互7回の中央値は max_random_03 で 223.48 → 129.69 ms、random_02 で 62.15 → 50.13 ms。入出力を除き、長さ LLONG_MAX で5万点を更新してから5万回操作すると 109.08 → 16.71 ms、最大 RSS は 70,972 → 8,528 KiB。密な30万点では 86.49 → 61.42 ms。</blockquote>
+</div></details>
+<details data-r="2" data-d="geometry">
+<summary><small>第2回　geometry</small><span>最遠点対の回転キャリパー法で距離の再計算を減らし、凸包の候補を絞る</span><small>計測記録</small></summary>
+<div class="record"><b>4f3d2be9</b>　<a href="https://github.com/firiexp/library/commit/4f3d2be97609289205f3ff6c59fe734be242e4ec">GitHub で差分を見る ↗</a>
+<p>geometry/point_set/furthest_pair.cpp</p>
+<blockquote>furthest_pair の最遅は 66.27 → 41.31 ms、最大 RSS は 35.056 → 35.060 MB。交互7回の中央値は max_random_02 で 32.14 → 15.38 ms、max_convex_hull_00 で 37.37 → 31.31 ms、max_colinear_00 で 34.12 → 14.47 ms。新版の最遅ケース hack_uso_caliper_large_06 は交互11回で 38.72 → 37.94 ms。構築済みの50万頂点の凸包では交互7回で円周が 8.79 → 0.68 ms、放物線が 7.12 → 1.11 ms。</blockquote>
+</div></details>
+<details data-r="2" data-d="datastructure">
+<summary><small>第2回　datastructure</small><span>Li Chao Tree の座標検索と空の段の走査を減らす</span><small>計測記録</small></summary>
+<div class="record"><b>94db9d8b</b>　<a href="https://github.com/firiexp/library/commit/94db9d8bde571343b3a3d153566adc4e8298f317">GitHub で差分を見る ↗</a>
+<p>datastructure/cht/li_chao_tree.cpp　util/basic/coordinate_compression.cpp</p>
+<blockquote>GCC C++17 -O2 -ULOCAL -DNDEBUG、直列。measure_verify.py で line_add_get_min の15ケースは最遅 97.53 → 73.99 ms、最大 RSS 28.244 → 28.736 MB。segment_add_get_min の13ケースは 171.95 → 114.33 ms、34.584 → 35.068 MB。交互7回の中央値は直線の hand_max_00 が 93.21 → 66.54 ms、線分の max_random_00 が 167.49 → 108.69 ms。入出力を除くと20万座標に100直線を追加した後の20万クエリは 30.63 → 4.80 ms。10万座標で線分追加とクエリを各15万回行うと 92.73 → 57.77 ms。</blockquote>
+</div></details>
+<details data-r="2" data-d="tree">
+<summary><small>第2回　tree</small><span>木の距離区間加算で差分 BIT の走査を減らす</span><small>計測記録</small></summary>
+<div class="record"><b>cf8e7a0c</b>　<a href="https://github.com/firiexp/library/commit/cf8e7a0c05aad6c169277251402246ce53994b8c">GitHub で差分を見る ↗</a>
+<p>tree/centroid/range_contour_add.cpp</p>
+<blockquote>公式46件の合計は 1.976 → 1.493 秒（24.5%短縮）、各回の最遅時間は 243.2 → 220.4 ms（9.4%短縮）。旧版から辺リスト版への変化を、入出力を含む6回の中央値で比較した。合計は毎回短縮したが、最遅時間は1回増えた（範囲は旧版 201〜254 ms、辺リスト版 196〜248 ms）。隣接リストのままでも合計は 1.477 秒、最遅時間は 190.4 ms に短縮した。</blockquote>
+</div></details>
+<details id="change-7a822d06" data-r="2" data-d="tree">
+<summary><small>第2回　tree</small><span>木の頂点加算とパス和を各 O(log N) で処理する構造を追加</span><small>計測記録</small></summary>
+<div class="record"><b>7a822d06</b>　<a href="#time-7a822d06">時間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/7a822d068e69393571be092c5a199e25629af075">GitHub で差分を見る ↗</a>
+<p>datastructure/segmenttree/binaryindexedtree.cpp　tree/path/vertex_add_path_sum.cpp</p>
+<blockquote>master の HL 分解と BIT を組み合わせ、同じ型の入出力で比較した。vertex_add_path_sum の最遅は 481.66 → 245.71 ms、最大 RSS は 56.944 → 31.064 MB。交互7回の中央値は max_random_01 で 395.22 → 168.97 ms、line_01 で 276.92 → 182.72 ms、small_00 で 1.33 → 1.33 ms。入出力を除いて乱択木20万頂点を構築し20万回操作すると 84.79 → 28.21 ms。別途提出した speedup/hld-adjacency を比較元にしても 40.84 → 27.02 ms。</blockquote>
+</div></details>
+<details data-r="2" data-d="graph">
+<summary><small>第2回　graph</small><span>一般グラフの最大重みマッチングで最小スラックを保持する</span><small>計測記録</small></summary>
+<div class="record"><b>6b86cf32</b>　<a href="https://github.com/firiexp/library/commit/6b86cf32fc333dd466a25d735c787e9bd92d7b8f">GitHub で差分を見る ↗</a>
+<p>graph/matching/general_weighted_matching.cpp</p>
+<blockquote>general_weighted_matching の最遅は 301.80 → 166.41 ms、最大 RSS は 21.352 → 10.112 MB。公式チェッカーを使い、交互7回の中央値は complete_plane_01 で 318.09 → 122.57 ms、max_random_01 で 259.49 → 165.18 ms、sparse_03 で 32.88 → 24.89 ms。入出力を除く乱択の完全グラフ500頂点では 207.08 → 58.37 ms。issue610_00 は 1.31 → 1.36 ms、逆順31回で 1.28 → 1.32 ms、交互81回では 1.40 → 1.36 ms。同じ問題の計算だけを4,000回繰り返すと 6.85 → 4.82 ms。</blockquote>
+</div></details>
+<details data-r="2" data-d="math">
+<summary><small>第2回　math</small><span>min-plus 畳み込みで最小位置が確定した区間の分割を省く</span><small>計測記録</small></summary>
+<div class="record"><b>bfb30f62</b>　<a href="https://github.com/firiexp/library/commit/bfb30f6211844a1697330e26ee3f6f4b35c149a0">GitHub で差分を見る ↗</a>
+<p>math/convolution/min_plus_convolution.cpp</p>
+<blockquote>min_plus_convolution_arbitrary_convex の最遅は 50.32 → 46.16 ms、最大 RSS は 19.856 → 19.836 MB。交互9回の中央値は max_random_00 で 31.79 → 24.86 ms、only_first_small_00 で 31.26 → 25.30 ms。逆順の min_plus_convolution_convex_arbitrary は最遅 113.36 → 48.13 ms、最大 RSS 19.840 → 19.836 MB、max_random_02 で 30.88 → 25.75 ms。長さ524,288の乱択列と凸列で計算だけを比べると交互5回で 13.34 → 6.86 ms、添字も返す場合は 15.64 → 8.77 ms。</blockquote>
+</div></details>
+<details data-r="2" data-d="string">
+<summary><small>第2回　string</small><span>Z 法で一致長が確定した位置の比較を省く</span><small>計測記録</small></summary>
+<div class="record"><b>fb12f03f</b>　<a href="https://github.com/firiexp/library/commit/fb12f03f7f952c1c0c1a1a0a4a001a74edf6ea4c">GitHub で差分を見る ↗</a>
+<p>string/pattern_matching/z_algorithm.cpp</p>
+<blockquote>zalgorithm の最遅は 18.30 → 13.84 ms、最大 RSS は 6.176 → 6.176 MB。交互13回の max_random_00 は 4.57 → 4.29 ms。200万文字で出現回数を数える入出力込みの交互11回は Fibonacci 文字列で 11.51 → 9.21 ms、2文字種で長さ1のパターンは 16.86 → 8.36 ms。100万文字の Z 配列を5回計算した交互7回の中央値は英小文字で 7.90 → 5.54 ms、2文字種で 26.54 → 22.60 ms、全て同じ文字で 6.88 → 5.45 ms。</blockquote>
+</div></details>
+<details data-r="2" data-d="graph">
+<summary><small>第2回　graph</small><span>Bellman–Ford 法で距離を更新した頂点からの探索に切り替える</span><small>計測記録</small></summary>
+<div class="record"><b>d30a7ba5</b>　<a href="https://github.com/firiexp/library/commit/d30a7ba51d3aeef12981749e9b7f873e6cee0bb2">GitHub で差分を見る ↗</a>
+<p>graph/shortest_path/bellman_ford.cpp</p>
+<blockquote>AOJ の最遅は通常版で 3.68 → 3.23 ms、負閉路を伝播する版で 6.24 → 3.66 ms。最大 RSS はともに 4.156 → 4.152 MB。08_maximum_01 の交互17回の中央値は順に 2.78 → 1.53 ms、2.74 → 1.54 ms。通常版と同じ入出力で交互11回測ると、6,500頂点のパスは辺が逆順で 26.81 → 2.005 ms、ランダムな順で 17.68 → 2.11 ms。4万頂点20万辺の乱択は 13.60 → 13.54 ms。計算だけで6,000頂点の逆順は 22.99 → 0.17 ms。</blockquote>
+</div></details>
+<details data-r="3" data-d="datastructure">
+<summary><small>第3回　datastructure</small><span>Binary Trie の経路を圧縮し、分岐ノードの数を異なる値の個数に抑える</span><small>変更内容</small></summary>
+<div class="record"><b>033aa149</b>　<a href="https://github.com/firiexp/library/commit/033aa149d589cd2433ff6f96e4cf36d05bad2d9e">GitHub で差分を見る ↗</a>
+<p>datastructure/ordered_set/binarytrie.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details id="change-ddd73e0a" data-r="3" data-d="graph">
+<summary><small>第3回　graph</small><span>一般グラフの最大マッチングで奇閉路を交互木の経路に沿って縮約する</span><small>変更内容</small></summary>
+<div class="record"><b>ddd73e0a</b>　<a href="#time-ddd73e0a">時間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/ddd73e0a205f329a0becf35f1c26cbb4f01f2f86">GitHub で差分を見る ↗</a>
+<p>graph/matching/general_matching.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details data-r="3" data-d="tree">
+<summary><small>第3回　tree</small><span>HL 分解の構築で子の並びを再利用し、パスを区間の添字でたどる</span><small>変更内容</small></summary>
+<div class="record"><b>dccf0066</b>　<a href="https://github.com/firiexp/library/commit/dccf0066e9900fe820a5b3aa1d6dda5b592c7ad5">GitHub で差分を見る ↗</a>
+<p>graph/internal/csr.cpp　graph/spanning_tree/kruskal_reconstruction_tree.cpp　tree/path/hld.cpp　tree/subtree/static_top_tree.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details id="change-57267c89" data-r="3" data-d="string">
+<summary><small>第3回　string</small><span>Suffix Automaton で辞書順の順位を接尾辞ごとの区間にまとめて二分探索する</span><small>変更内容</small></summary>
+<div class="record"><b>57267c89</b>　<a href="#time-57267c89">時間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/57267c89cfda1a3e22fcc071ad91dfd469340e40">GitHub で差分を見る ↗</a>
+<p>string/suffix/suffix_automaton.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details data-r="3" data-d="math">
+<summary><small>第3回　math</small><span>掃き出し法で同じ行への消去をまとめ、自由変数と右辺だけを後退代入で更新する</span><small>計測記録</small></summary>
+<div class="record"><b>7cfafb12</b>　<a href="https://github.com/firiexp/library/commit/7cfafb128e5bb97d1293241c302b57ae8a37719b">GitHub で差分を見る ↗</a>
+<p>math/linear_algebra/gauss_jordan.cpp　math/linear_algebra/linear_system_decomposition.cpp　math/linear_algebra/solve_linear_system.cpp</p>
+<blockquote>階数、行列式、逆行列、簡約行基本形の計算でピボットの探索と行更新を共有する。
+各ピボットで消去済みの行の範囲を記録し、次に必要な行から順に処理する。
+逆行列はピボット行を参照する下側の行を更新した後、上側の行を順に更新する。
+
+modint では初期値と積和が符号なし64ビットに収まる回数だけ剰余を遅らせる。
+法が2なら XOR を使い、一般の体では従来どおり体の演算を使う。
+積和用に1ページ（計測環境で4096バイト）を目安に列を区切る。
+先頭部分は依存するピボット列まで広げ、残りは同じ係数を使って分割処理する。
+
+簡約時はピボット列を左に集め、前進消去で判明した右端までを後退代入の
+対象とし、最後に列順を戻す。連立一次方程式の分解では上下の消去係数と
+非零範囲を保存する。基底が不要なら前進消去で分解を終える。
+
+分解と掃き出し法の説明を更新し、検証コードで algorithm を明示的に読み込む。
+分解の行幅を検査する変数に maybe_unused を付け、NDEBUG 時の警告を防ぐ。
+行交換、階数不足、複数の右辺、積和の上限と分割境界を愚直解と照合した。
+500次の乱数行列で連立一次方程式は37.872 msから14.797 msに短縮した。
+4次と8次の階数を繰り返し求める場合は作業領域の管理などの負担が増える。</blockquote>
+</div></details>
+<details id="change-7fe62be3" data-r="3" data-d="dp">
+<summary><small>第3回　dp</small><span>部分和の復元で重複する重みを繰り上げ、bitset DP の更新回数を減らす</span><small>計測記録</small></summary>
+<div class="record"><b>7fe62be3</b>　<a href="#time-7fe62be3">時間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/7fe62be3af12c0b081adbbd2f56e0f9157e8015d">GitHub で差分を見る ↗</a>
+<p>dp/subset_sum_restore.cpp</p>
+<blockquote>正の重み a を 1 個残したまま 2 個を 2a にまとめる。目標値 T 以下の
+重みの累計が T に達したときと、その後の累計が倍増するたびに保留分を
+処理する。各区間で同じ重みを加える回数は高々 2 回となる。
+要素数を N、T 以下の重みの総和を S とすると、更新は O(min(N,√S)) 回となる。
+
+到達済みの先頭のワードと最小の正の重みで走査範囲を絞り、隣接ワードを
+次のシフトに再利用する。必要な総和を満たせなければ領域を確保せずに返す。
+初めて作った和に重みを記録し、復元時は記録領域を個数表に使う。
+元の要素が足りない分だけ半分に分け、最後に入力順で添字を選ぶ。
+
+GCC と Clang では従来の __builtin_ctzll を保留分などの列挙にも使う。
+C++17 には対応する標準関数がないため、他環境向けに右シフトで数える
+処理を加えた。両経路を全列挙と乱択で確認した。SIMD は使っていない。
+
+説明と計算量を更新し、繰り上げの境界、元の重みとの重なり、解なしを
+検証する。既存の大きな 3 ケースは合計 18.923 ms から 2.544 ms に短縮した。
+目標値が 128 程度で先頭付近で解ける場合は、準備の負担が増える。</blockquote>
+</div></details>
+<details id="change-78e647d6" data-r="3" data-d="datastructure">
+<summary><small>第3回　datastructure</small><span>静的 RMQ の構築を線形にし、接尾辞の共通接頭辞を同じ表で求める</span><small>計測記録</small></summary>
+<div class="record"><b>78e647d6</b>　<a href="#time-78e647d6">時間計算量の比較へ</a>　<a href="#space-78e647d6">空間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/78e647d638c6138576fababd05132f689a9326c8">GitHub で差分を見る ↗</a>
+<p>datastructure/static_range/disjoint_sparse_table.cpp　datastructure/static_range/static_range_minimum.cpp　string/suffix/suffix_array_query.cpp</p>
+<blockquote>配列長で実装を切り替えず、長さの異なる 2 種類の窓でクエリの両端を覆う。
+重なっても最小値は変わらない。64 bit の値 8 個が 64 バイトに収まるので、
+直接走査は 8 個までとし、9 個の窓を 8 個おきに重ねて小ブロックを作る。
+
+unsigned のビット数を W とする。小ブロックを 2 個ずつ単調スタックに
+加え、直近 W 個の候補の位置をビット列に残す。奇数個目までの区間は
+最後の 1 個を別に比較する。大ブロックの間隔は 4W とし、両端の窓で
+覆い切れない部分を Disjoint Sparse Table で求める。表の構築時間と
+領域は O((N/W) log N) に収まり、全体で O(N) となる。
+
+StaticRangeMinimum に再構築と添字アクセスを加えた。コピーは構築後に
+書き換えない窓の配列を共有し、再構築時に新しい配列を確保する。
+SuffixArrayQuery は順位差から区間を求める。比較では隣接する接尾辞の
+共通接頭辞長を上限に使い、出現範囲は左右の境界を同時に探す。
+
+候補の位置を定数時間で得るため、GCC と Clang では既存の __builtin_clz
+を両方の表で共用する。他の環境では C++17 の右シフトで最上位ビットを
+求める。どちらの経路も愚直解と照合した。SIMD の追加はない。
+
+GCC 13.3 の -O2 -ULOCAL -DNDEBUG で新旧を交互に実行した。
+9 回の中央値で、50 万要素・50 万件のランダム RMQ は構築込みで
+4.577 → 3.796 ms、単調増加列では 4.384 → 3.446 ms だった。
+長短を混ぜた 2 反復は 10.096 → 10.351 ms、1 万要素に 50 万件の
+2 反復は 1.652 → 2.191 ms となった。50 万文字・500 万件の
+LCE 単体は 49.266 → 42.474 ms だった。suffixarray の最大ランダム
+5 ケースは各 11 回の中央値で 42〜45% 短縮した。</blockquote>
+</div></details>
+<details id="change-0d86adb0" data-r="3" data-d="string">
+<summary><small>第3回　string</small><span>run の候補を最初の 1 周期に絞り、周期別のリストで線形時間に列挙する</span><small>計測記録</small></summary>
+<div class="record"><b>0d86adb0</b>　<a href="#time-0d86adb0">時間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/0d86adb0b1e0b73aafda802ba834ce7432b6dab5">GitHub で差分を見る ↗</a>
+<p>string/suffix/enumerate_runs.cpp</p>
+<blockquote>接尾辞の順位が右で初めて小さくなる位置と、大きくなる位置を 2 本の
+単調スタックで求める。位置 i から見たその位置を j、周期を p = j - i
+とする。左右への延長を L, R とし、L &lt; p かつ L + R &gt;= p のときだけ
+出力する。R は 1 以上必要なので、最初の 1 文字を比較してから残りを
+LCE で求める。
+
+run の右端を r とする。r が末尾か s[r-p] &gt; s[r] なら通常の辞書順、
+それ以外なら文字の降順を使う。その向きで周期の巡回シフトが最小に
+なる位置 i を最初の 1 周期から取る。最小周期なのでこの語は Lyndon 語
+であり、途中に先に来る接尾辞はなく、i+p が最初の候補になる。
+逆に、より短い周期があれば周期語は繰り返しになり、その単位だけ先で
+同じ向きの順位変化が起きるので候補にはならない。
+
+同じ run に候補が 2 個あると、後の開始位置が前の候補の区間内にあり、
+前の候補の終点が後の候補の途中に入る。後の候補が最初の順位変化で
+あることに矛盾する。また、同じ周期の異なる run は 1 周期以上重ならない。
+右から走査し、周期別のリストの先頭に追加すれば左端の昇順になるので、
+比較ソートと重複除去を省ける。
+
+直前の線形 RMQ を使う版と 11 回交互に計測した。50 万文字での中央値は
+26 文字種の乱数列で 59.024 → 49.622 ms、同じ文字の反復で 38.430 → 14.138 ms。
+runenumerate の max_random_00 は 22.727 → 19.368 ms だった。</blockquote>
+</div></details>
+<details id="change-c293538f" data-r="3" data-d="graph">
+<summary><small>第3回　graph</small><span>Dijkstra 法で古い候補を一括除去し、ヒープの領域を頂点数に比例させる</span><small>計測記録</small></summary>
+<div class="record"><b>c293538f</b>　<a href="#time-c293538f">時間計算量の比較へ</a>　<a href="#space-c293538f">空間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/c293538f5017113dea31469649784a0df8bc1c94">GitHub で差分を見る ↗</a>
+<p>graph/shortest_path/dijkstra.cpp</p>
+<blockquote>4 分ヒープに距離と頂点を並べ、距離だけで比較する。多始点の初期候補は
+まとめて線形時間でヒープにする。各頂点の位置を書き換えずに済む一方、
+同じ長さの最短路が複数あると復元する経路が変わることがある。
+
+距離が有限で未確定の頂点数を数える。候補を追加して個数がこの頂点数の
+2 倍以上になったら、最新の距離だけを残してヒープを作り直す。半数以上を
+除去できるため、追加 1 回あたりの再構築の償却時間は O(1) となる。
+頂点数を V、辺数を E とすると、単一始点の時間は O(V + E log V)、
+ヒープの領域は O(V) となる。
+辺 ID を復元する版は引き続き辺を並べるために O(V + E) の領域を使う。
+
+Radix Heap 版を含め、未確定の候補が尽きた時点で終了し、整数の加算が
+型の上限を超える場合はその辺を緩和しない。負の初期距離と大きな辺重み、
+多重辺による再構築、同距離の経路の復元をテストした。
+
+変更前と交互に計測した中央値は、10 万頂点、約 40 万辺の乱数グラフで
+18.632 → 12.119 ms、距離を 32 段階で更新する 3 万頂点のグラフで
+115.261 → 8.567 ms だった。各 21 回計測した。shortest_path の
+max_star_01 は 15 回の中央値で 89.225 → 82.978 ms だった。</blockquote>
+</div></details>
+<details data-r="3" data-d="string">
+<summary><small>第3回　string</small><span>上限付き編集距離を対角線の最遠点と区間ごとの一致長で求める</span><small>計測記録</small></summary>
+<div class="record"><b>0e95fb47</b>　<a href="https://github.com/firiexp/library/commit/0e95fb477b86e51e6adc578991d4c2ba4f6be3d6">GitHub で差分を見る ↗</a>
+<p>string/subsequence/bounded_edit_distance.cpp</p>
+<blockquote>文字列の長さを N, M（N &lt;= M）、編集回数の上限を K とする。帯状の
+DP を、編集回数と対角線ごとに最も遠くまで進めた位置を求める DP に
+置き換える。残りの編集回数で終点の対角線に戻れる状態だけを計算する。
+
+各対角線で区間の右端に初めて届いた編集回数を次の区間に引き継ぐ。
+右端に届かなかった状態は後の区間では処理しない。区間の境界で
+引き継ぐ状態は合計 O(N + K) 個、それ以外は O(K^2) 個となる。
+
+1 対角線につきキャッシュライン 1 本分の 64 バイトをまとめて処理し、
+2 区間の合計長が int に収まるように区間長を制限する。直接比較した
+一致長のうち 64 バイトごとに 1 を数え、合計長に達した後の一致長は
+その区間の SuffixArrayQuery で求める。比較の端数は 1 状態あたり
+64 バイト未満なので、時間 O(N + M + K^2)、追加領域 O(K + 1) となる。
+
+NM / 64 &lt;= K^2 の場合は既存のビット並列版を使う。N &lt;= 8K なので
+時間と領域の上限を保てる。両方の長さが int に収まることを条件とし、
+判定の積は long long で求める。ビット並列版のテストは独立した
+通常の DP で照合する。新たな SIMD 命令やコンパイラ拡張は使わない。
+依存先の RMQ は GCC と Clang で既存の __builtin_clz を使い、
+他の環境ではシフトで最上位ビットを求める。
+
+変更前と 11 回交互に計測した中央値は、100 万文字に乱数で編集を加えた
+入力で 106.206 → 0.107 ms、262144 文字に 512 か所の置換を等間隔で
+入れた入力で 232.295 → 5.798 ms。後者の最大常駐メモリの中央値は
+4260 → 5428 KiB だった。切り替えの前後でも変更前より短縮した。</blockquote>
+</div></details>
+<details data-r="3" data-d="math">
+<summary><small>第3回　math</small><span>素数計数に Meissel の公式と最小素因数別の包除を使う</span><small>計測記録</small></summary>
+<div class="record"><b>a98e159b</b>　<a href="https://github.com/firiexp/library/commit/a98e159b5cf6f9d612f6a06eb54e33815995fbec">GitHub で差分を見る ↗</a>
+<p>math/prime/counting_primes.cpp</p>
+<blockquote>Lehmer 法の再帰と固定の二次元表を廃止する。B = 5000000 以下の
+素数の累積個数は奇数ごとに持ち、先頭 7 素数の倍数を除いた個数は
+素数の積が B を超えない最大の周期 510510 を使って求める。
+
+切り分けに使う y は n の立方根の整数部分以上とし、n / y が B を
+超えない範囲を優先する。積の列挙にかかる y の 3/2 乗と篩の長さ
+n / y が釣り合う n の 2/5 乗を上限とする。重複を許しても y より
+大きい素数 3 個の積は n を超えるので、包除の後は 2 個の積を除く。
+
+相異なる素数の積が初めて y を超える項を最小素因数 p ごとに集める。
+p が n の 4 乗根以下なら、210 ごとに 48 候補を 1 語に収めた篩を使う。
+2, 3, 5, 7 に加えて 11 の倍数も除くと、周期あたりの候補が 480 個に
+増える。篩が B 以内なら各段を表の上限と p の二乗の商までに絞り、
+表の上限を倍以上に拡張して再利用する。
+保存する長さの合計は最大入力 H に対して O(√(BH)) に収まる。
+B を超える篩は 1 枚だけ持ち、語ごとの個数を Fenwick 木で更新する。
+
+p が 4 乗根を超えると、残りの因子は素数 1 個に限られる。商の平方根で
+因子の列挙順を入れ替え、前計算と表の拡張を除く時間を
+O(n^(2/3) / log^2 n) に抑える。入力上限と 2 未満の返り値は保つ。
+
+整数根の補正を符号なし 64 ビットの積で行う。IEEE 754 の 2 進で
+仮数が 53 ビット以上なら、被除数に 0.5 を足して逆数を掛ける。
+被除数は 2^45 未満で、逆数と積の丸め誤差を被除数に換算しても
+0.5 未満に収まる。他の環境では整数除算を使う。新たな SIMD や
+コンパイラ拡張は使わず、既存の素数列挙の __builtin_ctzll は維持する。
+
+説明と検証用のヘッダーを更新し、整数根を除算で、個数を単純な篩で
+照合した。11 回交互に計測した中央値は乱数 30 件で 254.230 → 45.352 ms、
+入力上限で 2313.683 → 245.977 ms。篩の切り替え直前と直後の
+5 件は 9 回の中央値で 69.616 → 7.458 ms と 69.632 → 42.543 ms。</blockquote>
+</div></details>
+<details data-r="3" data-d="flow">
+<summary><small>第3回　flow</small><span>HLPP で終点に届かない余剰を保持し、空いた高さから上の頂点だけを除く</span><small>計測記録</small></summary>
+<div class="record"><b>c3ed3d66</b>　<a href="https://github.com/firiexp/library/commit/c3ed3d663d83150976f7c44cb4efa3d5dae5adf3">GitHub で差分を見る ↗</a>
+<p>flow/max_flow/hlpp.cpp</p>
+<blockquote>最大流の値が確定した時点で探索を終える。始点が同じなら辺の追加や
+終点の変更後も余剰を利用できる。始点を変えるときは、残った余剰を
+元の始点に戻す。押し出しの逆向きの残余辺を使えば余剰をすべて戻せる。
+終点に届いた分だけを始点の不足分から引き、次回は増分だけを返す。
+
+余剰のある頂点とない頂点を高さ別のリストに分ける。探索中の最高ラベルを
+処理するので、ある高さが空いたとき、それより上のリストには余剰のない
+頂点だけが残る。これらの頂点は終点に届かず、以後の押し出しにも関与しない。
+該当するリストだけをたどり、ギャップごとの全頂点走査を省く。
+高さの再計算には従来の辺の走査量の基準を使う。
+
+初回の逆辺は隣接リストの末尾にまとめて配置する。自己ループと容量 0 の
+辺は除き、最初の逆 BFS は逆辺だけをたどる。始点を除く全頂点の高さが
+確定したら走査を終える。逆辺の位置と BFS のキューは、辺の読み取り位置と
+リストのリンクに再利用する。初回の領域は順辺と逆辺の 2 枠以上とし、
+登録済みの入次数と出次数の和が容量を超えたら、その和の 2 倍に広げる。
+初回の最大流を求めた後は辺の追加時に逆辺も登録する。
+
+各頂点の余剰は容量の型の上限を超え得る。下位語と繰り上がりを別に持ち、
+__int128_t への依存をなくす。各頂点の余剰と始点の不足分の絶対値は
+接続する辺の容量の和以下なので、次数の和が int に収まれば繰り上がりも
+int に収まる。型の条件と多重辺を含む計算量を説明に加える。
+
+辺の追加、端点の変更、上限容量、10 万頂点のパスを検証した。
+構築込みで 11 回交互に計測した中央値は、1600 頂点の密な乱数グラフで
+35.839 → 26.573 ms、容量が順に減る 5000 頂点のパスで 124.043 → 0.246 ms。
+疎な乱数グラフでは確保した領域が増える場合がある。</blockquote>
+</div></details>
+<details id="change-db151c26" data-r="3" data-d="util">
+<summary><small>第3回　util</small><span>Mo 法の並べ替えを線形化し、ブロックを進む向きを DP で決める</span><small>計測記録</small></summary>
+<div class="record"><b>db151c26</b>　<a href="#time-db151c26">時間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/db151c26f9151253ddc146815c19265e29622545">GitHub で差分を見る ↗</a>
+<p>datastructure/range_statistics/static_range_inversions.cpp　util/offline/mo.cpp　util/offline/rollback_mo.cpp</p>
+<blockquote>固定長の添字を基数ソートで並べ、クエリ数 Q に応じて各桁の集計表を
+O(Q) に収める。通常版とロールバック版は Q が uint32_t に収まることを
+条件とする。区間転倒数は長さ 2 以上の区間だけを同じ処理に渡す。
+
+幅が自動なら各ブロックを正順か逆順でたどる。初期位置からの移動と
+ブロック間の移動の合計を 2 状態の DP で最小化し、移動が減る隣接交換を
+加える。幅の指定時は Query::Order に従い、ロールバック版では各ブロックを
+右端の昇順で処理する。木上版を含む計算量の説明も更新した。
+
+小入力は全方向の組み合わせと照合し、INT_MAX までの添字を検査した。
+影響する 5 本の検証に合格。乱数 10 万件の種類数は交互に 11 回ずつ測った
+中央値で 20.32 ms から 16.79 ms に短縮した。100 万件ではピークメモリが
+約 15 MiB 増えた。</blockquote>
+</div></details>
+<details data-r="3" data-d="util">
+<summary><small>第3回　util</small><span>更新付き Mo の既定順を両端と時刻の3次元空間分割で決める</span><small>計測記録</small></summary>
+<div class="record"><b>9014d385</b>　<a href="https://github.com/firiexp/library/commit/9014d3854a26a9bf498838dae4ebb92f4ca5e6bc">GitHub で差分を見る ↗</a>
+<p>util/offline/mo_with_updates.cpp</p>
+<blockquote>幅を指定したときの蛇行順は保つ。既定では各領域を中央で二分し、
+子の経路を最も近い端同士でつなぐ。2点の経路は向きだけで決まり、
+各軸の幅がすべて 0 の領域は分割軸がないので再帰を終える。
+最後に移動を減らす隣接交換を施し、クエリを値で受けて処理する。
+
+配列長 N、クエリ数 Q、最大時刻 T のとき、添字を固定長とすると
+移動回数は O(N√Q + (N²TQ²)^(1/3) + T)、並べ替えは O(Q)。
+時刻の尺度を N と T の幾何平均に近づける。更新1回で値の変更と
+集計の削除・追加が起こるため、分割時の重みを 1 から 3 に収める。
+作業領域は O(Q)。計測環境では一時配列が1件あたり
+24 バイトから既定時 32 バイト、幅の指定時 40 バイトに増える。
+
+INT_MAX までの座標と時刻、手動の順序、更新履歴を検査した。
+乱数で N、Q、T が各8万の場合、11 回ずつ交互に測った中央値は
+310.85 ms から 211.79 ms に短縮した。重みの境界 T=N/9 と T=N の
+前後も含め、2サイズ・4分布の 48 条件を交互に各9回測定した。</blockquote>
+</div></details>
+<details data-r="3" data-d="math">
+<summary><small>第3回　math</small><span>3 法の NTT を 30 ビット以内の素数にそろえ、逆変換の剰余計算を減らす</span><small>計測記録</small></summary>
+<div class="record"><b>34034536</b>　<a href="https://github.com/firiexp/library/commit/340345365b09051c1b2772cd7538488c2b16b5b9">GitHub で差分を見る ↗</a>
+<p>math/convolution/integer_convolution.cpp</p>
+<blockquote>第 3 の法を 754974721、原始根を 11 に変更し、Garner 法でも NTT の定数を参照する。出力長が 2^24 以下なら、任意 mod 畳み込みの各係数は最大で 2^23 × (2^31 − 1)^2 となり、3 法の積より小さい。スカラー版の逆変換でも、回転因子との積が 64 ビットに収まるため剰余を積の後にまとめて取る。
+
+従来の第 3 の法では 4 倍した値が 32 ビットに収まらず、データ配置を変えても既存の AVX2 演算を使えなかった。x86-64 の GCC / Clang で 3 法とも既存の AVX2 実装を使い、CPU の判定は各変換の開始時に行う。非対応環境と FIRIEXP_DISABLE_SIMD 指定時はスカラー版を使う。新たな命令セットやコンパイラ拡張は導入しない。
+
+64 ビットの上限と法の積の直前まで復元を検査し、符号なし積と自己積を愚直解と照合した。GCC 13 の 11 回の交互計測では、長さ 524288 の乱数列どうしの積の中央値が 84.776 ms から 72.842 ms に短縮した。SIMD 無効時は 9 回の中央値で 127.016 ms から 126.367 ms とほぼ変わらなかった。</blockquote>
+</div></details>
+<details data-r="3" data-d="fps">
+<summary><small>第3回　fps</small><span>NTT の末端 2 段を 32 係数ずつまとめ、固定法と整数畳み込みで変換処理を共有する</span><small>計測記録</small></summary>
+<div class="record"><b>55dcafdd</b>　<a href="https://github.com/firiexp/library/commit/55dcafddafbd36a6c7e610c615a2040f56d5f90a">GitHub で差分を見る ↗</a>
+<p>fps/core/ntt.cpp　math/convolution/integer_convolution.cpp　math/internal/ntt_radix4.cpp</p>
+<blockquote>固定法と整数畳み込みの基数 4 の段を NttPlan にまとめる。基数 2 の段が必要なときは間隔が最大の位置に置く。原始根と回転因子の表はコンパイル時に作り、初回の変換から参照できるようにする。
+
+従来は間隔が 8 未満になると、同じ回転因子を使える要素が足りず、連続配置でもスカラー計算に戻っていた。AVX2 版では 16 係数の列を 2 本ずつ読み、4 × 4 の転置で間隔 4 と 1 の段をまとめて計算する。間隔 16 の段まで必要なので、並列版の最小長を 64 とした。共通の回転因子には商の近似値を、各レーンで異なる回転因子には Montgomery 表現を使う。
+
+x86-64 の GCC / Clang 向けに既存の AVX2 実装を拡張した。AVX2 の有無は変換の入り口で判定し、非対応環境と FIRIEXP_DISABLE_SIMD 指定時はスカラー版を使う。GCC / Clang の __builtin_ctz に対応しない処理系ではシフトで末尾の 0 を数える。
+
+7 通りの法と係数型で順変換を多項式の直接評価と照合し、逆変換も検査した。同じ自己テストで clangd が配列長への縮小変換を指摘したため、期待値の −2 を mint(-2) と書いて型を明示した。GCC 13 の 11 回の交互計測で、長さ 524288 の乱数列どうしの積は固定法で 19.302 ms から 11.978 ms、任意 mod で 74.267 ms から 40.412 ms に短縮した。</blockquote>
+</div></details>
+<details data-r="3" data-d="fps">
+<summary><small>第3回　fps</small><span>任意 mod の逆数と指数関数を巡回畳み込みで更新し、各法の順変換を再利用する</span><small>計測記録</small></summary>
+<div class="record"><b>383e5ad1</b>　<a href="https://github.com/firiexp/library/commit/383e5ad197b66be528a81b6dcd1425db6e84034a">GitHub で差分を見る ↗</a>
+<p>fps/core/fft.cpp</p>
+<blockquote>既知の m 項を 2m 項に伸ばすとき、積の上位 m 項は長さ 2m の巡回畳み込みで求まる。折り返しは下位の既知部分にしか届かない。指数関数 g = exp(f) は xg&#x27; = xf&#x27;g から補正量を求め、次の段で使う g の逆数も更新する。各段で係数列ごとに 3 法の順変換を保存し、積を求めるたびに指定の法で係数を復元する。
+
+短い入力と、従来の直接積だけで計算できる最初の区間には係数の漸化式を使う。内積は 64 ビットに収まる項数ごとに剰余を取る。最後の下位積を半分以下の変換長で求められる場合は係数列を切り詰める。積分と指数関数で整数の逆数表を作る処理もまとめた。新たな SIMD 命令やコンパイラ拡張は使わず、既存の NTT が GCC / Clang の x86-64 で AVX2 を使う。非対応環境と FIRIEXP_DISABLE_SIMD 指定時はスカラー版で動く。
+
+係数の漸化式と照合する区間を追加し、固定法との同時読み込みテストの一つでは法を 2^31 にして合成数での逆数も検査した。GCC 13 で長さ 524288 の乱数列を 11 回交互に計測すると、逆数の中央値は 111.409 ms から 54.690 ms、指数関数は 285.068 ms から 100.123 ms に短縮した。指数関数のピークメモリは 31388 KiB から 33140 KiB に増えた。</blockquote>
+</div></details>
+<details data-r="3" data-d="fps">
+<summary><small>第3回　fps</small><span>任意 mod の冪乗で可逆な場合は対数と指数関数を使い、二分累乗でも順変換を共有する</span><small>計測記録</small></summary>
+<div class="record"><b>6e9b11c9</b>　<a href="https://github.com/firiexp/library/commit/6e9b11c90d7276f2998ded0b248720ea3034d686">GitHub で差分を見る ↗</a>
+<p>fps/core/fft.cpp</p>
+<blockquote>f = x^s u から求める項数 R = D - sk と定数項 c = u(0) を取り出す。c と 1 から R-1 までが可逆なら c^k exp(k log(u/c)) を使える。法の最小素因数はコンパイル時に求める。短い入力では u g&#x27; = k u&#x27; g から係数を直接求め、k+1 は剰余を取ってから加算する。素数 mod かつ D が法以下なら O(D log D + log k) で済む。
+
+二分累乗は積の長さが R に達するまで倍々に伸びる。L を R 以上の最小の 2 冪とすると、各法の変換長の合計は対数が 16L 以下、指数関数が 20L 以下である。R 項同士の積は順変換を共有しても 4L 以上かかるため、その合計が 36L に達する場合に冪級数の式を使う。割れない場合や積が少ない場合は二分累乗で求める。短い二乗は対称性を使い、長い二乗は 3 法の順変換を累積値への乗算と共有する。既存の NTT は GCC / Clang の x86-64 で AVX2 を使い、非対応環境と FIRIEXP_DISABLE_SIMD 指定時はスカラー版を使う。新たな SIMD 命令やコンパイラ拡張は使わない。
+
+直接積との比較に LLONG_MAX、切り替え前後、合成数 mod の場合を加えた。GCC 13 で法を 1000000007 とし、262144 項の乱数列を 10^18 乗すると、9 回交互に測った中央値は 1453.530 ms から 95.703 ms に短縮した。法が 2^31 で定数項が 2 の 65536 項の 1025 乗も 43.722 ms から 26.950 ms に短縮した。</blockquote>
+</div></details>
+<details id="change-82b7afbb" data-r="3" data-d="geometry">
+<summary><small>第3回　geometry</small><span>ボロノイセルの外側にある境界の辺を弦にまとめ、偏角順のまま半平面を交差させる</span><small>計測記録</small></summary>
+<div class="record"><b>82b7afbb</b>　<a href="#time-82b7afbb">時間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/82b7afbb74d092e08fe42227105c0f3c3ac37512">GitHub で差分を見る ↗</a>
+<p>geometry/convex/half_plane_intersection.cpp　geometry/point_set/voronoi_diagram.cpp</p>
+<blockquote>母点ごとに凸多角形の全辺を複製して整列する処理を省く。隣接する母点との垂直二等分線ごとに、反対側にある境界頂点の連続区間を探す。両端を弦で結んで取り除く部分にはセルの内部がない。区間が重なれば、先に処理した部分を除いて弦を張る。隣接点数が d のとき、距離の両極値と区間の両端を探す二分探索は最大 4d 回になる。辺数がその回数以下なら境界を直接走査する。
+
+ドロネー分割の隣接点を連続領域に置き、境界の偏角順を保ったまま垂直二等分線と併合する。半平面交差は整列後の処理を共通化し、配列の読み終えた部分を両端キューとして使う。長さゼロの境界辺を除き、遠い原点への平行移動で二等分線の向きが消えないように方向ベクトルを直接渡す。母点数 N、境界の頂点数 M、重複を含む出力頂点数 K に対して O(N log N + M + K) で求まる。
+
+共円点、共線点、遠い境界、切り替え前後を全点対の切り取りと照合した。GCC 13 で母点と辺がともに 4096 個のとき、9 回交互に測った中央値は乱数で 582.725 ms から 10.153 ms、共線点で 475.569 ms から 2.141 ms に短縮した。矩形と 10 万個の乱数点でも 113.097 ms から 86.227 ms に短縮した。</blockquote>
+</div></details>
+<details data-r="3" data-d="datastructure">
+<summary><small>第3回　datastructure</small><span>2 次元 Fenwick Tree の行を併合で構築し、全体の y 座標の順位を各行で共有する</span><small>計測記録</small></summary>
+<div class="record"><b>bf363983</b>　<a href="https://github.com/firiexp/library/commit/bf363983f3e2743579870e9c1d0dfe5facc565cd">GitHub で差分を見る ↗</a>
+<p>datastructure/range_query_2d/fenwick_tree_2d.cpp</p>
+<blockquote>登録点のマージソートで重複をまとめ、初期重みも合算する。x 座標の順位の区間 [l,r) を左右から y 順に併合し、l が r の最下位の 1 ビットを落とした値になる区間だけを BIT の行として残す。併合で同じ y 座標をまとめるときは左側を代表にし、最後に代表の順位を全行に配る。作業配列の型が一致するときは同じ領域を使う。
+
+座標と各行の順位、重みをそれぞれ連続配列に置く。整数列では最小値との差を符号なしで求め、列の長さ以下の区間に収まるまで下位ビットを落として探索範囲を絞る。登録点数 N、異なる座標対の数 P に対し、構築と ID 更新の準備はそれぞれ O(N log(P+1))。更新と長方形和は最悪 O(log² P) のまま。
+
+ID を y の順位でまとめ、同じ座標の更新先を共有する。int を超える位置は size_t の別配列に保存する。登録順の points と操作用 API は維持し、内部配列 xs、ys、bit と built の直接参照と 1 次元 BIT への依存をなくす。verify に limits の読み込みと、符号付き・符号なし整数の両端や浮動小数点座標での愚直比較を加えた。
+
+GCC 13 で構築と 30 万回の更新・照会を 9 回交互に計測した。30 万点の中央値は乱数で 750.196 ms から 585.502 ms、y 座標に外れ値を加えると 693.870 ms から 545.592 ms に短縮した。Library Checker の max_random_00 は入出力込み 11 回の中央値で 226.556 ms から 139.286 ms に短縮した。
+同じ x 座標の 20 万点を ID で更新する試験では、ピークメモリの中央値が 25328 KiB から 27368 KiB に増えた。</blockquote>
+</div></details>
+<details data-r="3" data-d="graph">
+<summary><small>第3回　graph</small><span>マトロイド交差で増加路の距離の下限を引き継ぎ、交換先を二分探索する</span><small>計測記録</small></summary>
+<div class="record"><b>c63ec143</b>　<a href="https://github.com/firiexp/library/commit/c63ec1439ef3f0b4e0fb13f5055616b32c006842">GitHub で差分を見る ↗</a>
+<p>graph/matching/matroid_intersection.cpp</p>
+<blockquote>貪欲法で極大な共通独立集合を作る。最短増加路で更新すると、始点から各要素までの距離を増加路の長さで切り詰めた値は次の探索の下限になる。未選択の要素をこの下限で層に分け、直前の層と交換できなかった候補だけを次の層に送る。
+
+選択中の要素を並べ替え、交換候補を末尾に寄せる。先頭からどこまで戻すと初めて従属になるかを二分探索する。始点側の交換相手は増加路の復元時に決める。台集合の要素数 N、解の大きさ R に対し、R が正なら独立性判定は O(NR²) 回から O(NR + R² log R) 回に減る。
+
+判定関数をコピーせずに呼び、従来の集合判定に加えて、イテレータの範囲から複数の追加候補を判定する関数を作る形式に対応した。従来形式では判定用の配列の更新を含め、判定自体を除いて O(NR + R³) 時間かかる。複数の最適解がある場合は選ぶ集合が変わり得る。
+
+台集合が 6 要素以下のマトロイドの全 14,662,995 組を全列挙の結果と照合し、長い増加路と左右で異なる判定形式も検証した。GCC 13 で従来形式を 9 回交互に計測した中央値は、2000 辺のランダムな二部マッチングで 1420.080 ms から 11.760 ms、750 対を結ぶ長い増加路で 287.466 ms から 109.585 ms に短縮した。</blockquote>
+</div></details>
+<details data-r="3" data-d="tree">
+<summary><small>第3回　tree</small><span>重心分解で DFS 順の中央から重心を探し、部分木の大きさを使い回す</span><small>計測記録</small></summary>
+<div class="record"><b>04545424</b>　<a href="https://github.com/firiexp/library/commit/04545424f03a2a452e1c3ac3d9e6b660df874ac0">GitHub で差分を見る ↗</a>
+<p>tree/centroid/centroid_decomposition.cpp　tree/centroid/centroid_decomposition_query_helper.cpp</p>
+<blockquote>成分ごとに隣接リストを走査していた。最初の反復 DFS で頂点、親の位置、
+部分木の大きさを訪問順に並べる。成分の半分を超える部分木は中央の
+頂点を含むため、そこから親をたどって最初に条件を満たす頂点を選ぶ。
+親側の成分では列を詰め、祖先の部分木の大きさだけを更新する。
+分解は引き続き時間 O(N log N)、作業領域 O(N) で行う。
+
+重心が2つあれば各段で start に近い方を選ぶ。以前と重心木や子の順序が
+変わることがある。クエリ補助の作業用配列 sz と used を廃止し、未到達の
+頂点では depth を -1 とする。成分の分割と再構築を自己テストで確認した。
+
+GCC 13.3、C++17、-O2 -ULOCAL -DNDEBUG で新旧を交互に9回ずつ測定。
+30万頂点の初回構築の中央値は乱数木で 60.936 ms から 25.984 ms、
+頂点番号を並べ替えたパスで 103.300 ms から 29.113 ms に短縮した。
+AOJ 0452 の 07_maximum_01 は入出力込みで 163.966 ms から 126.139 ms
+になった。関連する検証は7本とも通過した。</blockquote>
+</div></details>
+<details data-r="3" data-d="tree">
+<summary><small>第3回　tree</small><span>木の距離区間和・加算で重心分解中に索引を作り、枝が2本なら全体用の BIT を省く</span><small>計測記録</small></summary>
+<div class="record"><b>3423a0cb</b>　<a href="https://github.com/firiexp/library/commit/3423a0cba377c3239cc0c483c975bbee069c9bf1">GitHub で差分を見る ↗</a>
+<p>tree/centroid/centroid_decomposition.cpp　tree/centroid/range_contour_add.cpp　tree/centroid/range_contour_sum.cpp</p>
+<blockquote>分解する各成分の DFS 順を使って枝と距離を記録し、重心木を別に構築する
+処理と祖先表の再走査を省く。作業中の履歴は成分の大きさが半減するため
+2N 個で足りる。索引と BIT は両クラスで共通化した。
+
+重心の枝が2本なら全体から一方を引いた結果は反対側の枝と重心になる。
+両方の距離0に重心を含め、重心からのクエリでは一度だけ数える。
+枝が多いときは全体と枝ごとの BIT で差を取る。構築は O(N log N)、
+各操作は O(log² N) のままで、枝の多い頂点も各段で定数本の BIT を使う。
+
+両クラスで辺リストから CSR を構築できる。RangeContourSum は入力形式が
+増えたため、空の木も辺か隣接リストの型を指定する。query は const とした。
+BIT の中間計算には unsigned long long を使い、RangeContourAdd の初期値は
+差分 BIT の先頭要素に置く。初期値の配列はどちらも定数参照で受け取る。
+
+GCC 13.3、C++17、-O2 -ULOCAL -DNDEBUG で構築から交互に9回ずつ測定。
+10万頂点、20万操作の乱数木で隣接リスト版の区間和は 44.316 ms から
+40.002 ms、辺リスト版の区間加算は 39.772 ms から 34.374 ms になった。
+Library Checker の line_1_00 で区間和は 140.307 ms から 97.937 ms、
+区間加算は 114.512 ms から 82.356 ms に短縮した。関連する検証は7本とも
+通過し、7頂点以下のラベル付き木を全列挙して愚直解と照合した。</blockquote>
+</div></details>
+<details data-r="3" data-d="flow">
+<summary><small>第3回　flow</small><span>最小費用 b-flow で縮約費用 0 の DAG にまとめて流し、残余辺を容量別に管理する</span><small>計測記録</small></summary>
+<div class="record"><b>298ba977</b>　<a href="https://github.com/firiexp/library/commit/298ba97772299918697da7248113340b43f8b965">GitHub で差分を見る ↗</a>
+<p>flow/min_cost_flow/minimum_cost_b_flow.cpp</p>
+<blockquote>従来は最短路を1本使うと共有部分の親も破棄していた。多始点 Dijkstra 法の
+確定順に沿って縮約費用 0 の辺をたどり、余力がある限り複数の需要点へ流す。
+最初は距離 0 の頂点をキューで処理し、残る候補からヒープを一度に作る。
+
+各頂点の残余辺を、現在使える辺、容量が足りない辺、残量 0 の辺に分ける。
+流量が変わった辺の所属を O(1) で更新し、新たに使える辺だけ負の縮約費用を
+調べる。未処理の容量と需給から、流量が変わり得る次の段階を決める。
+二分ヒープへの重複登録を含む最悪計算量に説明を改めた。
+
+Flow と Cost は64ビット以下の符号付き整数とし、辺の追加時に初期流量を
+上下限内に収める。get_edge は下限を含む値を返す。残余グラフは非公開とし、
+get_potential は vector&lt;__int128_t&gt; を返す。
+
+LLONG_MIN の逆費用と複数辺の収支は64ビットに収まらない。既存の GCC /
+Clang の __int128_t を収支・距離・ポテンシャルにも使い、総費用の途中和は
+__uint128_t で計算する。128ビット整数が必要な点は従来と同じで、非対応環境
+向けの代替実装はない。SIMD は使わない。
+
+GCC 13.3、C++17、-O2 -ULOCAL -DNDEBUG で新旧を交互に測定。11回ずつの
+中央値で、乱数の500頂点3000辺は 34.470 ms から 10.094 ms、共通の辺を
+通る1998個の需要点は 64.777 ms から 0.295 ms に短縮した。Library Checker
+の large_random_06 は入出力込みで17回ずつ測り、7.540 ms から 3.918 ms に
+なった。関連する検証3本が通り、自己テストでは愚直解との比較に加え、
+辺・需給の追加後の再実行と64ビットの両端を確認した。</blockquote>
+</div></details>
+<details data-r="3" data-d="datastructure">
+<summary><small>第3回　datastructure</small><span>順序木を B+ 木に替え、子ごとの要素数と和で順位をたどる</span><small>計測記録</small></summary>
+<div class="record"><b>1f9c3ed2</b>　<a href="https://github.com/firiexp/library/commit/1f9c3ed2fe7400d894b9cc712b750286faaa3f75">GitHub で差分を見る ↗</a>
+<p>datastructure/ordered_set/order_statistic_tree.cpp</p>
+<blockquote>Treap の再帰をやめ、葉に同値の要素をまとめる。異なる値の種類数を D とすると、順位と個数の検索は最悪 O(log D)、更新は償却 O(log D) で済む。比較関数はコンストラクタの末尾に渡し、乱数の種は引数から除いた。和の型には加減算を使う。
+
+32 ビットの個数 16 個が 64 バイトに収まるようにノードの幅を決めた。16 個で二分し、根以外の下限を 7 個、結合後の上限を 14 個にした。挿入と削除を交互に繰り返しても分割の直後に結合しない。文字列などは代表値を別に持ち、ノード間では添字を移す。整列済みの入力では同値の範囲ごとに葉へ書き込む。
+
+文字列やペアのキー、または独自の比較関数を使う場合は、ノード内の二分探索を直接行う。libstdc++ のデバッグ版で lower_bound が行う事前走査を避け、上の段で比較した末尾のキーを次の探索範囲から除いた。昇順と降順で比較回数、順位、代表値を検査した。
+
+新旧を交互に測った中央値は、20 万個から始めるランダムな混合操作 30 万回で 388.549 → 142.572 ms、降順で窓を動かす和の計算で 191.889 → 95.238 ms（各 9 回）。ordered_set の最大入力 32 件すべてで短縮し、max_random_30 は 165.309 → 81.309 ms（7 回）。1 種類の値だけを順位で引く 600 万回の単独計測では 5.032 → 7.702 ms となった。事前確保なしで 50 万個を降順に入れると最大 RSS は 17880 → 23764 KiB に増えた。</blockquote>
+</div></details>
+<details data-r="3" data-d="tree">
+<summary><small>第3回　tree</small><span>Euler Tour Tree の回転と遅延加算をまとめ、辺の往路と復路を一組で管理する</span><small>計測記録</small></summary>
+<div class="record"><b>8fa4b495</b>　<a href="https://github.com/firiexp/library/commit/8fa4b4952a6657124f4934932c24843e34dcd1b0">GitHub で差分を見る ↗</a>
+<p>tree/dynamic_tree/euler_tour_tree.cpp</p>
+<blockquote>回転の前にその部分木の根から順に加算を伝える。回転の前後で部分木全体の頂点集合は同じなので、新しい根には古い根の個数と和を移す。元の親は付け替える子の分だけ集計を直す。祖先を積む配列を省き、二重回転でも上の親への接続を一度で済ませた。
+
+cut は 2 回の splay で往路と復路を取り出し、両者の間を切り離す。外側の 2 区間が両方残るときは結合のためにもう 1 回 splay する。辺の索引には連続する 2 ノードの先頭だけを記録し、解放後も一組で再利用する。
+
+頂点値は子の和を引いて求める。和と遅延加算を符号なし整数で保持し、中間の和が long long を超えても返す値が範囲内なら扱えるようにした。手元ではノードが 40 バイトから 32 バイトに縮んだ。
+
+新旧を交互に測った中央値は、20 万頂点で 20 万回のランダムな混合操作が 465.151 → 243.712 ms、頂点番号を並べ替えたパスで 20 万回の辺の付け替えが 716.760 → 311.339 ms（各 9 回）。dynamic_tree_subtree_add_subtree_sum の max_random_01 は 571.678 → 313.798 ms（7 回）。6 頂点までの木で辺の追加順と向きを変えた 5025435 通りを愚直解と照合した。</blockquote>
+</div></details>
+<details data-r="3" data-d="string">
+<summary><small>第3回　string</small><span>両端操作付き回文木の遷移を4ビットずつ引き、空いた表と節点を再利用する</span><small>計測記録</small></summary>
+<div class="record"><b>10b2fb65</b>　<a href="https://github.com/firiexp/library/commit/10b2fb655c6afd5a0e6bc5fe35fb0221cea45017">GitHub で差分を見る ↗</a>
+<p>string/palindrome/palindromic_tree_deque.cpp</p>
+<blockquote>文字を8ビットとして扱う。節点ごとの map をやめ、最初の遷移は行き先を直接記録する。分岐すると上位4ビットで引く表を作り、同じ欄に複数の文字が入るときだけ下位4ビットの表を加える。正の番号は節点、負の番号は表を表し、0 は遷移なしを示す。どちらの表も最後の遷移を消した時点で再利用できる。
+
+頻繁に使う節点の情報を直接リンクの表から分け、文字列と各位置の回文をリングバッファにまとめた。両端の更新は引き続き償却 O(1)。256文字を繰り返し入れ替えるテストと、上位または下位の4ビットが同じ文字で作った回文を愚直解と比べるテストを追加した。
+
+新旧を交互に各11回測った中央値は、256文字から選ぶランダムな両端操作50万回で 20.283 → 7.016 ms、同じ文字の追加50万回で 110.485 → 50.372 ms。二文字列で長さ5万の窓を50万回ずらすと 26.174 → 15.724 ms になった。palindromes_in_deque の short_period_06 は 156.921 → 64.429 ms。リングバッファの拡張時には新旧両方の領域を使い、ランダムな二文字列の追加50万回では最大 RSS が 14832 → 17164 KiB に増えた。</blockquote>
+</div></details>
+<details id="change-b560dbcc" data-r="3" data-d="geometry">
+<summary><small>第3回　geometry</small><span>凸包層分解で同じ層の点をまとめて削除し、全体を O(N log N) にする</span><small>計測記録</small></summary>
+<div class="record"><b>b560dbcc</b>　<a href="#time-b560dbcc">時間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/b560dbcc79f56392934c83ee28254341bfe5c14f">GitHub で差分を見る ↗</a>
+<p>geometry/convex/convex_layers.cpp</p>
+<blockquote>同じ座標をまとめてから、上下の凸包で1本の平衡二分木を共有する。葉を負の番号、内部節点を区間の分割位置で表す。親の凸包を作るときに左右のリストの元の隣接点を保存し、削除で木を下るときに元の2本に戻す。両端を共有する上下のリストをマージすると、その層で削除する点を辞書順に列挙できる。
+
+左右を結ぶ辺の端点が消えたら、残った境界点から分割位置へ向けて両側を同時に調べる。共通接線の端点にまだ達していない側では、次の境界点は必ず候補の直線上か外側にある。進み過ぎた端点は、隣の点と反対側の端点を結ぶ線分の内側に隠れたときだけ戻す。真の境界点は戻らない。毎回少なくとも片側は新しい境界点に進むので、行き戻りを含めて各区間の作業量は削除点数と新たな境界点数に比例する。各点は各区間で一度しか境界に出ない。追加領域は O(N)。
+
+判定には従来と同じ cross_i128 を使い、GCC・Clang などの __int128 対応環境を前提とする。座標の絶対値の上限は 10^18 のままで、浮動小数点演算は使わない。
+
+新旧を交互に各9回測った中央値は、20万点の乱数で 268.494 → 133.586 ms、5万層の同心ひし形で 279.163 → 44.917 ms。convex_layers の max_random_00 は 270.518 → 139.463 ms。格子の部分集合や座標上限付近の点を含む3264115件を愚直解と照合した。</blockquote>
+</div></details>
+<details id="change-94b37831" data-r="3" data-d="graph">
+<summary><small>第3回　graph</small><span>最大独立集合を連結成分に分け、サイズとマスクの両方で枝を刈る</span><small>計測記録</small></summary>
+<div class="record"><b>94b37831</b>　<a href="#time-94b37831">時間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/94b37831799889051fcc13fd9d470075aa6b1fdb">GitHub で差分を見る ↗</a>
+<p>graph/subgraph/independentset.cpp</p>
+<blockquote>補グラフの極大クリークを探す処理を、元のグラフ上で頂点を選ぶかどうかの分岐に替えた。近傍が自分より小さな番号の頂点だけからなるクリークなら、自分を選んでその近傍を除ける。近傍から選べるのは高々1頂点で、選んだ頂点を自分に替えればサイズを保ってマスクを大きくできる。
+
+残った連結成分で候補をクリークに分ける。各クリークで最大の番号を選んだマスクを上界に使い、同点でも最良解を更新できない枝を省く。探索順は64バイトの配列、各クリークの先頭は1個のマスクで保持する。最大番号の頂点にクリーク外の隣接候補がなければ、その場で選ぶ。
+
+孤立点は分岐せずに選ぶ。分岐するときは頂点を選ぶ側で候補が少なくとも2個、選ばない側で1個減る。最悪時間の上界は黄金比を φ として O(φ^V)。同じサイズなら最大のマスクを返す仕様を保ち、探索を const にした。GCC・Clang では従来の __builtin_clzll と __builtin_ctzll を使い、ほかの環境向けに C++17 のシフトによる処理を加えた。
+
+新旧を交互に各9回測った中央値は、64頂点で辺の確率が半分の乱数2000件で 42.179 → 14.881 ms、頂点番号を並べ替えた64頂点のパス15件で 104.045 → 0.538 ms。maximum_independent_set の max_random_02 で探索を2万回繰り返すと 198.307 → 27.460 ms だった。両経路で7頂点の全2097152グラフを全列挙と照合した。</blockquote>
+</div></details>
+<details data-r="3" data-d="tree">
+<summary><small>第3回　tree</small><span>Lazy Link-Cut Tree でパスを取り出した時点の根を使い、回転と集約を減らす</span><small>計測記録</small></summary>
+<div class="record"><b>a353312b</b>　<a href="https://github.com/firiexp/library/commit/a353312bf44e116d0c904fa3ec1ede7c47f92a28">GitHub で差分を見る ↗</a>
+<p>tree/dynamic_tree/lazy_link_cut_tree.cpp</p>
+<blockquote>一重・二重回転に参加する頂点だけが、回転の直前に更新と反転を子に伝える。部分木を読む順は回転の前後で変わらないため、祖先の更新を保留できる。祖先を積む配列を省き、元の根から新しい根に両方向の集約値を移した。集約をやり直すのは下に移った頂点だけになる。
+
+expose は最後に端点を根まで回転させず、パス全体を持つ根を返す。fold と apply はその根を使い、cut は根と子でパスの両端が隣り合うか調べる。link は接続先を補助木の根にしてから辺を張る。各操作は従来どおり償却 O(log N)。
+
+空の森、孤立頂点、反転と更新を重ねた 65 頂点のパスを自己テストに加えた。別途、6 頂点までの全ラベル付き木で文字列の連結と文字の置換を使い、辺と両方向の集約値を照合した。
+
+10 万頂点でパスの更新と集約を計 10 万回行い、構築を含めて新旧を交互に 9 回測った。中央値はランダム木で 105.475 → 52.587 ms、頂点番号を並べ替えたパスで 148.665 → 117.779 ms。AOJ 2450 の testcase_07 は 7 回の中央値が 301.456 → 205.292 ms。</blockquote>
+</div></details>
+<details id="change-42ca3d9b" data-r="4" data-d="tree">
+<summary><small>第4回　tree</small><span>LCA の隣接先を CSR にまとめ、親の初出位置の検索に静的 RMQ を使う</span><small>計測記録</small></summary>
+<div class="record"><b>42ca3d9b</b>　<a href="#time-42ca3d9b">時間計算量の比較へ</a>　<a href="#space-42ca3d9b">空間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/42ca3d9b16416fb2a2cdf6a031614729ed54a5f3">GitHub で差分を見る ↗</a>
+<p>tree/path/lca.cpp</p>
+<blockquote>第4回の開始時と終了時の比較　LCA　乱数木 / 既存入力　155.83 → 28.70 ms / 160.67 → 44.77 ms</blockquote>
+</div></details>
+<details id="change-957f0d30" data-r="4" data-d="graph">
+<summary><small>第4回　graph</small><span>関数グラフで長距離用のダブリング表を持つ頂点を絞り、構築時間と領域を線形にする</span><small>計測記録</small></summary>
+<div class="record"><b>957f0d30</b>　<a href="#time-957f0d30">時間計算量の比較へ</a>　<a href="#space-957f0d30">空間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/957f0d302340fcf172a14562f4d8a604c94affd1">GitHub で差分を見る ↗</a>
+<p>graph/directed/functional_graph.cpp</p>
+<blockquote>第4回の開始時と終了時の比較　FunctionalGraph　長い枝＋自己ループ / 既存　115.70 → 17.85 ms / 52.91 → 23.72 ms</blockquote>
+</div></details>
+<details data-r="4" data-d="tree">
+<summary><small>第4回　tree</small><span>DSU on Tree の再帰と隣接表の構築を省き、部分木の走査を共通化する</span><small>変更内容</small></summary>
+<div class="record"><b>5e0d9113</b>　<a href="https://github.com/firiexp/library/commit/5e0d91138e3da60a0612eea7281758463824eb42">GitHub で差分を見る ↗</a>
+<p>tree/subtree/dsu_on_tree.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details data-r="4" data-d="datastructure">
+<summary><small>第4回　datastructure</small><span>FastSet の階層を連続領域に置き、初期集合を64要素ずつ構築する</span><small>変更内容</small></summary>
+<div class="record"><b>a0d5de07</b>　<a href="https://github.com/firiexp/library/commit/a0d5de0762181612b21cad262ef938d94b9b33df">GitHub で差分を見る ↗</a>
+<p>datastructure/ordered_set/fast_set.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details data-r="4" data-d="tree">
+<summary><small>第4回　tree</small><span>最小部分木の辺数の更新に FastSet と行きがけ順の両端を使う</span><small>変更内容</small></summary>
+<div class="record"><b>ce785b85</b>　<a href="https://github.com/firiexp/library/commit/ce785b85acf1b8ff70f15ac8606e1ea8719131e0">GitHub で差分を見る ↗</a>
+<p>tree/subtree/dynamic_steiner_tree.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details data-r="4" data-d="tree">
+<summary><small>第4回　tree</small><span>補助木の構築で訪問順とビット列を使い分け、親子順で最近点を求める</span><small>変更内容</small></summary>
+<div class="record"><b>34b1d3a3</b>　<a href="https://github.com/firiexp/library/commit/34b1d3a3c6971197e4833954353c9b177e4ac2ec">GitHub で差分を見る ↗</a>
+<p>tree/subtree/auxtree.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details data-r="4" data-d="datastructure">
+<summary><small>第4回　datastructure</small><span>区間 Union-Find の表を必要に応じて増やし、周期が分かる範囲を飛ばす</span><small>計測記録</small></summary>
+<div class="record"><b>b5a354be</b>　<a href="https://github.com/firiexp/library/commit/b5a354be8584b36b94f794d4c204fa9dabaeddda">GitHub で差分を見る ↗</a>
+<p>datastructure/unionfind/range_parallel_unionfind.cpp</p>
+<blockquote>第4回の開始時と終了時の比較　RangeParallelUnionFind　乱数 / 既存　78.26 → 6.92 ms / 182.63 → 37.69 ms</blockquote>
+</div></details>
+<details data-r="4" data-d="string">
+<summary><small>第4回　string</small><span>単語を一括登録する基数木を追加し、接頭辞と接尾辞の個数を辞書順のまま集計する</span><small>計測記録</small></summary>
+<div class="record"><b>a98f907f</b>　<a href="https://github.com/firiexp/library/commit/a98f907f421942716d0cf66da95e3e5d6756fd2f">GitHub で差分を見る ↗</a>
+<p>string/trie/radix_trie.cpp</p>
+<blockquote>第4回の開始時と終了時の比較　RadixTrie　既存入力（AOJ 2907）/ 乱数　456.12 → 53.00 ms / 111.83 → 8.35 ms</blockquote>
+</div></details>
+<details id="change-4801bb8f" data-r="4" data-d="graph">
+<summary><small>第4回　graph</small><span>無向閉路の探索を先頭の頂点数分の辺に絞り、経路から閉路を切り出す</span><small>変更内容</small></summary>
+<div class="record"><b>4801bb8f</b>　<a href="#time-4801bb8f">時間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/4801bb8fc5c5d83fc84461bb07fa4b8d92067303">GitHub で差分を見る ↗</a>
+<p>graph/basic/cycle_detection_undirected.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details data-r="4" data-d="graph">
+<summary><small>第4回　graph</small><span>有向閉路検出で辺番号の CSR と探索中の経路を使う</span><small>変更内容</small></summary>
+<div class="record"><b>c6e3aede</b>　<a href="https://github.com/firiexp/library/commit/c6e3aedeb11f48317a8ed3f698edfa3eb864a161">GitHub で差分を見る ↗</a>
+<p>graph/directed/cycle_detection_directed.cpp　graph/internal/csr.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details id="change-950b84dc" data-r="4" data-d="graph">
+<summary><small>第4回　graph</small><span>頂点除去後の連結判定と成分サイズを LowLink と区間最小値で定数時間にする</span><small>変更内容</small></summary>
+<div class="record"><b>950b84dc</b>　<a href="#time-950b84dc">時間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/950b84dc4d8a3546753c03d9379c24491634391c">GitHub で差分を見る ↗</a>
+<p>graph/connectivity/vertex_failure_connectivity.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details data-r="4" data-d="graph">
+<summary><small>第4回　graph</small><span>二重連結成分の頂点列と辺列を連続配置し LowLink の探索を共通化する</span><small>計測記録</small></summary>
+<div class="record"><b>96b45b95</b>　<a href="https://github.com/firiexp/library/commit/96b45b9576f4d33a98c5938c81f2d22ac1cb35b7">GitHub で差分を見る ↗</a>
+<p>graph/connectivity/biconnected_components.cpp　graph/connectivity/block_cut_tree.cpp　graph/internal/lowlink_dfs.cpp</p>
+<blockquote>第4回の開始時と終了時の比較　BiconnectedComponents　既存（最大木）　207.86 → 36.99 ms（RSS 68.2 → 27.1 MiB）</blockquote>
+</div></details>
+<details data-r="4" data-d="string">
+<summary><small>第4回　string</small><span>LexTrie の根で分かれるパスを先頭の文字で比較し、ノード番号の間隔から祖先を探す</span><small>変更内容</small></summary>
+<div class="record"><b>e0a16025</b>　<a href="https://github.com/firiexp/library/commit/e0a16025944c79cc53a8bee02d00b4a25ad6e36e">GitHub で差分を見る ↗</a>
+<p>string/trie/lex_trie.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details data-r="4" data-d="graph">
+<summary><small>第4回　graph</small><span>トポロジカルソートの DFS で再帰の代わりに辺の走査位置をスタックに積む</span><small>変更内容</small></summary>
+<div class="record"><b>71365a62</b>　<a href="https://github.com/firiexp/library/commit/71365a6212f863014fa10e355862f466b8946f7e">GitHub で差分を見る ↗</a>
+<p>graph/directed/topological_sort.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details data-r="4" data-d="graph">
+<summary><small>第4回　graph</small><span>辞書順最小のトポロジカルソートで候補の取り出しと追加をまとめる</span><small>変更内容</small></summary>
+<div class="record"><b>90de40ec</b>　<a href="https://github.com/firiexp/library/commit/90de40ecf036a684e9cd4bdf604e68782f2ddb7a">GitHub で差分を見る ↗</a>
+<p>graph/directed/topological_sort.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details id="change-f99996fe" data-r="4" data-d="graph">
+<summary><small>第4回　graph</small><span>彩色数を分枝限定法で探索し、部分集合 DP の表を分割する</span><small>計測記録</small></summary>
+<div class="record"><b>f99996fe</b>　<a href="#space-f99996fe">空間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/f99996fe537cf846615f423e3e11b894d382cc70">GitHub で差分を見る ↗</a>
+<p>graph/subgraph/chromatic_number.cpp</p>
+<blockquote>第4回の開始時と終了時の比較　chromatic_number　乱数 / Mycielski グラフ　45.82 → 0.0046 ms / 23.18 → 0.075 ms</blockquote>
+</div></details>
+<details data-r="4" data-d="graph">
+<summary><small>第4回　graph</small><span>乱択彩色で禁止色をビット列にまとめ、ヒープ内の優先順位を直接更新する</span><small>変更内容</small></summary>
+<div class="record"><b>490268ff</b>　<a href="https://github.com/firiexp/library/commit/490268ff62f7e9a987653d250f4158051bc80f42">GitHub で差分を見る ↗</a>
+<p>graph/subgraph/chromatic_number.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details data-r="4" data-d="graph">
+<summary><small>第4回　graph</small><span>強連結成分の頂点列と縮約グラフを連続した配列に格納する</span><small>変更内容</small></summary>
+<div class="record"><b>d23becb4</b>　<a href="https://github.com/firiexp/library/commit/d23becb421c7bc25a3a97b3baf0079515786c88f">GitHub で差分を見る ↗</a>
+<p>graph/connectivity/biconnected_components.cpp　graph/directed/incremental_scc.cpp　graph/directed/scc.cpp　graph/directed/twosat.cpp　graph/internal/block_list.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details data-r="4" data-d="graph">
+<summary><small>第4回　graph</small><span>一括到達判定で成分の到達範囲と有向パスを使って走査を減らす</span><small>変更内容</small></summary>
+<div class="record"><b>b9850904</b>　<a href="https://github.com/firiexp/library/commit/b98509044b9b1c60023514d65850176994048c53">GitHub で差分を見る ↗</a>
+<p>graph/directed/offline_reachability.cpp　graph/directed/scc.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details data-r="4" data-d="graph">
+<summary><small>第4回　graph</small><span>2-SAT の変数分類で強連結成分と含意先の判定結果を再利用する</span><small>変更内容</small></summary>
+<div class="record"><b>7233644f</b>　<a href="https://github.com/firiexp/library/commit/7233644f8dcc576e7ef2f06275ad31f9e4eb050a">GitHub で差分を見る ↗</a>
+<p>graph/directed/scc.cpp　graph/directed/twosat.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details data-r="4" data-d="datastructure">
+<summary><small>第4回　datastructure</small><span>区間集合を最大64区間ずつ配列にまとめて探索と更新を高速化する</span><small>計測記録</small></summary>
+<div class="record"><b>008f8d39</b>　<a href="https://github.com/firiexp/library/commit/008f8d39609e49970fe6f25411611427a10ef09d">GitHub で差分を見る ↗</a>
+<p>datastructure/interval/interval_set.cpp</p>
+<blockquote>第4回の開始時と終了時の比較　IntervalSet　既存入力 / 20 万区間一括併合　1,193.02 → 343.99 ms / 16.99 → 1.84 ms</blockquote>
+</div></details>
+<details data-r="4" data-d="tree">
+<summary><small>第4回　tree</small><span>Link-Cut Tree の回転前の走査とパスを取り出す際の回転を減らす</span><small>変更内容</small></summary>
+<div class="record"><b>1012c831</b>　<a href="https://github.com/firiexp/library/commit/1012c831ab6127769810a736cfc64862eb38ab83">GitHub で差分を見る ↗</a>
+<p>tree/dynamic_tree/link_cut_tree.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details data-r="4" data-d="tree">
+<summary><small>第4回　tree</small><span>Link-Cut Tree で頂点の値を使わないときに集約値の保存と更新を省く</span><small>計測記録</small></summary>
+<div class="record"><b>3f695579</b>　<a href="https://github.com/firiexp/library/commit/3f6955795dc989f5af2be88edd7bfead182b9146">GitHub で差分を見る ↗</a>
+<p>tree/dynamic_tree/link_cut_tree.cpp</p>
+<blockquote>第4回の開始時と終了時の比較　LinkCutTree　既存（木上移動）　539.79 → 281.98 ms（値なし 1 頂点 32B → 20B）</blockquote>
+</div></details>
+<details data-r="4" data-d="string">
+<summary><small>第4回　string</small><span>Aho-Corasick 法で親と failure link だけを求めるときの遷移表を小さくする</span><small>変更内容</small></summary>
+<div class="record"><b>82bb5686</b>　<a href="https://github.com/firiexp/library/commit/82bb56865bdbc9877a5d5e2d298fc94a586c4d9a">GitHub で差分を見る ↗</a>
+<p>string/trie/ahocorasick_links.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details data-r="4" data-d="tree">
+<summary><small>第4回　tree</small><span>Cartesian Tree で親だけを求めるときに左右の子の配列を省く</span><small>変更内容</small></summary>
+<div class="record"><b>c1391a0d</b>　<a href="https://github.com/firiexp/library/commit/c1391a0d25419ce60edaa0d9d782d7253cb72da2">GitHub で差分を見る ↗</a>
+<p>tree/structure/cartesian_tree.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details data-r="4" data-d="string">
+<summary><small>第4回　string</small><span>回文木で親を記録する場合の遷移表を減らす</span><small>変更内容</small></summary>
+<div class="record"><b>c85a14ea</b>　<a href="https://github.com/firiexp/library/commit/c85a14ea11d65b9ca2b9119047c89ccd7b840324">GitHub で差分を見る ↗</a>
+<p>string/palindrome/palindromic_tree.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details data-r="4" data-d="string">
+<summary><small>第4回　string</small><span>回文分割の更新で接尾辞の探索に series link を使う</span><small>変更内容</small></summary>
+<div class="record"><b>f21c9564</b>　<a href="https://github.com/firiexp/library/commit/f21c956483f318feeec392b4545d454dba03faca">GitHub で差分を見る ↗</a>
+<p>string/palindrome/palindromic_tree.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details data-r="4" data-d="datastructure">
+<summary><small>第4回　datastructure</small><span>区間ソート後に残るブロックの境界で区間積をまとめて更新する</span><small>変更内容</small></summary>
+<div class="record"><b>21c96818</b>　<a href="https://github.com/firiexp/library/commit/21c968185d985bbf125141878c687d10b0629691">GitHub で差分を見る ↗</a>
+<p>datastructure/segmenttree/sortable_segtree.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details data-r="4" data-d="datastructure">
+<summary><small>第4回　datastructure</small><span>3 種類のセグメント木でビット列による区間分解を共通化する</span><small>変更内容</small></summary>
+<div class="record"><b>cf4d52f7</b>　<a href="https://github.com/firiexp/library/commit/cf4d52f7cbf59840875cabc6c3526c7765cafb16">GitHub で差分を見る ↗</a>
+<p>datastructure/internal/segment_range.cpp　datastructure/segmenttree/dualsegtree.cpp　datastructure/segmenttree/lazysegtree.cpp　datastructure/segmenttree/segtree.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details data-r="4" data-d="datastructure">
+<summary><small>第4回　datastructure</small><span>セグメント木の左右の境界探索で部分木の列挙を共通化する</span><small>変更内容</small></summary>
+<div class="record"><b>07af7f76</b>　<a href="https://github.com/firiexp/library/commit/07af7f76806b10ebfe3d4ceefc76270ed5c1c35e">GitHub で差分を見る ↗</a>
+<p>datastructure/internal/segment_range.cpp　datastructure/segmenttree/lazysegtree.cpp　datastructure/segmenttree/segtree.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details id="change-7754612b" data-r="4" data-d="tree">
+<summary><small>第4回　tree</small><span>逆順列の区間最小値を使って共通区間分解木を線形時間で構築する</span><small>変更内容</small></summary>
+<div class="record"><b>7754612b</b>　<a href="#time-7754612b">時間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/7754612b76f37ec1b999271301b99fb9b1197c54">GitHub で差分を見る ↗</a>
+<p>tree/structure/common_interval_decomposition_tree.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details data-r="4" data-d="tree">
+<summary><small>第4回　tree</small><span>共通区間分解木の構築に使った配列に子の頂点番号をまとめて格納する</span><small>計測記録</small></summary>
+<div class="record"><b>6775450b</b>　<a href="https://github.com/firiexp/library/commit/6775450b4757fd48d2423f8a71b74c528dee1364">GitHub で差分を見る ↗</a>
+<p>tree/structure/common_interval_decomposition_tree.cpp</p>
+<blockquote>第4回の開始時と終了時の比較　CommonIntervalDecompositionTree　深い分解木（構築＋子格納）　163.31 → 67.24 ms（RSS 68.7 → 47.8 MiB）</blockquote>
+</div></details>
+<details data-r="4" data-d="datastructure">
+<summary><small>第4回　datastructure</small><span>遅延セグメント木で 1 点の操作と根への更新を直接処理する</span><small>変更内容</small></summary>
+<div class="record"><b>3ddbbbd3</b>　<a href="https://github.com/firiexp/library/commit/3ddbbbd3cf84fdae631e28e14f5f19089d095473">GitHub で差分を見る ↗</a>
+<p>datastructure/segmenttree/lazysegtree.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details data-r="4" data-d="string">
+<summary><small>第4回　string</small><span>ローリングハッシュで反復列の表を文字の種類によらず共用する</span><small>計測記録</small></summary>
+<div class="record"><b>01769753</b>　<a href="https://github.com/firiexp/library/commit/01769753c8d8d0ce60c672c3d1f300ad065b70a6">GitHub で差分を見る ↗</a>
+<p>string/rolling_hash/rolling_hash.cpp　string/rolling_hash/rolling_hash_common.cpp</p>
+<blockquote>第4回の開始時と終了時の比較　RollingHash::Repeat　AOJ 0355（遅延セグ木込み）　624.71 → 88.83 ms（RSS 100.8 → 22.7 MiB）</blockquote>
+</div></details>
+<details data-r="4" data-d="datastructure">
+<summary><small>第4回　datastructure</small><span>Radix Heap の最小値を定数時間で取得し、空のバケットの容量を抑える</span><small>変更内容</small></summary>
+<div class="record"><b>f448d260</b>　<a href="https://github.com/firiexp/library/commit/f448d2603f618a91dd4bc559c5e65e8958bda189">GitHub で差分を見る ↗</a>
+<p>datastructure/heap/radixheap.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details data-r="4" data-d="graph">
+<summary><small>第4回　graph</small><span>Radix Heap 版の Dijkstra 法で辺列から最短路を復元する</span><small>変更内容</small></summary>
+<div class="record"><b>71e139c1</b>　<a href="https://github.com/firiexp/library/commit/71e139c11b947c642889e6ee76e6a41672589dd7">GitHub で差分を見る ↗</a>
+<p>graph/shortest_path/dijkstra.cpp　graph/shortest_path/dijkstra_radix_heap.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details data-r="4" data-d="datastructure">
+<summary><small>第4回　datastructure</small><span>Leftist Heap の併合を反復処理に変え、左の子のランクを保持する</span><small>変更内容</small></summary>
+<div class="record"><b>24f0cb80</b>　<a href="https://github.com/firiexp/library/commit/24f0cb806f741c167f07f4495de2bb9ff168da31">GitHub で差分を見る ↗</a>
+<p>datastructure/heap/leftist_heap.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details data-r="4" data-d="graph">
+<summary><small>第4回　graph</small><span>補グラフの孤立点と連結性を次数で判定し、未訪問頂点を配列に詰める</span><small>変更内容</small></summary>
+<div class="record"><b>45df1c5d</b>　<a href="https://github.com/firiexp/library/commit/45df1c5dfd712e4c5d3199ea86fa1a3df5fd158f">GitHub で差分を見る ↗</a>
+<p>graph/connectivity/complement_components.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details data-r="4" data-d="graph">
+<summary><small>第4回　graph</small><span>辺列から補グラフの連結成分を求めて隣接リストの構築を省く</span><small>計測記録</small></summary>
+<div class="record"><b>ab5a8fdd</b>　<a href="https://github.com/firiexp/library/commit/ab5a8fdd55808e7ec6e3d25b636ee211f7f30f98">GitHub で差分を見る ↗</a>
+<p>graph/connectivity/complement_components.cpp</p>
+<blockquote>第4回の開始時と終了時の比較　complement_components（辺列版）　乱数 / 既存　57.97 → 1.15 ms / 72.70 → 11.26 ms</blockquote>
+</div></details>
+<details id="change-89e53926" data-r="4" data-d="datastructure">
+<summary><small>第4回　datastructure</small><span>TopKSum の順位変更を順序木で対数時間にする</span><small>変更内容</small></summary>
+<div class="record"><b>89e53926</b>　<a href="#time-89e53926">時間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/89e5392608cc5a99ababa6ab63047ba720a805b1">GitHub で差分を見る ↗</a>
+<p>datastructure/ordered_set/top_k_sum.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details data-r="4" data-d="datastructure">
+<summary><small>第4回　datastructure</small><span>SWAG の出力側で入力配列を再利用し、積の再計算を減らす</span><small>変更内容</small></summary>
+<div class="record"><b>2d9ea3b0</b>　<a href="https://github.com/firiexp/library/commit/2d9ea3b0cdf28a353cd592b381961b00606f2c85">GitHub で差分を見る ↗</a>
+<p>datastructure/static_range/swag.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details data-r="4" data-d="datastructure">
+<summary><small>第4回　datastructure</small><span>SWAG Deque の左右の処理をまとめ、削除時の積の再計算を減らす</span><small>変更内容</small></summary>
+<div class="record"><b>a8f5efeb</b>　<a href="https://github.com/firiexp/library/commit/a8f5efeb8c42893bc8312ef6bcb9d645892f9b3b">GitHub で差分を見る ↗</a>
+<p>datastructure/static_range/swag_deque.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details data-r="4" data-d="tree">
+<summary><small>第4回　tree</small><span>全方位木 DP の走査順を再利用し、作業用の DP 値を最大次数に比例する個数に減らす</span><small>変更内容</small></summary>
+<div class="record"><b>f4fa7b2d</b>　<a href="https://github.com/firiexp/library/commit/f4fa7b2d43c9bd5c8225247c55725b4d4474b33a">GitHub で差分を見る ↗</a>
+<p>tree/subtree/rerooting.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details data-r="4" data-d="graph">
+<summary><small>第4回　graph</small><span>弦グラフ判定で CSR と重み順の頂点列を使い、親を調べ直す処理を省く</span><small>変更内容</small></summary>
+<div class="record"><b>074213fd</b>　<a href="https://github.com/firiexp/library/commit/074213fd6025443a70c8eb3e46fdc9e5e8757761">GitHub で差分を見る ↗</a>
+<p>graph/subgraph/chordal_graph.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details id="change-0da3fd47" data-r="4" data-d="graph">
+<summary><small>第4回　graph</small><span>最短ウォーク列挙で大きなグラフのヒープ複製をなくし、作業領域を線形に抑える</span><small>変更内容</small></summary>
+<div class="record"><b>0da3fd47</b>　<a href="#space-0da3fd47">空間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/0da3fd471d951cae4ab45873b2ed0e0909ea8cad">GitHub で差分を見る ↗</a>
+<p>graph/shortest_path/k_shortest_walk.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details data-r="4" data-d="graph">
+<summary><small>第4回　graph</small><span>格子 BFS で始点のコピーを省き、終点指定の経路を親の方向から復元する</span><small>変更内容</small></summary>
+<div class="record"><b>e66e5115</b>　<a href="https://github.com/firiexp/library/commit/e66e51159ece531aa4214f39501aeaa70641b9b2">GitHub で差分を見る ↗</a>
+<p>graph/shortest_path/grid_bfs.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details data-r="4" data-d="graph">
+<summary><small>第4回　graph</small><span>01-BFS で距離ごとに古い候補を除き、確定済みフラグを省く</span><small>変更内容</small></summary>
+<div class="record"><b>1569ecb9</b>　<a href="https://github.com/firiexp/library/commit/1569ecb9d16e9c011f940f97b1be74390223fc2d">GitHub で差分を見る ↗</a>
+<p>graph/shortest_path/bfs01.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details data-r="4" data-d="tree">
+<summary><small>第4回　tree</small><span>木の直径を求める DFS で葉と分岐のない区間をスタックに積む処理を省く</span><small>変更内容</small></summary>
+<div class="record"><b>d6a86b2e</b>　<a href="https://github.com/firiexp/library/commit/d6a86b2ea560d63435fe4117b272bcdb88a10352">GitHub で差分を見る ↗</a>
+<p>tree/structure/diameter.cpp</p>
+<p>参照した資料には、この変更に対応する個別の計測値がない。</p>
+</div></details>
+<details data-r="5" data-d="math">
+<summary><small>第5回　math</small><span>OR・AND 畳み込みのゼータ変換と逆変換を部分集合畳み込みと共通化し、AVX2 で並列化する</span><small>計測記録</small></summary>
+<div class="record"><b>3394bf78</b>　<a href="https://github.com/firiexp/library/commit/3394bf788ae9c583c75eeafe43de0aedb508d325">GitHub で差分を見る ↗</a>
+<p>math/convolution/and_convolution.cpp　math/convolution/or_convolution.cpp　math/convolution/subset_convolution.cpp　math/internal/bitwise_transform.cpp</p>
+<blockquote>乱数 35.05→10.77（3.26倍） ms　敵対入力 36.27→10.78（3.36倍） ms
+最大 RSS（乱数 / 敵対入力） 24,250→24,252 / 20,156→20,164 KiB
+既存問題の代表入力（ms） OR 42.72→30.32（1.41倍） / AND 43.06→30.42（1.42倍）</blockquote>
+</div></details>
+<details data-r="5" data-d="math">
+<summary><small>第5回　math</small><span>mod 2 の逆行列で行ごとの領域確保を減らし、行数と密度に応じて最大 8 列ずつ掃き出す</span><small>計測記録</small></summary>
+<div class="record"><b>beaf7937</b>　<a href="https://github.com/firiexp/library/commit/beaf7937c5504d50c455f7ec69d3d6459073cdf2">GitHub で差分を見る ↗</a>
+<p>math/gf2/inverse_matrix_mod2.cpp　math/gf2/matrix_mod2.cpp</p>
+<blockquote>乱数 79.35→12.94（6.13倍） ms　敵対入力 78.12→12.76（6.12倍） ms
+最大 RSS（乱数 / 敵対入力） 5,504→6,008 / 5,504→6,016 KiB
+既存問題の代表入力（ms） —</blockquote>
+</div></details>
+<details id="change-7e936068" data-r="5" data-d="math">
+<summary><small>第5回　math</small><span>多次元畳み込みで重み付き巡回畳み込みを補間し、作業領域を要素数に比例させる</span><small>計測記録</small></summary>
+<div class="record"><b>7e936068</b>　<a href="#time-7e936068">時間計算量の比較へ</a>　<a href="#space-7e936068">空間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/7e9360689882d022cf7892862b3dc882ee1c5d8a">GitHub で差分を見る ↗</a>
+<p>math/convolution/multivariate_convolution.cpp</p>
+<blockquote>乱数 61.45→27.89（2.20倍） ms　敵対入力 246.62→42.36（5.82倍） ms
+最大 RSS（乱数 / 敵対入力） 36,228→9,086 / 82,336→10,616 KiB
+既存問題の代表入力（ms） 253.20→49.78（5.09倍）</blockquote>
+</div></details>
+<details id="change-4a72b5c7" data-r="5" data-d="fps">
+<summary><small>第5回　fps</small><span>オンライン畳み込みで確定した係数を再利用し、片方が既知なら入力の保存範囲を絞る</span><small>計測記録</small></summary>
+<div class="record"><b>4a72b5c7</b>　<a href="#space-4a72b5c7">空間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/4a72b5c7763e4de61789d04fa7ee641cba9e8ce9">GitHub で差分を見る ↗</a>
+<p>fps/core/online_convolution.cpp</p>
+<blockquote>乱数 52.21→23.59（2.21倍） ms　敵対入力 57.70→25.99（2.22倍） ms
+最大 RSS（乱数 / 敵対入力） 12,978→12,408 / 15,784→15,922 KiB
+既存問題の代表入力（ms） —</blockquote>
+</div></details>
+<details data-r="5" data-d="fps">
+<summary><small>第5回　fps</small><span>多項式の拡張 GCD で順変換を共有し、再帰から戻るときにベズー係数を復元する</span><small>計測記録</small></summary>
+<div class="record"><b>e8a99bb4</b>　<a href="https://github.com/firiexp/library/commit/e8a99bb4ce46f72da7b3f98a746436728f0b7fb9">GitHub で差分を見る ↗</a>
+<p>fps/core/poly_gcd.cpp</p>
+<blockquote>乱数 121.73→53.97（2.26倍） ms　敵対入力 124.59→50.05（2.49倍） ms
+最大 RSS（乱数 / 敵対入力） 8,320→7,216 / 8,680→7,980 KiB
+既存問題の代表入力（ms） 125.15→56.58（2.21倍）</blockquote>
+</div></details>
+<details id="change-067b8ae1" data-r="5" data-d="geometry">
+<summary><small>第5回　geometry</small><span>三角形内の点数クエリで重複頂点をまとめ、辺の集計を分割して作業領域を減らす</span><small>計測記録</small></summary>
+<div class="record"><b>067b8ae1</b>　<a href="#time-067b8ae1">時間計算量の比較へ</a>　<a href="#space-067b8ae1">空間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/067b8ae178351a46618b2fc2a6467a406c225b76">GitHub で差分を見る ↗</a>
+<p>geometry/polygon/count_points_in_triangle.cpp</p>
+<blockquote>乱数 28.66→19.47（1.47倍） ms　敵対入力 60.47→9.469（6.39倍） ms
+最大 RSS（乱数 / 敵対入力） 21,348→20,396 / 34,786→19,432 KiB
+既存問題の代表入力（ms） 50.68→40.49（1.25倍）</blockquote>
+</div></details>
+<details id="change-1171fb21" data-r="5" data-d="flow">
+<summary><small>第5回　flow</small><span>Stoer–Wagner 法で最小カット値の下界を使い、複数の頂点対をまとめて縮約する</span><small>計測記録</small></summary>
+<div class="record"><b>1171fb21</b>　<a href="#time-1171fb21">時間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/1171fb21f8e80ec8be6406c9e92af514201d3d32">GitHub で差分を見る ↗</a>
+<p>flow/min_cut/stoer_wagner.cpp</p>
+<blockquote>乱数 20.38→1.062（19.18倍） ms　敵対入力 15.77→14.45（1.09倍） ms
+最大 RSS（乱数 / 敵対入力） 8,312→8,316 / 8,696→8,316 KiB
+既存問題の代表入力（ms） —</blockquote>
+</div></details>
+<details id="change-12c0d196" data-r="5" data-d="flow">
+<summary><small>第5回　flow</small><span>Gomory–Hu 木を二重頂点連結成分ごとに構築し、カットの下界を使って最大流の計算を省く</span><small>計測記録</small></summary>
+<div class="record"><b>12c0d196</b>　<a href="#time-12c0d196">時間計算量の比較へ</a>　<a href="#space-12c0d196">空間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/12c0d196a8e2daa7e147ef77507f44524137b796">GitHub で差分を見る ↗</a>
+<p>flow/min_cut/gomory_hu_tree.cpp</p>
+<blockquote>乱数 9.108→8.810（1.03倍） ms　敵対入力 13.35→0.156（85.69倍） ms
+最大 RSS（乱数 / 敵対入力） 4,280→4,308 / 4,664→4,308 KiB
+既存問題の代表入力（ms） —</blockquote>
+</div></details>
+<details data-r="5" data-d="dp">
+<summary><small>第5回　dp</small><span>数字列の DFA で剰余を順に更新し、遷移表を1行ずつ構築する</span><small>計測記録</small></summary>
+<div class="record"><b>34741bef</b>　<a href="https://github.com/firiexp/library/commit/34741bef3d57b4cb55e54067ec889fa149c23d63">GitHub で差分を見る ↗</a>
+<p>dp/digit_dfa.cpp</p>
+<blockquote>乱数 63.66→30.89（2.06倍） ms　敵対入力 19.57→8.409（2.33倍） ms
+最大 RSS（乱数 / 敵対入力） 50,868→50,932 / 4,144→4,258 KiB
+既存問題の代表入力（ms） —</blockquote>
+</div></details>
+<details data-r="5" data-d="geometry">
+<summary><small>第5回　geometry</small><span>長方形の和集合の面積と周長で端点の整列を共通化し、全体が覆われた長方形を走査から省く</span><small>計測記録</small></summary>
+<div class="record"><b>bb99963f</b>　<a href="https://github.com/firiexp/library/commit/bb99963f804f1aaaf5f8a25c4c6ad0a25992db69">GitHub で差分を見る ↗</a>
+<p>geometry/internal/rectangle_sweep.cpp　geometry/point_set/area_of_union_of_rectangles.cpp　geometry/point_set/perimeter_of_union_of_rectangles.cpp　util/internal/packed_radix.cpp</p>
+<blockquote>乱数 53.88→8.211（6.56倍） ms　敵対入力 55.21→36.56（1.51倍） ms
+最大 RSS（乱数 / 敵対入力） 17,056→14,170 / 17,048→16,668 KiB
+既存問題の代表入力（ms） 308.61→214.31（1.44倍）</blockquote>
+</div></details>
+<details data-r="5" data-d="datastructure">
+<summary><small>第5回　datastructure</small><span>静的な長方形加算で左右の辺を走査し、クエリの上下端で区切った区間ごとに更新をまとめる</span><small>計測記録</small></summary>
+<div class="record"><b>d2ac451c</b>　<a href="https://github.com/firiexp/library/commit/d2ac451c9f50392519930daa778ca7cf0aac4ae0">GitHub で差分を見る ↗</a>
+<p>datastructure/range_query_2d/static_rectangle_add_rectangle_sum.cpp</p>
+<blockquote>乱数 157.64→41.89（3.76倍） ms　敵対入力 79.21→9.491（8.35倍） ms
+最大 RSS（乱数 / 敵対入力） 34,312→21,640 / 18,652→11,632 KiB
+既存問題の代表入力（ms） 359.96→118.48（3.04倍）</blockquote>
+</div></details>
+<details id="change-700c65cd" data-r="5" data-d="fps">
+<summary><small>第5回　fps</small><span>連続標本点での補間係数を順に更新し、1点評価の作業領域を定数に抑える</span><small>計測記録</small></summary>
+<div class="record"><b>700c65cd</b>　<a href="#space-700c65cd">空間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/700c65cdd51b046e406b8cd3a6e3d3351369fc42">GitHub で差分を見る ↗</a>
+<p>fps/evaluation/sample_point_eval.cpp</p>
+<blockquote>乱数 35.70→6.851（5.21倍） ms　敵対入力 24.96→10.17（2.45倍） ms
+最大 RSS（乱数 / 敵対入力） 42,468→11,164 / 4,452→4,064 KiB
+既存問題の代表入力（ms） —</blockquote>
+</div></details>
+<details data-r="5" data-d="math">
+<summary><small>第5回　math</small><span>集合冪級数の指数と対数で部分集合の大きさごとにゼータ変換の結果を再利用する</span><small>計測記録</small></summary>
+<div class="record"><b>c0ec1758</b>　<a href="https://github.com/firiexp/library/commit/c0ec1758eec2fa1a13ee9d940225d3c9b6d88b2c">GitHub で差分を見る ↗</a>
+<p>math/convolution/set_power_series.cpp　math/convolution/subset_convolution.cpp</p>
+<blockquote>乱数 76.94→40.33（1.91倍） ms　敵対入力 76.41→40.18（1.90倍） ms
+最大 RSS（乱数 / 敵対入力） 46,512→43,656 / 46,512→43,644 KiB
+既存問題の代表入力（ms） 対数 190.52→109.80（1.74倍） / 指数 144.52→110.53（1.31倍）</blockquote>
+</div></details>
+<details data-r="5" data-d="flow">
+<summary><small>第5回　flow</small><span>Dinic の容量スケーリングで残余容量から増加路がないと分かる段階を飛ばす</span><small>計測記録</small></summary>
+<div class="record"><b>955da9ba</b>　<a href="https://github.com/firiexp/library/commit/955da9ba135089025b69cd86c83eceaf727b6cd0">GitHub で差分を見る ↗</a>
+<p>flow/max_flow/dinic.cpp</p>
+<blockquote>乱数 36.04→25.15（1.43倍） ms　敵対入力 15.36→1.730（8.88倍） ms
+最大 RSS（乱数 / 敵対入力） 9,746→9,698 / 6,532→6,524 KiB
+既存問題の代表入力（ms） 1.175→1.148（1.02倍）</blockquote>
+</div></details>
+<details id="change-16c9d32e" data-r="5" data-d="datastructure">
+<summary><small>第5回　datastructure</small><span>動的遅延セグメント木で更新端点を圧縮し、配列の方が省メモリになるときに移し替える</span><small>計測記録</small></summary>
+<div class="record"><b>16c9d32e</b>　<a href="#space-16c9d32e">空間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/16c9d32e03af7b7b32174432b71a2ebbdc46a4ec">GitHub で差分を見る ↗</a>
+<p>datastructure/segmenttree/dynamic_lazy_segtree.cpp</p>
+<blockquote>乱数 117.12→50.53（2.32倍） ms　敵対入力 100.45→15.03（6.68倍） ms
+最大 RSS（乱数 / 敵対入力） 67,148→14,784 / 95,264→8,688 KiB
+既存問題の代表入力（ms） 192.05→73.23（2.62倍）</blockquote>
+</div></details>
+<details data-r="5" data-d="geometry">
+<summary><small>第5回　geometry</small><span>ドロネー三角形分割で共通の辺に対する外積と内積を再利用し、辺だけの列挙に対応する</span><small>計測記録</small></summary>
+<div class="record"><b>a5b21d6d</b>　<a href="https://github.com/firiexp/library/commit/a5b21d6d50b731d5a4625b939d1c27ee76c7e4c4">GitHub で差分を見る ↗</a>
+<p>geometry/point_set/delaunay_triangulation.cpp　geometry/point_set/euclidean_mst.cpp　geometry/point_set/voronoi_diagram.cpp</p>
+<blockquote>乱数 54.88→33.26（1.65倍） ms　敵対入力 29.27→13.88（2.11倍） ms
+最大 RSS（乱数 / 敵対入力） 26,538→18,512 / 26,662→18,318 KiB
+既存問題の代表入力（ms） 184.67→128.56（1.44倍）</blockquote>
+</div></details>
+<details data-r="5" data-d="graph">
+<summary><small>第5回　graph</small><span>二部グラフの辺彩色で奇数重みの辺だけを分け、多重辺を完全マッチングごとにまとめて塗る</span><small>計測記録</small></summary>
+<div class="record"><b>cda42900</b>　<a href="https://github.com/firiexp/library/commit/cda42900ebd5df1f3242d75250a90b9a0fa5cf87">GitHub で差分を見る ↗</a>
+<p>graph/matching/bipartite_edge_coloring.cpp</p>
+<blockquote>乱数 11.32→6.484（1.75倍） ms　敵対入力 34.62→1.794（19.30倍） ms
+最大 RSS（乱数 / 敵対入力） 9,176→8,512 / 11,562→7,232 KiB
+既存問題の代表入力（ms） 12.07→7.841（1.54倍）</blockquote>
+</div></details>
+<details id="change-70a91484" data-r="5" data-d="string">
+<summary><small>第5回　string</small><span>DFA の最小化で疎な遷移表の未定義遷移を省き、受理状態から逆にたどって分割する</span><small>計測記録</small></summary>
+<div class="record"><b>70a91484</b>　<a href="#space-70a91484">空間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/70a91484ae5db895f47f24850b05c06403b8ada8">GitHub で差分を見る ↗</a>
+<p>string/automaton/dfa_minimize.cpp</p>
+<blockquote>乱数 48.50→29.86（1.62倍） ms　敵対入力 136.48→35.20（3.88倍） ms
+最大 RSS（乱数 / 敵対入力） 25,136→23,348 / 192,746→87,704 KiB
+既存問題の代表入力（ms） —</blockquote>
+</div></details>
+<details data-r="5" data-d="math">
+<summary><small>第5回　math</small><span>GCD 畳み込みの積と逆変換を短い入力に合わせ、倍数の総和変換で素数の大きさに応じて走査順を変える</span><small>計測記録</small></summary>
+<div class="record"><b>b08d89a3</b>　<a href="https://github.com/firiexp/library/commit/b08d89a38da4c3255a8bd4e0cac0efd6ab0fdb64">GitHub で差分を見る ↗</a>
+<p>math/convolution/gcd_transform.cpp</p>
+<blockquote>乱数 15.29→10.39（1.47倍） ms　敵対入力 37.51→7.578（4.95倍） ms
+最大 RSS（乱数 / 敵対入力） 19,630→19,638 / 27,720→19,854 KiB
+既存問題の代表入力（ms） 29.81→27.50（1.08倍）</blockquote>
+</div></details>
+<details id="change-0e179fbc" data-r="5" data-d="fps">
+<summary><small>第5回　fps</small><span>等比数列上の多点評価を区間に分けて NTT を再利用し、循環畳み込みの折り返しを補正する</span><small>計測記録</small></summary>
+<div class="record"><b>0e179fbc</b>　<a href="#space-0e179fbc">空間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/0e179fbca60f0310976ccaaa081abfe351b8506c">GitHub で差分を見る ↗</a>
+<p>fps/evaluation/multipoint_evaluation_geometric.cpp</p>
+<blockquote>乱数 19.24→14.08（1.37倍） ms　敵対入力 32.35→4.187（7.73倍） ms
+最大 RSS（乱数 / 敵対入力） 23,834→15,802 / 36,320→7,872 KiB
+既存問題の代表入力（ms） 29.56→23.21（1.27倍）</blockquote>
+</div></details>
+<details data-r="5" data-d="datastructure">
+<summary><small>第5回　datastructure</small><span>永続セグメント木の点更新で経路をまとめて複製し、区間積では左右の境界を並行してたどる</span><small>計測記録</small></summary>
+<div class="record"><b>410220bd</b>　<a href="https://github.com/firiexp/library/commit/410220bddf38911242e327e58520cde40d80a65f">GitHub で差分を見る ↗</a>
+<p>datastructure/segmenttree/persistent_segtree.cpp</p>
+<blockquote>乱数 47.28→39.05（1.21倍） ms　敵対入力 65.04→44.75（1.45倍） ms
+最大 RSS（乱数 / 敵対入力） 41,140→41,136 / 52,084→52,080 KiB
+既存問題の代表入力（ms） 323.19→271.43（1.19倍）</blockquote>
+</div></details>
+<details data-r="5" data-d="datastructure">
+<summary><small>第5回　datastructure</small><span>永続遅延セグメント木で作用素を集約値から分離し、部分木の複製を減らす</span><small>計測記録</small></summary>
+<div class="record"><b>291b74de</b>　<a href="https://github.com/firiexp/library/commit/291b74de45bbb69c9d51427c30ab736204acd2c4">GitHub で差分を見る ↗</a>
+<p>datastructure/segmenttree/persistent_lazy_segtree.cpp</p>
+<blockquote>乱数 41.66→34.47（1.21倍） ms　敵対入力 35.47→27.76（1.28倍） ms
+最大 RSS（乱数 / 敵対入力） 47,094→30,592 / 44,404→28,666 KiB
+既存問題の代表入力（ms） 157.07→135.96（1.16倍）</blockquote>
+</div></details>
+<details data-r="5" data-d="fps">
+<summary><small>第5回　fps</small><span>標本点シフトの中間積を短い列に合わせて分割し、NTT の結果を再利用する</span><small>計測記録</small></summary>
+<div class="record"><b>e59a7f72</b>　<a href="https://github.com/firiexp/library/commit/e59a7f7265585dc66a04d41696f58f392d37087c">GitHub で差分を見る ↗</a>
+<p>fps/evaluation/sample_point_eval.cpp　fps/evaluation/sample_point_shift.cpp</p>
+<blockquote>乱数 25.51→15.68（1.63倍） ms　敵対入力 37.11→11.76（3.16倍） ms
+最大 RSS（乱数 / 敵対入力） 25,956→15,800 / 40,424→7,932 KiB
+既存問題の代表入力（ms） 31.11→22.18（1.40倍）</blockquote>
+</div></details>
+<details id="change-a9b043a4" data-r="5" data-d="flow">
+<summary><small>第5回　flow</small><span>二値の Project Selection Problem で葉と直列の辺を取り除き、残った変数間で最大流を求める</span><small>計測記録</small></summary>
+<div class="record"><b>a9b043a4</b>　<a href="#time-a9b043a4">時間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/a9b043a4e712f52c8e571f6cb0446b63580004d9">GitHub で差分を見る ↗</a>
+<p>flow/min_cut/project_selection_problem.cpp</p>
+<blockquote>乱数 45.67→23.55（1.94倍） ms　敵対入力 110.75→0.957（115.70倍） ms
+最大 RSS（乱数 / 敵対入力） 21,368→14,060 / 6,776→5,616 KiB
+既存問題の代表入力（ms） 101.98→41.06（2.48倍）</blockquote>
+</div></details>
+<details id="change-1ed2e973" data-r="5" data-d="graph">
+<summary><small>第5回　graph</small><span>三辺連結成分分解で密なグラフを段階的に縮約し、作業領域を頂点数に比例する範囲に抑える</span><small>計測記録</small></summary>
+<div class="record"><b>1ed2e973</b>　<a href="#space-1ed2e973">空間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/1ed2e9738731ba8208ba869d8b3073759f460a58">GitHub で差分を見る ↗</a>
+<p>graph/connectivity/three_edge_connected_components.cpp　graph/internal/block_list.cpp</p>
+<blockquote>乱数 34.74→11.42（3.04倍） ms　敵対入力 36.23→6.596（5.49倍） ms
+最大 RSS（乱数 / 敵対入力） 33,468→12,536 / 79,928→36,204 KiB
+既存問題の代表入力（ms） 49.20→17.37（2.83倍）</blockquote>
+</div></details>
+<details id="change-51efc257" data-r="6" data-d="util">
+<summary><small>第6回　util</small><span>並列二分探索でクエリを探索範囲ごとに分け、補助領域をクエリ数に比例させる</span><small>計測記録</small></summary>
+<div class="record"><b>51efc257</b>　<a href="#space-51efc257">空間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/51efc257a1b80a322bb0c4b41b89cbd8292bce4f">GitHub で差分を見る ↗</a>
+<p>util/offline/parallel_binary_search.cpp</p>
+<blockquote>Union-Find で連結になる時点、辺と質問が各30万 ／ 全質問の処理
+GCC　132.48 → 104.20 ms（1.271倍）　最大 RSS の差 -1,182 KiB
+Clang　181.50 → 140.74 ms（1.290倍）　最大 RSS の差 -1,176 KiB</blockquote>
+</div></details>
+<details data-r="6" data-d="math">
+<summary><small>第6回　math</small><span>φ 関数とメビウス関数の総和を奇数の累積和から求める</span><small>計測記録</small></summary>
+<div class="record"><b>1e52e6f2</b>　<a href="https://github.com/firiexp/library/commit/1e52e6f2c2580f1f0cf73949f15c510c57330be8">GitHub で差分を見る ↗</a>
+<p>math/multiplicative/totient_mobius_sum.cpp</p>
+<blockquote>N は 10¹⁰ 付近 ／ 総和の前計算
+GCC　61.67 → 20.75 ms（2.972倍）　最大 RSS の差 -4,228 KiB
+Clang　59.98 → 21.99 ms（2.728倍）　最大 RSS の差 -4,228 KiB</blockquote>
+</div></details>
+<details id="change-cd5258f1" data-r="6" data-d="math">
+<summary><small>第6回　math</small><span>素数冪を mod とする二項係数で階乗の積の表から逆元も求める</span><small>計測記録</small></summary>
+<div class="record"><b>cd5258f1</b>　<a href="#time-cd5258f1">時間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/cd5258f19606be560e441153edce2cb1d489ddee">GitHub で差分を見る ↗</a>
+<p>math/combinatorics/binom_mod.cpp　math/combinatorics/binom_mod_prime_power.cpp</p>
+<blockquote>mod 720720 ／ 構築と20万件の計算
+GCC　25.22 → 14.95 ms（1.687倍）　最大 RSS の差 -6 KiB
+Clang　20.48 → 15.73 ms（1.302倍）　最大 RSS の差 -66 KiB</blockquote>
+</div></details>
+<details id="change-2989173e" data-r="6" data-d="graph">
+<summary><small>第6回　graph</small><span>オイラー路の出力配列を探索用のスタックにも使う</span><small>計測記録</small></summary>
+<div class="record"><b>2989173e</b>　<a href="#space-2989173e">空間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/2989173ef140cbcc4b0b085a4bbaffe0dc57010e">GitHub で差分を見る ↗</a>
+<p>graph/basic/eulerian_trail.cpp</p>
+<blockquote>無向、15万頂点に合計60万辺の閉路 ／ 経路の探索
+GCC　39.52 → 29.27 ms（1.350倍）　最大 RSS の差 -6,338 KiB
+Clang　39.73 → 33.70 ms（1.179倍）　最大 RSS の差 -6,272 KiB</blockquote>
+</div></details>
+<details data-r="6" data-d="graph">
+<summary><small>第6回　graph</small><span>st-numbering の探索情報を訪問順に並べて作業配列を再利用する</span><small>計測記録</small></summary>
+<div class="record"><b>8b269147</b>　<a href="https://github.com/firiexp/library/commit/8b2691472090bdbc34c5e174154b40ea27aa711b">GitHub で差分を見る ↗</a>
+<p>graph/connectivity/st_numbering.cpp</p>
+<blockquote>50万頂点の番号を混ぜたパスと追加50万辺 ／ 番号付けを2回
+GCC　308.72 → 213.26 ms（1.448倍）　最大 RSS の差 -5,828 KiB
+Clang　284.19 → 202.96 ms（1.400倍）　最大 RSS の差 -5,826 KiB</blockquote>
+</div></details>
+<details data-r="6" data-d="string">
+<summary><small>第6回　string</small><span>ビット並列 LCS の更新式から語をまたぐシフトを省く</span><small>計測記録</small></summary>
+<div class="record"><b>1cd77f2e</b>　<a href="https://github.com/firiexp/library/commit/1cd77f2ef00addff1860ec5d9c61a617e21c7e33">GitHub で差分を見る ↗</a>
+<p>string/subsequence/lcs_bit.cpp</p>
+<blockquote>96,000 × 65,536、26種 ／ 長さの計算
+GCC　17.43 → 11.82 ms（1.475倍）　最大 RSS の差 -2 KiB
+Clang　15.72 → 11.98 ms（1.312倍）　最大 RSS の差 -6 KiB</blockquote>
+</div></details>
+<details id="change-e8ef6c29" data-r="6" data-d="string">
+<summary><small>第6回　string</small><span>LCS の分割点をビット列から求めて短い区間の添字をまとめて復元する</span><small>計測記録</small></summary>
+<div class="record"><b>e8ef6c29</b>　<a href="#time-e8ef6c29">時間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/e8ef6c294a340684cbc1c25aa63db3d241246e3c">GitHub で差分を見る ↗</a>
+<p>string/subsequence/lcs_restore.cpp</p>
+<blockquote>48,000 × 44,000、26種 ／ 添字対の復元
+GCC　18.34 → 11.63 ms（1.578倍）　最大 RSS の差 -152 KiB
+Clang　18.53 → 11.32 ms（1.638倍）　最大 RSS の差 -156 KiB</blockquote>
+</div></details>
+<details data-r="6" data-d="datastructure">
+<summary><small>第6回　datastructure</small><span>kd 木の葉に点をまとめて座標と重みを別々の配列に置く</span><small>計測記録</small></summary>
+<div class="record"><b>4a2f4751</b>　<a href="https://github.com/firiexp/library/commit/4a2f47512d0f4e2c07b29743ebccb7bf872697cd">GitHub で差分を見る ↗</a>
+<p>datastructure/range_query_2d/kd_tree.cpp</p>
+<blockquote>20万点、矩形和1万件 ／ 構築と問い合わせ
+GCC　178.19 → 64.65 ms（2.756倍）　最大 RSS の差 -7,876 KiB
+Clang　167.71 → 65.78 ms（2.550倍）　最大 RSS の差 -7,728 KiB</blockquote>
+</div></details>
+<details data-r="6" data-d="datastructure">
+<summary><small>第6回　datastructure</small><span>整数版の動的 CHT で最適となる区間を調べてから直線を挿入する</span><small>計測記録</small></summary>
+<div class="record"><b>7c72e32e</b>　<a href="https://github.com/firiexp/library/commit/7c72e32e6fc00240a5eb07796b1c12ba1096d9ce">GitHub で差分を見る ↗</a>
+<p>datastructure/cht/dynamic_cht.cpp</p>
+<blockquote>ランダムな係数で交互に最小値を取得 ／ 追加と質問が各30万件
+GCC　11.151 → 4.399 ms（2.535倍）　最大 RSS の差 +6 KiB
+Clang　10.978 → 6.254 ms（1.755倍）　最大 RSS の差 -60 KiB</blockquote>
+</div></details>
+<details data-r="6" data-d="graph">
+<summary><small>第6回　graph</small><span>辺除去後の連結判定に使う連結成分と部分木サイズを LowLink の探索で求める</span><small>計測記録</small></summary>
+<div class="record"><b>0b8d2b1c</b>　<a href="https://github.com/firiexp/library/commit/0b8d2b1c34fc33bbcf66a6766a4f1b704cf03eaa">GitHub で差分を見る ↗</a>
+<p>graph/connectivity/edge_failure_connectivity.cpp</p>
+<blockquote>35万頂点の木、前半に17.5万辺追加 ／ 構築
+GCC　33.62 → 18.03 ms（1.865倍）　最大 RSS の差 -14,208 KiB
+Clang　35.67 → 17.76 ms（2.008倍）　最大 RSS の差 -14,200 KiB</blockquote>
+</div></details>
+<details id="change-34920f52" data-r="6" data-d="tree">
+<summary><small>第6回　tree</small><span>木の最近傍有効頂点を Static Top Tree で管理し、前処理を線形にする</span><small>計測記録</small></summary>
+<div class="record"><b>34920f52</b>　<a href="#time-34920f52">時間計算量の比較へ</a>　<a href="#space-34920f52">空間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/34920f52ba0d0d2ea784b5756314b05a4e51b636">GitHub で差分を見る ↗</a>
+<p>tree/centroid/nearest_active_vertex.cpp　tree/subtree/static_top_tree.cpp</p>
+<blockquote>9万頂点のランダム木、更新と質問を交互に実行 ／ 構築、切り替えと質問を各18万回
+GCC　345.14 → 32.16 ms（10.733倍）　最大 RSS の差 -20,724 KiB
+Clang　360.52 → 32.38 ms（11.134倍）　最大 RSS の差 -20,892 KiB</blockquote>
+</div></details>
+<details id="change-5dc86c7e" data-r="6" data-d="string">
+<summary><small>第6回　string</small><span>辞書順で k 番目の部分列の復元に使う補助領域を定数に抑える</span><small>計測記録</small></summary>
+<div class="record"><b>5dc86c7e</b>　<a href="#space-5dc86c7e">空間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/5dc86c7e682946b49f96e0851c338fc5f0383e0f">GitHub で差分を見る ↗</a>
+<p>string/subsequence/kth_subsequence.cpp</p>
+<blockquote>200万バイト、英小文字 ／ 復元
+GCC　16.903 → 1.172 ms（14.425倍）　最大 RSS の差 -30,904 KiB
+Clang　16.752 → 1.315 ms（12.737倍）　最大 RSS の差 -30,908 KiB</blockquote>
+</div></details>
+<details data-r="6" data-d="math">
+<summary><small>第6回　math</small><span>ベルヌーイ数を偶数次の係数だけの冪級数から求める</span><small>計測記録</small></summary>
+<div class="record"><b>3b7cda9f</b>　<a href="https://github.com/firiexp/library/commit/3b7cda9f4a61ae6f0fb61bf1e7f5e5af45c99480">GitHub で差分を見る ↗</a>
+<p>math/combinatorics/bernoulli_numbers.cpp</p>
+<blockquote>次数 500,000 ／ 係数の列挙
+GCC　17.849 → 8.754 ms（2.039倍）　最大 RSS の差 -9,792 KiB
+Clang　18.383 → 8.687 ms（2.116倍）　最大 RSS の差 -9,864 KiB</blockquote>
+</div></details>
+<details data-r="6" data-d="geometry">
+<summary><small>第6回　geometry</small><span>線分の交差探索で端点を基数ソートし、外積で上下を比べる</span><small>計測記録</small></summary>
+<div class="record"><b>99e4fa94</b>　<a href="https://github.com/firiexp/library/commit/99e4fa94781d65671326abb81fd806ac0af68917">GitHub で差分を見る ↗</a>
+<p>geometry/basic/any_segment_intersection.cpp</p>
+<blockquote>横に重なる平行線分、入力順はランダム ／ 18万本から交差する1組を探索
+GCC　153.43 → 101.99 ms（1.504倍）　最大 RSS の差 -2,720 KiB
+Clang　175.52 → 92.93 ms（1.889倍）　最大 RSS の差 -2,756 KiB</blockquote>
+</div></details>
+<details data-r="6" data-d="geometry">
+<summary><small>第6回　geometry</small><span>最小包含円の候補を少数の点で求めて全点の包含を判定する</span><small>計測記録</small></summary>
+<div class="record"><b>0c826217</b>　<a href="https://github.com/firiexp/library/commit/0c82621740a62f2be57a81360ed7874ba5865bf0">GitHub で差分を見る ↗</a>
+<p>geometry/point_set/minimum_enclosing_circle.cpp</p>
+<blockquote>24万点、正方形内 ／ 円の計算
+GCC　12.814 → 2.259 ms（5.673倍）　最大 RSS の差 -576 KiB
+Clang　11.369 → 2.126 ms（5.348倍）　最大 RSS の差 -576 KiB</blockquote>
+</div></details>
+<details id="change-eeda2d80" data-r="6" data-d="math">
+<summary><small>第6回　math</small><span>部分集合の和を最大公約数と補集合で絞り、小さな重みには漸化式を使う</span><small>計測記録</small></summary>
+<div class="record"><b>eeda2d80</b>　<a href="#time-eeda2d80">時間計算量の比較へ</a>　<a href="#space-eeda2d80">空間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/eeda2d80aae449ffc96153d766377cb675258632">GitHub で差分を見る ↗</a>
+<p>math/combinatorics/subset_sum_counts.cpp</p>
+<blockquote>100万項、1から50万 ／ 個数の列挙
+GCC　42.96 → 37.09 ms（1.158倍）　最大 RSS の差 -3,296 KiB
+Clang　40.82 → 35.73 ms（1.142倍）　最大 RSS の差 -3,426 KiB</blockquote>
+</div></details>
+<details id="change-cc0bee00" data-r="6" data-d="fps">
+<summary><small>第6回　fps</small><span>有理型母関数の係数計算を添字の縮小後に逆元の計算へ切り替える</span><small>計測記録</small></summary>
+<div class="record"><b>cc0bee00</b>　<a href="#time-cc0bee00">時間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/cc0bee008f9fcc5d08cc03dc7189a3b48ee906c7">GitHub で差分を見る ↗</a>
+<p>fps/recurrence/nth_term.cpp</p>
+<blockquote>k = 10万、n = 10¹⁸ ／ 指定した項の計算
+GCC　113.02 → 50.29 ms（2.248倍）　最大 RSS の差 +42 KiB
+Clang　106.70 → 52.22 ms（2.043倍）　最大 RSS の差 -42 KiB</blockquote>
+</div></details>
+<details id="change-c712a2ed" data-r="6" data-d="graph">
+<summary><small>第6回　graph</small><span>支配木の探索を反復化し、木の親子関係を使える場合は逆辺の処理を省く</span><small>計測記録</small></summary>
+<div class="record"><b>c712a2ed</b>　<a href="#space-c712a2ed">空間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/c712a2ed9edf0409c7291d101bd6401c83ec4e8d">GitHub で差分を見る ↗</a>
+<p>graph/directed/dominatortree.cpp</p>
+<blockquote>35万頂点のパスと追加105万辺 ／ 構築
+GCC　134.60 → 92.91 ms（1.449倍）　最大 RSS の差 -21,882 KiB
+Clang　133.46 → 83.97 ms（1.589倍）　最大 RSS の差 -31,216 KiB</blockquote>
+</div></details>
+<details id="change-cfa62f0b" data-r="6" data-d="dp">
+<summary><small>第6回　dp</small><span>Monotone Minima で最小位置が等しい行の探索をまとめて省く</span><small>計測記録</small></summary>
+<div class="record"><b>cfa62f0b</b>　<a href="#time-cfa62f0b">時間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/cfa62f0ba676c08825a0a649b9e2b3e6815a5311">GitHub で差分を見る ↗</a>
+<p>dp/monotone_minima.cpp</p>
+<blockquote>400万行 × 1,024列、最小位置を乱数から作って整列 ／ 各行の最小位置を探索
+GCC　10.252 → 6.502 ms（1.577倍）　最大 RSS の差 +4 KiB
+Clang　12.110 → 6.330 ms（1.913倍）　最大 RSS の差 +60 KiB</blockquote>
+</div></details>
+<details id="change-3697cbe7" data-r="6" data-d="flow">
+<summary><small>第6回　flow</small><span>多値の Project Selection で辺の展開を遅らせ、独立な変数を直接解く</span><small>計測記録</small></summary>
+<div class="record"><b>3697cbe7</b>　<a href="#time-3697cbe7">時間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/3697cbe7fd5a060d6932b647f8449f4b868b3fa6">GitHub で差分を見る ↗</a>
+<p>flow/min_cut/multi_project_selection.cpp</p>
+<blockquote>3,500変数、8状態、隣接する変数の差の絶対値 ／ 構築と求解
+GCC　20.18 → 13.13 ms（1.537倍）　最大 RSS の差 -8,706 KiB
+Clang　19.82 → 13.19 ms（1.502倍）　最大 RSS の差 -8,718 KiB</blockquote>
+</div></details>
+<details id="change-f6db736b" data-r="6" data-d="datastructure">
+<summary><small>第6回　datastructure</small><span>区間 mex の探索を出現範囲に絞り、左端が共通ならビット列で処理する</span><small>計測記録</small></summary>
+<div class="record"><b>f6db736b</b>　<a href="#time-f6db736b">時間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/f6db736b323f772a9b2be9cc64a61338e2a82ccc">GitHub で差分を見る ↗</a>
+<p>datastructure/range_statistics/static_range_mex.cpp</p>
+<blockquote>60万要素、60万件、一様乱数 ／ 全区間への回答
+GCC　37.776 → 9.852 ms（3.834倍）　最大 RSS の差 -8,250 KiB
+Clang　63.586 → 9.587 ms（6.633倍）　最大 RSS の差 -8,254 KiB</blockquote>
+</div></details>
+<details id="change-ab178a0e" data-r="6" data-d="datastructure">
+<summary><small>第6回　datastructure</small><span>区間内の初出位置をブロックごとに列挙し、構築領域を線形に抑える</span><small>計測記録</small></summary>
+<div class="record"><b>ab178a0e</b>　<a href="#space-ab178a0e">空間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/ab178a0e2d9a85228ca92bb013aff61bc7938200">GitHub で差分を見る ↗</a>
+<p>datastructure/range_statistics/static_range_distinct_report.cpp</p>
+<blockquote>28万要素、7万種類から選択、95件 ／ 構築と列挙
+GCC　95.07 → 11.06 ms（8.595倍）　最大 RSS の差 -35,514 KiB
+Clang　98.29 → 12.43 ms（7.904倍）　最大 RSS の差 -35,576 KiB</blockquote>
+</div></details>
+<details id="change-57e6174f" data-r="6" data-d="string">
+<summary><small>第6回　string</small><span>受理語数の表を圧縮し、同じ行が繰り返されたら周期を使って復元する</span><small>計測記録</small></summary>
+<div class="record"><b>57e6174f</b>　<a href="#time-57e6174f">時間計算量の比較へ</a>　<a href="#space-57e6174f">空間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/57e6174fb008a0cd10b3a0c10cbf6eaa0d8e8dff">GitHub で差分を見る ↗</a>
+<p>string/automaton/kth_word.cpp</p>
+<blockquote>長さ8の禁止語44個、最大長24,000、80件 ／ 表の構築と復元
+GCC　38.718 → 4.412 ms（8.775倍）　最大 RSS の差 -81,776 KiB
+Clang　38.022 → 4.790 ms（7.938倍）　最大 RSS の差 -81,780 KiB</blockquote>
+</div></details>
+<details data-r="6" data-d="math">
+<summary><small>第6回　math</small><span>区間 XOR の最大値を短い部分区間の基底から判定する</span><small>計測記録</small></summary>
+<div class="record"><b>d2bc693b</b>　<a href="https://github.com/firiexp/library/commit/d2bc693bb035c7243081294eecc912f29ac031ce">GitHub で差分を見る ↗</a>
+<p>math/gf2/range_xor_max.cpp</p>
+<blockquote>64ビットの一様乱数、25万要素、25万件 ／ 全区間への回答
+GCC　117.642 → 4.875 ms（24.134倍）　最大 RSS の差 -1,716 KiB
+Clang　120.146 → 3.924 ms（30.614倍）　最大 RSS の差 -1,782 KiB</blockquote>
+</div></details>
+<details id="change-88957adf" data-r="6" data-d="graph">
+<summary><small>第6回　graph</small><span>全域木の数え上げで次数 2 の頂点が連なる道をまとめて行列を縮小する</span><small>計測記録</small></summary>
+<div class="record"><b>88957adf</b>　<a href="#time-88957adf">時間計算量の比較へ</a>　<a href="#space-88957adf">空間計算量の比較へ</a>　<a href="https://github.com/firiexp/library/commit/88957adf2548f10795a96c5264b627cea709647c">GitHub で差分を見る ↗</a>
+<p>graph/spanning_tree/count_spanning_trees.cpp</p>
+<blockquote>36頂点を結ぶ87本の辺を長さ18の道に置換 ／ 重みの総和の計算
+GCC　5.59218 → 0.03281 ms（170.447倍）　最大 RSS の差 -8,444 KiB
+Clang　4.88848 → 0.03369 ms（145.100倍）　最大 RSS の差 -8,296 KiB</blockquote>
+</div></details>
+</section>
+<h2 id="sources">出典と集計範囲</h2>
+<section class="panel">
+<p>各回の高速化に対応するコミットを1件ずつ数え、後続のレビュー修正や文書整理は除いた。分野は主な変更対象のディレクトリで分類した。計測値は当時の記録から転記した。</p>
+<ul>
+<li>計算量は各コミットの変更前後の説明文書、実装、作業報告から確認した。新しい構造を追加した場合は、比較した従来の手法を表に記した。各表では同じ変更を1件と数えた。記号は行ごとに定義した。</li>
+<li>第1・2回はローカルレビューの speedup/ で始まるブランチを対象とした。第1回は <a href="https://github.com/firiexp/library/pull/826">#826</a> の34件と <a href="https://github.com/firiexp/library/pull/827">#827</a> の2件、第2回は <a href="https://github.com/firiexp/library/pull/828">#828</a> の35件。各レビューの性能欄から、最遅時間と個別入力の中央値を区別して掲載した。</li>
+<li>第3回は <a href="https://github.com/firiexp/library/compare/a37e881d...a353312b">033aa149 から a353312b</a> までのコミット本文を参照した。うち26件に時間の記録がある。</li>
+<li>第4回は <a href="https://github.com/firiexp/library/pull/829">#829</a> の 39fce575 と d6a86b2e の比較。代表11項目は関連する変更に1回ずつ掲載した。複数の変更を含むため、個々のコミットの効果は切り分けていない。影響を受ける141テストはすべて成功した。</li>
+<li>第5回は <a href="https://github.com/firiexp/library/pull/830">#830</a> の作業時のローカル報告（REPORT.md、12721d5c → 1ed2e973）を参照した。影響を受ける100テストはすべて成功した。変更一覧では直前の版と比べ、既存問題がなかった場合は「—」で示す。</li>
+<li>第6回は <a href="https://github.com/firiexp/library/pull/831">#831</a> の作業時のローカル報告（REPORT.md、19ec9018 → 88957adf）と入力条件表（workloads.tsv）を参照した。変更一覧には直前の版との比較を載せた。代表条件ごとに乱数の種を3通り変え、それぞれの中央値からさらに中央値を取った。</li>
+</ul>
+</section>
+<footer>firiexp/library　 ·　2026.12<a href="#top">先頭へ戻る ↑</a></footer>
+</main>
+<script>
+const form=document.querySelector('form'),[round,domain,query]=form.elements,
+entries=Array.from(document.querySelectorAll('#list details'),e=>[e,e.textContent.toLowerCase()]);
+function filter(){
+ const words=query.value.toLowerCase().trim().split(/\s+/);
+ let count=0;
+ for(const [e,text] of entries){
+  e.hidden=!!((round.value&&e.dataset.r!==round.value)||(domain.value&&e.dataset.d!==domain.value)||!words.every(w=>text.includes(w)));
+  if(!e.hidden)count++;
+ }
+ form.querySelector('output').value=count?count+' 件':'該当なし';
+}
+form.oninput=filter;
+form.onreset=()=>setTimeout(filter);
+form.onsubmit=e=>e.preventDefault();
+filter();
+function openRecord(){
+ const target=document.getElementById(location.hash.slice(1));
+ if(!target)return;
+ const group=target.closest('details');
+ if(!group)return;
+ if(group.hidden){
+  round.value=domain.value=query.value='';
+  filter();
+ }
+ group.open=true;
+ target.scrollIntoView();
+}
+window.addEventListener('hashchange',openRecord);
+openRecord();
+</script>
+</html>

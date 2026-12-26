@@ -1,6 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_FPS_EVALUATION_COMPOSITION_CPP
 #define FIRIEXP_LIBRARY_FPS_EVALUATION_COMPOSITION_CPP
 
+#include "../core/ntt.cpp"
 #include "taylor_shift.cpp"
 
 namespace fps_composition_detail {

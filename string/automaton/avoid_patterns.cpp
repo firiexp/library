@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_STRING_AUTOMATON_AVOID_PATTERNS_CPP
 #define FIRIEXP_LIBRARY_STRING_AUTOMATON_AVOID_PATTERNS_CPP
 
-#include "dfa.cpp"
+#include "../internal/dfa_table.cpp"
 #include "../trie/ahocorasick.cpp"
 
 template<int W, int start>

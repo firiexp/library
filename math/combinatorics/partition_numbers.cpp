@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_MATH_COMBINATORICS_PARTITION_NUMBERS_CPP
 #define FIRIEXP_LIBRARY_MATH_COMBINATORICS_PARTITION_NUMBERS_CPP
 
-#include "../../fps/core/ntt.cpp"
+#include "../../fps/internal/poly.cpp"
 
 vector<mint> partition_numbers(int n) {
     assert(0 <= n && n < (1 << 23));

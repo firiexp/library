@@ -5,6 +5,7 @@ using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
 
+#include "../string/automaton/dfa.cpp"
 #include "../math/modular/modint_base.cpp"
 #include "../util/basic/fastio.cpp"
 #include "../dp/digit_dp.cpp"

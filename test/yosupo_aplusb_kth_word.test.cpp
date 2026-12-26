@@ -2,6 +2,7 @@
 
 #include <bits/stdc++.h>
 using namespace std;
+#include "../string/automaton/dfa.cpp"
 #include "../string/automaton/kth_word.cpp"
 #include "../string/automaton/kth_word.cpp"
 #include "../string/automaton/avoid_patterns.cpp"

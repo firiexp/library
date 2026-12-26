@@ -28,6 +28,7 @@ documentation_of: //math/convolution/integer_convolution.cpp
 
 ## 使い方
 通常は `ArbitraryConvolution` を使い、負の値を含む列には `convolution_i64` を使う。`BoundedConvolution` は出力係数が上限未満と分かる場合に使う。
+`BoundedConvolution` だけを使う場合は、`math/convolution/bounded_convolution.cpp` を include すると提出コードを短くできる。
 
 ```cpp
 auto c = ArbitraryConvolution::convolution_i64({-3, 4}, {5, -6});  // {-15, 38, -24}

@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_STRING_AUTOMATON_DFA_MINIMIZE_CPP
 #define FIRIEXP_LIBRARY_STRING_AUTOMATON_DFA_MINIMIZE_CPP
 
-#include "dfa.cpp"
+#include "../internal/dfa_table.cpp"
 
 template<int W>
 DFA<W> minimize(const DFA<W>& a) {

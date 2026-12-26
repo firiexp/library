@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_DP_DIGIT_DP_CPP
 #define FIRIEXP_LIBRARY_DP_DIGIT_DP_CPP
 
-#include "../string/automaton/dfa.cpp"
+#include "../string/internal/dfa_table.cpp"
 
 namespace digit_dp_detail {
 

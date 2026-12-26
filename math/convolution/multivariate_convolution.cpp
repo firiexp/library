@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_MATH_CONVOLUTION_MULTIVARIATE_CONVOLUTION_CPP
 #define FIRIEXP_LIBRARY_MATH_CONVOLUTION_MULTIVARIATE_CONVOLUTION_CPP
 
-#include "../../fps/core/ntt.cpp"
+#include "../../fps/internal/poly.cpp"
 
 vector<mint> multivariate_convolution(const vector<int>& shape, const vector<mint>& a,
                                       const vector<mint>& b) {

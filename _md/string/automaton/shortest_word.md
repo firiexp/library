@@ -15,7 +15,7 @@ documentation_of: //string/automaton/shortest_word.cpp
   同じ受理語の文字番号 `c` を `alphabet[c]` に置き換えて返す。`alphabet` は長さ $W$ の `string_view` で、並べた順が辞書順になる。時間 $O(SW)$、追加領域 $O(S)$
 
 ## 使い方
-`string/automaton/avoid_patterns.cpp` と併用し、禁止語の条件を長さの条件と合成できる。
+禁止語の条件には `string/automaton/avoid_patterns.cpp` を、長さの条件と合成する `intersect` には `string/automaton/dfa.cpp` を include する。
 
 ```cpp
 auto avoid = avoid_patterns<2, 'a'>({"a"});

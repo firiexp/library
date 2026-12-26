@@ -57,6 +57,8 @@ NTT の変換長は $2^{23}$ 以下の2冪である。NTT を使う場合、通�
 | `sqrt(deg)` | 平方根。先頭の非零項が奇数次か、その係数が平方非剰余なら空多項式を返す | $O(N+D\log D)$ |
 
 ## 使い方
+`poly` の `log`、`exp`、`pow`、`sqrt` を使うときは、`nth_term` などを通じて `poly` を読み込んでいても `fps/core/ntt.cpp` を include する。
+
 ```cpp
 poly f(vector<mint>{1, -1});
 poly g = f.inv(101);  // 1 + x + ... + x^100

@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_MATH_COMBINATORICS_BERNOULLI_NUMBERS_CPP
 #define FIRIEXP_LIBRARY_MATH_COMBINATORICS_BERNOULLI_NUMBERS_CPP
 
-#include "../../fps/core/ntt.cpp"
+#include "../../fps/internal/poly.cpp"
 
 inline vector<mint> bernoulli_numbers(int n) {
     assert(0 <= n && n / 2 < (1 << (NTT::max_base - 1)) && n + 1 < ntt_mod);

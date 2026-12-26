@@ -5,6 +5,7 @@ using namespace std;
 using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
+#include "../fps/core/ntt.cpp"
 #include "../fps/core/online_convolution.cpp"
 
 void check_products(mt19937 &rng) {

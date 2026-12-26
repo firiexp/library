@@ -9,6 +9,22 @@ namespace library_io {
 #include "../util/basic/fastio.cpp"
 }
 
+struct Token {
+    string s;
+    bool assign(const string &v) { s = v; return true; }
+    const string &to_string() const { return s; }
+};
+
+struct Number : Token {
+    long long v;
+    explicit Number(long long x = 0) : v(x) {}
+    long long value() const { return v; }
+};
+
+struct Range : array<int, 2> {
+    int value() const { abort(); }
+};
+
 template<class S, class P, class T>
 void check_value(S &in, P &out, T expected) {
     T value{};
@@ -47,6 +63,19 @@ void check_values() {
     out.puts_fixed(7.0, 0);
     out.puts_fixed(0.5);
     out.puts(0.25);
+    out.puts_fixed(-numeric_limits<double>::max(), 1024);
+
+    Range a;
+    Number n;
+    pair<Token, int> p;
+    vector<array<int, 2>> rows(2);
+    string text;
+    double d;
+    in.read(a, n, p, rows);
+    in >> text >> d;
+    out.puts(a, n, p.first, p.second, rows);
+    out << text << " ok\n";
+    out.puts_fixed(d, 2);
 }
 
 int main() {
@@ -58,12 +87,16 @@ int main() {
         "-9999999999999999\n10000000000000000\n"
         "9999999999999999999\n-10000000000000000000\n18446744073709551617\n"
         "-9223372036854775808\n18446744073709551615\n-42\n1\nZ\n";
-    const string lines = "\n1 -2 3\n-1.250\n7\n0.500000000000000\n0.250000000000000\n";
+    const string objects = "1 2 -3 word 4 5 6 7 8\n" + string((1 << 18) + 7, 'a');
+    ostringstream fixed_value;
+    fixed_value << fixed << setprecision(1024) << -numeric_limits<double>::max() << '\n';
+    const string lines = "\n1 -2 3\n-1.250\n7\n0.500000000000000\n0.250000000000000\n"
+                         + fixed_value.str() + objects + " ok\n-1.25\n";
     FILE *output = tmpfile();
     if (!output || dup2(fileno(output), STDOUT_FILENO) < 0) abort();
     for (int padding : {0, 1024}) {
         FILE *input = tmpfile();
-        string data = string(padding, ' ') + values;
+        string data = string(padding, ' ') + values + objects + " -1.25";
         if (!input || fputs(data.c_str(), input) < 0 || fflush(input)) abort();
         if (dup2(fileno(input), STDIN_FILENO) < 0) abort();
         check_values<library_io::Scanner, library_io::Printer>();

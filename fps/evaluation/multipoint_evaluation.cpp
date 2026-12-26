@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_FPS_EVALUATION_MULTIPOINT_EVALUATION_CPP
 #define FIRIEXP_LIBRARY_FPS_EVALUATION_MULTIPOINT_EVALUATION_CPP
 
-#include "../core/ntt.cpp"
+#include "../internal/poly.cpp"
 
 namespace multipoint_evaluation_detail {
 inline constexpr int block_size = 16;

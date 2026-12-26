@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_FPS_EVALUATION_SAMPLE_POINT_SHIFT_CPP
 #define FIRIEXP_LIBRARY_FPS_EVALUATION_SAMPLE_POINT_SHIFT_CPP
 
-#include "../core/ntt.cpp"
+#include "../internal/ntt_base.cpp"
 #include "sample_point_eval.cpp"
 
 namespace sample_point_shift_detail {

@@ -16,7 +16,7 @@ documentation_of: //dp/digit_dfa.cpp
 - `DFA<10> required_digits(int mask)` : `mask` で指定した数字をすべて含む列を受理する。`0 <= mask < 1024` とし、第 $d$ ビットで数字 $d$ を指定する。指定した数字が $K$ 種類なら $2^K$ 状態、構築 $O(2^K)$
 
 ## 使い方
-`intersect(a, b)` で複数の条件を合成できる。
+`intersect(a, b)` で複数の条件を合成するときは `string/automaton/dfa.cpp` も include する。
 
 ```cpp
 auto a = intersect(digit_value_mod(7), required_digits((1 << 0) | (1 << 3)));

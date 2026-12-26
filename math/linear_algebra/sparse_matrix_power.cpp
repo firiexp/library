@@ -3,7 +3,7 @@
 
 #include "sparse_matrix.cpp"
 #include "../../fps/recurrence/berlekamp_massey.cpp"
-#include "../../fps/core/ntt.cpp"
+#include "../../fps/internal/poly.cpp"
 #include "../../fps/recurrence/fastkitamasa.cpp"
 
 namespace wiedemann_detail {

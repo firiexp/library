@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_FPS_CORE_PRODUCT_POLYNOMIALS_CPP
 #define FIRIEXP_LIBRARY_FPS_CORE_PRODUCT_POLYNOMIALS_CPP
 
-#include "ntt.cpp"
+#include "../internal/poly.cpp"
 
 poly product_polynomials(vector<poly> factors, int degree_limit = -1) {
     assert(degree_limit >= -1);

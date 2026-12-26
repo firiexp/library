@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_STRING_AUTOMATON_KTH_WORD_CPP
 #define FIRIEXP_LIBRARY_STRING_AUTOMATON_KTH_WORD_CPP
 
-#include "dfa.cpp"
+#include "../internal/dfa_table.cpp"
 
 namespace kth_word_detail {
 

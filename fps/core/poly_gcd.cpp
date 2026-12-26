@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_FPS_CORE_POLY_GCD_CPP
 #define FIRIEXP_LIBRARY_FPS_CORE_POLY_GCD_CPP
 
-#include "ntt.cpp"
+#include "../internal/poly.cpp"
 
 namespace poly_gcd_detail {
     struct Matrix {

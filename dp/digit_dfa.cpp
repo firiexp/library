@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_DP_DIGIT_DFA_CPP
 #define FIRIEXP_LIBRARY_DP_DIGIT_DFA_CPP
 
-#include "../string/automaton/dfa.cpp"
+#include "../string/internal/dfa_table.cpp"
 
 namespace digit_dfa_detail {
     inline int consecutive(array<int, 10>& row, int x, int m) {

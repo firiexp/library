@@ -5,6 +5,7 @@ using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
 
+#include "../string/automaton/dfa.cpp"
 #include "../string/automaton/count_words.cpp"
 #include "../string/automaton/avoid_patterns.cpp"
 #include "../dp/digit_dfa.cpp"

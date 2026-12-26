@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_STRING_AUTOMATON_COUNT_WORDS_CPP
 #define FIRIEXP_LIBRARY_STRING_AUTOMATON_COUNT_WORDS_CPP
 
-#include "dfa.cpp"
+#include "../internal/dfa_table.cpp"
 #include "../../fps/recurrence/linear_recurrence.cpp"
 
 namespace count_words_detail {

@@ -1,14 +1,8 @@
 #ifndef FIRIEXP_LIBRARY_STRING_AUTOMATON_DFA_CPP
 #define FIRIEXP_LIBRARY_STRING_AUTOMATON_DFA_CPP
 
+#include "../internal/dfa_table.cpp"
 #include "../../datastructure/container/hash_map.cpp"
-
-template<int W>
-struct DFA {
-    vector<array<int, W>> next;
-    vector<char> accept;
-    int initial = -1;
-};
 
 namespace dfa_detail {
 

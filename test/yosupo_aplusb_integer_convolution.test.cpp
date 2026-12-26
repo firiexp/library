@@ -24,6 +24,10 @@ void check_unsigned(const vector<unsigned>& a, const vector<unsigned>& b) {
     }
     assert(ArbitraryConvolution::convolution_u64(a, b) == expected);
     if (a == b) assert(ArbitraryConvolution::square_u64(a) == expected);
+    if (all_of(expected.begin(), expected.end(), [](auto x) { return x < 998244353ULL * 1004535809; })) {
+        assert(BoundedConvolution::convolution_u64(a, b) == expected);
+        if (a == b) assert(BoundedConvolution::square_u64(a) == expected);
+    }
 }
 
 int main() {
@@ -46,6 +50,8 @@ int main() {
     }
     mt19937 rng(808);
     check_unsigned({}, {});
+    check_unsigned({}, {1});
+    check_unsigned({998244352}, {1004535809});
     check_unsigned({UINT_MAX}, {UINT_MAX});
     for (int n : {91, 128, 129, 181, 182, 256, 257, 513}) {
         vector<unsigned> a(n), b(n);

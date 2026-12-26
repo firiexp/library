@@ -5,6 +5,7 @@ using namespace std;
 using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
+#include "../fps/core/ntt.cpp"
 #include "../fps/evaluation/sample_point_shift.cpp"
 #include "../fps/evaluation/sample_point_eval.cpp"
 

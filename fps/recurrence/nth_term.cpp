@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_FPS_RECURRENCE_NTH_TERM_CPP
 #define FIRIEXP_LIBRARY_FPS_RECURRENCE_NTH_TERM_CPP
 
-#include "../core/ntt.cpp"
+#include "../internal/poly.cpp"
 
 namespace nth_term_detail {
 inline mint coefficient(const poly& p, const poly& q, int n) {
