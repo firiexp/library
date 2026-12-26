@@ -5,6 +5,16 @@
 
 namespace wavelet_matrix_detail {
 
+inline int count_bits(unsigned long long x) {
+#if defined(__GNUC__) || defined(__clang__)
+    return __builtin_popcountll(x);
+#else
+    int n = 0;
+    for (; x; x &= x - 1) ++n;
+    return n;
+#endif
+}
+
 inline int popcount(unsigned long long x) {
 #if FIRIEXP_HAS_X86_SIMD
     if (FIRIEXP_SIMD_HAS_POPCNT()) {
@@ -14,7 +24,7 @@ inline int popcount(unsigned long long x) {
         return (int)result;
     }
 #endif
-    return __builtin_popcountll(x);
+    return count_bits(x);
 }
 
 inline void popcount_pair(unsigned long long x,
@@ -32,49 +42,34 @@ inline void popcount_pair(unsigned long long x,
         return;
     }
 #endif
-    x_count = __builtin_popcountll(x);
-    y_count = __builtin_popcountll(y);
+    x_count = count_bits(x);
+    y_count = count_bits(y);
 }
 
-template<bool UsePopcount = false>
+template<bool UsePopcount = false, bool Padded = false>
 inline void rank1_pair(const unsigned long long *row,
                        const int *row_pref,
                        int l, int r, int &l1, int &r1) {
-    int l_block = l >> 6;
-    l1 = row_pref[l_block];
-    int l_rem = l & 63;
-    int r_block = r >> 6;
-    r1 = row_pref[r_block];
-    int r_rem = r & 63;
-    if (UsePopcount && l_rem && r_rem) {
-        int l_count, r_count;
-        popcount_pair(
-                row[l_block] & ((1ULL << l_rem) - 1),
-                row[r_block] & ((1ULL << r_rem) - 1),
-                l_count, r_count);
-        l1 += l_count;
-        r1 += r_count;
-        return;
-    }
-    if (l_rem) {
-        auto word = row[l_block] & ((1ULL << l_rem) - 1);
-        l1 += UsePopcount ? popcount(word) : __builtin_popcountll(word);
-    }
-    if (r_rem) {
-        auto word = row[r_block] & ((1ULL << r_rem) - 1);
-        r1 += UsePopcount ? popcount(word) : __builtin_popcountll(word);
+    l1 = row_pref[l >> 6];
+    r1 = row_pref[r >> 6];
+    auto bits = [&](int p) { return row[p >> 6] & ((1ULL << (p & 63)) - 1); };
+    if (UsePopcount && (Padded || ((l & 63) && (r & 63)))) {
+        int x, y;
+        popcount_pair(bits(l), bits(r), x, y);
+        l1 += x;
+        r1 += y;
+    } else {
+        if (Padded || (l & 63)) l1 += UsePopcount ? popcount(bits(l)) : count_bits(bits(l));
+        if (Padded || (r & 63)) r1 += UsePopcount ? popcount(bits(r)) : count_bits(bits(r));
     }
 }
 
 #if FIRIEXP_HAS_X86_SIMD
 __attribute__((target("popcnt,bmi2")))
 inline void rank1_pair_bmi2(const unsigned long long *row, const int *row_pref, int l, int r,
-                                   int &l1, int &r1) {
-    int l_block = l >> 6;
-    l1 = row_pref[l_block] + __builtin_popcountll(__builtin_ia32_bzhi_di(row[l_block], l & 63));
-
-    int r_block = r >> 6;
-    r1 = row_pref[r_block] + __builtin_popcountll(__builtin_ia32_bzhi_di(row[r_block], r & 63));
+                            int &l1, int &r1) {
+    l1 = row_pref[l >> 6] + count_bits(__builtin_ia32_bzhi_di(row[l >> 6], l & 63));
+    r1 = row_pref[r >> 6] + count_bits(__builtin_ia32_bzhi_di(row[r >> 6], r & 63));
 }
 #endif
 
