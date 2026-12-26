@@ -143,7 +143,9 @@ private:
                 l |= Key(lo) << j;
                 int masks[4] = {255 ^ (hi | lo), ~hi & lo, hi & ~lo, hi & lo};
                 for (int c = 0; c < 4; ++c) {
-                    int m = masks[c], k = __builtin_popcount(m);
+                    int m = masks[c];
+                    if (!m) continue;
+                    int k = __builtin_popcount(m);
                     auto order = _mm256_load_si256((const __m256i *)table.take[m]);
                     auto mask = _mm256_load_si256((const __m256i *)table.mask[k]);
                     auto y = _mm256_permutevar8x32_epi32(x, order);
@@ -227,6 +229,7 @@ private:
 
 public:
     void build_from_index_internal(vector<int> cur) {
+        assert(max(cur.size(), vals.size()) < size_t(numeric_limits<int>::max()));
         n = cur.size();
         int m = vals.size();
         assert(all_of(cur.begin(), cur.end(), [m](int x) { return 0 <= x && x < m; }));

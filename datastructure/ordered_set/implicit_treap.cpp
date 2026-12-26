@@ -354,7 +354,6 @@ private:
 
     T erase_node(int &v, int k) {
         int left_size = descend(v);
-        Node &node = nodes[v];
         if (packed(v)) {
             auto &b = blocks[v];
             T res = std::move(b[k]);
@@ -364,14 +363,23 @@ private:
         }
         if (k == left_size) {
             int x = v;
-            T res = node.val;
-            v = merge(node.l, node.r);
+            T res = nodes[v].val;
+            v = merge(nodes[v].l, nodes[v].r);
             recycle_node(x);
             return res;
         }
-        --node.sz;
-        node.lsz -= k < left_size;
-        T res = k < left_size ? erase_node(node.l, k) : erase_node(node.r, k - left_size - 1);
+        --nodes[v].sz;
+        nodes[v].lsz -= k < left_size;
+        T res;
+        if (k < left_size) {
+            int child = nodes[v].l;
+            res = erase_node(child, k);
+            nodes[v].l = child;
+        } else {
+            int child = nodes[v].r;
+            res = erase_node(child, k - left_size - 1);
+            nodes[v].r = child;
+        }
         pull_value(v);
         return res;
     }

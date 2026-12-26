@@ -14,7 +14,7 @@ public:
     static Result solve(const vector<vector<Real>> &a, const vector<Real> &b,
                         const vector<Real> &c, Real eps = 1e-12L) {
         assert(a.size() == b.size() && eps > 0);
-        assert(b.size() + c.size() <= size_t(INT_MAX - 2));
+        assert(b.size() + c.size() <= size_t(numeric_limits<int>::max() - 2));
         Simplex lp(b.size(), c.size(), eps);
         auto best = lp.run(a, b, c, {});
         if (best.status == Status::infeasible || !lp.raised_tolerance()) return best;
@@ -24,12 +24,13 @@ public:
         for (int i = 0; i < lp.m; ++i) {
             divisor[i] = max(Real(1), abs(b[i]));
             for (Real v : a[i]) divisor[i] = max(divisor[i], abs(v));
-            divisor[i] = ldexpl(Real(1), ilogbl(divisor[i]));
+            divisor[i] = ldexp(Real(1), ilogb(divisor[i]));
         }
         auto retry = lp.run(a, b, c, divisor);
         auto [retry_error, retry_primal] = lp.violation(a, b, c, retry, divisor);
         if (primal <= eps && best.value > retry.value && retry_primal > eps) return best;
-        if (retry_error < error && (best.status == Status::optimal || retry_error <= sqrtl(eps))) return retry;
+        if (isfinite(retry_error) && (isnan(error) || retry_error < error) &&
+            (best.status == Status::optimal || retry_error <= sqrt(eps))) return retry;
         return best;
     }
 
@@ -117,7 +118,7 @@ private:
         for (int j = 0; j <= n + 1; ++j) {
             if (selected[j] == 0) continue;
             selected[j] *= inverse;
-            active[count++] = j;
+            if (selected[j] != 0) active[count++] = j;
         }
         if constexpr (weighted) {
             Real *weight = line(m + 2), *tolerance = weight + n + 2;
@@ -125,12 +126,17 @@ private:
             Real err = (m + n + 1) * numeric_limits<Real>::epsilon() * abs(line(m)[col]);
             weight[col] = 1;
             tolerance[col] = eps;
+            Real max_w = 1;
             for (int k = 0; k < count; ++k) {
                 int j = active[k];
                 if (j > n) break;
                 Real v = abs(selected[j]);
                 weight[j] = max(weight[j], w * v);
+                max_w = max(max_w, weight[j]);
                 if (j != col) tolerance[j] = max(tolerance[j], err * v);
+            }
+            if (!(max_w <= Real(1e100L))) {
+                for (int j = 0; j <= n; ++j) weight[j] = 1;
             }
         }
         for (int i = 0; i <= last; ++i) {
@@ -165,7 +171,13 @@ private:
                 if (col == -1) col = j;
                 else if (!budget) {
                     if (nonbasic[j] < nonbasic[col]) col = j;
-                } else if (weighted ? cost[j] * weight[col] < cost[col] * weight[j] : cost[j] < cost[col]) {
+                } else if (weighted) {
+                    Real lhs = cost[j] * weight[col], rhs = cost[col] * weight[j];
+                    bool better = isfinite(lhs) && isfinite(rhs)
+                                      ? lhs < rhs
+                                      : cost[j] / weight[j] < cost[col] / weight[col];
+                    if (better) col = j;
+                } else if (cost[j] < cost[col]) {
                     col = j;
                 }
             }

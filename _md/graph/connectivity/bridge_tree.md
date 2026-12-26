@@ -7,7 +7,7 @@ documentation_of: //graph/connectivity/bridge_tree.cpp
 無向グラフの二辺連結成分を縮約して、橋だけを辺に持つ森を作る。
 
 ## できること
-元グラフの頂点数を $V$、辺数を $E$ とする。自己ループを含めて $2E$ が `int` に収まる必要がある。
+元グラフの頂点数を $V$、辺数を $E$ とする。
 
 - `BridgeTree g(n)`
   頂点数 `n` のグラフを作る。$O(V)$

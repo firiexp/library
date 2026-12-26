@@ -10,7 +10,7 @@ using mint = modint<MOD>;
 
 template <class Mint = mint>
 class Factorial {
-    inline static vector<Mint> facts, factinv, invs;
+    inline static vector<Mint> facts, factinv;
 
     inline static uint mod = 0;
     inline static int limit = 0;
@@ -32,7 +32,6 @@ class Factorial {
             mod = Mint::get_mod();
             facts.assign(1, Mint(1));
             factinv.assign(1, Mint(1));
-            invs.clear();
             limit = 0;
         }
         if (n <= limit) return;
@@ -45,15 +44,9 @@ class Factorial {
         factinv.resize(last + 1);
         products<1>(facts, old - 1, last);
         ll x, y;
-        if (invs.empty() && extgcd<ll>(facts[last].value(), mod, x, y) == 1) {
+        if (extgcd<ll>(facts[last].value(), mod, x, y) == 1) {
             factinv[last] = Mint(x);
             products<-1>(factinv, last, old);
-        } else {
-            uint first = max(2U, uint(invs.size()));
-            invs.resize(last + 1);
-            invs[1] = 1;
-            for (uint i = first; i <= last; ++i) invs[i] = -Mint::raw(mod / i) * invs[mod % i];
-            for (uint i = old; i <= last; ++i) factinv[i] = factinv[i - 1] * invs[i];
         }
     }
 
@@ -86,7 +79,7 @@ public:
         k %= Mint::get_mod();
         if (!k) return 0;
         expand(k);
-        return invs.empty() ? facts[k - 1] * factinv[k] : invs[k];
+        return facts[k - 1] * factinv[k];
     }
     Mint operator[](int k) const { return fact(k); }
 

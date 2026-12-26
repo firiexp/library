@@ -7,7 +7,7 @@ documentation_of: //graph/connectivity/twoedgeconnectedcomponents.cpp
 無向グラフから橋を取り除いたときの連結成分を求める。非連結グラフや多重辺も扱う。
 
 ## できること
-頂点数を $V$、辺数を $E$ とする。自己ループを含めて $2E$ が `int` に収まる必要がある。
+頂点数を $V$、辺数を $E$ とする。
 
 - `TwoEdgeConnectedComponents g(n)`
   `n` 頂点のグラフを作る。$O(V)$

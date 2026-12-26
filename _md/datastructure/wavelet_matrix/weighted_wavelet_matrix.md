@@ -48,9 +48,9 @@ documentation_of: //datastructure/wavelet_matrix/weighted_wavelet_matrix.cpp
 - `U sum_less_equal(l, r, x)`
   区間 $[l, r)$ のうち `x` 以下の重み和を返す。$O(\log \sigma)$
 - `Cursor range_cursor(l, r)`
-  区間 $[l, r)$ の読み取り専用 Cursor を返す。空区間も指定できる。$O(1)$
+  区間 $[l, r)$ の読み取り専用 `Cursor` を返す。空区間も指定できる。$O(1)$
 - `Children split(cur)`
-  非葉 Cursor を値の小さい側 `low` と大きい側 `high` に分ける。$O(1)$
+  非葉 `Cursor` を値の小さい側 `low` と大きい側 `high` に分ける。$O(1)$
 - `cur.count()`, `cur.sum()`, `cur.info()`
   要素数、重み和、両者を持つ `CountSum` を返す。$O(1)$
 - `cur.empty()`, `cur.is_leaf()`
@@ -62,6 +62,7 @@ documentation_of: //datastructure/wavelet_matrix/weighted_wavelet_matrix.cpp
 重みの累積和とクエリの計算途中の和や差は `U` に収まる必要がある。
 `build_from_index` では `sorted_vals` を重複のない昇順に並べ、`idx` は `w` と同じ長さにする。位置 `i` の値は `sorted_vals[idx[i]]` となる。
 要素数と重み和をまとめて返す API の返り値 `CountSum` は、`count` と `sum` を持つ。
+生成元を再構築・代入・移動・破棄すると、取得済みの `Cursor` は無効になる。
 
 ## 例
 ```cpp
@@ -98,6 +99,5 @@ auto kth = a.empty() ? b.value() : a.value();
 ```
 
 ## 実装上の補足
-- 値は内部で座標圧縮して扱う。`count_sum_less_index` と `count_less_index` は値から添字を求める二分探索を省ける。
-- 圧縮後の添字の下位3ビット以上を除いても、同じ上位ビットを持つ要素がどの組でも24個以下なら、下位ビットに対応する段の表を省く。省いた段では各組の要素を元の順に直接調べる。
-- Cursor は生成元の再構築・代入・move・破棄で無効になる。$K$ 区間を同時に辿ると $O(K \log \sigma)$。
+値は内部で座標圧縮して扱い、`count_sum_less_index` と `count_less_index` は二分探索を省ける。
+末端の組の要素数が十分小さいときは下位段の表を省いて直接走査する。$K$ 区間を `Cursor` で同時にたどると $O(K \log \sigma)$。

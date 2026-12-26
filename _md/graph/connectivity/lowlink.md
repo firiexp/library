@@ -7,7 +7,7 @@ documentation_of: //graph/connectivity/lowlink.cpp
 無向グラフの関節点と橋を列挙する。非連結グラフや多重辺も扱う。
 
 ## できること
-頂点数を $V$、辺数を $E$ とする。自己ループを除いた辺数の2倍が `int` に収まる必要がある。
+頂点数を $V$、辺数を $E$ とする。
 
 - `LowLink g(n)`
   `n` 頂点のグラフを作る。$O(V)$

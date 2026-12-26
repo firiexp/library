@@ -79,4 +79,14 @@ int main() {
     for (int i = 0; i < 512; ++i) large.set(n - i - 1, -1);
     assert(large.count(0, n) == 513);
     assert(large.count(n - 513, n) == 1);
+#ifdef __SIZEOF_INT128__
+    vector<__int128> wide(1024);
+    for (int i = 0; i < 1024; ++i) wide[i] = (__int128(i) << 64) | 1;
+    PointSetRangeDistinct<__int128> wide_ds(wide);
+    assert(wide_ds.count(0, 1024) == 1024);
+    wide_ds.set(500, (__int128(0) << 64) | 1);
+    assert(wide_ds.count(0, 1024) == 1023);
+    assert(wide_ds.count(1, 1024) == 1023);
+    assert(wide_ds.count(1, 501) == 500);
+#endif
 }

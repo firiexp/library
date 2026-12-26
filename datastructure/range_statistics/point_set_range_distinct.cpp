@@ -128,7 +128,7 @@ class PointSetRangeDistinct {
     static constexpr int block = 512;
     static constexpr int dense_limit = sizeof(Counted) / sizeof(int);
     vector<T> values;
-    conditional_t<is_integral_v<T>, HashMap<T, int>, map<T, int>> positions;
+    conditional_t<is_integral_v<T> && sizeof(T) <= 8, HashMap<T, int>, map<T, int>> positions;
     Trie<false> indices;
     vector<int> previous, successor;
     vector<Histogram> sparse;
@@ -175,7 +175,7 @@ public:
     explicit PointSetRangeDistinct(const vector<T>& a)
         : values(a), previous(a.size(), -1), successor(a.size(), a.size()),
           sparse(a.size() / block + 1), dense(sparse.size()) {
-        assert(a.size() <= INT_MAX);
+        assert(a.size() <= size_t(numeric_limits<int>::max()));
         int n = a.size();
         indices.nodes.reserve(n);
         for (int i = 0; i < n; ++i) {
@@ -203,7 +203,7 @@ public:
         for (int i = 0; i < n; ++i) if (previous[i] < 0) add(i, 0);
         for (int i = 0; i < n; ++i) if (successor[i] < n) add(successor[i], bucket(i));
         for (int j = 1; j <= blocks; ++j)
-            if (!dense[j].size()) sparse[j].root = sparse[j].collapse(INT_MAX);
+            if (!dense[j].size()) sparse[j].root = sparse[j].collapse(numeric_limits<int>::max());
     }
 
     void set(int i, const T& x) {

@@ -2,6 +2,7 @@
 title: 重み付きUnionFind(Weighted Union Find)
 documentation_of: //datastructure/unionfind/weightedunionfind.cpp
 ---
+
 ## 説明
 同じ集合に属する頂点間のポテンシャルの差を管理する。
 新しい制約が既存の差と矛盾するかを判定できる。
@@ -9,7 +10,7 @@ documentation_of: //datastructure/unionfind/weightedunionfind.cpp
 ## できること
 頂点数を $N$、頂点 `v` のポテンシャルを $f(v)$ とする。
 `G` はポテンシャルを表す群で、積 `op`、逆元 `inv`、単位元 `e` を定義する。積は可換でなくてもよい。
-以下では群演算と `G::T` の等値比較を $O(1)$ とする。
+以下では群演算を $O(1)$ とする。
 
 - `WeightedUnionFind<G> uf(n)`
   頂点数 `n` の Union-Find を作る。時間・領域ともに $O(N)$

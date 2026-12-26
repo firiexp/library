@@ -118,10 +118,33 @@ namespace gen_sp_detail {
         }
     };
 
-    template<class T>
+    template<class T, bool Integral = is_integral_v<T> && !is_same_v<T, bool> && sizeof(T) <= 8>
     struct Queue {
         using Entry = pair<T, int>;
-        static constexpr bool integral = is_integral_v<T> && sizeof(T) <= 8;
+        vector<Entry> heap;
+        struct Later {
+            bool operator()(const Entry &a, const Entry &b) const { return a.first > b.first; }
+        };
+
+        void push(int v, T d, const vector<T> &) {
+            heap.emplace_back(d, v);
+            push_heap(heap.begin(), heap.end(), Later{});
+        }
+
+        int pop(const vector<T> &dist) {
+            while (!heap.empty()) {
+                pop_heap(heap.begin(), heap.end(), Later{});
+                auto [d, v] = heap.back();
+                heap.pop_back();
+                if (dist[v] == d) return v;
+            }
+            return -1;
+        }
+    };
+
+    template<class T>
+    struct Queue<T, true> {
+        using Entry = pair<T, int>;
         vector<Entry> heap;
         unique_ptr<RadixQueue<T>> radix;
         struct Later {
@@ -129,25 +152,23 @@ namespace gen_sp_detail {
         };
 
         void push(int v, T d, const vector<T> &dist) {
-            if constexpr (integral) {
-                if (!radix && heap.size() >= 64) {
-                    radix = make_unique<RadixQueue<T>>();
-                    for (auto [w, u] : heap) {
-                        if (dist[u] == w) radix->push(u, w);
-                    }
-                    heap.clear();
+            if (!radix && heap.size() >= 64) {
+                radix = make_unique<RadixQueue<T>>();
+                for (auto [w, u] : heap) {
+                    if (dist[u] == w) radix->push(u, w);
                 }
-                if (radix) {
-                    radix->push(v, d, dist[v]);
-                    return;
-                }
+                heap.clear();
+            }
+            if (radix) {
+                radix->push(v, d, dist[v]);
+                return;
             }
             heap.emplace_back(d, v);
             push_heap(heap.begin(), heap.end(), Later{});
         }
 
         int pop(const vector<T> &dist) {
-            if constexpr (integral) if (radix) return radix->pop(dist);
+            if (radix) return radix->pop(dist);
             while (!heap.empty()) {
                 pop_heap(heap.begin(), heap.end(), Later{});
                 auto [d, v] = heap.back();

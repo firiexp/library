@@ -292,6 +292,7 @@ private:
 
     template<bool Sum>
     CountSum equal(int l, int r, const T &x) const {
+        assert(0 <= l && l <= r && r <= n);
         int i = bound(x);
         if (i == (int)vals.size() || x < vals[i]) return {0, U()};
         return query<Sum, true>(l, r, i);
@@ -409,6 +410,7 @@ public:
     U sum_equal(int l, int r, const T &x) const { return count_sum_equal(l, r, x).sum; }
 
     CountSum range_count_sum(int l, int r, const T &lower, const T &upper) const {
+        assert(0 <= l && l <= r && r <= n);
         if (l >= r || !(lower < upper)) return {0, U()};
         auto hi = count_sum_less(l, r, upper);
         auto lo = count_sum_less(l, r, lower);
@@ -416,6 +418,7 @@ public:
     }
 
     bool prev_value(int l, int r, const T &upper, T &res) const {
+        assert(0 <= l && l <= r && r <= n);
         if (l >= r) return false;
         int k = count_less(l, r, upper);
         if (!k) return false;
@@ -424,6 +427,7 @@ public:
     }
 
     bool next_value(int l, int r, const T &lower, T &res) const {
+        assert(0 <= l && l <= r && r <= n);
         if (l >= r) return false;
         int k = count_less(l, r, lower);
         if (k == r - l) return false;
@@ -432,6 +436,7 @@ public:
     }
 
     int range_freq(int l, int r, const T &lower, const T &upper) const {
+        assert(0 <= l && l <= r && r <= n);
         if (l >= r || !(lower < upper)) return 0;
         return count_less(l, r, upper) - count_less(l, r, lower);
     }

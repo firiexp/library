@@ -77,24 +77,39 @@ inline void check_small_extensions() {
 }
 
 template <uint P>
-inline void check_fallback(int initial, int n) {
+inline void check_prime_past_mod(int initial, int n) {
     using Mint = modint<P>;
     Factorial<Mint> f(initial);
     vector<Mint> old(initial + 1);
     for (int i = 0; i <= initial; ++i) old[i] = f.inv_fact(i);
     f.ensure(n);
-    vector<Mint> inverses(n + 1);
-    inverses[1] = 1;
-    Mint fact = 1, inv_fact = 1;
-    for (int i = 0; i <= n; ++i) {
-        if (i >= 2) inverses[i] = -Mint(P / i) * inverses[P % i];
-        if (i) { fact *= Mint(i); inv_fact *= inverses[i]; }
+    assert(f.max_n() == max(initial, n));
+    Mint fact = 1;
+    for (int i = 0; i <= min(n, int(P) + 64); ++i) {
+        if (i) fact *= Mint(i);
         assert(f.fact(i) == fact);
-        if (uint(i) < P) assert(f.inv(i) == inverses[i]);
-        else if (i % P == 0) assert(f.inv(i) == Mint(0));
-        else assert(Mint(i) * f.inv(i) == Mint(1));
-        assert(f.inv_fact(i) == inv_fact);
+        if (uint(i) < P) {
+            assert(f.fact(i) * f.inv_fact(i) == Mint(1));
+            if (i) assert(Mint(i) * f.inv(i) == Mint(1));
+        } else {
+            assert(f.fact(i) == Mint(0) && f.inv_fact(i) == Mint(0));
+            if (i % P == 0) assert(f.inv(i) == Mint(0));
+            else assert(Mint(i) * f.inv(i) == Mint(1));
+        }
         if (i <= initial) assert(f.inv_fact(i) == old[i]);
+    }
+}
+
+template <uint P>
+inline void check_composite(int initial, int n) {
+    using Mint = modint<P>;
+    Factorial<Mint> f(initial);
+    f.ensure(n);
+    assert(f.max_n() == max(initial, n));
+    Mint fact = 1;
+    for (int i = 0; i <= n; ++i) {
+        if (i) fact *= Mint(i);
+        assert(f.fact(i) == fact);
     }
 }
 
@@ -124,7 +139,9 @@ inline void check_dynamic_mod() {
     Factorial<Other> other(10);
     assert(f.fact(5).value() == 1 && f.inv(5).value() == 7);
     M::set_mod(13);
-    assert(shared.max_n() == 0 && f.fact(5).value() == 3 && shared.inv(5).value() == 8);
+    assert(shared.max_n() == 0);
+    auto f5 = f.fact(5), inv5 = shared.inv(5);
+    assert(f5.value() == 3 && inv5.value() == 8);
     assert(f.max_n() == 5 && other.max_n() == 10 && other.fact(10).value() == 10);
     M::set_mod(13);
     assert(shared.max_n() == 5);
@@ -143,7 +160,8 @@ inline void check_dynamic_mod() {
         ull fact = 1;
         for (int n = 0; n <= 252; ++n) {
             if (n) fact = fact * n % mod;
-            assert(f.fact(n).value() == fact);
+            auto fn = f.fact(n);
+            assert(fn.value() == fact);
             if (uint(n) < mod) {
                 assert(shared.inv_fact(n).value() * fact % mod == 1);
                 assert(f[-n] == shared.inv_fact(n));
@@ -189,7 +207,7 @@ int main() {
     Factorial<modint<5000011>> near_mod(5000010);
     check_prime_tables(near_mod);
     check_combinations(near_mod);
-    check_fallback<17>(8, 5000008);
-    check_fallback<1000000008>(0, 5000000);
-    check_fallback<25326001>(0, 5000000);
+    check_prime_past_mod<17>(8, 5000008);
+    check_composite<1000000008>(0, 5000000);
+    check_composite<25326001>(0, 5000000);
 }

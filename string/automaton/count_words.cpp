@@ -31,13 +31,19 @@ class DFAWordCounter {
             bool sparse = active.size() * W < size_t(s);
             if (sparse) {
                 for (auto [v, x] : active)
-                    for (int to : a.next[v]) if (to >= 0) {
-                        if (!next[to]) touched.push_back(to);
-                        next[to] += x;
+                    for (int to : a.next[v]) {
+                        assert(-1 <= to && to < s);
+                        if (to >= 0) {
+                            if (!next[to]) touched.push_back(to);
+                            next[to] += x;
+                        }
                     }
             } else {
                 for (auto [v, x] : active)
-                    for (int to : a.next[v]) if (to >= 0) next[to] += x;
+                    for (int to : a.next[v]) {
+                        assert(-1 <= to && to < s);
+                        if (to >= 0) next[to] += x;
+                    }
             }
             active.clear();
             Wide total = 0;
@@ -75,8 +81,10 @@ class DFAWordCounter {
         if (W > 4 && terms > 32) {
             start.push_back(0);
             for (int v : order) {
-                for (int to : a.next[v])
+                for (int to : a.next[v]) {
+                    assert(-1 <= to && to < s);
                     if (to >= 0 && !next[to + 1]++) edges.emplace_back(to + 1, 0);
+                }
                 for (size_t j = start.back(); j < edges.size(); ++j)
                     edges[j].second = exchange(next[edges[j].first], 0);
                 start.push_back(edges.size());
@@ -91,7 +99,10 @@ class DFAWordCounter {
             if (start.empty()) {
                 for (int v : order) {
                     Wide value = 0;
-                    for (int to : a.next[v]) value += dp[to + 1];
+                    for (int to : a.next[v]) {
+                        assert(-1 <= to && to < s);
+                        value += dp[to + 1];
+                    }
                     next[v + 1] = value % ntt_mod;
                 }
             } else {
@@ -116,12 +127,14 @@ class DFAWordCounter {
         for (size_t i = 0; i < order.size(); ++i) {
             int v = order[i], d = 0, dest = -1;
             accept |= bool(a.accept[v]);
-            for (int to : a.next[v]) if (to >= 0) {
-                assert(to < int(a.next.size()));
-                if (d && dest != to) path = false;
-                dest = to;
-                ++d;
-                if (!exchange(seen[to], 1)) order.push_back(to);
+            for (int to : a.next[v]) {
+                assert(-1 <= to && to < int(a.next.size()));
+                if (to >= 0) {
+                    if (d && dest != to) path = false;
+                    dest = to;
+                    ++d;
+                    if (!exchange(seen[to], 1)) order.push_back(to);
+                }
             }
             if (path) {
                 seq.push_back(product);
@@ -149,7 +162,7 @@ class DFAWordCounter {
 
     DFAWordCounter(const DFA<W>& a, ll n) {
         if (a.initial == -1) return;
-        assert(a.next.size() == a.accept.size() && a.next.size() < INT_MAX);
+        assert(a.next.size() == a.accept.size() && a.next.size() < size_t(numeric_limits<int>::max()));
         int s = a.next.size();
         assert(0 <= a.initial && a.initial < s);
         if (none_of(a.accept.begin(), a.accept.end(), [](char x) { return x; })) return;
@@ -280,7 +293,7 @@ class DFAWordCounter {
     friend mint count_words(const DFA<V>&, ll);
 
 public:
-    explicit DFAWordCounter(const DFA<W>& a) : DFAWordCounter(a, LLONG_MAX) {}
+    explicit DFAWordCounter(const DFA<W>& a) : DFAWordCounter(a, numeric_limits<ll>::max()) {}
 
     mint count(ll n) const {
         assert(n >= 0);
@@ -297,11 +310,13 @@ template<int W>
 inline mint count_words(const DFA<W>& a, ll n) {
     assert(n >= 0);
     if (a.initial == -1) return mint(0);
+    assert(a.next.size() == a.accept.size());
     assert(unsigned(a.initial) < a.accept.size());
     if (n == 0) return mint(bool(a.accept[a.initial]));
     if (a.next.size() == 1) {
+        for (int to : a.next[0]) assert(to == -1 || to == 0);
         if (!a.accept[0]) return mint(0);
-        return mint(W - count(a.next[0].begin(), a.next[0].end(), -1)).pow(n);
+        return mint(int(W - count(a.next[0].begin(), a.next[0].end(), -1))).pow(n);
     }
     return DFAWordCounter<W>(a, n).count(n);
 }

@@ -7,8 +7,8 @@ struct SparseTable {
 
 private:
     int n = 0, shift = 0, blocks = 0;
-    shared_ptr<T[]> table;
-    size_t edge = 0, base = 0;
+    unique_ptr<T[]> table;
+    size_t used = 0, cap = 0, edge = 0, base = 0;
 
     static int top_bit(unsigned x) {
 #if defined(__GNUC__) || defined(__clang__)
@@ -35,19 +35,43 @@ private:
 public:
     SparseTable() = default;
     explicit SparseTable(const vector<T>& v) { build(v); }
+    SparseTable(const SparseTable& o)
+        : n(o.n), shift(o.shift), blocks(o.blocks), used(o.used), cap(o.used), edge(o.edge), base(o.base) {
+        if (used) {
+            table.reset(new T[used]);
+            copy_n(o.table.get(), used, table.get());
+        }
+    }
+    SparseTable(SparseTable&&) noexcept = default;
+    SparseTable& operator=(const SparseTable& o) {
+        if (this == &o) return *this;
+        SparseTable tmp(o);
+        *this = std::move(tmp);
+        return *this;
+    }
+    SparseTable& operator=(SparseTable&&) noexcept = default;
 
     void build(const vector<T>& v) {
         assert(v.size() <= size_t(numeric_limits<int>::max()));
         n = v.size();
-        table.reset();
-        if (!n) return;
+        if (!n) {
+            table.reset();
+            used = cap = 0;
+            return;
+        }
         int k = top_bit(n);
         shift = n <= 16384 ? k : top_bit(k);
         blocks = n >> shift;
         edge = offset(n, shift);
         base = offset(n, shift + 1);
         int levels = top_bit(blocks) + 1;
-        table.reset(new T[base + (levels > 1 ? offset(blocks, levels) : 0)]);
+        size_t need = base + (levels > 1 ? offset(blocks, levels) : 0);
+        if (need > cap) {
+            table.reset();
+            table.reset(new T[need]);
+            cap = need;
+        }
+        used = need;
         copy(v.begin(), v.end(), table.get());
         build_table(table.get(), n, shift + 1);
         if (levels == 1) return;

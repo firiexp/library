@@ -8,6 +8,9 @@ class WeightedUnionFind {
     vector<T> weights;
     int components;
 
+#if defined(__GNUC__) || defined(__clang__)
+    __attribute__((noinline))
+#endif
     int compress(int a, int p) {
         int r = uni[p];
         if (uni[r] >= 0) r = compress(p, r);
@@ -74,13 +77,22 @@ public:
 
     optional<T> try_diff(int x, int y) {
         if (!same(x, y)) return nullopt;
+        if (x == y) return G::e();
+        if (uni[x] < 0) return weights[y];
+        if (uni[y] < 0) return G::inv(weights[x]);
         return G::op(G::inv(weights[x]), weights[y]);
     }
 
     T diff(int x, int y) {
-        auto d = try_diff(x, y);
-        assert(d);
-        return *d;
+        assert(0 <= x && x < int(uni.size()) && 0 <= y && y < int(uni.size()));
+        if (x == y) return G::e();
+        if (uni[x] != uni[y] || uni[x] < 0) {
+            [[maybe_unused]] bool ok = root(x) == root(y);
+            assert(ok);
+        }
+        if (uni[x] < 0) return weights[y];
+        if (uni[y] < 0) return G::inv(weights[x]);
+        return G::op(G::inv(weights[x]), weights[y]);
     }
 };
 

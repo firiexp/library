@@ -60,17 +60,27 @@ struct ChuLiuEdmonds {
                 break;
             }
         }
+#ifdef __SIZEOF_INT128__
         using Sum = conditional_t<is_integral_v<T> && sizeof(T) <= 8, __int128,
                     conditional_t<is_same_v<T, __int128>, unsigned __int128, T>>;
+#else
+        using Sum = T;
+#endif
         Sum total = T(0);
         for (int v = 0; v < n; ++v) if (v != root) total += edges[best[v]].cost;
+#ifdef __SIZEOF_INT128__
         if constexpr (is_integral_v<T> && sizeof(T) <= 8) assert(Sum(T(total)) == total);
+#endif
         return {true, T(total), std::move(parent), std::move(best)};
     }
 
 private:
+#ifdef __SIZEOF_INT128__
     using Key = conditional_t<is_integral_v<T> && sizeof(T) <= 8, unsigned long long,
                 conditional_t<is_same_v<T, __int128>, unsigned __int128, T>>;
+#else
+    using Key = conditional_t<is_integral_v<T> && sizeof(T) <= 8, unsigned long long, T>;
+#endif
     struct Node {
         Key delta;
         int edge, child, next;

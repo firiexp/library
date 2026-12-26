@@ -19,8 +19,8 @@ inline int popcount(unsigned long long x) {
 #if FIRIEXP_HAS_X86_SIMD
     if (FIRIEXP_SIMD_HAS_POPCNT()) {
         unsigned long long result;
-        __asm__("popcnt{q %1, %0| %0, %1}"
-                : "=r"(result) : "r"(x) : "cc");
+        __asm__ volatile("popcnt{q %1, %0| %0, %1}"
+                         : "=r"(result) : "r"(x) : "cc");
         return (int)result;
     }
 #endif
@@ -33,10 +33,10 @@ inline void popcount_pair(unsigned long long x,
 #if FIRIEXP_HAS_X86_SIMD
     if (FIRIEXP_SIMD_HAS_POPCNT()) {
         unsigned long long x_result, y_result;
-        __asm__("popcnt{q %1, %0| %0, %1}"
-                : "=r"(x_result) : "r"(x) : "cc");
-        __asm__("popcnt{q %1, %0| %0, %1}"
-                : "=r"(y_result) : "r"(y) : "cc");
+        __asm__ volatile("popcnt{q %1, %0| %0, %1}"
+                         : "=r"(x_result) : "r"(x) : "cc");
+        __asm__ volatile("popcnt{q %1, %0| %0, %1}"
+                         : "=r"(y_result) : "r"(y) : "cc");
         x_count = (int)x_result;
         y_count = (int)y_result;
         return;
@@ -53,14 +53,19 @@ inline void rank1_pair(const unsigned long long *row,
     l1 = row_pref[l >> 6];
     r1 = row_pref[r >> 6];
     auto bits = [&](int p) { return row[p >> 6] & ((1ULL << (p & 63)) - 1); };
-    if (UsePopcount && (Padded || ((l & 63) && (r & 63)))) {
-        int x, y;
-        popcount_pair(bits(l), bits(r), x, y);
-        l1 += x;
-        r1 += y;
+    if constexpr (UsePopcount) {
+        if (Padded || ((l & 63) && (r & 63))) {
+            int x, y;
+            popcount_pair(bits(l), bits(r), x, y);
+            l1 += x;
+            r1 += y;
+        } else {
+            if (l & 63) l1 += popcount(bits(l));
+            if (r & 63) r1 += popcount(bits(r));
+        }
     } else {
-        if (Padded || (l & 63)) l1 += UsePopcount ? popcount(bits(l)) : count_bits(bits(l));
-        if (Padded || (r & 63)) r1 += UsePopcount ? popcount(bits(r)) : count_bits(bits(r));
+        if (Padded || (l & 63)) l1 += count_bits(bits(l));
+        if (Padded || (r & 63)) r1 += count_bits(bits(r));
     }
 }
 
