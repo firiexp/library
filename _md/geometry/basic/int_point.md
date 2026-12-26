@@ -4,32 +4,26 @@ documentation_of: //geometry/basic/int_point.cpp
 ---
 
 ## 説明
-整数幾何で共通に使う2次元の点を表す。
+整数座標を持つ平面上の点を表す。
 
 ## できること
-- `IntPoint(x, y)`：`long long` の座標 `x`, `y` を持つ点を作る。引数なしなら原点
-- `p.x`, `p.y`：各座標を取得・変更する
-- `p < q`：`x`, `y` の辞書順で比較する
-- `p == q`, `p != q`：座標の一致・不一致を返す
-- `p + q`, `p - q`, `p += q`, `p -= q`：座標ごとに加減算する
-- `-p`：両座標の符号を反転した点を返す
-- `long long cross_ll(IntPoint a, IntPoint b, IntPoint c)`：ベクトル `a -> b` と `a -> c` の外積を `long long` で計算して返す
-- `__int128 cross_i128(IntPoint a, IntPoint b, IntPoint c)`：同じ外積を `__int128` で計算して返す
+- `IntPoint(x, y)` は `long long` の座標 `x`、`y` を持つ点を作る。引数なしなら原点を作る。$O(1)$
+- `p.x`、`p.y` で各座標を読み書きする。$O(1)$
+- `p < q` は $x$ 座標を比べ、等しければ $y$ 座標を比べる。$O(1)$
+- `p == q`、`p != q` は座標の一致、不一致を返す。$O(1)$
+- `p + q`、`p - q` は座標ごとに加減算した点を返す。$O(1)$
+- `p += q`、`p -= q` は加減算の結果で `p` を更新する。$O(1)$
+- `-p` は両座標の符号を反転した点を返す。$O(1)$
+- `cross_ll(a, b, c)` はベクトル $b-a$ と $c-a$ の外積を返す。差、積、外積が `long long` に収まる範囲で使う。$O(1)$
+- `cross_i128(a, b, c)` は同じ外積を `__int128` で計算して返す。各座標の絶対値が $10^{18}$ 以下なら使える。$O(1)$
 
 ## 使い方
-整数凸包・最近点対・最遠点対・ミンコフスキー和には `vector<IntPoint>` を渡す。
-座標範囲の制約は各アルゴリズムの説明に従う。
-
-```cpp
-IntPoint p{1, 2}, q{3, 4};
-IntPoint sum = p + q;
-auto [x, y] = sum;
-```
-
-`cross_ll` は差分・積・外積が `long long` に収まる範囲で使う。
-`cross_i128` は差分を取る前に型を広げ、各座標の絶対値 $10^{18}$ 以下で使える。
+`cross_i128` はコンパイラが `__SIZEOF_INT128__` を定義する環境で使える。
+凸包、最近点対、最遠点対、ミンコフスキー和を求めるときは `vector<IntPoint>` を渡す。座標の範囲は各アルゴリズムの説明に従う。
 
 ```cpp
 IntPoint a{0, 0}, b{3, 0}, c{0, 4};
-long long area2 = cross_ll(a, b, c);
+IntPoint sum = b + c;
+auto [x, y] = sum;  // x = 3, y = 4
+long long area2 = cross_ll(a, b, c);  // 12
 ```

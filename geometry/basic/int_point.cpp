@@ -23,11 +23,13 @@ inline long long cross_ll(IntPoint a, IntPoint b, IntPoint c) {
     return bx * cy - by * cx;
 }
 
+#ifdef __SIZEOF_INT128__
 inline __int128 cross_i128(IntPoint a, IntPoint b, IntPoint c) {
     __int128 bx = __int128(b.x) - a.x, by = __int128(b.y) - a.y;
     __int128 cx = __int128(c.x) - a.x, cy = __int128(c.y) - a.y;
     return bx * cy - by * cx;
 }
+#endif
 
 #endif
 
