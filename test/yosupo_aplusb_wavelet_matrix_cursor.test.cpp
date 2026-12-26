@@ -3,13 +3,12 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../util/basic/fastio.cpp"
 #include "../datastructure/wavelet_matrix/wavelet_matrix.cpp"
 #include "../datastructure/wavelet_matrix/weighted_wavelet_matrix.cpp"
 #include "../datastructure/wavelet_matrix/dynamic_weighted_wavelet_matrix.cpp"
 
 template<class T>
-T kth(const WaveletMatrix<T> &wm, const vector<pair<int, int>> &ranges, int k) {
+inline T kth(const WaveletMatrix<T> &wm, const vector<pair<int, int>> &ranges, int k) {
     vector<typename WaveletMatrix<T>::Cursor> cursors;
     for (auto [l, r] : ranges) cursors.push_back(wm.range_cursor(l, r));
     while (!cursors[0].is_leaf()) {
@@ -28,7 +27,7 @@ T kth(const WaveletMatrix<T> &wm, const vector<pair<int, int>> &ranges, int k) {
 }
 
 template<class T>
-void check_leaves(const WaveletMatrix<T> &wm, int l, int r, const vector<T> &values) {
+inline void check_leaves(const WaveletMatrix<T> &wm, int l, int r, const vector<T> &values) {
     using Cursor = typename WaveletMatrix<T>::Cursor;
     auto visit = [&](auto &&self, Cursor cur) -> vector<T> {
         assert(cur.empty() == (cur.count() == 0));
@@ -47,7 +46,7 @@ void check_leaves(const WaveletMatrix<T> &wm, int l, int r, const vector<T> &val
     assert(visit(visit, wm.range_cursor(l, r)) == expected);
 }
 
-void self_check() {
+inline void self_check() {
     WaveletMatrix<int> empty;
     assert(empty.range_cursor(0, 0).empty() && empty.range_cursor(0, 0).is_leaf());
     mt19937 rng(27);
@@ -81,7 +80,7 @@ void self_check() {
             check_leaves(wm, 0, n, v);
             auto copy = wm;
             check_leaves(copy, 0, n, v);
-            auto moved = move(copy);
+            auto moved = std::move(copy);
             check_leaves(moved, 0, n, v);
             wm.build({});
             assert(wm.range_cursor(0, 0).empty());
@@ -94,7 +93,7 @@ void self_check() {
 }
 
 template<class Matrix>
-void check_queries(const Matrix& wm, const vector<long long>& v) {
+inline void check_queries(const Matrix& wm, const vector<long long>& v) {
     int n = v.size();
     for (int l = 0; l <= n; ++l) {
         for (int r = l; r <= n; ++r) {
@@ -125,7 +124,7 @@ void check_queries(const Matrix& wm, const vector<long long>& v) {
     }
 }
 
-void check_common_queries() {
+inline void check_common_queries() {
     for (vector<long long> v : {vector<long long>{}, {2, 2}, {LLONG_MIN, 2, -1, LLONG_MAX, 2}}) {
         vector<int> w(v.size(), 1);
         WaveletMatrix<long long> wm(v);
@@ -145,7 +144,71 @@ void check_common_queries() {
     }
 }
 
+inline void check_digits() {
+    WaveletMatrix<int> wm;
+    mt19937 rng(1234);
+    for (int m : {1, 2, 3, 4, 5, 15, 16, 17, 63, 64, 65, 4095, 4096, 4097, 8193, 65537}) {
+        vector<int> vals(m);
+        iota(vals.begin(), vals.end(), -m / 2);
+        wm.build_from_index({}, vals);
+        assert(wm.range_cursor(0, 0).empty());
+        assert(wm.top_k_freq(0, 0, 1).empty());
+        for (int n : {63, 64, 65, 257}) {
+            vector<int> idx(n), a(n);
+            for (int i = 0; i < n; ++i) {
+                idx[i] = i < n / 2 ? m - 1 : int(rng() % m);
+                a[i] = vals[idx[i]];
+            }
+            wm.build_from_index(idx, vals);
+            if (n == 64) check_leaves(wm, 0, n, a);
+            for (int l : {0, 1, n / 2, n - 1}) {
+                vector<int> b(a.begin() + l, a.end());
+                sort(b.begin(), b.end());
+                for (int k = 0; k < n - l; ++k) {
+                    int x = b[k];
+                    assert(kth(wm, {{l, n}}, k) == x);
+                    assert(wm.kth_smallest(l, n, k) == x);
+                    assert(wm.count_less(l, n, x) == lower_bound(b.begin(), b.end(), x) - b.begin());
+                    assert(wm.freq(l, n, x) == count(b.begin(), b.end(), x));
+                    assert(wm.count_less_equal(l, n, x) == upper_bound(b.begin(), b.end(), x) - b.begin());
+                }
+                int x = b[b.size() / 2], y = -100000;
+                bool expected = count(b.begin(), b.end(), x) > (n - l) / 2;
+                bool ok = wm.majority(l, n, y);
+                assert(ok == expected && y == (ok ? x : -100000));
+            }
+        }
+    }
+    for (int m : {4, 16, 64, 256, 1024, 4096, 4097}) {
+        vector<int> vals(m);
+        iota(vals.begin(), vals.end(), -42);
+        for (int n : {64, 128, 192, 256, 320, 384, 385}) {
+            vector<int> idx(n, m - 1);
+            wm.build_from_index(idx, vals);
+            assert(wm.kth_smallest(0, n, n - 1) == vals.back());
+            for (int &i : idx) i = rng() % m;
+            wm.build_from_index(idx, vals);
+            auto copy = wm;
+            wm.build({});
+            for (int l : {0, 1, 32, n - 64, n - 1}) {
+                for (int r : {l + 1, min(l + 63, n), max(l + 1, n - 1), n}) {
+                    vector<int> b(idx.begin() + l, idx.begin() + r);
+                    sort(b.begin(), b.end());
+                    for (int k = 0; k < r - l; ++k) {
+                        assert(copy.kth_smallest(l, r, k) == vals[b[k]]);
+                        assert(copy.kth_largest(l, r, k) == vals[b[r - l - 1 - k]]);
+                    }
+                }
+            }
+        }
+    }
+    WaveletMatrix<bool> bits({true, false, true});
+    auto ch = bits.split(bits.range_cursor(0, 3));
+    assert(!ch.low.value() && ch.high.value());
+}
+
 int main() {
+    check_digits();
     check_common_queries();
     self_check();
 }
