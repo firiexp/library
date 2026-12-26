@@ -1,6 +1,9 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/enumerate_primes"
 
 #include <algorithm>
+#include <cassert>
+#include <iterator>
+#include <limits>
 #include <cmath>
 #include <vector>
 #include <array>

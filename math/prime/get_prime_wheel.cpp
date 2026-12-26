@@ -1,15 +1,17 @@
 #ifndef FIRIEXP_LIBRARY_MATH_PRIME_GET_PRIME_WHEEL_CPP
 #define FIRIEXP_LIBRARY_MATH_PRIME_GET_PRIME_WHEEL_CPP
 
+#include "../../util/internal/simd.cpp"
+
 struct PrimeWheelSieve {
-    static constexpr int wheel[8]  = {4, 2, 4, 2, 4, 6, 2, 6};
-    static constexpr int wheel2[8] = {7, 11, 13, 17, 19, 23, 29, 31};
-    static constexpr int wheel_sum[30] = {
+    inline static constexpr int wheel[8]  = {4, 2, 4, 2, 4, 6, 2, 6};
+    inline static constexpr int wheel2[8] = {7, 11, 13, 17, 19, 23, 29, 31};
+    inline static constexpr int wheel_sum[30] = {
         0, 0, 0, 0, 0, 0, 1, 1, 1, 1,
         2, 2, 3, 3, 3, 3, 4, 4, 5, 5,
         5, 5, 6, 6, 6, 6, 6, 6, 7, 7
     };
-    static constexpr int off64[64] = {
+    inline static constexpr int off64[64] = {
           0,  4,  6, 10, 12, 16, 22, 24,
          30, 34, 36, 40, 42, 46, 52, 54,
          60, 64, 66, 70, 72, 76, 82, 84,
@@ -20,165 +22,240 @@ struct PrimeWheelSieve {
         210,214,216,220,222,226,232,234
     };
 
-    // old 1-based
-    static inline int f(long long n) { return (n - 1) / 30 * 8 + wheel_sum[(n - 1) % 30]; }
-    static inline int g(int n) { return ((n - 1) >> 3) * 30 + wheel2[(n - 1) & 7]; }
+    static constexpr int f(long long n) {
+        if (n < 7) return 0;
+        long long t = (n - 1) / 30 * 8 + wheel_sum[(n - 1) % 30];
+        assert(t <= numeric_limits<int>::max());
+        return int(t);
+    }
 
-    // internal 0-based
-    static inline int f0(int n) { return f(n) - 1; }
-    static inline int g0(int n) { return (n >> 3) * 30 + wheel2[n & 7]; }
+    static int g0(int n) {
+        assert(0 <= n && n < f(numeric_limits<int>::max()));
+        return (n >> 3) * 30 + wheel2[n & 7];
+    }
+
+    static int f0(int n) { return f(n) - 1; }
+    static int g(int n) {
+        assert(n > 0);
+        return g0(n - 1);
+    }
 
     int count = 0;
     vector<int> primes;
     vector<int> picked;
 
 private:
-    static void build_sieve(int M, vector<unsigned long long>& sieve, int& n0) {
-        if (M < 7) {
-            n0 = -1;
-            sieve.clear();
+    using Word = unsigned long long;
+
+    template<int from, int to, int period>
+    struct Filter {
+        unsigned char data[period];
+        constexpr Filter() : data{} {
+            for (auto &x : data) x = 255;
+            for (int i = from; i < to; ++i) {
+                int p = wheel2[i];
+                for (int q : wheel2) {
+                    int t = f(p * q) - 1;
+                    for (int j = (t >> 3) % p; j < period; j += p) data[j] &= ~(1 << (t & 7));
+                }
+            }
+        }
+    };
+
+    static void reset(unsigned char *s, int l, int n) {
+        constexpr int p = 7 * 11 * 13 * 17, q = 19 * 23 * 29;
+        static constexpr Filter<0, 4, p> f;
+        static constexpr Filter<4, 7, q> g;
+        int i = l % p, j = l % q;
+        while (n > 0) {
+            int len = min(n, min(p - i, q - j));
+            int k = 0;
+            for (; k + 8 <= len; k += 8) {
+                Word x, y;
+                __builtin_memcpy(&x, f.data + i + k, 8);
+                __builtin_memcpy(&y, g.data + j + k, 8);
+                x &= y;
+                __builtin_memcpy(s + k, &x, 8);
+            }
+            for (; k < len; ++k) s[k] = f.data[i + k] & g.data[j + k];
+            if ((i += len) == p) i = 0;
+            if ((j += len) == q) j = 0;
+            s += len;
+            n -= len;
+        }
+    }
+
+    struct Strike {
+        unsigned short p, pos[8]{};
+
+        explicit Strike(int p) : p(p) {}
+
+        void start(unsigned char *s, int base, int len) {
+            int i = f(p) - 1;
+            int q = p;
+            for (int j = 0; j < 8; ++j) {
+                int t = f(1LL * p * q) - 1;
+                int k = (t >> 3) - base;
+                assert(k >= 0);
+                for (; k < len; k += p) s[k] &= ~(1 << (t & 7));
+                assert(0 <= k - len && k - len < p);
+                pos[t & 7] = k - len;
+                q += wheel[(i + j) & 7];
+            }
+        }
+
+        void cross(unsigned char *s, int len) {
+            int r = 0, step = p;
+            int a = pos[0], b = pos[1], c = pos[2], d = pos[3];
+            int e = pos[4], f = pos[5], g = pos[6], h = pos[7];
+            for (; r <= len - step; r += step) {
+                auto *v = s + r;
+                v[a] &= 254;
+                v[b] &= 253;
+                v[c] &= 251;
+                v[d] &= 247;
+                v[e] &= 239;
+                v[f] &= 223;
+                v[g] &= 191;
+                v[h] &= 127;
+            }
+            for (int j = 0; j < 8; ++j) {
+                assert(pos[j] < step);
+                int i = pos[j] + r;
+                unsigned take = -unsigned(i < len);
+                s[(i & take) | (len & ~take)] &= ~(1 << j);
+                pos[j] = int(i + (step & take)) - len;
+            }
+        }
+    };
+
+    static Word load(const unsigned char *s) {
+        Word x = 0;
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+        __builtin_memcpy(&x, s, 8);
+#else
+        for (int j = 7; j >= 0; --j) x = (x << 8) | s[j];
+#endif
+        return x;
+    }
+
+#if FIRIEXP_HAS_X86_SIMD
+    __attribute__((target("popcnt,bmi2")))
+    void sample(const unsigned char *s, int n, int base, int a, long long &next) {
+        for (int i = 0; i < n; i += 8) {
+            Word x = load(s + i);
+            int end = count + __builtin_popcountll(x);
+            for (; next < end; next += a) {
+                Word bit = __builtin_ia32_pdep_di(1ULL << (next - count), x);
+                picked.push_back(base + i * 30 + off64[__builtin_ctzll(bit)]);
+            }
+            count = end;
+        }
+    }
+#endif
+
+    void build(int M, vector<int> &out, int a, int b) {
+        if (M < 2) return;
+        if (M < 251) {
+            static constexpr int primes0[] = {
+                2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61,
+                67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137,
+                139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199,
+                211, 223, 227, 229, 233, 239, 241
+            };
+            if (M < 7) count = 1 + (M >= 3) + (M >= 5);
+            else count = upper_bound(primes0, std::end(primes0), M) - primes0;
+            if (a == 1 && b < count) out.assign(primes0 + b, primes0 + count);
+            else for (long long i = b; i < count; i += a) out.push_back(primes0[i]);
             return;
         }
-
-        n0 = f0(M);
-        int sq = (int)std::sqrt((double)M);
-        int k0 = (sq >= 7 ? f0(sq) : -1);
-
-        int num = n0 + 1;
-        sieve.assign((num + 63) >> 6, ~0ULL);
-        if (num & 63) sieve.back() &= (1ULL << (num & 63)) - 1;
-
-        auto* sv = sieve.data();
-        int delta[8]{};
-
-        for (int i = 0; i <= k0; ++i) {
-            if (((sv[i >> 6] >> (i & 63)) & 1ULL) == 0) continue;
-
-            int p = g0(i);
-            int phase0 = i & 7;
-
-            long long cur = 1LL * p * p;
-            int idx = f0((int)cur);
-
-            for (int t = 0; t < 8; ++t) {
-                long long nxt = cur + 1LL * wheel[(phase0 + t) & 7] * p;
-                delta[t] = f(nxt) - f(cur);
-                cur = nxt;
-            }
-
-            const int d0 = delta[0];
-            const int d1 = delta[1];
-            const int d2 = delta[2];
-            const int d3 = delta[3];
-            const int d4 = delta[4];
-            const int d5 = delta[5];
-            const int d6 = delta[6];
-            const int d7 = delta[7];
-
-            while (idx <= n0) {
-                sv[idx >> 6] &= ~(1ULL << (idx & 63));
-                idx += d0;
-                if (idx > n0) break;
-                sv[idx >> 6] &= ~(1ULL << (idx & 63));
-                idx += d1;
-                if (idx > n0) break;
-                sv[idx >> 6] &= ~(1ULL << (idx & 63));
-                idx += d2;
-                if (idx > n0) break;
-                sv[idx >> 6] &= ~(1ULL << (idx & 63));
-                idx += d3;
-                if (idx > n0) break;
-                sv[idx >> 6] &= ~(1ULL << (idx & 63));
-                idx += d4;
-                if (idx > n0) break;
-                sv[idx >> 6] &= ~(1ULL << (idx & 63));
-                idx += d5;
-                if (idx > n0) break;
-                sv[idx >> 6] &= ~(1ULL << (idx & 63));
-                idx += d6;
-                if (idx > n0) break;
-                sv[idx >> 6] &= ~(1ULL << (idx & 63));
-                idx += d7;
+        int cap = int(M / (std::log(double(M)) - 1.14));
+        if (cap > b) out.reserve((cap - b - 1) / a + 1);
+        long long next = b;
+        for (int p : {2, 3, 5}) {
+            if (count++ == next) {
+                out.push_back(p);
+                next += a;
             }
         }
+        int bits = f(M), bytes = (bits + 7) >> 3;
+        int root = int(std::sqrt(double(M))), small = f(root);
+        int block = max(32768, (root + 7) & ~7);
+        vector<unsigned char> buf(min(bytes, block) + 8);
+        auto *s = buf.data();
+        vector<Strike> active;
+        if (bytes > block) active.reserve(int(root / (std::log(double(root)) - 1.25)));
+        bool all = a == 1 && b == 0;
+#if FIRIEXP_HAS_X86_SIMD
+        bool fast = !all && FIRIEXP_SIMD_HAS_BMI2() && FIRIEXP_SIMD_HAS_POPCNT();
+#endif
+        int used = 0;
+        for (int l = 0; l < bytes; l += block) {
+            int len = min(bytes - l, block);
+            int n = (len + 7) >> 3;
+            reset(s, l, len);
+            if (!l) {
+                s[0] |= 127;
+                for (int i = 7; i < small; ++i) {
+                    if (!(s[i >> 3] >> (i & 7) & 1)) continue;
+                    int p = g0(i);
+                    Strike t(p);
+                    if ((p * p - 7) / 30 < len) {
+                        t.start(s, 0, len);
+                        ++used;
+                    }
+                    if (len < bytes) active.push_back(t);
+                }
+            } else {
+                for (int j = 0; j < used; ++j) active[j].cross(s, len);
+                while (used < int(active.size())) {
+                    int p = active[used].p;
+                    if ((p * p - 7) / 30 >= l + len) break;
+                    active[used++].start(s, l, len);
+                }
+            }
+            if (l + len == bytes) {
+                if (bits & 7) s[len - 1] &= (1 << (bits & 7)) - 1;
+                fill_n(s + len, 7, 0);
+            }
+#if FIRIEXP_HAS_X86_SIMD
+            if (fast) {
+                sample(s, len, l * 30 + 7, a, next);
+                continue;
+            }
+#endif
+            for (int w = 0; w < n; ++w) {
+                Word x = load(s + 8 * w);
+                int base = l * 30 + 240 * w + 7;
+                if (all) {
+                    while (x) {
+                        out.push_back(base + off64[__builtin_ctzll(x)]);
+                        x &= x - 1;
+                    }
+                } else {
+                    int end = count + __builtin_popcountll(x);
+                    for (; next < end; next += a) {
+                        while (count < next) {
+                            x &= x - 1;
+                            ++count;
+                        }
+                        out.push_back(base + off64[__builtin_ctzll(x)]);
+                    }
+                    count = end;
+                }
+            }
+        }
+        if (all) count = out.size();
     }
 
 public:
-    PrimeWheelSieve(int M) {
-        if (M >= 17) {
-            primes.reserve(max(0, (int)(M / (log((double)M) - 1.12))));
-        }
-
-        if (M >= 2) primes.push_back(2), ++count;
-        if (M >= 3) primes.push_back(3), ++count;
-        if (M >= 5) primes.push_back(5), ++count;
-        if (M < 7) return;
-
-        vector<unsigned long long> sieve;
-        int n0;
-        build_sieve(M, sieve, n0);
-
-        int words = (n0 + 64) >> 6;
-        for (int w = 0; w < words; ++w) {
-            unsigned long long bits = sieve[w];
-            int base = 240 * w + 7; // 64 candidates = 8 cycles = 240 numbers
-            while (bits) {
-                int t = __builtin_ctzll(bits);
-                primes.push_back(base + off64[t]);
-                ++count;
-                bits &= bits - 1;
-            }
-        }
-    }
+    PrimeWheelSieve(int M) { build(M, primes, 1, 0); }
 
     PrimeWheelSieve(int M, int a, int b) {
-        long long next_pick = b;
-
-        auto add_small = [&](int p) {
-            if (count == next_pick) {
-                picked.push_back(p);
-                next_pick += a;
-            }
-            ++count;
-        };
-
-        if (M >= 2) add_small(2);
-        if (M >= 3) add_small(3);
-        if (M >= 5) add_small(5);
-        if (M < 7) return;
-
-        vector<unsigned long long> sieve;
-        int n0;
-        build_sieve(M, sieve, n0);
-
-        int words = (n0 + 64) >> 6;
-        for (int w = 0; w < words; ++w) {
-            unsigned long long bits = sieve[w];
-            int pc = __builtin_popcountll(bits);
-
-            if (next_pick >= count + pc) {
-                count += pc;
-                continue;
-            }
-
-            int base = 240 * w + 7;
-            while (bits) {
-                int t = __builtin_ctzll(bits);
-                if (count == next_pick) {
-                    picked.push_back(base + off64[t]);
-                    next_pick += a;
-                }
-                ++count;
-                bits &= bits - 1;
-            }
-        }
+        assert(a >= 1 && b >= 0);
+        build(M, picked, a, b);
     }
 };
-
-constexpr int PrimeWheelSieve::wheel[8];
-constexpr int PrimeWheelSieve::wheel2[8];
-constexpr int PrimeWheelSieve::wheel_sum[30];
-constexpr int PrimeWheelSieve::off64[64];
 
 #endif
 

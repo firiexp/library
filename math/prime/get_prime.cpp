@@ -3,7 +3,7 @@
 
 #include "get_prime_wheel.cpp"
 
-vector<int> get_prime(int n) {
+inline vector<int> get_prime(int n) {
     return PrimeWheelSieve(n).primes;
 }
 
