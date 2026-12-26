@@ -16,11 +16,13 @@ documentation_of: //datastructure/segmenttree/binaryindexedtree.cpp
 - `BIT<T>(n)` : 長さ `n` の単位元で初期化する。$O(N)$
 - `BIT<T>(values)` : 配列から構築する。$O(N)$
 - `size() const` : 配列長を返す。$O(1)$
+- `get(k) const` / `bit[k]` : `k` 番目の要素の値を返す。`T` の減算を使う。$O(\log N)$
+- `set(k, x)` : `k` 番目の要素を `x` に置き換える。`T` の減算を使う。$O(\log N)$
 - `add(k, x)` : `k` 番目の要素に `x` を加算する。$O(\log N)$
 - `add_difference(l, r, x)` : `l` 番目に `x` を足し、`r` 番目から `x` を引く。`0 <= l <= r <= N` で使い、`r == N` のときは引かない。空区間では何もしない。$O(\log N)$
 - `sum(k) const` : 半開区間 $[0, k)$ の和を求める。$O(\log N)$
 - `sum(l, r) const` : 半開区間 $[l, r)$ の和を求める。`0 <= l <= r <= N` で使い、空区間は単位元を返す。`T` の減算を使う。$O(\log N)$
-- `lower_bound(x) const` : 累積和が単調非減少のとき、`sum(k) >= x` となる最小の長さ `k` を返す。`x <= 0` なら `0`、全体の和が `x` に届かなければ `N + 1` を返す。$O(\log N)$
+- `lower_bound(x) const` : 累積和が単調非減少のとき、`sum(i + 1) >= x` となる最小の 0-indexed の添字 `i` を返す。`x <= 0` なら `0`、全体の和が `x` に届かなければ `N` を返す。$O(\log N)$
 
 ## 使い方
 各要素が非負なら `lower_bound` を使える。
@@ -28,6 +30,6 @@ documentation_of: //datastructure/segmenttree/binaryindexedtree.cpp
 
 ```cpp
 BIT<long long> bit(vector<long long>{1, 0, 2});
-int length = bit.lower_bound(3);  // 3
-int missing = bit.lower_bound(4);  // 4
+int pos = bit.lower_bound(3);      // 2
+int missing = bit.lower_bound(4);  // 3
 ```

@@ -12,6 +12,11 @@ struct DualSegmentTree {
     explicit DualSegmentTree(int n)
         : n(n), sz(segment_tree_detail::capacity(n)), lazy(2 * sz, M::e()) {}
 
+    explicit DualSegmentTree(const vector<T> &values)
+        : n(values.size()), sz(segment_tree_detail::capacity(values.size())), lazy(2 * sz, M::e()) {
+        for (int i = 0; i < n; ++i) lazy[i + sz] = values[i];
+    }
+
     void eval(int k) {
         if (lazy[k] == M::e()) return;
         lazy[2 * k] = M::f(lazy[2 * k], lazy[k]);

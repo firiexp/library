@@ -395,4 +395,10 @@ int main() {
     assert(first == 0.375 && rest == 0.375);
     assert(fractional.flow(0, 4) == 0);
     mincost_check();
+    Dinic<> default_dinic(2);
+    default_dinic.add_edge(0, 1, 5);
+    assert(default_dinic.flow(0, 1) == 5);
+    PrimalDual<> default_pd(2);
+    default_pd.add_edge(0, 1, 3, 4);
+    assert(default_pd.flow(0, 1) == make_pair(3LL, 12LL));
 }

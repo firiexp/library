@@ -9,8 +9,10 @@ documentation_of: //fps/core/ntt.cpp
 ## できること
 計算量の $N$ は入力のうち最も長い係数列の長さを表す。積 $fg$ では $n$ を `f.size()`、$m$ を `g.size()` とする。
 
-- `poly(vector<mint> a)`
-  係数列から多項式を作る。$O(N)$
+- `poly(vector<mint> a)`, `poly{c0, c1, ...}`
+  係数列または初期化子リストから多項式を作る。$O(N)$
+- `begin()`, `end()`
+  係数列のイテレータを返す。範囲 for 文や FastIO で直接扱える。$O(1)$
 - `poly operator+(const poly& g)`
   和を返す。$O(N)$
 - `poly operator-(const poly& g)`
@@ -39,8 +41,8 @@ documentation_of: //fps/core/ntt.cpp
   $x$ での値を返す。$O(N)$
 - `pair<poly, poly> divmod(const poly& g) const`
   非零多項式 `g` で割った商と剰余を返す。剰余の末尾の零は除く。$O(N\log N)$
-- `poly mod(const poly& g) const`
-  `divmod(g)` の剰余だけを返す。$O(N\log N)$
+- `f / g`, `f /= g`, `f % g`, `f %= g`, `f.mod(g)`
+  非零多項式 `g` による商または剰余を求める。$O(N\log N)$
 - `bool mod_sqrt(mint a, mint& x)`
   係数 `a` の平方根があれば `x` に格納して `true` を、なければ `false` を返す。$O(1)$
 
@@ -68,11 +70,11 @@ poly g = f.inv(101);  // 1 + x + ... + x^100
 ```
 
 ### 商の求め方
-多項式の商は `f.divmod(g).first`、形式的冪級数の商の下位 $d$ 項は `(f.pre(d) * g.inv(d)).pre(d)` で求める。後者では `g` の定数項が非零である必要がある。
+多項式の商は `f / g`（商と剰余を同時に取るなら `f.divmod(g)`）、形式的冪級数の商の下位 $d$ 項は `(f.pre(d) * g.inv(d)).pre(d)` で求める。後者では `g` の定数項が非零である必要がある。
 
 ```cpp
-poly f(vector<mint>{1, 2, 3, 4}), g(vector<mint>{1, 1});
-poly q = f.divmod(g).first;             // {3, -1, 4}
+poly f = {1, 2, 3, 4}, g = {1, 1};
+poly q = f / g;                         // {3, -1, 4}
 poly h = (f.pre(4) * g.inv(4)).pre(4);  // {1, 1, 2, 2}
 ```
 

@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_FLOW_MIN_CUT_PROJECT_SELECTION_PROBLEM_CPP
 #define FIRIEXP_LIBRARY_FLOW_MIN_CUT_PROJECT_SELECTION_PROBLEM_CPP
 
-template<class T>
+template<class T = long long>
 class ProjectSelectionProblem {
     static_assert(numeric_limits<T>::is_integer && numeric_limits<T>::is_signed,
                   "ProjectSelectionProblem requires a signed integer type");

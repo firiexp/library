@@ -12,6 +12,8 @@ documentation_of: //datastructure/segmenttree/dualsegtree.cpp
 
 - `DualSegmentTree<M> seg(n)`
   長さ `n`、初期値がすべて `M::e()` の双対セグメント木を作る。$O(N)$
+- `DualSegmentTree<M> seg(values)`
+  初期配列 `values`（`vector<T>`）から双対セグメント木を作る。$O(N)$
 - `int size() const`
   配列の長さを返す。$O(1)$
 - `void apply(int l, int r, const T &x)`

@@ -23,6 +23,17 @@ public:
 
     int size() const { return n; }
 
+    T get(int k) const {
+        assert(0 <= k && k < n);
+        return sum(k, k + 1);
+    }
+
+    T operator[](int k) const { return get(k); }
+
+    void set(int k, T x) {
+        add(k, x - get(k));
+    }
+
     T sum(int k) const {
         assert(0 <= k && k <= n);
         T ret = 0;
@@ -57,7 +68,7 @@ public:
         for (int j = m; j; j >>= 1) {
             if (i + j <= n && bit[i + j - 1] < x) x -= bit[i + j - 1], i += j;
         }
-        return i + 1;
+        return i;
     }
 };
 

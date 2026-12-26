@@ -27,7 +27,12 @@ public:
     poly() = default;
     explicit poly(int n) : v((assert(n >= 0), n)) {}
     explicit poly(vector<mint> vv) : v(std::move(vv)) {}
+    poly(initializer_list<mint> il) : v(il) {}
     int size() const { return v.size(); }
+    auto begin() { return v.begin(); }
+    auto end() { return v.end(); }
+    auto begin() const { return v.begin(); }
+    auto end() const { return v.end(); }
     void shrink() {
         while (!v.empty() && v.back() == mint(0)) v.pop_back();
     }
@@ -320,6 +325,10 @@ public:
     poly mod(Ref a) const {
         return divmod(a).second;
     }
+    poly& operator/=(Ref a) { return *this = divmod(a).first; }
+    poly& operator%=(Ref a) { return *this = divmod(a).second; }
+    poly operator/(Ref a) const { return divmod(a).first; }
+    poly operator%(Ref a) const { return divmod(a).second; }
 
     mint eval(mint x) const {
         mint y = 0;

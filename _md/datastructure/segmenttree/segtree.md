@@ -23,6 +23,8 @@ documentation_of: //datastructure/segmenttree/segtree.cpp
   設定した葉の値から木を構築する。$O(N)$
 - `void set(int k, const T &x)`
   位置 `k` の値を `x` に置き換える。$O(\log N)$
+- `void add(int k, const T &x)`
+  位置 `k` の値を `M::f(get(k), x)` に更新する。$O(\log N)$
 - `T all_query() const`
   配列全体の積を返す。$O(1)$
 - `T query(int l, int r) const`

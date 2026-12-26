@@ -216,6 +216,15 @@ void check_fps() {
 }
 
 int main() {
+    ArbitraryModPoly a = {1, 2, 3, 4}, b = {1, 1};
+    assert((a / b).v == a.divmod(b).first.v && (a % b).v == a.divmod(b).second.v);
+    ArbitraryModPoly q = a, r = a;
+    q /= b;
+    r %= b;
+    assert(q.v == (a / b).v && r.v == (a % b).v);
+    mint total = 0;
+    for (mint x : a) total += x;
+    assert(total == 10);
     self_check();
     check_fps();
     check_large_power();

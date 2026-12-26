@@ -3,7 +3,7 @@
 
 #include "dinic.cpp"
 
-template<class T>
+template<class T = long long>
 class MaxFlowLowerBound {
     static_assert(numeric_limits<T>::is_integer && numeric_limits<T>::is_signed,
                   "MaxFlowLowerBound requires a signed integer capacity type");

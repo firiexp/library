@@ -18,7 +18,7 @@ $M$ はペア利益や複数の変数に対する利益を変換した後に数�
 罰金と依存制約を有向辺で表した制約グラフから、葉と入辺・出辺が 1 本ずつの頂点を順に取り除く。
 残った辺の本数を $E$、その端点となる頂点の個数を $V$ とする。
 
-- `ProjectSelectionProblem<T> psp(n)`
+- `ProjectSelectionProblem<T = long long> psp(n)`
   `n` 個の変数で初期化する。$O(N)$
 - `int add_vertex()`
   補助変数を1つ追加して番号を返す。償却 $O(1)$

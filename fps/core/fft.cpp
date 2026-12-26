@@ -38,7 +38,12 @@ struct ArbitraryModPoly {
     ArbitraryModPoly() = default;
     explicit ArbitraryModPoly(int n) : v(n) {}
     explicit ArbitraryModPoly(vector<mint> vv) : v(std::move(vv)) {}
+    ArbitraryModPoly(initializer_list<mint> il) : v(il) {}
     int size() const { return (int)v.size(); }
+    auto begin() { return v.begin(); }
+    auto end() { return v.end(); }
+    auto begin() const { return v.begin(); }
+    auto end() const { return v.end(); }
     void shrink() {
         while (!v.empty() && v.back() == mint(0)) v.pop_back();
     }
@@ -321,6 +326,10 @@ public:
     }
 
     ArbitraryModPoly mod(const ArbitraryModPoly &a) const { return divmod(a).second; }
+    ArbitraryModPoly& operator/=(const ArbitraryModPoly &a) { return *this = divmod(a).first; }
+    ArbitraryModPoly& operator%=(const ArbitraryModPoly &a) { return *this = divmod(a).second; }
+    ArbitraryModPoly operator/(const ArbitraryModPoly &a) const { return divmod(a).first; }
+    ArbitraryModPoly operator%(const ArbitraryModPoly &a) const { return divmod(a).second; }
 
     ArbitraryModPoly log(int deg = -1) const {
         if (deg == -1) deg = size();

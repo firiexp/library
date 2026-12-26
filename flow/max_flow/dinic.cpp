@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_FLOW_MAX_FLOW_DINIC_CPP
 #define FIRIEXP_LIBRARY_FLOW_MAX_FLOW_DINIC_CPP
 
-template<class T, bool directed>
+template<class T = long long, bool directed = true>
 class Dinic {
     static_assert(directed || numeric_limits<T>::is_signed,
                   "undirected flow requires a signed capacity type");

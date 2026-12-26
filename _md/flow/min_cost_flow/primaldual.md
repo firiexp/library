@@ -11,7 +11,7 @@ documentation_of: //flow/min_cost_flow/primaldual.cpp
 負費用の辺があると、`flow`・`slope` の実行前のポテンシャル初期化に、DAG で $O(N + M)$、一般グラフで最悪 $O(NM)$ かかる。
 容量が正の辺で作るグラフには、始点から到達できない部分も含めて負閉路があってはいけない。
 
-- `PrimalDual<F, C> mf(n)`
+- `PrimalDual<F = long long, C = long long> mf(n)`
   頂点数 `n` で初期化する。$O(N)$
 - `int add_edge(int u, int v, F cap, C cost)`
   容量 `cap`、費用 `cost` の有向辺を張り、辺 ID を返す。償却 $O(1)$

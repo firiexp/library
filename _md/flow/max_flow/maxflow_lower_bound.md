@@ -10,7 +10,7 @@ documentation_of: //flow/max_flow/maxflow_lower_bound.cpp
 頂点数を $V$、辺数を $E$ とする。
 `s-t` 流では異なる頂点 `s`, `t` を指定し、`s` からの正味流出量が非負の解を対象とする。
 
-- `MaxFlowLowerBound<T> g(n)`
+- `MaxFlowLowerBound<T = long long> g(n)`
   頂点数 `n` のグラフを作る。容量型 `T` には符号付き整数型を使う。$O(1)$
 - `void add_edge(int from, int to, T lower, T upper)`
   `from` から `to` に 下限 `lower`、上限 `upper` とする辺を追加する。自己ループ・多重辺も扱う。償却 $O(1)$

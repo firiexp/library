@@ -45,6 +45,11 @@ struct SegmentTree {
             seg[i] = M::f(seg[2 * i], seg[2 * i + 1]);
     }
 
+    void add(int k, const T &x) {
+        assert(0 <= k && k < n);
+        set(k, M::f(seg[k + sz], x));
+    }
+
     T all_query() const { return seg[1]; }
 
     T query(int a, int b) const {

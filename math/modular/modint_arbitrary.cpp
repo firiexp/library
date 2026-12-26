@@ -11,7 +11,7 @@ public:
     uint val;
     static dynamic_modint raw(int v) { assert(M() != 0); dynamic_modint x; x.val = v; return x; }
     dynamic_modint() : val(0) {}
-    template <class T>
+    template <class T, class = decltype(declval<T>() % 1LL), enable_if_t<!is_same_v<decay_t<T>, bool>, int> = 0>
     dynamic_modint(T v) { assert(M() != 0); ll x = (ll)(v % (ll)(M())); if (x < 0) x += M(); val = uint(x); }
     dynamic_modint(bool v) { assert(M() != 0); val = ((unsigned int)(v) % M()); }
     static uint get_mod() { return M(); }

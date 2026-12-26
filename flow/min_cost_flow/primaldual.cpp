@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_FLOW_MIN_COST_FLOW_PRIMALDUAL_CPP
 #define FIRIEXP_LIBRARY_FLOW_MIN_COST_FLOW_PRIMALDUAL_CPP
 
-template<typename F, typename C>
+template<typename F = long long, typename C = long long>
 struct PrimalDual {
     struct Edge {
         int from, to;

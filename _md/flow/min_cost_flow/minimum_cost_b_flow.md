@@ -13,7 +13,7 @@ documentation_of: //flow/min_cost_flow/minimum_cost_b_flow.cpp
 `Flow` と `Cost` には64ビット以下の符号付き整数型を使う。
 収支、距離、ポテンシャルと最終的な総費用は `__int128_t` に収まるものとする。
 
-- `MinimumCostBFlow<Flow, Cost> g(n)`
+- `MinimumCostBFlow<Flow = long long, Cost = long long> g(n)`
   頂点数 `n` のインスタンスを作る。$O(N)$
 - `void add_supply(int v, Flow x)`
   頂点 `v` に供給 `x` を足す。$O(1)$

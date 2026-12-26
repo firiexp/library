@@ -6,6 +6,7 @@ class CoordinateCompression {
     static_assert(!is_same_v<T, bool>);
     static constexpr bool integer = is_integral_v<T> && sizeof(T) <= 8;
     vector<T> values_;
+    bool built = true;
 
     struct Index {
         vector<int> offsets;
@@ -79,11 +80,25 @@ class CoordinateCompression {
     }
 
 public:
+    CoordinateCompression() = default;
+
     explicit CoordinateCompression(vector<T> values) : values_(std::move(values)) {
+        build();
+    }
+
+    void add(const T& x) {
+        values_.push_back(x);
+        built = false;
+    }
+
+    void build() {
+        built = true;
         if constexpr (integer) sort_values();
         else sort(values_.begin(), values_.end());
         values_.erase(unique(values_.begin(), values_.end()), values_.end());
         if constexpr (indexed && integer) {
+            buckets.offsets.clear();
+            buckets.shift = 0;
             if (size() < 128) return;
             auto& [offsets, shift] = buckets;
             int k = tail_size();
@@ -96,7 +111,10 @@ public:
         }
     }
 
-    int size() const { return (int)values_.size(); }
+    int size() const {
+        assert(built);
+        return (int)values_.size();
+    }
 
     int index(const T& x) const {
         int i = lower_bound(x);
@@ -104,15 +122,19 @@ public:
     }
 
     const T& value(int i) const {
-        assert(0 <= i && i < size());
+        assert(built && 0 <= i && i < (int)values_.size());
         return values_[i];
     }
 
+    const T& operator[](int i) const { return value(i); }
+
     int lower_bound(const T& x) const {
+        assert(built);
         return locate<false>(x);
     }
 
     int upper_bound(const T& x) const {
+        assert(built);
         return locate<true>(x);
     }
 
