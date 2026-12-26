@@ -1,5 +1,7 @@
 #define PROBLEM "http://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=0273"
 #include <iostream>
+#include <cstdio>
+#include <vector>
 #include <algorithm>
 #include <cassert>
 #include <limits>
@@ -11,7 +13,6 @@
 #include <bitset>
 #include <cmath>
 
-static const int MOD = 1000000007;
 using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
@@ -27,13 +28,13 @@ void solve(int n, int m){
     DualGraph G(v);
     for (int i = 0; i < m; ++i) {
         int a, b;
-        scanf("%d %d", &a, &b);
+        if (scanf("%d %d", &a, &b) != 2) return;
         a--; b--;
         G.add_edge(a, b);
     }
     G.build();
     int out = 0;
-    for (int i = 0; i < G.A.size(); ++i) {
+    for (int i = 0; i < int(G.A.size()); ++i) {
         if(area(G.A[i]) > 0) out = i;
     }
     vector<int> dist(G.A.size(), INF<int>);
@@ -53,7 +54,7 @@ void solve(int n, int m){
 
 int main() {
     int n, m;
-    while(cin >> n >> m, n){
+    while (cin >> n >> m && n){
         solve(n, m);
     }
     return 0;
