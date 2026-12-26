@@ -15,7 +15,16 @@ ll mod_pow(ll a, ll exponent, ll p) {
 }
 
 ll square_mod(ll x, ll p) {
-    return (__int128)x * x % p;
+#ifdef __SIZEOF_INT128__
+    return static_cast<__int128>(x) * x % p;
+#else
+    ll z = 0;
+    for (ll y = x; y; y >>= 1) {
+        if (y & 1) z = z >= p - x ? z - (p - x) : z + x;
+        x = x >= p - x ? x - (p - x) : x + x;
+    }
+    return z;
+#endif
 }
 
 void check(ll a, ll p, bool exists) {
@@ -23,23 +32,28 @@ void check(ll a, ll p, bool exists) {
     assert((result != -1) == exists);
     if (exists) {
         assert(0 <= result && result < p);
-        assert(square_mod(result, p) == ((__int128)a % p + p) % p);
+        ll r = a % p;
+        assert(square_mod(result, p) == (r < 0 ? r + p : r));
     }
 }
 
 int main() {
-    for (int p : {2, 3, 5, 7, 17, 41, 97, 257}) {
+    for (int p = 2; p <= 2000; ++p) {
+        bool prime = true;
+        for (int i = 2; i * i <= p; ++i) if (p % i == 0) prime = false;
+        if (!prime) continue;
         vector<bool> square(p);
         for (ll x = 0; x < p; ++x) square[x * x % p] = true;
         for (ll a = -2 * p; a <= 2 * p; ++a) check(a, p, square[(a % p + p) % p]);
     }
     mt19937_64 rng(264);
-    vector<ll> primes{2, 3, 5, 17, 257, 65537, 998244353, 1000000007, 2013265921, 4294967291LL,
+    vector<ll> primes{2, 3, 5, 17, 257, 65537, 998244353, 1000000007, 1073741789, 1073741827,
+                      2013265921, 3221225473LL, 4294967291LL, 4294967311LL,
                       1000000000039LL, (1LL << 61) - 1, 4179340454199820289LL,
                       9223372036854775549LL, 9223372036854775783LL};
     for (ll p : primes) {
         check(4, p, true);
-        for (ll a : {LLONG_MIN, -p, -1LL, p - 1, p, LLONG_MAX}) {
+        for (ll a : {numeric_limits<ll>::min(), -p, -1LL, p - 1, p, numeric_limits<ll>::max()}) {
             check(a, p, a % p == 0 || p == 2 || mod_pow(a, (p - 1) / 2, p) == 1);
         }
     }
