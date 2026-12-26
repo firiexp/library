@@ -7,7 +7,7 @@ using ll = long long;
 #include "../util/basic/fastio.cpp"
 #include "../graph/spanning_tree/chu_liu_edmonds.cpp"
 
-ll brute_cost(const ChuLiuEdmonds<ll> &g) {
+inline ll brute_cost(const ChuLiuEdmonds<ll> &g) {
     vector<vector<int>> incoming(g.n);
     for (int i = 0; i < int(g.edges.size()); ++i) {
         const auto &e = g.edges[i];
@@ -38,7 +38,7 @@ ll brute_cost(const ChuLiuEdmonds<ll> &g) {
     return best;
 }
 
-void check(const ChuLiuEdmonds<ll> &g, ll expected) {
+inline void check(const ChuLiuEdmonds<ll> &g, ll expected) {
     auto res = g.solve();
     auto again = g.solve();
     assert(res.exists == again.exists && res.cost == again.cost);
@@ -51,7 +51,9 @@ void check(const ChuLiuEdmonds<ll> &g, ll expected) {
     assert(res.cost == expected);
     assert(int(res.parent.size()) == g.n && int(res.edge_id.size()) == g.n);
     assert(res.parent[g.root] == g.root && res.edge_id[g.root] == -1);
-    ll cost = 0;
+    __int128 cost = 0;
+    vector<int> used(g.n, -1);
+    used[g.root] = g.root;
     for (int v = 0; v < g.n; ++v) {
         if (v == g.root) continue;
         int id = res.edge_id[v];
@@ -60,13 +62,16 @@ void check(const ChuLiuEdmonds<ll> &g, ll expected) {
         assert(e.to == v && e.from == res.parent[v]);
         cost += e.cost;
         int x = v;
-        for (int step = 0; step < g.n && x != g.root; ++step) x = res.parent[x];
-        assert(x == g.root);
+        while (used[x] < 0) {
+            used[x] = v;
+            x = res.parent[x];
+        }
+        assert(used[x] != v);
     }
     assert(cost == res.cost);
 }
 
-void check_directedmst() {
+inline void check_directedmst() {
     check(ChuLiuEdmonds<ll>(1, 0), 0);
     for (int shape = 0; shape < 3; ++shape) {
         ChuLiuEdmonds<ll> g(65, 64);
@@ -96,6 +101,42 @@ void check_directedmst() {
         nested.add_edge(u, v, c);
     }
     check(nested, brute_cost(nested));
+    {
+        ChuLiuEdmonds<ll> g(3, 0);
+        g.add_edge(1, 2, LLONG_MIN);
+        g.add_edge(2, 1, LLONG_MIN);
+        g.add_edge(0, 2, LLONG_MAX);
+        g.add_edge(0, 1, LLONG_MAX - 1);
+        check(g, -2);
+    }
+    {
+        ChuLiuEdmonds<ll> g(4, 3);
+        g.add_edge(3, 0, LLONG_MIN);
+        g.add_edge(0, 1, -1);
+        g.add_edge(1, 2, LLONG_MAX);
+        check(g, -2);
+    }
+    {
+        ChuLiuEdmonds<__int128> g(3, 0);
+        __int128 w = __int128(1) << 126;
+        g.add_edge(2, 1, -w);
+        g.add_edge(1, 2, -w);
+        g.add_edge(0, 1, w + 3);
+        g.add_edge(0, 2, w);
+        auto r = g.solve();
+        assert(r.exists && r.cost == 0 && r.parent[2] == 0);
+    }
+    {
+        int n = 50000;
+        ChuLiuEdmonds<ll> g(n, 0);
+        for (int i = 2; i < n; ++i) {
+            g.add_edge(i - 1, i, 0);
+            g.add_edge(i, 1, i - 2);
+        }
+        check(g, LLONG_MAX);
+        g.add_edge(0, 1, n);
+        check(g, n);
+    }
     mt19937 rng(20261006);
     for (int tc = 0; tc < 1000; ++tc) {
         int n = 1 + rng() % 6;
