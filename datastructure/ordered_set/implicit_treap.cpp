@@ -31,6 +31,10 @@ private:
               val(val), sum(val), lazy(M::l()) {}
     };
 
+    static constexpr int block_size = 32;
+    static constexpr unsigned leaf_priority = ~0u;
+    vector<vector<T>> blocks;
+
 public:
     using Node = conditional_t<commutative, CommutativeNode, OrderedNode>;
 
@@ -56,6 +60,10 @@ public:
 
     void reserve(int capacity) {
         assert(capacity >= 0);
+        if constexpr (commutative) {
+            capacity = min(capacity, capacity / (block_size / 4) + block_size);
+            blocks.reserve(capacity);
+        }
         nodes.reserve(capacity);
         free_nodes.reserve(capacity);
     }
@@ -66,8 +74,7 @@ public:
 
     void insert(int k, const T &x) {
         assert(0 <= k && k <= size());
-        int v = new_node(x);
-        root = insert_node(root, k, v);
+        root = insert_node(root, k, priority(), x);
     }
 
     void push_front(const T &x) {
@@ -95,6 +102,11 @@ public:
         assert(0 <= k && k < size());
         int v = root;
         while (true) {
+            if (packed(v)) {
+                auto &a = nodes[v];
+                T x = blocks[v][a.rev ? a.sz - 1 - k : k];
+                return a.has_lazy ? M::g(x, a.lazy) : x;
+            }
             push(v);
             int left_size = nodes[v].lsz;
             if (k == left_size) return nodes[v].val;
@@ -119,7 +131,8 @@ public:
             }
             v = stack.back();
             stack.pop_back();
-            result.push_back(nodes[v].val);
+            if (packed(v)) result.insert(result.end(), blocks[v].begin(), blocks[v].end());
+            else result.push_back(nodes[v].val);
             v = nodes[v].r;
         }
         return result;
@@ -145,14 +158,8 @@ public:
         assert(0 <= l && l <= r && r <= size());
         assert(0 <= k && k <= size() - (r - l));
         if (l == r || k == l) return;
-        auto [a, b, c] = split3(root, l, r);
-        if (k < l) {
-            auto [d, e] = split(a, k);
-            root = merge(merge(d, b), merge(e, c));
-        } else {
-            auto [d, e] = split(c, k - l);
-            root = merge(merge(a, d), merge(b, e));
-        }
+        if (k < l) rotate_node(root, k, l, r);
+        else rotate_node(root, l, r, k + (r - l));
     }
 
     T fold(int l, int r) {
@@ -182,6 +189,40 @@ public:
     }
 
 private:
+    bool packed(int v) const {
+        return commutative && nodes[v].pri == leaf_priority;
+    }
+
+    T product(int v, int l, int r) const {
+        const auto &a = blocks[v];
+        T x = a[l++];
+        if (l == r) return x;
+        T y = a[l++];
+        for (; l + 1 < r; l += 2) {
+            x = M::f(x, a[l]);
+            y = M::f(y, a[l + 1]);
+        }
+        if (l < r) x = M::f(x, a[l]);
+        return M::f(x, y);
+    }
+
+    void refresh(int v) {
+        auto &b = blocks[v];
+        int n = b.size();
+        if (b.capacity() > 4 * block_size && b.capacity() > 4 * b.size()) vector<T>(b).swap(b);
+        nodes[v].sz = n;
+        nodes[v].sum = product(v, 0, n);
+    }
+
+    int shrink(int v) {
+        if (blocks[v].empty()) {
+            recycle_node(v);
+            return -1;
+        }
+        refresh(v);
+        return v;
+    }
+
     int descend(int v) {
 #if defined(__GNUC__) || defined(__clang__)
         if (nodes[v].l != -1) __builtin_prefetch(&nodes[nodes[v].l]);
@@ -191,44 +232,136 @@ private:
         return nodes[v].lsz;
     }
 
+    pair<int, int> exchange_suffix(int a, int i, int b, int j) {
+        if (!i && !j) return {b, a};
+        if ((a == -1 || i == nodes[a].sz) && (b == -1 || j == nodes[b].sz)) return {a, b};
+        bool flip = a == -1 || (b != -1 && nodes[b].pri < nodes[a].pri);
+        if (flip) {
+            swap(a, b);
+            swap(i, j);
+        }
+        int k = descend(a);
+        if (packed(a) && b == -1) {
+            b = new_node(leaf_priority, blocks[a][i]);
+            blocks[b].assign(blocks[a].begin() + i, blocks[a].end());
+            refresh(b);
+            blocks[a].erase(blocks[a].begin() + i, blocks[a].end());
+            refresh(a);
+        } else if (packed(a)) {
+            push(b);
+            auto &x = blocks[a], &y = blocks[b];
+            int n = min(nodes[a].sz - i, nodes[b].sz - j);
+            swap_ranges(x.begin() + i, x.begin() + i + n, y.begin() + j);
+            i += n;
+            j += n;
+            if (i < nodes[a].sz) {
+                y.insert(y.end(), x.begin() + i, x.end());
+                x.erase(x.begin() + i, x.end());
+            } else if (j < nodes[b].sz) {
+                x.insert(x.end(), y.begin() + j, y.end());
+                y.erase(y.begin() + j, y.end());
+            }
+            a = shrink(a);
+            b = shrink(b);
+        } else if (i <= k) {
+            auto [x, y] = exchange_suffix(nodes[a].l, i, b, j);
+            nodes[a].l = y;
+            pull(a);
+            b = a;
+            a = x;
+        } else {
+            auto [x, y] = exchange_suffix(nodes[a].r, i - k - 1, b, j);
+            nodes[a].r = x;
+            pull(a);
+            b = y;
+        }
+        if (flip) swap(a, b);
+        return {a, b};
+    }
+
     void reverse_node(int v, int l, int r) {
         if (l == 0 && r == nodes[v].sz) return toggle(v);
+        if (packed(v)) {
+            auto &a = blocks[v];
+            if (nodes[v].rev) std::reverse(a.end() - r, a.end() - l);
+            else std::reverse(a.begin() + l, a.begin() + r);
+            return;
+        }
         int mid = descend(v);
         if (r <= mid) reverse_node(nodes[v].l, l, r);
         else if (mid < l) reverse_node(nodes[v].r, l - mid - 1, r - mid - 1);
         else {
-            auto [a, b] = split(nodes[v].l, l);
-            auto [c, d] = split(nodes[v].r, r - mid - 1);
-            toggle(b);
-            toggle(c);
-            nodes[v].l = merge(a, c);
-            nodes[v].r = merge(b, d);
+            toggle(nodes[v].r);
+            auto [x, y] = exchange_suffix(nodes[v].l, l, nodes[v].r, nodes[v].sz - r);
+            toggle(y);
+            nodes[v].l = x;
+            nodes[v].r = y;
             if constexpr (commutative) nodes[v].lsz = l + (r - mid - 1);
         }
         if constexpr (!commutative) pull(v);
     }
 
-    int insert_node(int v, int k, int x) {
-        if (v == -1) return x;
-        if (nodes[x].pri < nodes[v].pri) {
-            auto [a, b] = split(v, k);
-            nodes[x].l = a;
-            nodes[x].r = b;
-            pull(x);
-            return x;
+    void rotate_node(int v, int l, int m, int r) {
+        if (packed(v)) {
+            auto &a = blocks[v];
+            if (nodes[v].rev) std::rotate(a.end() - r, a.end() - m, a.end() - l);
+            else std::rotate(a.begin() + l, a.begin() + m, a.begin() + r);
+            return;
         }
-        int left_size = descend(v);
+        int p = descend(v);
+        if (r <= p) rotate_node(nodes[v].l, l, m, r);
+        else if (p < l) rotate_node(nodes[v].r, l - p - 1, m - p - 1, r - p - 1);
+        else {
+            int i = p < m ? l : m;
+            int j = (p < m ? m : r) - p - 1;
+            auto [a, b] = exchange_suffix(nodes[v].l, i, nodes[v].r, j);
+            int k = p < m ? l + (r - m) : l;
+            auto [x, y] = exchange_suffix(a, k, b, j);
+            nodes[v].l = x;
+            nodes[v].r = y;
+            if constexpr (commutative) nodes[v].lsz = p + (k - i);
+        }
+        if constexpr (!commutative) pull(v);
+    }
+
+    int insert_node(int v, int k, unsigned pri, const T &x) {
+        if (v == -1) {
+            int u = new_node(pri, x);
+            if (packed(u)) blocks[u].push_back(x);
+            return u;
+        }
+        if (pri < nodes[v].pri) {
+            auto [a, b] = split(v, k);
+            int u = new_node(pri, x);
+            nodes[u].l = a;
+            nodes[u].r = b;
+            pull(u);
+            return u;
+        }
+        int left = descend(v);
         ++nodes[v].sz;
-        nodes[v].lsz += k <= left_size;
-        if (k <= left_size) nodes[v].l = insert_node(nodes[v].l, k, x);
-        else nodes[v].r = insert_node(nodes[v].r, k - left_size - 1, x);
-        pull_value(v);
+        if (packed(v)) {
+            blocks[v].insert(blocks[v].begin() + k, x);
+        } else {
+            nodes[v].lsz += k <= left;
+            if (k <= left) nodes[v].l = insert_node(nodes[v].l, k, pri, x);
+            else nodes[v].r = insert_node(nodes[v].r, k - left - 1, pri, x);
+        }
+        if constexpr (commutative) nodes[v].sum = M::f(nodes[v].sum, x);
+        else pull_value(v);
         return v;
     }
 
     T erase_node(int &v, int k) {
         int left_size = descend(v);
         Node &node = nodes[v];
+        if (packed(v)) {
+            auto &b = blocks[v];
+            T res = std::move(b[k]);
+            b.erase(b.begin() + k);
+            v = shrink(v);
+            return res;
+        }
         if (k == left_size) {
             int x = v;
             T res = node.val;
@@ -254,6 +387,14 @@ private:
             }
         }
         int left_size = descend(v);
+        if (packed(v)) {
+            for (int i = l; i < nodes[v].sz; ++i) {
+                T next = M::f(val, blocks[v][i]);
+                if (!cond(next)) return i;
+                val = std::move(next);
+            }
+            return nodes[v].sz;
+        }
         if (l < left_size) {
             int r = search_right_node(nodes[v].l, l, val, cond);
             if (r < left_size) return r;
@@ -277,6 +418,14 @@ private:
             }
         }
         int left_size = descend(v);
+        if (packed(v)) {
+            for (int i = r; i > 0; --i) {
+                T next = M::f(blocks[v][i - 1], val);
+                if (!cond(next)) return i;
+                val = std::move(next);
+            }
+            return 0;
+        }
         if (left_size + 1 < r) {
             int l = search_left_node(nodes[v].r, r - left_size - 1, val, cond);
             if (l > 0) return left_size + 1 + l;
@@ -295,6 +444,25 @@ private:
             apply_node(v, x);
             return;
         }
+        if (packed(v)) {
+            auto &a = nodes[v];
+            if (a.rev) {
+                swap(l, r);
+                l = a.sz - l;
+                r = a.sz - r;
+            }
+            auto update = [&](int i, int j, const L &z) {
+                auto &b = blocks[v];
+                for (; i < j; ++i) b[i] = M::g(b[i], z);
+            };
+            if (a.has_lazy) {
+                update(0, l, a.lazy);
+                update(l, r, M::h(a.lazy, x));
+                update(r, a.sz, a.lazy);
+                a.has_lazy = false;
+            } else update(l, r, x);
+            return refresh(v);
+        }
         int left_size = descend(v);
         if (l < left_size) apply_range(nodes[v].l, l, min(r, left_size), x);
         if (l <= left_size && left_size < r) nodes[v].val = M::g(nodes[v].val, x);
@@ -306,6 +474,10 @@ private:
 
     void set_node(int v, int k, const T &x) {
         int left_size = descend(v);
+        if (packed(v)) {
+            blocks[v][k] = x;
+            return refresh(v);
+        }
         if (k < left_size) set_node(nodes[v].l, k, x);
         else if (k == left_size) nodes[v].val = x;
         else set_node(nodes[v].r, k - left_size - 1, x);
@@ -315,6 +487,11 @@ private:
     T fold_node(int v, int l, int r) {
         if (l == r) return M::e();
         if (l == 0 && r == nodes[v].sz) return nodes[v].sum;
+        if (packed(v)) {
+            const auto &a = nodes[v];
+            T x = a.rev ? product(v, a.sz - r, a.sz - l) : product(v, l, r);
+            return a.has_lazy ? M::g(x, a.lazy) : x;
+        }
         int left_size = descend(v);
         if (r <= left_size) return fold_node(nodes[v].l, l, r);
         if (left_size < l) return fold_node(nodes[v].r, l - left_size - 1, r - left_size - 1);
@@ -350,30 +527,37 @@ private:
         }
     }
 
-    unsigned next_rand() {
+    unsigned priority() {
         rng_state ^= rng_state << 7;
         rng_state ^= rng_state >> 9;
-        return static_cast<unsigned>(rng_state);
+        unsigned p = rng_state;
+        return commutative && p > (~0u / block_size) ? leaf_priority : p;
     }
 
-    int new_node(const T &x) {
-        unsigned pri = next_rand();
-        if (!free_nodes.empty()) {
-            int idx = free_nodes.back();
+    int new_node(unsigned pri, const T &x) {
+        int v;
+        if (free_nodes.empty()) {
+            v = nodes.size();
+            nodes.emplace_back(pri, x);
+            if constexpr (commutative) blocks.emplace_back();
+        } else {
+            v = free_nodes.back();
             free_nodes.pop_back();
-            nodes[idx] = Node(pri, x);
-            return idx;
+            nodes[v] = Node(pri, x);
         }
-        nodes.emplace_back(pri, x);
-        return (int)nodes.size() - 1;
+        return v;
     }
 
     void recycle_node(int x) {
-        if (x != -1) free_nodes.push_back(x);
+        if (packed(x)) {
+            if (blocks[x].capacity() > 4 * block_size) vector<T>().swap(blocks[x]);
+            else blocks[x].clear();
+        }
+        free_nodes.push_back(x);
     }
 
     void build_linear(const vector<T> &v) {
-        int top = -1;
+        int top = -1, last = -1;
         auto close = [&](int right) {
             int x = top;
             top = nodes[x].r;
@@ -381,20 +565,37 @@ private:
             pull(x);
             return x;
         };
-        for (const auto &value : v) {
-            int cur = new_node(value), last = -1;
-            while (top != -1 && nodes[top].pri > nodes[cur].pri) last = close(last);
+        int n = v.size(), first = 0;
+        for (int i = 0;; ++i) {
+            unsigned pri = i == n ? 0 : priority();
+            if (commutative && pri == leaf_priority) continue;
+            if (first < i) {
+                last = new_node(leaf_priority, v[first]);
+                blocks[last].assign(v.begin() + first, v.begin() + i);
+                refresh(last);
+            }
+            if (i == n) break;
+            first = i + 1;
+            int cur = new_node(pri, v[i]);
+            while (top != -1 && nodes[top].pri > pri) last = close(last);
             nodes[cur].l = last;
             nodes[cur].r = top;
             top = cur;
+            last = -1;
         }
-        while (top != -1) root = close(root);
+        while (top != -1) last = close(last);
+        root = last;
     }
 
     void apply_node(int x, const L &lazy) {
         if (x == -1) return;
         Node &node = nodes[x];
         if (node.sz == 1) {
+            if (packed(x)) {
+                node.sum = M::g(node.sum, lazy);
+                blocks[x][0] = node.sum;
+                return;
+            }
             node.val = M::g(node.val, lazy);
             node.sum = node.val;
             if constexpr (!commutative) node.rsum = node.val;
@@ -419,6 +620,13 @@ private:
 
     void push(int x) {
         Node &node = nodes[x];
+        if (packed(x)) {
+            auto &b = blocks[x];
+            if (node.rev) std::reverse(b.begin(), b.end());
+            if (node.has_lazy) for (auto &&y : b) y = M::g(y, node.lazy);
+            node.rev = node.has_lazy = false;
+            return;
+        }
         if (node.rev) {
             swap(node.l, node.r);
             node.lsz = node.sz - 1 - node.lsz;
@@ -458,39 +666,11 @@ private:
     }
 
     int merge(int a, int b) {
-        if (a == -1 || b == -1) return a == -1 ? b : a;
-        if (nodes[a].pri < nodes[b].pri) {
-            push(a);
-            nodes[a].r = merge(nodes[a].r, b);
-            pull(a);
-            return a;
-        }
-        push(b);
-        nodes[b].l = merge(a, nodes[b].l);
-        pull(b);
-        return b;
+        return a == -1 ? b : exchange_suffix(a, nodes[a].sz, b, 0).first;
     }
 
     pair<int, int> split(int x, int k) {
-        if (k == 0) return {-1, x};
-        if (k == nodes[x].sz) return {x, -1};
-        int left_size = descend(x);
-        if (k <= left_size) {
-            auto [a, b] = split(nodes[x].l, k);
-            nodes[x].l = b;
-            pull(x);
-            return {a, x};
-        }
-        auto [a, b] = split(nodes[x].r, k - left_size - 1);
-        nodes[x].r = a;
-        pull(x);
-        return {x, b};
-    }
-
-    tuple<int, int, int> split3(int x, int l, int r) {
-        auto [a, bc] = split(x, l);
-        auto [b, c] = split(bc, r - l);
-        return {a, b, c};
+        return exchange_suffix(x, k, -1, 0);
     }
 };
 
