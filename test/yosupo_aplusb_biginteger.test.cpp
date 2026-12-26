@@ -6,7 +6,13 @@ using namespace std;
 #include "../util/basic/fastio.cpp"
 #include "../math/integer/biginteger.cpp"
 
-string native_string(__int128 value, int base) {
+#ifdef __SIZEOF_INT128__
+using CheckInt = __int128;
+#else
+using CheckInt = long long;
+#endif
+
+inline string native_string(CheckInt value, int base) {
     if (value == 0) return "0";
     bool negative = value < 0;
     if (negative) value = -value;
@@ -22,14 +28,19 @@ string native_string(__int128 value, int base) {
 }
 
 template<class BI> void check_small(int base) {
-    vector<long long> values{LLONG_MIN, LLONG_MAX, 0, 1, -1, 99999999, 100000000,
-                            4294967295LL, 4294967296LL, -4294967296LL};
     mt19937_64 rng(314159);
+#ifdef __SIZEOF_INT128__
+    vector<long long> values{numeric_limits<long long>::min(), numeric_limits<long long>::max(), 0, 1, -1, 99999999, 100000000,
+                            4294967295LL, 4294967296LL, -4294967296LL};
     for (int i = 0; i < 1500; ++i) values.push_back((long long)(rng() >> 3) - (1LL << 60));
+#else
+    vector<long long> values{0, 1, -1, 99999999, 100000000};
+    for (int i = 0; i < 1500; ++i) values.push_back((long long)(rng() % 200000001) - 100000000);
+#endif
     for (size_t i = 0; i < values.size(); ++i) {
-        __int128 x = values[i], y = values[(i * 61 + 3) % values.size()];
+        CheckInt x = values[i], y = values[(i * 61 + 3) % values.size()];
         BI a(values[i]), b((long long)y);
-        auto check = [&](const BI &value, __int128 expected) {
+        auto check = [&](const BI &value, CheckInt expected) {
             assert(value.to_string(base) == native_string(expected, base));
         };
         check(a + b, x + y);
@@ -44,7 +55,7 @@ template<class BI> void check_small(int base) {
         if (y) {
             auto qr = divmod(a, b);
             check(qr.first, x / y); check(qr.second, x % y);
-            __int128 q = x / y, r = x % y;
+            CheckInt q = x / y, r = x % y;
             if (r && ((x < 0) != (y < 0))) { --q; r += y; }
             qr = floor_divmod(a, b);
             check(qr.first, q); check(qr.second, r);
@@ -54,9 +65,10 @@ template<class BI> void check_small(int base) {
             alias = a; alias %= alias; check(alias, 0);
         }
         for (int shift : {0, 1, 26, 27, 31, 32, 33, 63}) {
-            __int128 power = __int128(1) << shift;
+            if (sizeof(CheckInt) == 8 && shift > 31) continue;
+            CheckInt power = CheckInt(1) << shift;
             check(a << shift, x * power);
-            __int128 expected = x / power - (x < 0 && x % power != 0);
+            CheckInt expected = x / power - (x < 0 && x % power != 0);
             check(a >> shift, expected);
         }
         check(a >> 1000000, x < 0 ? -1 : 0);
@@ -77,7 +89,7 @@ template<class BI> void check_small(int base) {
     }
 }
 
-template<class BI> void check_large(int base) {
+template<class BI> inline void check_large(int base) {
     mt19937_64 rng(271828);
     auto random_value = [&](int limbs, int leading) {
         string s(8 * limbs, '0');
@@ -114,6 +126,26 @@ template<class BI> void check_large(int base) {
             check(b, power - 1, b - 1);
         }
     }
+    for (int n : {4, 5, 6, 157, 701}) {
+        BI scale("1" + string(8 * n, '0'), base);
+        for (int leading : {1, base - 1}) {
+            BI divisor = random_value(n + 2, leading);
+            check(divisor, 2 * scale, 0);
+            check(divisor, 2 * scale - 1, divisor - 1);
+            check(divisor, 2 * scale, scale);
+            check(divisor, 2 * scale, scale - 1);
+        }
+    }
+    BI half("1" + string(24, '0'), base);
+    half = half / 2 + 1;
+    check(half, 1, half - 1);
+    check(half - 2, half * 2 - 3, half - 3);
+    for (int n : {79, 80, 128, 255, 256, 447, 448, 449, 639, 640, 641, 895, 896, 897}) {
+        string high(8 * n, "0123456789abcdef"[base - 1]);
+        BI x(high);
+        --high.back();
+        assert((x * x).to_string() == high + string(8 * n - 1, '0') + "1");
+    }
     BI power("1" + string(8 * 2048, '0'), base);
     BI b = (power + 1) * (power * power + 1);
     check(b, 2 * (power - 1), BI(0));
@@ -140,10 +172,11 @@ template<class Radix> void check_cyclic() {
     using Digits = typename Ops::Digits;
     for (size_t size : {2, 128, 65536}) {
         Digits a(size, static_cast<unsigned int>(Ops::BASE - 1));
-        assert(Ops::cyclic_product(a, a, size).empty());
+        BigIntegerDetail::Spectrum x, y;
+        assert(Ops::transform(a, a, size, x, y, true).empty());
         assert(Ops::cyclic_difference(a, Digits{}, size).empty());
         --a[0];
-        assert(Ops::cyclic_product(a, a, size) == Digits{1});
+        assert(Ops::transform(a, a, size, x, y, true) == Digits{1});
     }
 }
 
@@ -202,8 +235,39 @@ void check_power_two_io() {
     }
 }
 
+template<class T> inline void check_text(int radix) {
+    string alphabet = "0123456789abcdefghijklmnopqrstuvwxyz";
+    mt19937 rng(1009 + radix);
+    for (int base = 2; base <= 36; ++base) {
+        for (int n : {257, 513, 1025, 4207, 16383}) {
+            string s(n, '1');
+            for (int i = 1; i < n; ++i) s[i] = alphabet[rng() % base];
+            T x("-000" + s, base);
+            assert(x.to_string(base) == "-" + s);
+            assert(T(x.to_string()) == x);
+            assert(T(x.to_string(35), 35) == x);
+            assert(T("1" + string(n, '0'), base).to_string(base) == "1" + string(n, '0'));
+        }
+    }
+    for (int pos = 1; pos <= 16; ++pos) for (int x = 0; x < 256; ++x) {
+        string s(17, '7');
+        s[pos] = char(x);
+        bool ok = '0' <= x && x <= '9';
+        if (radix == 16) ok |= ('A' <= x && x <= 'F') || ('a' <= x && x <= 'f');
+        T v(-7);
+        bool read = v.assign(s);
+        assert(read == ok);
+        if (ok) {
+            if ('A' <= x && x <= 'F') s[pos] += 'a' - 'A';
+            assert(v.to_string() == s);
+        } else assert(v.is_zero() && !v.is_negative());
+    }
+}
+
 int main() {
     check_power_two_io();
+    check_text<BigInteger>(10);
+    check_text<HexBigInteger>(16);
     check_small<BigInteger>(10);
     check_small<HexBigInteger>(16);
     check_large<BigInteger>(10);
