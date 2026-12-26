@@ -1,7 +1,7 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/stern_brocot_tree"
 
 #include <cassert>
-#include <optional>
+#include <limits>
 #include <utility>
 #include <vector>
 using ll = long long;

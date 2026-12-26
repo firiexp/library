@@ -19,123 +19,221 @@ struct Node {
     Node() : p(0), q(1), r(1), s(0) {}
     Node(ll p, ll q, ll r, ll s) : p(p), q(q), r(r), s(s) {}
 
-    ll num() const { return p + r; }
-    ll den() const { return q + s; }
+    ll num() const {
+        assert(r >= 0 && p <= numeric_limits<ll>::max() - r);
+        return p + r;
+    }
+
+    ll den() const {
+        assert(s >= 0 && q <= numeric_limits<ll>::max() - s);
+        return q + s;
+    }
 };
 
-Node apply(Node node, Move move) {
-    if (move.steps == 0) return node;
+namespace detail {
+inline constexpr ll limit = numeric_limits<ll>::max();
+
+inline bool valid(Move move) {
+    return (move.dir == Left || move.dir == Right) && move.steps >= 0;
+}
+
+inline bool valid(const vector<Move> &path) {
+    for (auto move : path) if (!valid(move)) return false;
+    return true;
+}
+
+inline ll take(ll &a, ll b) {
+    ll steps = (a - 1) / b;
+    a = (a - 1) % b + 1;
+    return steps;
+}
+
+inline Move next(ll &a, ll &b) {
+    if (a < b) return {Left, take(b, a)};
+    return {Right, take(a, b)};
+}
+
+inline vector<Move> encode(ll a, ll b) {
+    vector<Move> path;
+    bool right = a > b;
+    if (right) swap(a, b);
+    if (a == 1) return {{right ? Right : Left, b - 1}};
+#if defined(__GNUC__) || defined(__clang__)
+    int bits = numeric_limits<unsigned long long>::digits - __builtin_clzll(a);
+    path.reserve((bits * 3 + 3) / 4);
+#endif
+    while (a != b) {
+        path.push_back({right ? Right : Left, take(b, a)});
+        swap(a, b);
+        right = !right;
+    }
+    return path;
+}
+}
+
+inline Node apply(Node node, Move move) {
+    assert(detail::valid(move));
+    assert(node.p >= 0 && node.q >= 0 && node.r >= 0 && node.s >= 0);
+    assert(node.p <= detail::limit - node.r && node.q <= detail::limit - node.s);
     if (move.dir == Left) {
+        assert(!node.p || move.steps <= (detail::limit - node.num()) / node.p);
+        assert(!node.q || move.steps <= (detail::limit - node.den()) / node.q);
         node.r += node.p * move.steps;
         node.s += node.q * move.steps;
     } else {
+        assert(!node.r || move.steps <= (detail::limit - node.num()) / node.r);
+        assert(!node.s || move.steps <= (detail::limit - node.den()) / node.s);
         node.p += node.r * move.steps;
         node.q += node.s * move.steps;
     }
     return node;
 }
 
-Node decode_path(const vector<Move>& path) {
+inline Node decode_path(const vector<Move> &path) {
     Node node;
     for (auto move : path) node = apply(node, move);
     return node;
 }
 
-vector<Move> encode_path(ll a, ll b) {
+inline vector<Move> encode_path(ll a, ll b) {
     assert(a > 0 && b > 0);
-    vector<Move> path;
-    while (a != b) {
-        if (a < b) {
-            ll steps = (b - 1) / a;
-            path.push_back({Left, steps});
-            b -= steps * a;
-        } else {
-            ll steps = (a - 1) / b;
-            path.push_back({Right, steps});
-            a -= steps * b;
-        }
-    }
-    return path;
+    if (a == b) return {};
+    return detail::encode(a, b);
 }
 
-ll depth(const vector<Move>& path) {
+inline ll depth(const vector<Move> &path) {
     ll ret = 0;
-    for (auto move : path) ret += move.steps;
-    return ret;
-}
-
-vector<Move> lca_path(const vector<Move>& a, const vector<Move>& b) {
-    vector<Move> ret;
-    int i = 0, j = 0;
-    ll sa = 0, sb = 0;
-    while (i < (int)a.size() && j < (int)b.size()) {
-        if (sa == 0) sa = a[i].steps;
-        if (sb == 0) sb = b[j].steps;
-        if (a[i].dir != b[j].dir) break;
-        ll steps = min(sa, sb);
-        ret.push_back({a[i].dir, steps});
-        sa -= steps;
-        sb -= steps;
-        if (sa == 0) ++i;
-        if (sb == 0) ++j;
+    for (auto move : path) {
+        assert((detail::valid(move) && move.steps <= detail::limit - ret)
+            || (path.size() == 1 && move.dir == Left && move.steps == -1));
+        ret += move.steps;
     }
     return ret;
 }
 
-vector<Move> ancestor_path(const vector<Move>& path, ll k) {
+inline vector<Move> lca_path(const vector<Move> &a, const vector<Move> &b) {
+    assert(detail::valid(a) && detail::valid(b));
+    vector<Move> ret;
+    size_t i = 0, j = 0;
+    ll sa = 0, sb = 0;
+    while (i < a.size() && j < b.size()) {
+        if (!sa) sa = a[i].steps;
+        if (!sb) sb = b[j].steps;
+        if (sa && sb) {
+            if (a[i].dir != b[j].dir) break;
+            if (ret.empty()) ret.reserve(min(size_t(8), min(a.size(), b.size())));
+            ll steps = min(sa, sb);
+            ret.push_back({a[i].dir, steps});
+            sa -= steps;
+            sb -= steps;
+        }
+        if (!sa) ++i;
+        if (!sb) ++j;
+    }
+    return ret;
+}
+
+inline vector<Move> ancestor_path(const vector<Move> &path, ll k) {
+    assert(detail::valid(path));
     if (k < 0) return {{Left, -1}};
     vector<Move> ret;
+    ret.reserve(min(path.size(), size_t(k)));
     for (auto move : path) {
-        if (k == 0) break;
+        if (!k) break;
+        if (!move.steps) continue;
         ll steps = min(move.steps, k);
         ret.push_back({move.dir, steps});
         k -= steps;
     }
-    if (k != 0) return {{Left, -1}};
+    if (k) return {{Left, -1}};
     return ret;
 }
 
-Node ancestor(ll a, ll b, ll k) {
-    auto path = ancestor_path(encode_path(a, b), k);
-    if (!path.empty() && path[0].steps < 0) return Node(-1, -1, 0, 0);
-    return decode_path(path);
+inline Node ancestor(ll a, ll b, ll k) {
+    assert(a > 0 && b > 0);
+    if (k < 0 || k >= max(a, b)) return Node(-1, -1, 0, 0);
+    Node node;
+    while (k && a != b) {
+        auto move = detail::next(a, b);
+        move.steps = min(move.steps, k);
+        node = apply(node, move);
+        k -= move.steps;
+    }
+    return k ? Node(-1, -1, 0, 0) : node;
+}
+
+inline Node range(ll a, ll b) {
+    assert(a > 0 && b > 0);
+    Node node;
+    if (a < b) node = apply(node, {Left, detail::take(b, a)});
+    while (a != b) {
+        ll diff = a - b;
+        if (diff >= b || b - diff > diff) break;
+        a = diff;
+        b -= diff;
+        node = apply(apply(node, {Right, 1}), {Left, 1});
+    }
+    while (a != b) {
+        node = apply(node, {Right, detail::take(a, b)});
+        if (a == b) break;
+        node = apply(node, {Left, detail::take(b, a)});
+    }
+    return node;
+}
+
+inline Node lca(ll a, ll b, ll c, ll d) {
+    assert(a > 0 && b > 0 && c > 0 && d > 0);
+    if (a == c && b == d) return range(a, b);
+    Node node;
+    while (a != b && c != d && (a < b) == (c < d)) {
+        auto u = detail::next(a, b), v = detail::next(c, d);
+        node = apply(node, {u.dir, min(u.steps, v.steps)});
+        if (u.steps != v.steps) break;
+    }
+    return node;
 }
 
 template<class Pred>
-pair<pair<ll, ll>, pair<ll, ll>> binary_search(ll max_num, ll max_den, Pred pred) {
+inline pair<pair<ll, ll>, pair<ll, ll>> binary_search(ll max_num, ll max_den, Pred pred) {
     assert(max_num >= 0 && max_den >= 0);
-    pair<ll, ll> left{0, 1}, right{1, 0};
-    while (left.first <= max_num - right.first && left.second <= max_den - right.second) {
-        bool update_left = pred(left.first + right.first, left.second + right.second);
-        auto& from = update_left ? left : right;
-        const auto& toward = update_left ? right : left;
-        ll limit = max(max_num, max_den);
-        if (toward.first) limit = (max_num - from.first) / toward.first;
-        if (toward.second) limit = min(limit, (max_den - from.second) / toward.second);
-        auto same_side = [&](ll steps) {
-            return bool(pred(from.first + steps * toward.first,
-                             from.second + steps * toward.second)) == update_left;
-        };
-        ll steps = 1;
-        while (steps <= limit / 2 && same_side(2 * steps)) steps *= 2;
-        for (ll bit = steps / 2; bit > 0; bit /= 2) {
-            if (bit <= limit - steps && same_side(steps + bit)) steps += bit;
+    if (!max_num || !max_den) return {{0, 1}, {1, 0}};
+    bool update_left = pred(1LL, 1LL);
+    ll x = !update_left, y = update_left, p = y, q = x;
+    while (true) {
+        x += p;
+        y += q;
+        if (p > max_num - x || q > max_den - y) break;
+        if (bool(pred(x + p, y + q)) == update_left) {
+            ll limit;
+            if (max_num == max_den) limit = (max_num - max(x, y)) / max(p, q);
+            else {
+                limit = p ? (max_num - x) / p : max_den;
+                if (q) limit = min(limit, (max_den - y) / q);
+            }
+            auto same = [&](ll k) { return bool(pred(x + k * p, y + k * q)) == update_left; };
+            if (limit == 1 || same(limit)) {
+                x += p * limit;
+                y += q * limit;
+                break;
+            }
+            --limit;
+            ll steps = 1;
+            while (steps <= limit / 2 && same(2 * steps)) steps *= 2;
+            for (ll bit = steps / 2; bit > 0; bit /= 2) {
+                if (bit <= limit - steps && same(steps + bit)) steps += bit;
+            }
+            x += p * steps;
+            y += q * steps;
         }
-        from.first += steps * toward.first;
-        from.second += steps * toward.second;
+        swap(p, x);
+        swap(q, y);
+        update_left = !update_left;
     }
-    return {left, right};
+    if (update_left) return {{x, y}, {p, q}};
+    return {{p, q}, {x, y}};
 }
 
-Node range(ll a, ll b) {
-    return decode_path(encode_path(a, b));
 }
-
-Node lca(ll a, ll b, ll c, ll d) {
-    return decode_path(lca_path(encode_path(a, b), encode_path(c, d)));
-}
-
-}  // namespace SternBrocotTree
 
 #endif
 
