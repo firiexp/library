@@ -7,7 +7,7 @@ using uint = unsigned;
 using ull = unsigned long long;
 #include "../fps/core/ntt.cpp"
 
-void check(poly f, int deg) {
+inline void check(poly f, int deg) {
     auto copy = f.v;
     auto g = f.inv(deg);
     assert(g.size() == deg && f.v == copy);
@@ -48,6 +48,9 @@ int main() {
         for (int j = 1; j <= k; ++j) f[j * 7] = ntt_mod - 1;
         for (int deg : {0, 1, 2, 64, 127, 300, 350}) check(f, deg);
     }
+    poly dense(34);
+    for (int i = 0; i < dense.size(); ++i) dense[i] = i + 1;
+    for (int deg : {48, 49, 96, 97, 192, 193, 384, 385}) check(dense, deg);
     poly high(1000000);
     high[0] = 5;
     high[500000] = 7;

@@ -2,7 +2,8 @@
 
 #include <algorithm>
 #include <cassert>
-#include <climits>
+#include <limits>
+#include <numeric>
 #include <random>
 #include <utility>
 #include <vector>
@@ -57,8 +58,8 @@ void self_check() {
     check({1}, {2, -1});
     check({2, 4, 6}, {2});
     check({1, 0, 3, 4, 5}, {3, -1});
-    assert(nth_term(poly(vector<mint>{1}), poly(vector<mint>{2}), LLONG_MAX) == mint(0));
-    assert(nth_term(poly(vector<mint>{1}), poly(vector<mint>{2, -2}), LLONG_MAX) == mint(2).inv());
+    assert(nth_term(poly(vector<mint>{1}), poly(vector<mint>{2}), numeric_limits<ll>::max()) == mint(0));
+    assert(nth_term(poly(vector<mint>{1}), poly(vector<mint>{2, -2}), numeric_limits<ll>::max()) == mint(2).inv());
     mt19937 rng(8);
     for (int tc = 0; tc < 150; ++tc) {
         vector<mint> p(rng() % 10), q(1 + rng() % 10);
@@ -73,13 +74,13 @@ void self_check() {
             for (auto &v : p.v) v = rng() % ntt_mod;
             for (auto &v : q.v) v = rng() % ntt_mod;
             q[0] = 3;
-            for (ll n : {k - 1LL, ll(k), k + 1LL, 3LL * k, 1LL << 60, LLONG_MAX}) {
+            for (ll n : {k - 1LL, ll(k), k + 1LL, 3LL * k, 1LL << 60, numeric_limits<ll>::max()}) {
                 mint expected = slow(p.v, q.v, n);
                 assert(nth_term(p, q, n) == expected);
             }
             fill(q.v.begin() + 1, q.v.end(), mint(0));
             q[j / 2] = 6;
-            for (ll n : {k + 3LL, LLONG_MAX}) {
+            for (ll n : {k + 3LL, numeric_limits<ll>::max()}) {
                 mint expected = slow(p.v, q.v, n);
                 assert(nth_term(p, q, n) == expected);
             }

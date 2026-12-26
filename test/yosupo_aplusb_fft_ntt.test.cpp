@@ -5,19 +5,20 @@ using namespace std;
 using ll = long long;
 using uint = unsigned int;
 using ull = unsigned long long;
-constexpr int MOD = 998244353;
+inline constexpr int MOD = 998244353;
 
 #include "../fps/core/fft.cpp"
 #include "../fps/core/ntt.cpp"
 
 template<class P>
-void check_quotients() {
+inline void check_quotients() {
     static_assert(is_same_v<decltype(declval<P&>().cut(1)), P&>);
     static_assert(is_same_v<decltype(P().cut(1)), P>);
     P empty;
     assert(empty.exp().size() == 0 && empty.pow(0, 0).size() == 0);
     assert(empty.exp(3).v == vector<mint>({1, 0, 0}));
-    assert((empty + 3).v == vector<mint>{3});
+    const vector<mint> constant{mint(3)};
+    assert((empty + 3).v == constant);
     P a(vector<mint>{2, 1, 0});
     a.shrink();
     assert(a.size() == 2 && a.eval(3) == mint(5));
@@ -26,7 +27,7 @@ void check_quotients() {
     a *= 2;
     a -= 1;
     assert(a.v == vector<mint>({3, 2}));
-    assert(P(a).cut(1).v == vector<mint>{3});
+    assert(P(a).cut(1).v == constant);
     auto &ref = a.cut(0);
     assert(&ref == &a && a.size() == 0);
     P f(vector<mint>{1, 2, 3, 4}), g(vector<mint>{1, 1});
@@ -36,23 +37,30 @@ void check_quotients() {
     assert(((f.pre(4) * g.inv(4)).pre(4).v == vector<mint>{1, 1, 2, 2}));
 }
 
-void check_garner() {
+inline void check_garner() {
     namespace A = ArbitraryConvolution;
     constexpr unsigned mod = 1U << 31;
-    using Wide = __uint128_t;
-    constexpr Wide bound = Wide(1 << 23) * (mod - 1) * (mod - 1);
+#ifdef __SIZEOF_INT128__
+    using Wide = unsigned __int128;
+    constexpr int base = min({A::NTT1::max_base, A::NTT2::max_base, A::NTT3::max_base});
+    constexpr Wide bound = (Wide(1) << (base - 1)) * (mod - 1) * (mod - 1);
     constexpr Wide product = Wide(A::NTT1::MODV) * A::NTT2::MODV * A::NTT3::MODV;
     static_assert(bound < product);
-    for (Wide x : {Wide(0), Wide(1), Wide(ULLONG_MAX), bound, product - 1}) {
+    const Wide values[] = {0, 1, numeric_limits<ull>::max(), bound, product - 1};
+#else
+    using Wide = ull;
+    const Wide values[] = {0, 1, numeric_limits<ull>::max()};
+#endif
+    for (Wide x : values) {
         unsigned a = x % A::NTT1::MODV, b = x % A::NTT2::MODV, c = x % A::NTT3::MODV;
         assert(A::internal::combine_mod<mod>(a, b, c) == x % mod);
         assert(A::internal::combine_mod<1>(a, b, c) == 0);
-        if (x <= ULLONG_MAX) assert(A::internal::combine_u64(a, b, c) == x);
+        if (x <= numeric_limits<ull>::max()) assert(A::internal::combine_u64(a, b, c) == x);
     }
 }
 
 template<unsigned M, unsigned G, class T>
-void check_transform(const NttPlan<M, G, T>& plan, mt19937& rng) {
+inline void check_transform(const NttPlan<M, G, T>& plan, mt19937& rng) {
     for (int h = 0; h <= min(10, plan.max_base); ++h) {
         int n = 1 << h;
         vector<T> a(n);
@@ -100,11 +108,11 @@ int main() {
             assert(f.log(deg).v == g.log(deg).v);
             f[0] = g[0] = 0;
             assert(f.exp(deg).v == g.exp(deg).v);
-            for (long long k : {0LL, 1LL, 3LL, 65LL, LLONG_MAX}) {
+            for (long long k : {0LL, 1LL, 3LL, 65LL, numeric_limits<ll>::max()}) {
                 assert(f.pow(k, deg).v == g.pow(k, deg).v);
             }
             f[0] = g[0] = 2;
-            assert(f.pow(LLONG_MAX, deg).v == g.pow(LLONG_MAX, deg).v);
+            assert(f.pow(numeric_limits<ll>::max(), deg).v == g.pow(numeric_limits<ll>::max(), deg).v);
         }
         assert(f.diff().v == g.diff().v);
         assert(f.integral().v == g.integral().v);
