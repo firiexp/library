@@ -97,7 +97,9 @@ public:
 
     void replace_top(T value) {
         assert(!empty());
-        replace(heap.size(), std::move(value));
+        if (heap.size() >= 5 && !comp(value, heap[1]) && !comp(value, heap[2])
+            && !comp(value, heap[3]) && !comp(value, heap[4])) heap[0] = std::move(value);
+        else replace(heap.size(), std::move(value));
     }
 
     void clear() { heap.clear(); }
