@@ -167,8 +167,16 @@ inline void check(int n, const vector<pair<int, int>> &edges) {
             adjacent[tree.id[u]].push_back(tree.id[v]);
             adjacent[tree.id[v]].push_back(tree.id[u]);
         }
+        assert(int(tree.edges.size()) == k - base && int(tree.tree.size()) == k);
+        vector<pair<int, int>> contracted, expected_edges;
+        for (auto [u, v] : tree.edges) contracted.emplace_back(min(u, v), max(u, v));
+        for (auto [u, v] : bridges) expected_edges.push_back(minmax(tree.id[u], tree.id[v]));
+        sort(contracted.begin(), contracted.end());
+        sort(expected_edges.begin(), expected_edges.end());
+        assert(contracted == expected_edges);
         for (int c = 0; c < k; ++c) {
-            auto actual = tree.tree[c];
+            auto row = tree.tree[c];
+            vector<int> actual(row.begin(), row.end());
             sort(actual.begin(), actual.end());
             sort(adjacent[c].begin(), adjacent[c].end());
             assert(actual == adjacent[c]);
@@ -205,7 +213,31 @@ inline void check_rebuild() {
     assert(int(g.out[0].size()) == n && g.component_id(n - 1) == 0);
 }
 
+inline void check_bridge_tree_rebuild() {
+    int n = 100000;
+    BridgeTree tree(n);
+    int k = tree.build();
+    assert(k == n && tree.tree[0].empty() && tree.edges.empty());
+    for (int i = 1; i < n - 1; ++i) tree.add_edge(i, 0);
+    k = tree.build();
+    assert(k == n && int(tree.tree[0].size()) == n - 2 && tree.tree[n - 1].empty());
+    for (int i = 1; i < n - 1; ++i) {
+        assert(tree.tree[i].size() == 1 && tree.tree[i][0] == 0);
+        tree.add_edge(i, 0);
+    }
+    k = tree.build();
+    assert(k == 2 && tree.edges.empty() && tree.tree[0].empty() && tree.tree[1].empty());
+    tree.add_edge(0, n - 1);
+    k = tree.build();
+    assert(k == 2 && tree.edges.size() == 1 && tree.tree[0][0] == 1 && tree.tree[1][0] == 0);
+    tree.add_edge(n - 1, 1);
+    k = tree.build();
+    assert(k == 1 && tree.edges.empty() && tree.tree[0].empty());
+    assert(int(tree.component_vertices(0).size()) == n && !tree.is_bridge(0, n - 1));
+}
+
 inline void self_check() {
+    check_bridge_tree_rebuild();
     check_rebuild();
     check_adjacency({{1, 0, 1, 0}, {0, 0, 2}, {1}, {}});
     const int path_size = 200000;

@@ -6,8 +6,7 @@
 struct BridgeTree {
     int n, component_count;
     TwoEdgeConnectedComponents tecc;
-    vector<vector<int>> tree;
-    graph_detail::BlockList<int> nodes;
+    graph_detail::BlockList<int> tree, nodes;
     vector<pair<int, int>> edges;
     vector<int> id;
 
@@ -22,25 +21,38 @@ struct BridgeTree {
         assert(0 <= v && v < n);
         return id[v];
     }
-    bool is_bridge(int u, int v) const { return tecc.is_bridge(u, v); }
+    bool is_bridge(int u, int v) const {
+        assert(0 <= u && u < n && 0 <= v && v < n);
+        return tecc.is_bridge(u, v);
+    }
 
     void add_edge(int u, int v) {
         tecc.add_edge(u, v);
     }
 
     int build() {
+        tecc.id.swap(id);
+        std::swap(tecc.out, nodes);
         component_count = tecc.build();
         id = std::move(tecc.id);
         nodes = std::move(tecc.out);
-        tree.assign(component_count, {});
         edges.clear();
-        for (int i = 0; i < (int)tecc.edges.size(); ++i) {
-            if (!tecc.is_bridge_edge(i)) continue;
-            auto [a, b] = tecc.edges[i];
-            int u = id[a], v = id[b];
-            tree[u].push_back(v);
-            tree[v].push_back(u);
-            edges.emplace_back(u, v);
+        tree.ends.assign(component_count, 0);
+        tree.data.clear();
+        if (component_count <= 1 || tecc.edges.empty()) return component_count;
+        edges.reserve(min(size_t(component_count - 1), tecc.edges.size()));
+        for (int v = 0; v < n; ++v) {
+            int p = tecc.par[v];
+            if (p < 0 || tecc.ord[v] != tecc.low[v]) continue;
+            int a = id[p], b = id[v];
+            edges.emplace_back(a, b);
+            ++tree.ends[a];
+            ++tree.ends[b];
+        }
+        tree.allocate();
+        for (auto [a, b] : edges) {
+            tree.data[tree.ends[a]++] = b;
+            tree.data[tree.ends[b]++] = a;
         }
         return component_count;
     }
