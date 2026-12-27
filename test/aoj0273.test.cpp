@@ -1,28 +1,23 @@
 #define PROBLEM "http://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=0273"
-#include <iostream>
-#include <cstdio>
-#include <vector>
+
 #include <algorithm>
 #include <cassert>
-#include <limits>
-#include <map>
-#include <set>
-#include <queue>
-#include <stack>
-#include <numeric>
-#include <bitset>
 #include <cmath>
-
-using ll = long long;
-using uint = unsigned;
-using ull = unsigned long long;
+#include <cstddef>
+#include <cstdio>
+#include <cstdlib>
+#include <iostream>
+#include <limits>
+#include <queue>
+#include <utility>
+#include <vector>
 using namespace std;
 
-template<class T> constexpr T INF = ::numeric_limits<T>::max()/32*15+208;
+template<class T> inline constexpr T INF = numeric_limits<T>::max() / 32 * 15 + 208;
 
 #include "../geometry/polygon/dualgraph.cpp"
 
-void solve(int n, int m){
+inline void solve(int n, int m){
     Polygon v(n);
     for (auto &&i : v) cin >> i;
     DualGraph G(v);

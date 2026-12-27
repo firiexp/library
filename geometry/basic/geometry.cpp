@@ -1,50 +1,13 @@
 #ifndef FIRIEXP_LIBRARY_GEOMETRY_BASIC_GEOMETRY_CPP
 #define FIRIEXP_LIBRARY_GEOMETRY_BASIC_GEOMETRY_CPP
 
-using geometry_real = double;
-static constexpr geometry_real EPS = 1e-10;
-const geometry_real pi = acos(-1);
+#include "../internal/real_plane.cpp"
 
-struct Point {
-    geometry_real x = 0, y = 0;
-    Point& operator+=(const Point a) { x += a.x; y += a.y;  return *this; }
-    Point& operator-=(const Point a) { x -= a.x; y -= a.y;  return *this; }
-    Point& operator*=(const geometry_real k) { x *= k; y *= k;  return *this; }
-    Point& operator/=(const geometry_real k) { x /= k; y /= k;  return *this; }
-    Point operator+(const Point a) const {return Point(*this) += a; }
-    Point operator-(const Point a) const {return Point(*this) -= a; }
-    Point operator*(const geometry_real k) const {return Point(*this) *= k; }
-    Point operator/(const geometry_real k) const {return Point(*this) /= k; }
-    bool operator<(const Point &a) const { return (x != a.x ? x < a.x : y < a.y); }
-    Point() = default;
-    explicit Point(geometry_real x) : Point(x, 0) {}
-    Point(geometry_real x, geometry_real y) : x(x), y(y) {}
-};
-
-inline bool sorty(Point a, Point b) {
-    return (a.y != b.y ? a.y < b.y : a.x < b.x);
-}
-
-inline istream &operator>>(istream &s, Point &P) {
-    s >> P.x >> P.y;
-    return s;
-}
-
-inline geometry_real dot(Point a, Point b) { return a.x * b.x + a.y * b.y; }
-
-inline geometry_real cross(Point a, Point b) { return a.x * b.y - a.y * b.x; }
-
-inline geometry_real abs(Point a) { return sqrt(dot(a, a)); }
-
-inline geometry_real angle(Point A, Point B) {
-    return atan2(fabs(cross(A, B)), dot(A, B));
-}
-
-static constexpr int COUNTER_CLOCKWISE = 1;
-static constexpr int CLOCKWISE = -1;
-static constexpr int ONLINE_BACK = 2;
-static constexpr int ONLINE_FRONT = -2;
-static constexpr int ON_SEGMENT = 0;
+inline constexpr int COUNTER_CLOCKWISE = 1;
+inline constexpr int CLOCKWISE = -1;
+inline constexpr int ONLINE_BACK = 2;
+inline constexpr int ONLINE_FRONT = -2;
+inline constexpr int ON_SEGMENT = 0;
 
 inline int ccw(Point a, Point b, Point c) {
     b -= a;
@@ -65,14 +28,7 @@ struct Segment {
     Point a, b;
 
     Segment() = default;
-    Segment(Point x, Point y) : a(x), b(y) {};
-};
-
-struct Line {
-    Point a, b;
-
-    Line() : Line({0, 0}, {1, 0}) {}
-    Line(Point x, Point y) : a(x), b(y) {};
+    Segment(Point x, Point y) : a(x), b(y) {}
 };
 
 struct Circle {
@@ -80,10 +36,8 @@ struct Circle {
     geometry_real r = 0;
 
     Circle() = default;
-    Circle(Point c, geometry_real r) : c(c), r(r) {};
+    Circle(Point c, geometry_real r) : c(c), r(r) {}
 };
-
-using Polygon = vector<Point>;
 
 inline bool intersect(Segment s, Line t) {
     int a = ccw(t.a, t.b, s.a), b = ccw(t.a, t.b, s.b);
@@ -98,11 +52,11 @@ inline double arg(Point p) {
     return atan2(p.y, p.x);
 }
 
-static constexpr int CONTAIN = 0;
-static constexpr int INSCRIBE = 1;
-static constexpr int INTERSECT = 2;
-static constexpr int CIRCUMSCRIBED = 3;
-static constexpr int SEPARATE = 4;
+inline constexpr int CONTAIN = 0;
+inline constexpr int INSCRIBE = 1;
+inline constexpr int INTERSECT = 2;
+inline constexpr int CIRCUMSCRIBED = 3;
+inline constexpr int SEPARATE = 4;
 
 namespace geometry_circle_detail {
     inline double tolerance(double scale) {
@@ -304,16 +258,6 @@ inline vector<Line> tangent(Circle c1, Circle c2) {
     return ret;
 }
 
-inline geometry_real area(const Polygon &v) {
-    if (v.size() < 3)
-        return 0.0;
-    geometry_real ans = 0.0;
-    for (size_t i = 2; i < v.size(); ++i) {
-        ans += cross(v[i - 1] - v[0], v[i] - v[0]);
-    }
-    return ans / 2;
-}
-
 inline geometry_real area(Circle c, const Polygon &v) {
     int n = v.size();
     if (c.r == 0 || n < 3) return 0;
@@ -460,31 +404,31 @@ inline int contains_convex(const Polygon &v, Point p) {
 }
 
 inline geometry_real diameter(const Polygon &v) {
-    int n = v.size();
-    if (n <= 1) return 0;
-    if (n == 2)
-        return abs(v[0] - v[1]);
-    int i = 0, j = 0;
-    for (int k = 0; k < n; ++k) {
-        if (v[i] < v[k])
-            i = k;
-        if (!(v[j] < v[k]))
-            j = k;
+    if (v.size() < 2) return 0;
+    size_t n = v.size(), a = 0, b = 0;
+    geometry_real lx = v[0].x, hx = lx, ly = v[0].y, hy = ly;
+    for (size_t i = 1; i < n; ++i) {
+        Point p = v[i];
+        if (p.x > hx || (p.x == hx && v[a].y < p.y)) a = i;
+        if (p.x < lx || (p.x == lx && p.y < v[b].y)) b = i;
+        lx = min(lx, p.x);
+        hx = max(hx, p.x);
+        ly = min(ly, p.y);
+        hy = max(hy, p.y);
     }
-    Point direction = v[i] - v[j];
-    if (all_of(v.begin(), v.end(), [&](Point p) {
-            return cross(direction, p - v[j]) == 0;
-        })) return abs(direction);
-    geometry_real ret = 0;
-    int si = i, sj = j;
-    while (i != sj || j != si) {
-        ret = max(ret, abs(v[i] - v[j]));
-        if (cross(v[(i + 1) % n] - v[i], v[(j + 1) % n] - v[j]) < 0.0)
-            i = (i + 1) % n;
-        else
-            j = (j + 1) % n;
+    if (min(v[a].y, v[b].y) == ly && max(v[a].y, v[b].y) == hy) return abs(v[a] - v[b]);
+    size_t i = a, j = b;
+    geometry_real best = 0;
+    while (i != b || j != a) {
+        Point d = v[i] - v[j];
+        best = max(best, dot(d, d));
+        size_t x = i + 1 == n ? 0 : i + 1;
+        size_t y = j + 1 == n ? 0 : j + 1;
+        Point u = v[x] - v[i];
+        if (j == a || (i != b && ((!u.x && !u.y) || cross(u, v[y] - v[j]) < 0))) i = x;
+        else j = y;
     }
-    return ret;
+    return sqrt(best);
 }
 
 inline Polygon convexCut(const Polygon &v, Line l) {
@@ -505,32 +449,44 @@ inline Polygon convexCut(const Polygon &v, Line l) {
 }
 
 inline geometry_real closest_pair(Polygon &v, int l = 0, int r = -1) {
-    if (r == -1) {
-        r = v.size();
-        sort(v.begin(), v.end());
-    }
-    assert(0 <= l && l + 2 <= r && r <= int(v.size()));
-    Polygon scratch(r - l);
-    auto solve = [&](auto &&self, int a, int b) -> geometry_real {
-        if (b - a < 2) return numeric_limits<geometry_real>::infinity();
-        int mid = a + (b - a) / 2;
-        geometry_real p = v[mid].x;
-        geometry_real d = min(self(self, a, mid), self(self, mid, b));
-        merge(v.begin() + a, v.begin() + mid, v.begin() + mid, v.begin() + b,
-              scratch.begin(), sorty);
-        copy_n(scratch.begin(), b - a, v.begin() + a);
-        int count = 0;
-        for (int i = a; i < b; ++i) {
-            if (fabs(v[i].x - p) >= d) continue;
-            for (int j = count - 1; j >= 0; --j) {
-                if (v[i].y - scratch[j].y >= d) break;
-                d = min(d, abs(v[i] - scratch[j]));
+    size_t end = r == -1 ? v.size() : size_t(r);
+    assert(0 <= l && size_t(l) + 2 <= end && end <= v.size());
+    if (r == -1) sort(v.begin(), v.end());
+    Polygon scratch(end - l);
+    auto solve = [&](auto &&self, Point *a, Point *tmp, size_t n, bool stay) -> geometry_real {
+        Point *out = stay ? a : tmp;
+        if (n <= 12) {
+            geometry_real best = numeric_limits<geometry_real>::infinity();
+            for (size_t i = 0; i < n; ++i) {
+                for (size_t j = 0; j < i; ++j) {
+                    Point d = a[i] - a[j];
+                    best = min(best, dot(d, d));
+                }
             }
-            scratch[count++] = v[i];
+            if (!stay) copy(a, a + n, out);
+            sort(out, out + n, sorty);
+            return best;
+        }
+        size_t m = n / 2;
+        geometry_real x = a[m].x;
+        geometry_real d = self(self, a, tmp, m, !stay);
+        d = min(d, self(self, a + m, tmp + m, n - m, !stay));
+        Point *src = stay ? tmp : a;
+        merge(src, src + m, src + m, src + n, out, sorty);
+        size_t count = 0;
+        for (size_t i = 0; i < n; ++i) {
+            geometry_real dx = x - out[i].x;
+            if (dx * dx >= d) continue;
+            for (size_t j = count; j > 0; --j) {
+                Point t = out[i] - src[j - 1];
+                if (t.y * t.y >= d) break;
+                d = min(d, dot(t, t));
+            }
+            src[count++] = out[i];
         }
         return d;
     };
-    return solve(solve, l, r);
+    return sqrt(solve(solve, v.data() + l, scratch.data(), end - l, true));
 }
 
 /**

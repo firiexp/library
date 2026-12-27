@@ -3,25 +3,18 @@
 #include <algorithm>
 #include <cassert>
 #include <cmath>
-#include <deque>
+#include <cstddef>
 #include <iostream>
+#include <limits>
 #include <numeric>
 #include <random>
+#include <utility>
 #include <vector>
 using namespace std;
 
-using ll = long long;
-
-#include <cstdio>
-#include <cstring>
-#include <string>
-#include <type_traits>
-
-#include <charconv>
-#include "../util/basic/fastio.cpp"
 #include "../geometry/convex/half_plane_intersection.cpp"
 
-vector<Line> polygon_half_planes(const Polygon &poly) {
+inline vector<Line> polygon_half_planes(const Polygon &poly) {
     vector<Line> ls;
     int n = poly.size();
     ls.reserve(n);
@@ -31,7 +24,7 @@ vector<Line> polygon_half_planes(const Polygon &poly) {
     return ls;
 }
 
-void self_check() {
+inline void self_check() {
     {
         Polygon poly = {
             Point(1, 1),
@@ -71,7 +64,7 @@ void self_check() {
     }
 }
 
-Polygon clipped(Polygon poly, const Line &line) {
+inline Polygon clipped(Polygon poly, const Line &line) {
     Polygon result;
     auto side = [&](Point p) {
         return (long double)(line.b.x - line.a.x) * (p.y - line.a.y) -
@@ -89,7 +82,7 @@ Polygon clipped(Polygon poly, const Line &line) {
     return result;
 }
 
-void regression_check() {
+inline void regression_check() {
     vector<Line> lines{
         Line(Point(0, 0), Point(1e8, 0)),
         Line(Point(0, 1), Point(1e8, 1.0075)),
@@ -123,7 +116,7 @@ void regression_check() {
     } while (next_permutation(order.begin(), order.end()));
 }
 
-void parallel_check() {
+inline void parallel_check() {
     Polygon square{Point(0, 0), Point(4, 0), Point(4, 4), Point(0, 4)};
     mt19937 rng(52);
     for (int lower = -1; lower <= 5; ++lower) {
@@ -157,7 +150,7 @@ void parallel_check() {
     }
 }
 
-void check_many_cuts() {
+inline void check_many_cuts() {
     mt19937 rng(465);
     Polygon square{{-100, -100}, {100, -100}, {100, 100}, {-100, 100}};
     for (int tc = 0; tc < 100; ++tc) {
@@ -176,7 +169,7 @@ void check_many_cuts() {
     }
 }
 
-void check_polygon(const Polygon &got, const Polygon &expected) {
+inline void check_polygon(const Polygon &got, const Polygon &expected) {
     assert(got.size() == expected.size());
     for (Point p : got) assert(isfinite(p.x) && isfinite(p.y));
     auto start = find_if(got.begin(), got.end(), [&](Point p) {
@@ -190,7 +183,7 @@ void check_polygon(const Polygon &got, const Polygon &expected) {
     assert(fabs(area(got) - area(expected)) < 1e-8);
 }
 
-void direction_scale_check() {
+inline void direction_scale_check() {
     Polygon square{Point(0, 0), Point(1, 0), Point(1, 1), Point(0, 1)};
     for (int exponent = -6; exponent <= 7; ++exponent) {
         double scale = pow(10.0, exponent);
@@ -222,7 +215,7 @@ void direction_scale_check() {
                   {Point(-3, -1), Point(-1, -1), Point(-1, 1.5), Point(-3, 2.5)});
 }
 
-void angle_seam_check() {
+inline void angle_seam_check() {
     Polygon square{Point(0, -1), Point(1, -1), Point(1, 0), Point(0, 0)};
     for (double tilt : {0.0, EPS / 4}) {
         for (double upper : {0.0, -0.25, 0.25, EPS / 2}) {
@@ -249,7 +242,7 @@ void angle_seam_check() {
     assert(half_plane_intersection(lines).empty());
 }
 
-void large_coordinate_check() {
+inline void large_coordinate_check() {
     mt19937 rng(300);
     vector<Polygon> polygons{
         {Point(0, 0), Point(2e9, 0), Point(2e9, 2e9), Point(0, 2e9)},

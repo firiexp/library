@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_GEOMETRY_POLYGON_DUALGRAPH_CPP
 #define FIRIEXP_LIBRARY_GEOMETRY_POLYGON_DUALGRAPH_CPP
 
-#include "../basic/geometry.cpp"
+#include "../internal/real_plane.cpp"
 
 class DualGraph {
     struct P {
@@ -191,7 +191,8 @@ private:
                 }
                 auto &boundary = A[f];
                 boundary.clear();
-                boundary.reserve(avg);
+                if (f < estimate) boundary.reserve(avg);
+                else boundary.reserve(A[f - 1].size());
                 int from = i;
                 P *e = &first;
                 do {

@@ -1,30 +1,26 @@
 #define PROBLEM "http://judge.u-aizu.ac.jp/onlinejudge/description.jsp?id=0342"
-#include <iostream>
-#include <algorithm>
-#include <cassert>
-#include <limits>
-#include <map>
-#include <set>
-#include <queue>
-#include <stack>
-#include <numeric>
-#include <bitset>
-#include <cmath>
-#include <cstdio>
-#include <cstring>
-#include <string>
-#include <type_traits>
-
-static const int MOD = 1000000007;
-using ll = long long;
-using uint = unsigned;
-using ull = unsigned long long;
-using namespace std;
-
-template<class T> constexpr T INF = ::numeric_limits<T>::max()/32*15+208;
 
 #define ERROR "1e-4"
+
+#include <algorithm>
+#include <cassert>
 #include <charconv>
+#include <cmath>
+#include <cstddef>
+#include <cstdio>
+#include <cstring>
+#include <iostream>
+#include <iterator>
+#include <limits>
+#include <map>
+#include <string>
+#include <system_error>
+#include <tuple>
+#include <type_traits>
+#include <utility>
+#include <vector>
+using namespace std;
+
 #include "../util/basic/fastio.cpp"
 #include "../geometry/basic/geometry.cpp"
 #include "../datastructure/unionfind/unionfind.cpp"
@@ -53,7 +49,7 @@ int main() {
     }
     double ans = 0;
     auto C = convex_hull(v);
-    for (int i = 0; i < C.size(); ++i) {
+    for (size_t i = 0; i < C.size(); ++i) {
         ans += abs(C[i]-C[(i+1)%C.size()]);
         uf.unite(M[C[i]], M[C[(i+1)%C.size()]]);
     }

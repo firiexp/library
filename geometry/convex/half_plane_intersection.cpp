@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_GEOMETRY_CONVEX_HALF_PLANE_INTERSECTION_CPP
 #define FIRIEXP_LIBRARY_GEOMETRY_CONVEX_HALF_PLANE_INTERSECTION_CPP
 
-#include "../basic/geometry.cpp"
+#include "../internal/real_plane.cpp"
 
 namespace internal_half_plane_intersection {
 

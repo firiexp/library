@@ -3,24 +3,27 @@
 
 #include <algorithm>
 #include <cassert>
+#include <charconv>
 #include <cmath>
-#include <deque>
+#include <cstddef>
+#include <cstdio>
+#include <cstring>
 #include <iostream>
+#include <limits>
+#include <string>
+#include <system_error>
+#include <tuple>
+#include <type_traits>
+#include <utility>
 #include <vector>
 using namespace std;
 
 using ll = long long;
 
-#include <cstdio>
-#include <cstring>
-#include <string>
-#include <type_traits>
-
-#include <charconv>
 #include "../util/basic/fastio.cpp"
 #include "../geometry/convex/half_plane_intersection.cpp"
 
-vector<Line> polygon_half_planes(const Polygon &poly) {
+inline vector<Line> polygon_half_planes(const Polygon &poly) {
     vector<Line> ls;
     int n = poly.size();
     ls.reserve(n);
