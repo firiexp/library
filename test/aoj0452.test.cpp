@@ -1,31 +1,31 @@
 #define PROBLEM "https://onlinejudge.u-aizu.ac.jp/problems/0452"
+
 #include <algorithm>
 #include <cassert>
+#include <charconv>
+#include <cstddef>
+#include <cstdio>
+#include <cstring>
+#include <initializer_list>
+#include <iterator>
 #include <limits>
 #include <numeric>
 #include <queue>
+#include <string>
+#include <system_error>
 #include <tuple>
+#include <type_traits>
+#include <utility>
 #include <vector>
 using namespace std;
-
 using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
 
-template<class T> constexpr T INF = ::numeric_limits<T>::max() / 32 * 15 + 208;
-
-#include <cstdio>
-#include <cstring>
-#include <string>
-#include <type_traits>
-
-#include <charconv>
 #include "../util/basic/fastio.cpp"
 #include "../tree/centroid/centroid_decomposition.cpp"
-
-#include "../fps/core/ntt.cpp"
+#include "../fps/internal/poly.cpp"
 #include "../math/combinatorics/factorial.cpp"
-
 
 int main() {
     Scanner sc;
