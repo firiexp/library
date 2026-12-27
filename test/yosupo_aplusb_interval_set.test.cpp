@@ -5,7 +5,7 @@ using namespace std;
 #include "../util/basic/fastio.cpp"
 #include "../datastructure/interval/interval_set.cpp"
 
-void check(const IntervalSet<int>& st, const set<int>& points) {
+inline void check(const IntervalSet<int>& st, const set<int>& points) {
     vector<pair<int, int>> expected;
     for (int x : points) {
         if (expected.empty() || expected.back().second != x) expected.emplace_back(x, x + 1);
@@ -25,7 +25,7 @@ void check(const IntervalSet<int>& st, const set<int>& points) {
     }
 }
 
-void update(IntervalSet<int>& st, set<int>& points, bool insert, int l, int r) {
+inline void update(IntervalSet<int>& st, set<int>& points, bool insert, int l, int r) {
     vector<pair<int, int>> expected, actual;
     auto collect = [&](int a, int b) { actual.emplace_back(a, b); };
     auto runs = [&](bool present) {
@@ -69,21 +69,23 @@ void update(IntervalSet<int>& st, set<int>& points, bool insert, int l, int r) {
 }
 
 template<class T>
-void extremes() {
-    using U = make_unsigned_t<T>;
-    T lo = numeric_limits<T>::min(), hi = numeric_limits<T>::max();
-    IntervalSet<T, U> st;
-    st.insert(lo, hi);
-    assert(st.total_length() == numeric_limits<U>::max());
-    assert(st.mex(lo) == hi && st.find_interval(lo).r == hi);
-    auto missing = st.next_interval(hi);
-    assert(missing.l == T(-1) && missing.r == T(-1));
-    auto removed = st.erase(T(1), T(2));
-    assert(removed == 1 && st.size() == 2 && st.mex(T(1)) == T(1));
-    assert(st.covered_length(lo, hi) == numeric_limits<U>::max() - 1);
-    st.insert(T(1), T(2));
-    removed = st.erase(lo, hi);
-    assert(removed == numeric_limits<U>::max() && st.empty());
+inline void extremes() {
+    if constexpr (numeric_limits<T>::is_bounded) {
+        using U = make_unsigned_t<T>;
+        T lo = numeric_limits<T>::min(), hi = numeric_limits<T>::max();
+        IntervalSet<T, U> st;
+        st.insert(lo, hi);
+        assert(st.total_length() == numeric_limits<U>::max());
+        assert(st.mex(lo) == hi && st.find_interval(lo).r == hi);
+        auto missing = st.next_interval(hi);
+        assert(missing.l == T(-1) && missing.r == T(-1));
+        auto removed = st.erase(T(1), T(2));
+        assert(removed == 1 && st.size() == 2 && st.mex(T(1)) == T(1));
+        assert(st.covered_length(lo, hi) == numeric_limits<U>::max() - 1);
+        st.insert(T(1), T(2));
+        removed = st.erase(lo, hi);
+        assert(removed == numeric_limits<U>::max() && st.empty());
+    }
 }
 
 struct Coordinate {
@@ -101,7 +103,7 @@ struct Length {
     void operator-=(Length b) { x -= b.x; }
 };
 
-void check_blocks() {
+inline void check_blocks() {
     IntervalSet<Coordinate, Length> custom;
     for (int i = 400; i >= 0; --i) custom.insert(Coordinate(2 * i), Coordinate(2 * i + 1));
     assert(custom.covered_length(Coordinate(0), Coordinate(801)).x == 401);
@@ -161,7 +163,84 @@ void check_blocks() {
     assert(copy.empty() && copy.begin() == copy.end() && copy.total_length() == 0);
 }
 
+inline void check_rebuild() {
+    constexpr int n = 1 << 16;
+    mt19937 rng(20261227);
+    IntervalSet<int> st;
+    vector<int> order(n);
+    iota(order.begin(), order.end(), 0);
+    shuffle(order.begin(), order.end(), rng);
+    for (int i : order) st.insert(3 * i, 3 * i + 1);
+    auto original = st;
+    for (int round = 0; round < 3; ++round) {
+        for (int i : order) {
+            if (i % 32 == round) continue;
+            auto removed = st.erase(3 * i, 3 * i + 1);
+            assert(removed == 1);
+        }
+        assert(st.size() == n / 32 && st.total_length() == n / 32);
+        int next = round;
+        for (auto [l, r] : st) {
+            assert(l == 3 * next && r == l + 1);
+            next += 32;
+        }
+        assert(next == n + round);
+        shuffle(order.begin(), order.end(), rng);
+        for (int i : order) {
+            auto seg = st.insert(3 * i, 3 * i + 1);
+            assert(seg.l == 3 * i && seg.r == seg.l + 1);
+        }
+        auto it = st.end();
+        for (int i = n - 1; i >= 0; --i) {
+            --it;
+            assert(it->l == 3 * i && it->r == 3 * i + 1);
+            assert(st.prev_interval(3 * i + 1).l == 3 * i);
+            assert(st.next_interval(3 * i + 1).l == (i == n - 1 ? -1 : 3 * i + 3));
+        }
+        assert(it == st.begin());
+    }
+    int calls = 0;
+    st.insert(-1, 3 * n, [&](int l, int r) {
+        assert(l == 3 * calls - (calls ? 2 : 1) && r == 3 * calls);
+        assert(st.size() == n);
+        ++calls;
+    });
+    assert(calls == n + 1 && st.size() == 1 && st.total_length() == 3 * n + 1);
+    auto length = original.erase(0, 3 * n);
+    assert(length == n && original.empty());
+    original.insert(0, 1);
+    assert(original.size() == 1 && original.contains(0));
+    auto moved = std::move(original);
+    assert(original.empty() && original.begin() == original.end());
+    original = std::move(moved);
+    assert(moved.empty() && original.size() == 1 && original.contains(0));
+}
+
+template<class T>
+inline void check_front() {
+    constexpr int n = 8192;
+    IntervalSet<T> st;
+    for (int i = n; i > 0; --i) {
+        st.insert(4 * i, 4 * i + 1);
+        assert(st.prev_interval(4 * i - 1).l == -1);
+        assert(st.prev_interval(4 * i).l == 4 * i);
+    }
+    for (int i = 1; i <= n; ++i) {
+        T x = 4 * i;
+        st.insert(x - 2, x);
+        assert(st.prev_interval(x - 1).l == x - 2);
+        auto a = st.erase(x - 2, x - 1);
+        assert(a == 1 && st.next_interval(x - 2).l == x - 1);
+        auto b = st.erase(x - 1, x + 1);
+        assert(b == 2 && st.prev_interval(x + 1).l == -1);
+        assert(st.size() == n - i);
+    }
+    assert(st.empty() && st.total_length() == 0);
+}
+
 int main() {
+    check_front<int>();
+    check_front<long long>();
     extremes<signed char>();
     extremes<unsigned char>();
     extremes<short>();
@@ -174,7 +253,26 @@ int main() {
     uint64_t mid = uint64_t(1) << 63;
     crossover.insert(mid - 10, mid + 10);
     assert(crossover.total_length() == 20);
+#if defined(__SIZEOF_INT128__)
+    for (__int128_t a : {__int128_t(LLONG_MAX), __int128_t(LLONG_MIN) - 1, (__int128_t(1) << 100) + LLONG_MAX}) {
+        IntervalSet<__int128_t> narrow;
+        narrow.insert(a, a + 1);
+        assert(narrow.total_length() == 1);
+        narrow.insert(a - 3, a + 4);
+        assert(narrow.covered_length(a - 2, a + 2) == 4);
+        [[maybe_unused]] auto erased = narrow.erase(a, a + 1);
+        assert(erased == 1 && narrow.total_length() == 6);
+    }
+    IntervalSet<__uint128_t, __int128_t> large;
+    __uint128_t center = __uint128_t(1) << 127;
+    large.insert(center - 1, center + 1);
+    assert(large.total_length() == 2);
+    IntervalSet<__int128_t, __uint128_t> full;
+    full.insert(numeric_limits<__int128_t>::min(), numeric_limits<__int128_t>::max());
+    assert(full.total_length() == ~__uint128_t(0));
+#endif
     check_blocks();
+    check_rebuild();
     IntervalSet<int> st;
     set<int> points;
     const vector<tuple<bool, int, int>> fixed = {
@@ -192,11 +290,17 @@ int main() {
         if (l > r) swap(l, r);
         update(st, points, rng() % 2, l, r);
     }
-    IntervalSet<long long, __int128_t> wide;
+#if defined(__SIZEOF_INT128__)
+    using Wide = __int128_t;
+#else
+    using Wide = uint64_t;
+#endif
+    IntervalSet<long long, Wide> wide;
     wide.insert(LLONG_MIN, LLONG_MAX);
-    __int128_t length = (__int128_t)LLONG_MAX - LLONG_MIN;
+    Wide length = numeric_limits<uint64_t>::max();
     assert(wide.total_length() == length);
-    assert(wide.erase(-1, 1) == 2);
+    auto removed = wide.erase(-1, 1);
+    assert(removed == 2);
     assert(wide.total_length() == length - 2);
     auto it = wide.begin();
     static_assert(is_same_v<decltype(*it), const decltype(wide)::Interval&>);
