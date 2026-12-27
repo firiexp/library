@@ -8,7 +8,6 @@ using ull = unsigned long long;
 static const int MOD = 998244353;
 #include "../util/basic/fastio.cpp"
 #include "../math/modular/modint.cpp"
-#include "../math/linear_algebra/matrix.cpp"
 #include "../math/linear_algebra/squarematrix.cpp"
 
 int main() {

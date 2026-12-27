@@ -1,4 +1,6 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/tetration_mod"
+#include <cassert>
+#include <limits>
 #include <vector>
 using std::vector;
 using ll = long long;

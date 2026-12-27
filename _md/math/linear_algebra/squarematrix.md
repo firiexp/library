@@ -4,56 +4,60 @@ documentation_of: //math/linear_algebra/squarematrix.cpp
 ---
 
 ## 説明
-固定サイズの正方行列を `array` に格納し、半環 `H` の加法と乗法で演算する。
+次数がコンパイル時に決まる正方行列の和、積、累乗を求める。係数の加算と乗算には半環 `H` の演算を使う。
 
 ## できること
+行列の次数 `SIZE` を $S$ とする。左上の $n$ 行 $n$ 列だけを使う場合は $0\le n\le S$ とし、結果の残りの要素は加法単位元になる。累乗の指数 $k$ は非負整数とする。
+
 - `SquareMatrix<H, SIZE> A`
-  `SIZE × SIZE` 行列を加法単位元で初期化する。$O(SIZE^2)$
-- `SquareMatrix<H, SIZE>::I()`
-  単位行列を返す。$O(SIZE^2)$
-- `SquareMatrix<H, SIZE>::I(n)`
-  左上 `n × n` だけを使う単位行列を返す。$O(SIZE^2)$
+  全要素を加法単位元で初期化する。$O(S^2)$
+- `SquareMatrix<H, SIZE>::I(n = SIZE)`
+  左上に $n$ 次単位行列を置いた行列を返す。$O(S^2)$
+- `A[i]`
+  $0$ 始まりで第 $i$ 行への参照を返す。$O(1)$
 - `A += B`
-  `B` を加える。$O(SIZE^2)$
+  行列 `B` を加える。$O(S^2)$
 - `A -= B`
-  `B` を引く。$O(SIZE^2)$
+  行列 `B` を引く。独自の半環では係数の符号反転を使う。$O(S^2)$
 - `A *= B`
-  `A` を行列積に置き換える。$O(SIZE^3)$
-- `A.pow(k)`
-  非負整数 $k$ に対して $A^k$ を返す。`k = 0` なら単位行列。$O(SIZE^3\log k)$
-- `A.pow(k, n)`
-  左上 `n × n` だけを使って $A^k$ を返す。未使用領域は加法単位元。$O((SIZE^2 + n^3)\log k)$
+  行列 `B` を右から掛ける。$O(S^3)$
+- `A.mul_assign(B, n = SIZE)`
+  両行列の左上の $n$ 行 $n$ 列を掛け、積を `A` に代入する。$O(S^2+n^3)$
+- `A.pow(k, n = SIZE)`
+  左上の $n$ 次正方行列を $k$ 乗する。$k=0$ なら `I(n)` を返す。$O(S^2+n^3\log k)$
 - `A.pow_sum(k, n = SIZE)`
-  非負整数 `k` に対し、左上 `n × n` の $(A^k, I+A+\cdots+A^{k-1})$ を返す。`k = 0` は単位行列と零行列。返り値の未使用領域は加法単位元。$O((SIZE^2 + n^3)\log k)$
+  左上の $n$ 次正方行列を $X$ として $(X^k,I+X+\cdots+X^{k-1})$ を返す。$k=0$ なら `I(n)` と零行列を返す。$O(S^2+n^3\log k)$
 - `x * A`
-  長さ `SIZE` の行ベクトルに右から掛ける。$O(SIZE^2)$
+  長さ $S$ の行ベクトル `x` に右から `A` を掛けて返す。$O(S^2)$
 
 ## 使い方
-実行時に行数や列数を決める場合は `Matrix<H>` を使う。
-実際に使うサイズが `SIZE` 未満なら `pow(k, n)` を使うと未使用領域を回さずに済む。
-`H` は `using T`、`static T mul(T, T)`、`static void add(T&, T)`、`static T one()`、`static T zero()` を持てばよい。
-`auto [power, sum] = A.pow_sum(k);` で冪と累積和を同時に求める。減算・逆元は不要で、min-plus などの半環でも使える。
+係数型 `T` の加算と乗算を使うときは `SquareMatrix<SemiRing<T>, SIZE>` と書く。
+`dynamic_modint` では行列を作る前に mod を設定し、計算中は変更しない。
+`SemiRing` の係数が `modint` または `dynamic_modint` なら、mod が $2^{31}$ を超えても行列の加減算、積、累乗を計算できる。
+`x * A` の `x` には `array<T, SIZE>` を使う。`x *= A` で積を `x` に代入できる。
+行数と列数を実行時に決める場合は `Matrix` を使う。
+
+独自の半環を使う場合は、`H` に係数型 `T` と積を求める `mul`、和を第 1 引数に書き込む `add`、乗法単位元を返す `one`、加法単位元を返す `zero` を定義する。各関数は `static` とする。
+`pow_sum` は減算や逆元を使わないので、min-plus 半環でも使える。
 
 ## 例
-固定 mod の `mint` で通常の行列積を扱う場合は、`matrix.cpp` の `SemiRing` を使う（固定 mod 向けの高速化が有効になる）。
-
-```cpp
-using Mat = SquareMatrix<SemiRing<mint>, 50>;
-```
-
-min-plus 行列積を使う場合（max-plus も同様に書ける）。
+min-plus 半環では加算に最小値、乗算に和を使う。到達不能を表す値は扱う有限の経路長より大きく取る。
 
 ```cpp
 struct MinPlus {
-    using T = ll;
-    static T mul(T a, T b) {
-        if (a == INF<ll> || b == INF<ll>) return INF<ll>;
-        return a + b;
-    }
-    static void add(T &a, T b) { a = min(a, b); }
+    using T = long long;
+    static T zero() { return 1LL << 60; }
     static T one() { return 0; }
-    static T zero() { return INF<ll>; }
+    static T mul(T a, T b) { return a == zero() || b == zero() ? zero() : a + b; }
+    static void add(T &a, T b) { a = std::min(a, b); }
 };
 
-using Mat = SquareMatrix<MinPlus, 100>;
+SquareMatrix<MinPlus, 100> a;
+a[0][1] = 2;
+a[1][2] = 3;
+auto b = a.pow(2, 3);  // b[0][2] = 5
 ```
+
+## 実装上の補足
+二分累乗法で 2 枚の行列を交互に使い、各ステップでは指定した範囲だけを更新する。
+`modint` や `dynamic_modint` を `SemiRing` で使うときは、左辺の非零要素が少なければ零要素の乗算を省く。

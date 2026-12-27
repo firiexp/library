@@ -2,7 +2,8 @@
 
 #include <algorithm>
 #include <cassert>
-#include <climits>
+#include <limits>
+#include <numeric>
 #include <utility>
 #include <vector>
 using namespace std;

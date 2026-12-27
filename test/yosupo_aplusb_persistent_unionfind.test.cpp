@@ -2,19 +2,19 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../util/basic/fastio.cpp"
 #include "../datastructure/unionfind/persistent_unionfind.cpp"
 
-int root(const vector<int> &p, int v) {
+inline int root(const vector<int> &p, int v) {
     while (p[v] >= 0) v = p[v];
     return v;
 }
 
-void check() {
+inline void check() {
     PersistentUnionFind empty(0);
     assert(empty.count() == 0);
-    assert(empty.copy_version(0) == 1);
-    assert(empty.unite(0, 0, 0) == 2);
+    int copied = empty.copy_version(0);
+    int unchanged = empty.unite(0, 0, 0);
+    assert(copied == 1 && unchanged == 2);
     assert(empty.count(1) == 0 && empty.count(2) == 0);
     PersistentUnionFind large(1000000000);
     int first = large.unite(0, 0, 999999999);
@@ -26,7 +26,7 @@ void check() {
     assert(!large.same(second, 0, 999999999) && large.size(second, 500000000) == 2);
     assert(large.size(third, 0) == 3 && large.count(third) == 999999998);
     assert(large.root(third, 123456789) == 123456789);
-    for (int n : {1'500'000'000, INT_MAX}) {
+    for (int n : {1'500'000'000, numeric_limits<int>::max()}) {
         PersistentUnionFind uf(n);
         int last = n - 1;
         int pair_version = uf.unite(last - 1, last);
@@ -57,7 +57,7 @@ void check() {
 
     mt19937 rng(120);
     for (int tc = 0; tc < 1000; ++tc) {
-        int n = 1 + tc % 64;
+        int n = tc < 970 ? 1 + tc % 64 : 128 + tc - 970;
         PersistentUnionFind uf(n);
         vector<vector<int>> versions(1, vector<int>(n, -1));
         for (int step = 0; step < 300; ++step) {
@@ -97,6 +97,55 @@ void check() {
     }
 }
 
+inline void branching(int n) {
+    PersistentUnionFind uf(n);
+    vector<vector<int>> states(1, vector<int>(n, -1));
+    auto join = [&](int t, int a, int b) {
+        auto p = states[t];
+        int x = root(p, a), y = root(p, b);
+        if (x != y) {
+            if (p[x] > p[y]) swap(x, y);
+            p[x] += p[y];
+            p[y] = x;
+        }
+        int v = uf.unite(t, a, b);
+        assert(v == int(states.size()));
+        states.push_back(std::move(p));
+        return v;
+    };
+    int active = 0;
+    for (int step = 1; step < n; step *= 2) {
+        for (int i = 0; i + step < n; i += 2 * step) active = join(active, i, i + step);
+    }
+    int saved = uf.copy_version(n / 2);
+    states.push_back(states[n / 2]);
+    mt19937 rnd(n);
+    int branch = saved;
+    for (int i = 0; i < n; ++i) {
+        int t = i % 5 == 0 ? int(rnd() % states.size()) : branch;
+        int a = rnd() % n, b = rnd() % n;
+        int next = join(t, a, b);
+        if (t == branch) branch = next;
+    }
+    for (int t = 0; t < uf.versions(); ++t) {
+        const auto &p = states[t];
+        assert(uf.count(t) == count_if(p.begin(), p.end(), [](int x) { return x < 0; }));
+        for (int i = 0; i < n; ++i) {
+            int r = root(p, i);
+            assert(uf.root(t, i) == r);
+            assert(uf.size(t, i) == -p[r]);
+            assert(uf.same(t, i, 0) == (r == root(p, 0)));
+        }
+    }
+    auto other = uf;
+    int k = other.unite(saved, 0, n - 1);
+    assert(other.same(k, 0, n - 1));
+    assert(uf.versions() == k);
+    assert(!uf.same(saved, 0, n - 1));
+    assert(uf.count(active) == 1);
+}
+
 int main() {
     check();
+    for (int n : {63, 64, 65, 127, 128, 129, 255, 256, 257, 511, 512, 513, 1024}) branching(n);
 }

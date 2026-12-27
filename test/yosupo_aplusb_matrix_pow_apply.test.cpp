@@ -58,19 +58,19 @@ void check() {
     for (int n = 0; n <= 5; ++n) for (int trial = 0; trial < 30; ++trial) {
         Matrix<H> a(n);
         vector<typename H::T> v(n);
-        for (auto &row : a.A) for (auto &x : row) x = H::sample(rng);
+        for (auto &x : a) x = H::sample(rng);
         if (trial == 0) a = Matrix<H>(n);
         if (trial == 1) a = Matrix<H>::I(n);
         for (auto &x : v) x = H::sample(rng);
-        const auto original_a = a.A;
+        const auto original_a = a;
         const auto original_v = v;
         auto expected = v;
         for (int k = 0; k <= 33; ++k) {
             assert(a.pow_apply(k, v) == expected);
             expected = step(a, expected);
         }
-        assert(a.A == original_a && v == original_v);
-        for (ll k : {(1LL << 40) - 1, 1LL << 40, (1LL << 40) + 1, LLONG_MAX}) {
+        assert(a == original_a && v == original_v);
+        for (ll k : {(1LL << 40) - 1, 1LL << 40, (1LL << 40) + 1, numeric_limits<long long>::max()}) {
             assert(Matrix<H>::I(n).pow_apply(k, v) == v);
             assert(Matrix<H>(n).pow_apply(k, v) == vector<typename H::T>(n, H::zero()));
             if constexpr (!is_same_v<H, MinPlus>) assert(a.pow_apply(k, v) == step(a.pow(k), v));

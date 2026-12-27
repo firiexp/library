@@ -3,10 +3,10 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../geometry/convex/convex_hull.cpp"
 #include "../geometry/point_set/euclidean_mst.cpp"
 
-bool strictly_inside_circle(IntPoint a, IntPoint b, IntPoint c, IntPoint p) {
+#ifdef __SIZEOF_INT128__
+inline bool strictly_inside_circle(IntPoint a, IntPoint b, IntPoint c, IntPoint p) {
     a -= p;
     b -= p;
     c -= p;
@@ -14,8 +14,9 @@ bool strictly_inside_circle(IntPoint a, IntPoint b, IntPoint c, IntPoint p) {
     auto cross = [](IntPoint u, IntPoint v) { return __int128(u.x) * v.y - __int128(u.y) * v.x; };
     return norm(a) * cross(b, c) + norm(b) * cross(c, a) + norm(c) * cross(a, b) > 0;
 }
+#endif
 
-void check_triangulation(const vector<IntPoint> &p) {
+inline void check_triangulation(const vector<IntPoint> &p) {
     auto mesh = delaunay_triangulation(p);
     auto graph = delaunay_triangulation(p, false);
     assert(graph.representative == mesh.representative);
@@ -30,8 +31,8 @@ void check_triangulation(const vector<IntPoint> &p) {
         if (i == first) ids.push_back(i);
     }
     auto valid = [&](int i) { return 0 <= i && i < n && mesh.representative[i] == i; };
-    auto sign = [](__int128 x) { return (x > 0) - (x < 0); };
-    auto side = [&](int a, int b, int c) { return sign(cross_i128(p[a], p[b], p[c])); };
+    auto sign = [](long long x) { return (x > 0) - (x < 0); };
+    auto side = [&](int a, int b, int c) { return sign(cross_ll(p[a], p[b], p[c])); };
     set<pair<int, int>> edges;
     for (auto [a, b] : mesh.edges) {
         assert(valid(a) && valid(b) && a < b);
@@ -46,13 +47,13 @@ void check_triangulation(const vector<IntPoint> &p) {
         edges.emplace(a, b);
     }
     assert(edges.size() == mesh.edges.size());
-    auto hull = convex_hull_indices<true>(p);
+    sort(ids.begin(), ids.end(), [&](int a, int b) { return p[a] < p[b]; });
     if (ids.size() < 3 || all_of(ids.begin(), ids.end(), [&](int i) {
         return side(ids[0], ids[1], i) == 0;
     })) {
         assert(mesh.triangles.empty());
         set<pair<int, int>> chain;
-        for (int i = 1; i < (int)hull.size(); ++i) chain.insert(minmax(hull[i - 1], hull[i]));
+        for (int i = 1; i < (int)ids.size(); ++i) chain.insert(minmax(ids[i - 1], ids[i]));
         assert(edges == chain);
         return;
     }
@@ -62,32 +63,56 @@ void check_triangulation(const vector<IntPoint> &p) {
     for (auto tri : mesh.triangles) {
         auto [a, b, c] = tri;
         assert(valid(a) && valid(b) && valid(c) && side(a, b, c) == 1);
+#ifdef __SIZEOF_INT128__
         for (int i : ids) assert(!strictly_inside_circle(p[a], p[b], p[c], p[i]));
+#endif
         for (int i = 0; i < 3; ++i) ++incidence[minmax(tri[i], tri[(i + 1) % 3])];
         sort(tri.begin(), tri.end());
         faces.insert(tri);
     }
     assert(faces.size() == mesh.triangles.size());
-    assert(faces.size() == 2 * ids.size() - hull.size() - 2);
     assert(incidence.size() == edges.size());
-    set<pair<int, int>> boundary;
-    for (int i = 0; i < (int)hull.size(); ++i) {
-        boundary.insert(minmax(hull[i], hull[(i + 1) % hull.size()]));
+    size_t boundary = 0;
+    for (auto [a, b] : edges) {
+        bool left = false, right = false;
+        for (int c : ids) {
+            left |= side(a, b, c) > 0;
+            right |= side(a, b, c) < 0;
+        }
+        int count = left + right;
+        assert(incidence.at({a, b}) == count);
+        boundary += count == 1;
     }
-    for (auto edge : edges) assert(incidence.at(edge) == (boundary.count(edge) ? 1 : 2));
+    assert(faces.size() == 2 * ids.size() - boundary - 2);
 }
 
-void check_tree(const vector<IntPoint> &p) {
+inline void check_tree(const vector<IntPoint> &p) {
     int n = p.size();
+#ifdef __SIZEOF_INT128__
+    using U = unsigned __int128;
+    using D = pair<int, U>;
     auto distance = [&](int a, int b) {
-        __int128 dx = p[a].x - p[b].x, dy = p[a].y - p[b].y;
-        return (long long)(dx * dx + dy * dy);
+        auto square = [](long long x, long long y) {
+            U d = x >= y ? U(__int128(x) - y) : U(__int128(y) - x);
+            return d * d;
+        };
+        U x = square(p[a].x, p[b].x), y = square(p[a].y, p[b].y);
+        return D(x + y < x, x + y);
     };
+    D inf(2, 0);
+#else
+    using D = long long;
+    auto distance = [&](int a, int b) {
+        auto v = p[a] - p[b];
+        return v.x * v.x + v.y * v.y;
+    };
+    D inf = numeric_limits<D>::max();
+#endif
     auto tree = euclidean_mst(p);
     assert((int)tree.size() == max(0, n - 1));
     if (n == 0) return;
     vector<vector<int>> graph(n);
-    vector<long long> actual, expected;
+    vector<D> actual, expected;
     for (auto [a, b] : tree) {
         assert(0 <= a && a < b && b < n);
         graph[a].push_back(b);
@@ -110,8 +135,8 @@ void check_tree(const vector<IntPoint> &p) {
         }
     }
     assert((int)reached.size() == n);
-    vector<long long> best(n, LLONG_MAX);
-    best[0] = 0;
+    vector<D> best(n, inf);
+    best[0] = D{};
     fill(seen.begin(), seen.end(), false);
     for (int i = 0; i < n; ++i) {
         int v = -1;
@@ -127,7 +152,7 @@ void check_tree(const vector<IntPoint> &p) {
     assert(actual == expected);
 }
 
-void check(const vector<IntPoint> &points) {
+inline void check(const vector<IntPoint> &points) {
     check_triangulation(points);
     check_tree(points);
 }
@@ -142,6 +167,30 @@ int main() {
         shuffle(points.begin(), points.end(), rng);
         check(points);
     }
+    constexpr long long lo = numeric_limits<long long>::min(), hi = numeric_limits<long long>::max();
+    for (long long m : {lo, hi - 2147483647}) {
+        vector<IntPoint> shifted = {{m, m}, {m + 2147483647, m + 2147483647}, {m + 7, m}, {m, m + 9}};
+        auto t = euclidean_mst(shifted);
+        sort(t.begin(), t.end());
+        vector<pair<int, int>> expected = {{0, 2}, {0, 3}, {1, 3}};
+        assert(t == expected);
+    }
+    vector<IntPoint> far = {{lo, lo}, {hi, hi}, {hi, hi - 1}, {lo + 1, lo}};
+    auto t = euclidean_mst(far);
+    sort(t.begin(), t.end());
+    vector<pair<int, int>> expected = {{0, 3}, {1, 2}, {2, 3}};
+    assert(t == expected);
+#ifdef __SIZEOF_INT128__
+    check_tree({{lo, lo}, {hi, hi}, {lo, hi}, {hi, lo}, {0, 0}});
+    check_tree({{lo, lo}, {hi, hi}, {lo, hi}, {lo + 2, hi - 1}, {hi, lo}, {lo, lo}});
+    mt19937_64 gen(68341);
+    uniform_int_distribution<long long> full(lo, hi);
+    for (int k = 0; k < 400; ++k) {
+        vector<IntPoint> points(3 + k % 22);
+        for (auto &p : points) p = {full(gen), full(gen)};
+        check_tree(points);
+    }
+#endif
     constexpr int B = 1000000000;
     check(vector<IntPoint>(20, {B, -B}));
     check({{-B, -B}, {B, B}, {-B, B}, {B, -B}});
@@ -159,6 +208,13 @@ int main() {
     }
     shuffle(circle.begin(), circle.end(), rng);
     check(circle);
+    for (int n : {341, 343, 349, 360, 1023, 1024, 1025}) {
+        vector<IntPoint> p(n);
+        for (auto &a : p) a = {int(rng() % 30001), int(rng() % 30001)};
+        check_tree(p);
+        for (auto &a : p) a.x = (a.x - 15000) * 64000;
+        check_tree(p);
+    }
     vector<IntPoint> repeated;
     for (int x : {-B, -B + 1, -2048, -1, 0, 1, 2048, B - 1, B}) {
         for (int y : {-B, -4194304, 0, 4194304, B}) {

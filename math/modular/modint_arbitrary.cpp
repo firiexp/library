@@ -19,7 +19,9 @@ public:
     static void set_mod(uint x) {
         assert(x != 0);
         mod() = x;
+#ifdef __SIZEOF_INT128__
         reciprocal() = ~0ULL / x + 1;
+#endif
     }
     uint &value() noexcept { return val; }
     const uint &value() const noexcept { return val; }
@@ -41,9 +43,13 @@ public:
     }
     dynamic_modint &operator*=(const dynamic_modint &b) {
         ull z = (ull)val * b.val;
+#ifdef __SIZEOF_INT128__
         ull q = (unsigned __int128)z * reciprocal() >> 64;
         ull y = q * M();
         val = uint(z - y + (z < y ? M() : 0));
+#else
+        val = uint(z % M());
+#endif
         return *this;
     }
     dynamic_modint &operator/=(const dynamic_modint &b) { return *this = *this * b.inv(); }

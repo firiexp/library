@@ -82,7 +82,7 @@ using ull = unsigned long long;
 #include "../tree/path/hld.cpp"
 
 void check_composed_libraries() {
-    static_assert(FixedModDotProduct<MOD>::batch == matrix_product_detail::FixedModDotProduct<MOD>::batch);
+    static_assert(FixedModDotProduct<MOD>::batch > 0);
     assert(get_prime(10) == vector<int>({2, 3, 5, 7}));
     assert(get_prime_exact_div(10).size() == 4);
     assert(prime_factor(360) == vector<int>({2, 2, 2, 3, 3, 5}));

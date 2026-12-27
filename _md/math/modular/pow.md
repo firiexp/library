@@ -4,13 +4,19 @@ documentation_of: //math/modular/pow.cpp
 ---
 
 ## 説明
-$a^x \bmod M$ を求める。
+繰り返し二乗法で $x^n \bmod M$ を求める。負の底も扱える。
 
 ## できること
-- `pow_(a, x, M)` : $a^x \bmod M$ を返す。$O(\log x)$
+- `T pow_(T x, T n, T M)`
+  $n \ge 0$、$M \ge 1$ とする。$x^n$ を $M$ で割った余りを $0$ 以上 $M$ 未満で返す。64 ビット以下の整数型なら $O(\log n)$、128 ビット整数型なら $O(\log n \log M)$
 
 ## 使い方
-`x` は非負整数、`M` は正の整数を想定する。
-型は `long long` または `unsigned long long` を使い、負の底も扱える。
-返り値は `0` 以上 `M` 未満に正規化される。
-`M = 1` のときは、常に `0` を返す。
+`x`、`n`、`M` には同じ整数型を使う。$0^0=1$ とし、$M=1$ なら常に `0` を返す。
+
+```cpp
+long long r = pow_(-3LL, 5LL, 100LL);  // 57
+```
+
+## 実装上の補足
+64 ビット以下の整数型では法に応じて Barrett 還元や Montgomery 乗算を使う。
+x86-64 で除算のインラインアセンブリを無効にするには `FIRIEXP_DISABLE_ASM` を定義する。

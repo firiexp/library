@@ -4,7 +4,7 @@
 #include "ntt_base.cpp"
 
 #ifndef NTT_NAIVE_MUL_THRESHOLD
-#define NTT_NAIVE_MUL_THRESHOLD 3072
+#define NTT_NAIVE_MUL_THRESHOLD (ntt_mod < (1U << 30) && NTT::max_base >= 6 && FIRIEXP_SIMD_HAS_AVX2() ? 832 : 3072)
 #endif
 #ifndef NTT_NAIVE_MUL_MIN_DIM
 #define NTT_NAIVE_MUL_MIN_DIM 48
@@ -14,6 +14,10 @@
 #endif
 
 struct poly {
+private:
+    using Ref = const poly &;
+
+public:
     friend void firiexp_ntt(poly &a, bool inverse) {
         if (inverse) ntt_ifft(a.v);
         else ntt.transform(a.v, 0);
@@ -21,9 +25,9 @@ struct poly {
 
     vector<mint> v;
     poly() = default;
-    explicit poly(int n) : v(n) {};
-    explicit poly(vector<mint> vv) : v(std::move(vv)) {};
-    int size() const {return (int)v.size(); }
+    explicit poly(int n) : v((assert(n >= 0), n)) {}
+    explicit poly(vector<mint> vv) : v(std::move(vv)) {}
+    int size() const { return v.size(); }
     void shrink() {
         while (!v.empty() && v.back() == mint(0)) v.pop_back();
     }
@@ -36,11 +40,11 @@ struct poly {
         cut(len);
         return std::move(*this);
     }
-    inline mint& operator[] (int i) {return v[i]; }
-    inline const mint& operator[] (int i) const {return v[i]; }
-    poly& operator+=(const poly &a) {
-        this->v.resize(max(size(), a.size()));
-        for (int i = 0; i < a.size(); ++i) this->v[i] += a.v[i];
+    mint& operator[](int i) { assert(0 <= i && i < size()); return v[i]; }
+    const mint& operator[](int i) const { assert(0 <= i && i < size()); return v[i]; }
+    poly& operator+=(Ref a) {
+        v.resize(max(size(), a.size()));
+        for (int i = 0; i < a.size(); ++i) v[i] += a.v[i];
         return *this;
     }
     poly &operator+=(const mint &r) {
@@ -51,138 +55,243 @@ struct poly {
     poly& operator-=(mint scalar) {
         return *this += -scalar;
     }
-    poly& operator-=(const poly &a) {
-        this->v.resize(max(size(), a.size()));
-        for (int i = 0; i < a.size(); ++i) this->v[i] -= a.v[i];
+    poly& operator-=(Ref a) {
+        v.resize(max(size(), a.size()));
+        for (int i = 0; i < a.size(); ++i) v[i] -= a.v[i];
         return *this;
     }
     poly& operator*=(mint scalar) {
         for (auto &x : v) x *= scalar;
         return *this;
     }
-    poly& operator*=(const poly &a) {
-        const int n = size();
-        const int m = a.size();
+    poly& operator*=(Ref a) { return multiply(*this, a); }
+
+private:
+    int precision(int deg) const {
+        if (deg == -1) deg = size();
+        assert(0 <= deg && deg <= (1 << NTT::max_base));
+        return deg;
+    }
+
+    poly& multiply(Ref a, Ref b) {
+        int n = a.size(), m = b.size();
         if (n == 0 || m == 0) {
             v.clear();
             return *this;
         }
         if (n == 1 || m == 1) {
-            const mint scalar = n == 1 ? v[0] : a.v[0];
-            if (n == 1) v = a.v;
+            mint scalar = n == 1 ? a[0] : b[0];
+            Ref src = n == 1 ? b : a;
+            if (this != &src) v = vector<mint>(src.v);
             return *this *= scalar;
         }
-        if (use_naive_mul(n, m)) {
-            vector<mint> res(n + m - 1);
-            for (int i = 0; i < n; ++i) {
-                for (int j = 0; j < m; ++j) {
-                    res[i + j] += v[i] * a.v[j];
-                }
-            }
-            v = std::move(res);
-            return *this;
-        }
-        int length = n + m - 1;
-        const int degree = length - 1;
+        assert(n <= numeric_limits<int>::max() - (m - 1));
+        if (use_naive_mul(n, m)) return *this = a.naive_mul(b);
+        int length = n + (m - 1);
+        int degree = length - 1;
         if ((degree & (degree - 1)) == 0) {
-            mint high = v.back() * a.v.back();
+            assert(degree <= (1 << NTT::max_base));
+            mint high = a.v.back() * b.v.back();
             v.reserve(length);
-            multiply_ntt_unscaled(a, degree);
+            multiply_ntt_unscaled(a, b, degree);
             *this *= ntt_inv_size(degree);
             v[0] -= high;
             v.push_back(high);
             return *this;
         }
-        multiply_ntt_unscaled(a, length);
+        multiply_ntt_unscaled(a, b, length);
         mint iz = ntt_inv_size(size());
         v.resize(length);
         return *this *= iz;
     }
 
-    friend poly middle_product(poly left, const poly& right) {
+    friend poly middle_product(poly left, Ref right) {
         int first = left.size() - 1, end = right.size();
         assert(0 <= first && first < end);
-        if (first == 0 || use_naive_mul(left.size(), end)) {
-            left *= right;
-            left.v.resize(end);
-            left.v.erase(left.v.begin(), left.v.begin() + first);
-            return left;
-        }
-        left.multiply_ntt_unscaled(right, end);
+        if (first == 0) return right * left[0];
+        if (use_naive_mul(left.size(), end)) return left.naive_mul<true>(right);
+        left.multiply_ntt_unscaled(left, right, end);
         mint iz = ntt_inv_size(left.size());
         poly result(end - first);
         for (int i = first; i < end; ++i) result[i - first] = left[i] * iz;
         return result;
     }
 
-private:
     static bool use_naive_mul(int n, int m) {
         return min(n, m) <= NTT_NAIVE_MUL_SHORT_DIM ||
-               (1LL * n * m <= NTT_NAIVE_MUL_THRESHOLD && min(n, m) <= NTT_NAIVE_MUL_MIN_DIM);
+               (min(n, m) <= NTT_NAIVE_MUL_MIN_DIM && 1LL * n * m <= NTT_NAIVE_MUL_THRESHOLD);
     }
 
-    void multiply_ntt_unscaled(const poly& a, int length) {
+    static constexpr ull bound = ntt_mod - 1;
+    static constexpr int batch = min(64ULL, (~0ULL - bound) / bound / bound);
+
+    static mint dot(const mint *a, const mint *b, int n) {
+        ull sum = 0;
+        int i = 0;
+        while (n - i > batch) {
+            for (int j = 0; j < batch; ++j, ++i) sum += 1ULL * a[i].val * b[-i].val;
+            sum %= ntt_mod;
+        }
+        for (; i < n; ++i) sum += 1ULL * a[i].val * b[-i].val;
+        return mint::raw(sum % ntt_mod);
+    }
+
+    template<bool middle = false>
+    poly naive_mul(Ref b) const {
+        int n = size(), m = b.size();
+        int first = middle ? n - 1 : 0, end = middle ? m : n + (m - 1);
+        poly result(end - first);
+        if constexpr (!middle) {
+            result[0] = v[0] * b[0];
+            result.v.back() = v.back() * b.v.back();
+        }
+        if (min(n, m) == 2) {
+            const mint *x = n == 2 ? v.data() : b.v.data();
+            const mint *y = n == 2 ? b.v.data() : v.data();
+            for (int i = 1; i < max(n, m); ++i)
+                result[i - first] = mint::raw((1ULL * x[0].val * y[i].val + 1ULL * x[1].val * y[i - 1].val) % ntt_mod);
+            return result;
+        }
+        for (int i = middle ? first : 1; i < (middle ? end : end - 1); ++i) {
+            int j = max(0, i + 1 - m);
+            result[i - first] = dot(&v[j], &b[i - j], min(i + 1, n) - j);
+        }
+        return result;
+    }
+
+    static const mint *reciprocals(int n) {
+        assert(0 <= n && n < ntt_mod);
+        static thread_local vector<mint> invs{0, 1};
+        int old = invs.size();
+        if (old <= n) {
+            invs.resize(n + 1);
+            for (int i = old; i <= n; ++i) invs[i] = mint::raw(ntt_mod - ntt_mod / i) * invs[ntt_mod % i];
+        }
+        return invs.data();
+    }
+
+    enum Series { Inverse, Exponential, Power };
+    static constexpr int seed_size = 32;
+
+    template<Series op>
+    bool sparse(poly &result, int deg, int lead = 0, ll k = 0) const {
+        constexpr int limit = op == Exponential ? seed_size : 16;
+        struct Term { int d; unsigned weight; };
+        Term terms[limit];
+        unsigned value[op == Power ? limit : 1];
+        int count = 0, stride = 0;
+        for (int i = 1; i < min(size() - lead, deg); ++i) if (v[lead + i].val) {
+            if (count == limit) return false;
+            terms[count++] = {i, v[lead + i].val};
+            if (stride != 1) stride = std::gcd(stride, i);
+        }
+        if constexpr (op == Exponential) result.v.resize(deg);
+        mint *a = result.v.data() + result.size() - deg;
+        if constexpr (op == Exponential) a[0] = 1;
+        if constexpr (op == Power) a[0] = v[lead].pow(k);
+        if (!count) return true;
+        mint scale;
+        if constexpr (op == Power) scale = v[lead].inv();
+        for (int j = 0; j < count; ++j) {
+            auto &t = terms[j];
+            mint w = mint::raw(t.weight);
+            if constexpr (op == Inverse) w *= -a[0];
+            else {
+                if constexpr (op == Power) {
+                    w *= scale;
+                    value[j] = w.val;
+                    w *= mint(k) + 1;
+                }
+                w *= mint::raw(stride == 1 ? t.d : t.d / stride);
+            }
+            t.weight = w.val;
+        }
+        const mint *invs = op == Inverse ? nullptr : reciprocals((deg - 1) / stride);
+        int index = terms[0].d / stride;
+        for (int active = 1; active <= count; ++active) {
+            int end = active == count ? deg : terms[active].d;
+            if (op != Inverse && active <= min(batch, 6)) {
+                for (int i = terms[active - 1].d; i < end; i += stride, ++index) {
+                    ull sum = 0;
+                    for (int j = 0; j < active; ++j) {
+                        mint w = mint::raw(terms[j].weight) * invs[index];
+                        if constexpr (op == Power) w -= mint::raw(value[j]);
+                        sum += 1ULL * w.val * a[i - terms[j].d].val;
+                    }
+                    a[i] = mint::raw(sum % ntt_mod);
+                }
+                continue;
+            }
+            for (int i = terms[active - 1].d; i < end; i += stride, ++index) {
+                ull sum = 0, sub = 0;
+                auto add = [&](int j) {
+                    ull x = a[i - terms[j].d].val;
+                    sum += terms[j].weight * x;
+                    if constexpr (op == Power) sub += value[j] * x;
+                };
+                constexpr int defer_first = op != Power;
+                int j = defer_first;
+                if constexpr (limit > batch) while (active - j + defer_first > batch) {
+                    for (int z = 0; z < batch; ++z) add(j++);
+                    sum %= ntt_mod;
+                    if constexpr (op == Power) sub %= ntt_mod;
+                    if constexpr (limit <= 2 * batch) break;
+                }
+                for (; j < active; ++j) add(j);
+                if constexpr (defer_first) add(0);
+                a[i] = mint::raw(sum % ntt_mod);
+                if constexpr (op != Inverse) a[i] *= invs[index];
+                if constexpr (op == Power) a[i] -= mint::raw(sub % ntt_mod);
+            }
+        }
+        return true;
+    }
+
+    void multiply_ntt_unscaled(Ref a, Ref b, int length) {
+        assert(length <= (1 << NTT::max_base));
         int sz = 1;
         while (sz < length) sz <<= 1;
-        this->v.resize(sz);
-        ntt.transform(this->v, 0);
-        if (this == &a) {
-            for (int i = 0; i < sz; ++i) this->v[i] *= this->v[i];
+        v.resize(sz);
+        if (this != &a) copy(a.v.begin(), a.v.end(), v.begin());
+        ntt.transform(v, 0);
+        if (&a == &b) {
+            for (auto &x : v) x *= x;
         } else {
-            static thread_local vector<mint> b;
-            b.assign(a.v.begin(), a.v.end());
-            b.resize(sz);
-            ntt.transform(b, 0);
-            for(int i = 0; i < sz; ++i) this->v[i] *= b[i];
+            static thread_local vector<mint> t;
+            t.resize(sz);
+            fill(copy(b.v.begin(), b.v.end(), t.begin()), t.end(), mint(0));
+            ntt.transform(t, 0);
+            for (int i = 0; i < sz; ++i) v[i] *= t[i];
         }
-        ntt.transform(this->v, 1);
+        ntt.transform(v, 1);
     }
 
 public:
-    poly operator+(const poly &a) const {
-        poly ret(*this);
-        ret += a;
-        return ret;
-    }
-    poly operator+(const mint &v) const {
-        poly ret(*this);
-        ret += v;
-        return ret;
-    }
+    poly operator+(Ref g) const { poly f(*this); f += g; return f; }
+    poly operator+(const mint &x) const { poly f(*this); f += x; return f; }
     poly operator-() const {
         poly ret(*this);
         for (auto &x : ret.v) x = -x;
         return ret;
     }
-    poly operator-(mint scalar) const {
-        return *this + (-scalar);
-    }
-    poly operator-(const poly &a) const {
-        poly ret(*this);
-        ret -= a;
-        return ret;
-    }
-    friend poly operator*(poly f, mint scalar) {
-        f *= scalar;
-        return f;
-    }
-    friend poly operator*(mint scalar, poly f) {
-        f *= scalar;
-        return f;
-    }
-    poly operator*(const poly &a) const {
-        poly ret(*this);
-        ret *= (this == &a ? ret : a);
+    poly operator-(mint x) const { return *this + (-x); }
+    poly operator-(Ref g) const { poly f(*this); f -= g; return f; }
+    friend poly operator*(poly f, mint x) { f *= x; return f; }
+    friend poly operator*(mint x, poly f) { f *= x; return f; }
+    poly operator*(Ref a) const {
+        poly ret;
+        ret.multiply(*this, a);
         return ret;
     }
     poly rev(int deg = -1) const {
+        assert(deg >= -1);
         poly ret(*this);
         if (deg != -1) ret.v.resize(deg);
         reverse(ret.v.begin(), ret.v.end());
         return ret;
     }
 
-    pair<poly, poly> divmod(const poly &a) const {
+    pair<poly, poly> divmod(Ref a) const {
         poly f(*this), g(a);
         f.shrink();
         g.shrink();
@@ -201,14 +310,14 @@ public:
             f.shrink();
             return {std::move(q), std::move(f)};
         }
-        poly q = (f.rev().pre(need) * g.rev().inv(need)).pre(need).rev();
-        poly r = f - g * q;
-        r = r.pre(g.size() - 1);
-        r.shrink();
-        return {q, r};
+        poly q = (f.rev().pre(need) * g.rev().inv(need)).cut(need).rev();
+        f -= g * q;
+        f.v.resize(g.size() - 1);
+        f.shrink();
+        return {std::move(q), std::move(f)};
     }
 
-    poly mod(const poly &a) const {
+    poly mod(Ref a) const {
         return divmod(a).second;
     }
 
@@ -219,70 +328,42 @@ public:
     }
 
     poly pre(int sz) const {
+        assert(sz >= 0);
         poly ret(sz);
-        for (int i = 0; i < min<int>(sz, v.size()); ++i) {
-            ret[i] = v[i];
-        }
+        copy_n(v.begin(), min(sz, size()), ret.v.begin());
         return ret;
     }
 
     poly diff() const {
-        const int n = (int)this->size();
-        poly ret(max(0, n - 1));
-        mint one(1), coeff(1);
-        for (int i = 1; i < n; i++) {
-            ret[i - 1] = v[i] * coeff;
-            coeff += one;
-        }
+        poly ret(max(0, size() - 1));
+        for (int i = 1; i < size(); ++i) ret[i - 1] = v[i] * mint(i);
         return ret;
     }
 
     poly integral() const {
-        const int n = (int)this->size();
+        int n = size();
+        const mint *invs = reciprocals(n);
         poly ret(n + 1);
-        ret[0] = mint(0);
-        static vector<mint> invs = {mint(0), mint(1)};
-        if ((int)invs.size() <= n) {
-            int old = (int)invs.size();
-            invs.resize(n + 1);
-            for (int i = old; i <= n; ++i) invs[i] = mint(ntt_mod - ntt_mod / i) * invs[ntt_mod % i];
-        }
         for (int i = 0; i < n; i++) ret[i + 1] = v[i] * invs[i + 1];
         return ret;
     }
 
     poly inv(int deg = -1) const {
         assert(!v.empty() && v[0] != mint(0));
-        if (deg == -1) deg = size();
+        deg = precision(deg);
         if (deg == 0) return poly();
         poly res(deg);
         res[0] = v[0].inv();
-        pair<int, mint> terms[16];
-        int count = 0;
-        for (int i = 1; i < min(size(), deg); ++i) if (v[i] != mint(0)) {
-            if (count == 16) {
-                ++count;
-                break;
-            }
-            terms[count++] = {i, -v[i] * res[0]};
-        }
-        if (count <= 16) {
-            if (count == 0) return res;
-            for (int i = 1; i < deg; ++i) {
-                unsigned long long sum = 0;
-                for (int j = 0; j < count && terms[j].first <= i; ++j) {
-                    sum += (unsigned long long)terms[j].second.val * res[i - terms[j].first].val;
-                }
-                res[i] = mint::raw(sum % ntt_mod);
-            }
-            return res;
-        }
+        if (sparse<Inverse>(res, deg)) return res;
+        int seed = min(deg, seed_size);
+        for (int i = 1; i < seed; ++i) res[i] = -res[0] * dot(&v[1], &res[i - 1], min(i, size() - 1));
+        if (seed == deg) return res;
         vector<mint> f, g;
         int length = 1;
         while (length < deg) length <<= 1;
         f.reserve(length);
         g.reserve(length);
-        for (int d = 1; d < deg; d <<= 1) {
+        for (int d = seed; d < deg; d <<= 1) {
             int rest = deg - d;
             int len = d >= 64 && rest <= d / 4 ? d : 2 * d;
             f.assign(len, mint(0));
@@ -295,9 +376,8 @@ public:
             if (len == d) {
                 ntt_ifft(f);
                 f[0] -= 1;
-                poly high(rest), low(rest);
+                poly high(rest), low = res.pre(rest);
                 for (int i = 0; i < rest && i + d < size(); ++i) high[i] = v[i + d];
-                for (int i = 0; i < rest; ++i) low[i] = res[i];
                 high *= low;
                 high.v.resize(rest);
                 for (int i = 0; i < rest; ++i) high[i] += f[i];

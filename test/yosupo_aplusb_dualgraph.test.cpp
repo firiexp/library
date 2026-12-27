@@ -5,7 +5,7 @@ using namespace std;
 #include "../util/basic/fastio.cpp"
 #include "../geometry/polygon/dualgraph.cpp"
 
-void check(const Polygon &points, const vector<pair<int, int>> &edges) {
+inline void check(const Polygon &points, const vector<pair<int, int>> &edges) {
     int n = points.size(), m = edges.size();
     DualGraph dual(points);
     for (auto [u, v] : edges) dual.add_edge(u, v);
@@ -13,17 +13,52 @@ void check(const Polygon &points, const vector<pair<int, int>> &edges) {
     vector<vector<pair<double, double>>> previous_faces;
     for (int build = 0; build < 2; ++build) {
         dual.build();
+        int active = 0;
         for (int u = 0; u < n; ++u) {
             const auto &adj = dual.G_[u];
+            active += !adj.empty();
+            auto angle_to = [&](int v) {
+                long double x = points[v].x, y = points[v].y;
+                return std::atan2(y - points[u].y, x - points[u].x);
+            };
             for (int j = 0; j < (int)adj.size(); ++j) {
                 const auto &e = adj[j];
                 assert(e.nxt == (j + 1) % (int)adj.size());
                 assert(dual.G_[e.to][e.rev].to == u);
                 assert(dual.G_[e.to][e.rev].id == e.id);
-                if (j) assert(arg(points[adj[j - 1].to] - points[u]) <= arg(points[e.to] - points[u]));
+                const auto &back = dual.G_[e.to][e.rev];
+                assert(back.rev == j);
+                assert(dual.G_[e.to][back.nxt].id2 == e.id2);
+                if (j) assert(angle_to(adj[j - 1].to) <= angle_to(e.to));
             }
         }
-        assert((int)dual.A.size() == m - n + 2);
+        int components = 0;
+        {
+            vector<int> vis(n);
+            for (int u = 0; u < n; ++u) if (!dual.G_[u].empty() && !vis[u]) {
+                ++components;
+                vector<int> st{u};
+                vis[u] = 1;
+                while (!st.empty()) {
+                    int x = st.back();
+                    st.pop_back();
+                    for (const auto &e : dual.G_[x]) if (!vis[e.to]) {
+                        vis[e.to] = 1;
+                        st.push_back(e.to);
+                    }
+                }
+            }
+        }
+        assert(int(dual.A.size()) == (m ? m - active + 2 * components : 0));
+        if (dual.A.size() > 1 && components == 1) {
+            int outer = 0;
+            for (const auto &face : dual.A) {
+                double a = area(face);
+                assert(a > 0 || a < 0);
+                outer += a > 0;
+            }
+            assert(outer == 1);
+        }
         assert(dual.G.size() == dual.A.size());
         int boundary_size = 0;
         for (const auto &face : dual.A) boundary_size += face.size();
@@ -71,15 +106,112 @@ void check(const Polygon &points, const vector<pair<int, int>> &edges) {
     }
 }
 
-void self_check() {
+inline void rebuild() {
+    DualGraph dual({});
+    dual.build();
+    assert(dual.G.empty() && dual.A.empty());
+    dual.add_point({0, 0});
+    dual.add_point({2, 0});
+    dual.add_point({2, 2});
+    dual.build();
+    assert(dual.G.empty() && dual.A.empty());
+    dual.add_edge(0, 2);
+    dual.add_edge(2, 1);
+    dual.build();
+    assert(dual.A.size() == 1 && dual.A[0].size() == 4);
+    assert(dual.G[0] == vector<int>(4, 0));
+    dual.add_edge(1, 0);
+    dual.build();
+    assert(dual.A.size() == 2);
+    assert(area(dual.A[0]) == 2 && area(dual.A[1]) == -2);
+    dual.add_point({0, 2});
+    dual.add_edge(0, 3);
+    dual.add_edge(3, 2);
+    dual.build();
+    assert(dual.A.size() == 3 && dual.G.size() == 3);
+    vector<double> areas;
+    for (auto &face : dual.A) areas.push_back(area(face));
+    sort(areas.begin(), areas.end());
+    assert((areas == vector<double>{-2, -2, 4}));
+}
+
+inline void close_angles() {
+    mt19937 rng(157);
+    for (int n : {2, 3, 15, 16, 31, 32, 64, 100}) {
+        for (int power : {-950, 0, 900}) {
+            Polygon points{Point(0, 0)};
+            vector<int> order(n);
+            iota(order.begin(), order.end(), 1);
+            shuffle(order.begin(), order.end(), rng);
+            for (int i = 1; i <= n; ++i) {
+                double x = (1LL << 50) + i;
+                points.emplace_back(std::ldexp(x, power), std::ldexp(x + 1, power));
+            }
+            DualGraph dual(points);
+            for (int j : order) dual.add_edge(0, j);
+            dual.build();
+            for (int i = 0; i < n; ++i) assert(dual.G_[0][i].to == n - i);
+        }
+    }
+}
+
+inline void translated_fans() {
+    double tiny = numeric_limits<double>::denorm_min();
+    for (int n : {3, 4, 31, 32, 33, 89, 512}) {
+        for (double unit : {tiny, 1.0, std::ldexp(1.0, 900)}) {
+            for (int slope : {0, 1}) {
+                double h = std::ldexp(1.0, 1000);
+                Polygon points{Point(-h, slope ? -h : 0)};
+                for (int i = 1; i <= n; ++i) points.emplace_back(2 * i * unit, slope ? i * unit : unit);
+                DualGraph dual(points);
+                for (int i = 1; i <= n; ++i) {
+                    dual.add_edge(0, i);
+                    if (i > 1) dual.add_edge(i - 1, i);
+                }
+                for (int t = 0; t < 2; ++t) {
+                    dual.build();
+                    assert(int(dual.A.size()) == n && int(dual.G.size()) == n);
+                    int triangles = 0;
+                    for (int i = 0; i < n; ++i) {
+                        assert(dual.G_[0][i].to == n - i);
+                        assert(dual.A[i].size() == dual.G[i].size());
+                        if (dual.A[i].size() == 3) ++triangles;
+                        else assert(int(dual.A[i].size()) == n + 1);
+                    }
+                    assert(triangles == n - 1);
+                }
+            }
+        }
+    }
+}
+
+inline void self_check() {
+    check({}, {});
+    check({{2, 3}, {1, 0}}, {});
+    check({{2, 3}, {1, 0}, {3, 0}}, {{1, 2}});
+    for (double z : {0.0, -0.0}) {
+        check({{0, 0}, {-1, z}, {0, -1}, {1, z}, {0, 1}},
+              {{0, 2}, {0, 4}, {0, 3}, {0, 1}});
+    }
+    double hi = numeric_limits<double>::max(), lo = numeric_limits<double>::denorm_min();
+    check({{-hi, 0}, {hi, lo}, {hi, 0}, {hi, -lo}, {hi, 1}, {0, 2}, {-hi, -1}},
+          {{0, 1}, {0, 4}, {0, 6}, {0, 5}, {0, 2}, {0, 3}});
+    check({{0, 0}, {lo, lo}, {-lo, lo}, {lo, -lo}, {-lo, -lo}},
+          {{0, 1}, {0, 3}, {0, 2}, {0, 4}});
     check({Point(0, 0), Point(1, 0), Point(-1, 0)}, {{0, 1}, {0, 2}});
     check({Point(0, 0), Point(1, 0), Point(-1, 0), Point(0, 1), Point(0, -1)},
           {{0, 1}, {0, 2}, {0, 3}, {0, 4}});
     check({Point(0, 0), Point(2, 0), Point(0, 2)}, {{0, 1}, {1, 2}, {2, 0}});
     check({Point(0, 0), Point(2, 0), Point(0, 2), Point(-1, 0)},
           {{0, 1}, {1, 2}, {2, 0}, {0, 3}});
+    check({Point(0, 0), Point(1, 0), Point(5, 0), Point(6, 0)},
+          {{0, 1}, {2, 3}});
+    check({Point(0, 0), Point(2, 0), Point(0, 2), Point(10, 0), Point(12, 0), Point(10, 2)},
+          {{0, 1}, {1, 2}, {2, 0}, {3, 4}, {4, 5}, {5, 3}});
+    check({Point(0, 0), Point(2, 0), Point(0, 2), Point(5, 5), Point(10, 0), Point(11, 0)},
+          {{0, 1}, {1, 2}, {2, 0}, {4, 5}});
     mt19937 rng(15);
-    for (int degree : {3, 14, 15, 16, 17, 32, 64}) {
+    for (int degree : {3, 14, 15, 16, 17, 31, 32, 33, 64}) {
         Polygon points{Point(0, 0)};
         vector<pair<int, int>> spokes, wheel;
         for (int i = 0; i < degree; ++i) {
@@ -113,4 +245,7 @@ void self_check() {
 
 int main() {
     self_check();
+    rebuild();
+    close_angles();
+    translated_fans();
 }

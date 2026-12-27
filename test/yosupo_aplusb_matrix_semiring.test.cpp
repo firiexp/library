@@ -2,10 +2,6 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-namespace nested_matrix {
-#include "../math/linear_algebra/matrix.cpp"
-}
-#undef FIRIEXP_LIBRARY_MATH_LINEAR_ALGEBRA_MATRIX_CPP
 
 using ll = long long;
 using uint = unsigned;
@@ -38,15 +34,15 @@ template<bool Maximum>
 void tropical_check() {
     using H = Tropical<Maximum>;
     mt19937 rng(34);
-    assert(Matrix<H>(0).A.empty());
+    assert(Matrix<H>(0).height() == 0);
     for (int tc = 0; tc < 200; ++tc) {
         int n = 1 + rng() % 4, m = 1 + rng() % 4, k = 1 + rng() % 4;
         Matrix<H> a(n, m), b(m, k);
-        for (auto &row : a.A) for (ll &x : row) {
+        for (ll &x : a) {
             assert(x == H::zero());
             if (rng() % 3) x = int(rng() % 15) - 7;
         }
-        for (auto &row : b.A) for (ll &x : row) {
+        for (ll &x : b) {
             assert(x == H::zero());
             if (rng() % 3) x = int(rng() % 15) - 7;
         }
@@ -61,11 +57,10 @@ void tropical_check() {
             assert(product[i][j] == expected);
         }
         Matrix<H> square(n);
-        for (auto &row : square.A) for (ll &x : row) {
+        for (ll &x : square) {
             assert(x == H::zero());
             if (rng() % 3) x = int(rng() % 15) - 7;
         }
-        // Enumerate walks directly, without matrix multiplication.
         for (int length = 0; length <= 4; ++length) {
             auto power = square.pow(length);
             for (int start = 0; start < n; ++start) {
@@ -79,12 +74,12 @@ void tropical_check() {
                         if (square[v][to] != H::zero()) self(self, to, remaining - 1, cost + square[v][to]);
                 };
                 walk(walk, start, length, 0);
-                assert(power[start] == expected);
+                assert(equal(power[start].begin(), power[start].end(), expected.begin()));
             }
         }
         auto self = square;
         self *= self;
-        assert(self.A == square.pow(2).A);
+        assert(self == square.pow(2));
     }
 }
 
@@ -103,7 +98,7 @@ void power_check() {
         for (int exponent = 0; exponent <= 33; ++exponent) {
             auto dynamic_power = a.pow(exponent);
             auto fixed_power = fixed.pow(exponent, n);
-            assert(dynamic_power.A == expected.A);
+            assert(dynamic_power == expected);
             for (int i = 0; i < 6; ++i) for (int j = 0; j < 6; ++j)
                 assert(fixed_power[i][j] == (i < n && j < n ? expected[i][j] : H::zero()));
             expected *= a;
@@ -134,9 +129,9 @@ void product_count_check() {
         assert(b.pow(exponent)[0][0] == 1);
         assert(CountedRing::products == count);
     }
-    a[0][0] = b[0][0] = LLONG_MAX;
-    assert(a.pow(1)[0][0] == LLONG_MAX);
-    assert(b.pow(1)[0][0] == LLONG_MAX);
+    a[0][0] = b[0][0] = numeric_limits<long long>::max();
+    assert(a.pow(1)[0][0] == numeric_limits<long long>::max());
+    assert(b.pow(1)[0][0] == numeric_limits<long long>::max());
 }
 
 void mint_power_check() {
@@ -186,14 +181,14 @@ void determinant_check() {
             Matrix<SemiRing<mint>> a(n);
             for (int i = 0; i < n; ++i) a[i][p[i]] = 1;
             mint expected = permutation_determinant(a);
-            assert(matrix_determinant(a.A) == expected);
+            assert(matrix_determinant(a.to_vector()) == expected);
         } while (next_permutation(p.begin(), p.end()));
         for (int tc = 0; tc < 200; ++tc) {
             Matrix<SemiRing<mint>> a(n);
-            for (auto &row : a.A) for (auto &x : row) x = int(rng() % 7) - 3;
-            if (n > 1 && tc % 3 == 0) a[0] = a[1];
+            for (auto &x : a) x = int(rng() % 7) - 3;
+            if (n > 1 && tc % 3 == 0) copy(a[1].begin(), a[1].end(), a[0].begin());
             mint expected = permutation_determinant(a);
-            assert(matrix_determinant(a.A) == expected);
+            assert(matrix_determinant(a.to_vector()) == expected);
         }
     }
 }
@@ -220,17 +215,19 @@ template<unsigned Mod>
 void fixed_product_check() {
     mt19937 rng(484);
     auto fill = [&](auto &a) {
-        for (auto &row : a.A) for (auto &x : row) x.value() = rng() % Mod;
+        for (auto &x : a) x.value() = rng() % Mod;
     };
     for (int p : {0, 1, 3, 4, 5, 7, 8, 9, 17, 18, 19, 35, 36, 37, 63, 64, 65, 127, 128, 129}) {
         for (int m : {0, 1, 2, 5, 8, 16, 17}) {
             FixedMatrix<Mod> a(17, p), b(p, m);
             fill(a);
             fill(b);
-            assert((a * b).A == reference_product(a, b).A);
-            for (auto &row : a.A) for (auto &x : row) x.value() = Mod - 1;
-            for (auto &row : b.A) for (auto &x : row) x.value() = Mod - 1;
-            assert((a * b).A == reference_product(a, b).A);
+            auto c = a * b;
+            assert(c.height() == 17 && c.width() == size_t(m));
+            assert(c == reference_product(a, b));
+            for (auto &x : a) x.value() = Mod - 1;
+            for (auto &x : b) x.value() = Mod - 1;
+            assert((a * b) == reference_product(a, b));
         }
     }
     FixedMatrix<Mod> a(19);
@@ -239,7 +236,7 @@ void fixed_product_check() {
     for (int i = 0; i < 19; ++i) for (int j = 0; j < 19; ++j) square[i][j] = a[i][j];
     auto expected = FixedMatrix<Mod>::I(19);
     for (int k = 0; k <= 8; ++k) {
-        assert(a.pow(k).A == expected.A);
+        assert(a.pow(k) == expected);
         auto power = square.pow(k, 19);
         for (int i = 0; i < 21; ++i) {
             for (int j = 0; j < 21; ++j) {
@@ -251,19 +248,19 @@ void fixed_product_check() {
     for (int i = 0; i < 4; ++i) {
         expected = reference_product(a, a);
         a *= a;
-        assert(a.A == expected.A);
+        assert(a == expected);
     }
     FixedMatrix<Mod> lhs(67, 193), rhs(193, 83);
     fill(lhs);
     fill(rhs);
-    assert((lhs * rhs).A == reference_product(lhs, rhs).A);
-    constexpr auto batch = matrix_product_detail::FixedModDotProduct<Mod>::batch;
-    for (auto &row : lhs.A) {
-        for (size_t j = 0; j < row.size(); ++j) row[j].value() = j < batch ? 0 : Mod - 1;
-        row[0] = 1;
+    assert((lhs * rhs) == reference_product(lhs, rhs));
+    constexpr auto batch = FixedModDotProduct<Mod>::batch;
+    for (size_t i = 0; i < lhs.height(); ++i) {
+        for (size_t j = 0; j < lhs.width(); ++j) lhs[i][j].value() = j < batch ? 0 : Mod - 1;
+        lhs[i][0] = 1;
     }
-    for (auto &row : rhs.A) for (auto &x : row) x.value() = Mod - 1;
-    assert((lhs * rhs).A == reference_product(lhs, rhs).A);
+    for (auto &x : rhs) x.value() = Mod - 1;
+    assert((lhs * rhs) == reference_product(lhs, rhs));
 }
 
 struct NegativeProduct : SemiRing<mint> {
@@ -273,10 +270,10 @@ struct NegativeProduct : SemiRing<mint> {
 
 void custom_mint_ring_check() {
     Matrix<NegativeProduct> a(19), b(19);
-    for (auto &row : a.A) for (auto &x : row) x = 1;
-    for (auto &row : b.A) for (auto &x : row) x = 2;
+    for (auto &x : a) x = 1;
+    for (auto &x : b) x = 2;
     auto c = a * b;
-    for (const auto &row : c.A) for (auto x : row) assert(x == mint(-38));
+    for (auto x : c) assert(x == mint(-38));
     SquareMatrix<NegativeProduct, 19> x;
     for (auto &row : x.A) row.fill(1);
     x *= x;
@@ -284,7 +281,7 @@ void custom_mint_ring_check() {
 }
 
 int main() {
-    assert(nested_matrix::Matrix<nested_matrix::SemiRing<mint>>::I(1)[0][0] == 1);
+    assert(Matrix<SemiRing<mint>>::I(1)[0][0] == 1);
     fixed_product_check<1>();
     fixed_product_check<2>();
     fixed_product_check<998244353>();

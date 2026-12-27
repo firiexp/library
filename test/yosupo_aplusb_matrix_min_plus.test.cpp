@@ -7,7 +7,9 @@
 #include <vector>
 using namespace std;
 
+namespace nested_matrix {
 #include "../math/linear_algebra/matrix.cpp"
+}
 
 struct MinPlus {
     using T = long long;
@@ -18,15 +20,16 @@ struct MinPlus {
 };
 
 int main() {
-    Matrix<MinPlus> a(2);
+    assert(nested_matrix::Matrix<nested_matrix::SemiRing<int>>::I(1)[0][0] == 1);
+    nested_matrix::Matrix<MinPlus> a(2);
     a[0][1] = 2;
     a[1][0] = 3;
     const auto inf = MinPlus::zero();
     const vector<vector<long long>> square = {{5, inf}, {inf, 5}};
-    assert((a * a).A == square);
-    assert(a.pow(2).A == square);
+    assert((a * a).to_vector() == square);
+    assert(a.pow(2).to_vector() == square);
     assert((a.pow_apply(2, {1, 4}) == vector<long long>{6, 9}));
     auto [power, sum] = a.pow_sum(2);
-    assert(power.A == square);
-    assert((sum.A == vector<vector<long long>>{{0, 2}, {3, 0}}));
+    assert(power.to_vector() == square);
+    assert((sum.to_vector() == vector<vector<long long>>{{0, 2}, {3, 0}}));
 }
