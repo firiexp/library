@@ -27,6 +27,21 @@ inline void check_bernoulli(int n) {
     for (int i = 1; i <= n; ++i) assert(product[i] == mint(0));
 }
 
+inline void check_bell() {
+    constexpr int n = 4353;
+    vector<mint> row(n + 1), bell(n + 1);
+    row[0] = bell[0] = 1;
+    for (int i = 1; i <= n; ++i) {
+        for (int j = 0; j < i; ++j) bell[i] += row[j] * bell[j];
+        for (int j = i; j > 0; --j) row[j] += row[j - 1];
+    }
+    for (int m : {64, 65, 511, 512, 513, 1087, 1088, 1089, 2047, 2048, 2049,
+                  4095, 4096, 4097, 4351, 4352, 4353}) {
+        auto answer = bell_numbers(m);
+        assert(int(answer.size()) == m + 1 && equal(answer.begin(), answer.end(), bell.begin()));
+    }
+}
+
 inline void check_first_column() {
     constexpr int n = 4097;
     const vector<int> keys{0, 1, 2, 3, 4, 5, 8, 11, 12, 13, 23, 24, 25, 26, 32, 63, 127, 255,
@@ -70,6 +85,7 @@ inline void check_second_column() {
 }
 
 int main() {
+    check_bell();
     check_first_column();
     check_second_column();
     for (int bound : {2, 3, 33, 34, 35, 255, 256, 257, 4096, 4097, 32767, 32768}) {
