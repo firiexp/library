@@ -6,7 +6,7 @@ using namespace std;
 #include "../util/basic/fastio.cpp"
 #include "../datastructure/heap/leftist_heap.cpp"
 
-void self_check() {
+inline void self_check() {
     mt19937 rng(133);
     LeftistHeap<long long> heap(32);
     vector<multiset<long long>> expected(32);
@@ -73,7 +73,7 @@ void self_check() {
     }
 }
 
-void check_ids() {
+inline void check_ids() {
     mt19937 rng(410);
     LeftistHeap<long long> heap(12);
     vector<multiset<pair<long long, int>>> expected(12);
@@ -139,33 +139,35 @@ struct Priority {
 };
 
 template<class T>
-void check_limits() {
-    T lo = numeric_limits<T>::lowest(), hi = numeric_limits<T>::max();
-    LeftistHeap<T> heap(3);
-    heap.add_all(0, hi);
-    heap.push(0, hi, INT_MIN);
-    heap.push(1, lo, INT_MAX);
-    heap.push(1, lo, INT_MIN);
-    heap.meld(0, 1);
-    heap.meld(2, 0);
-    assert(heap.empty(1) && heap.empty(0) && heap.size(2) == 3);
-    assert(heap.top_with_id(2) == make_pair(lo, INT_MIN));
-    heap.pop(2);
-    assert(heap.top_with_id(2) == make_pair(lo, INT_MAX));
-    heap.pop(2);
-    assert(heap.top_with_id(2) == make_pair(hi, INT_MIN));
-    heap.pop(2);
-    heap.push(2, T(0));
-    heap.push(2, T(0));
-    heap.add_all(2, hi);
-    for (int i = 0; i < 2; ++i) {
-        assert(heap.top(2) == hi);
+inline void check_limits() {
+    if constexpr (numeric_limits<T>::is_bounded) {
+        T lo = numeric_limits<T>::lowest(), hi = numeric_limits<T>::max();
+        LeftistHeap<T> heap(3);
+        heap.add_all(0, hi);
+        heap.push(0, hi, INT_MIN);
+        heap.push(1, lo, INT_MAX);
+        heap.push(1, lo, INT_MIN);
+        heap.meld(0, 1);
+        heap.meld(2, 0);
+        assert(heap.empty(1) && heap.empty(0) && heap.size(2) == 3);
+        assert(heap.top_with_id(2) == make_pair(lo, INT_MIN));
         heap.pop(2);
+        assert(heap.top_with_id(2) == make_pair(lo, INT_MAX));
+        heap.pop(2);
+        assert(heap.top_with_id(2) == make_pair(hi, INT_MIN));
+        heap.pop(2);
+        heap.push(2, T(0));
+        heap.push(2, T(0));
+        heap.add_all(2, hi);
+        for (int i = 0; i < 2; ++i) {
+            assert(heap.top(2) == hi);
+            heap.pop(2);
+        }
+        assert(heap.empty(2));
     }
-    assert(heap.empty(2));
 }
 
-void check_priority() {
+inline void check_priority() {
     LeftistHeap<Priority> heap(2);
     for (int i = 0; i < 4096; ++i) heap.push(i % 2, Priority(i % 2), i);
     heap.add_all(0, Priority(1));
@@ -188,6 +190,53 @@ void check_priority() {
     assert(heap.top(1).value == 3);
 }
 
+inline void check_blocks() {
+    LeftistHeap<long long> heap(3);
+    mt19937 rng(8041);
+    for (int n : {1, 2, 16, 31, 32, 33, 63, 127, 128, 129, 254, 255, 256, 257, 511, 512, 513, 8191}) {
+        vector<pair<long long, int>> values;
+        for (int i = 0; i < 3; ++i) {
+            int limit = i == 1 ? 256 - n % 256 : n;
+            int shift = 0;
+            for (int j = 0; j < limit; ++j) {
+                long long x = int(rng() % 7) - 3;
+                int id = j % 3 == 0 ? INT_MIN : j % 3 == 1 ? INT_MAX : -j;
+                heap.push(i, x, id);
+                values.emplace_back(x - shift, id);
+                if (j % 29 == 0) {
+                    int delta = int(rng() % 5) - 2;
+                    heap.add_all(i, delta);
+                    shift += delta;
+                }
+            }
+            for (auto it = values.end() - limit; it != values.end(); ++it) it->first += shift;
+            heap.meld(0, i);
+        }
+        sort(values.begin(), values.end());
+        assert(heap.empty(1) && heap.empty(2));
+        for (auto [x, id] : values) {
+            assert(heap.top_with_id(0) == make_pair(x, id));
+            heap.pop(0);
+        }
+        assert(heap.empty(0));
+    }
+}
+
+template<class T>
+inline void check_wide_delta() {
+    if constexpr (numeric_limits<T>::is_bounded && numeric_limits<T>::is_signed) {
+        LeftistHeap<T> heap(2);
+        for (int i = 0; i < 1025; ++i) heap.push(i % 2, numeric_limits<T>::lowest(), i);
+        for (int i = 0; i < 2; ++i) heap.add_all(i, numeric_limits<T>::max());
+        heap.meld(0, 1);
+        heap.add_all(0, T(1));
+        for (int i = 0; i < 1025; ++i) {
+            assert(heap.top_with_id(0) == make_pair(T(0), i));
+            heap.pop(0);
+        }
+    }
+}
+
 int main() {
     LeftistHeap<int> empty(0);
     check_limits<signed char>();
@@ -199,6 +248,13 @@ int main() {
     check_limits<long long>();
     check_limits<unsigned long long>();
     check_priority();
+    check_blocks();
+    check_wide_delta<signed char>();
+    check_wide_delta<int>();
+    check_wide_delta<long long>();
+#if defined(__SIZEOF_INT128__)
+    check_wide_delta<__int128_t>();
+#endif
     self_check();
     check_ids();
 }
