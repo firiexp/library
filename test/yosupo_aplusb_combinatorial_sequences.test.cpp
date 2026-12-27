@@ -9,6 +9,8 @@ using ull = unsigned long long;
 #include "../math/combinatorics/stirling_second_column.cpp"
 #include "../math/combinatorics/bernoulli_numbers.cpp"
 #include "../math/combinatorics/bell_numbers.cpp"
+#include "../math/combinatorics/factorial.cpp"
+#include "../fps/internal/poly.cpp"
 
 inline void check_bernoulli(int n) {
     auto b = bernoulli_numbers(n);
@@ -23,6 +25,28 @@ inline void check_bernoulli(int n) {
     auto product = left * right;
     assert(product[0] == mint(1));
     for (int i = 1; i <= n; ++i) assert(product[i] == mint(0));
+}
+
+inline void check_first_column() {
+    constexpr int n = 4097;
+    const vector<int> keys{0, 1, 2, 3, 4, 5, 8, 11, 12, 13, 23, 24, 25, 26, 32, 63, 127, 255,
+                           1025, 1921, 1922, 1923, 2048, 2049, 2050, 3072, 3073, 3074, 4033, 4034,
+                           4096, 4097, 4098, numeric_limits<int>::max()};
+    vector<vector<mint>> columns;
+    for (int k : keys) columns.push_back(stirling_first_column(n, k));
+    vector<mint> row(n + 1);
+    row[0] = 1;
+    for (int i = 0; i <= n; ++i) {
+        for (int j = 0; j < int(keys.size()); ++j) {
+            assert(columns[j][i] == (keys[j] <= i ? row[keys[j]] : mint(0)));
+        }
+        for (int j = min(n, i + 1); j; --j) row[j] = row[j - 1] - mint(i) * row[j];
+        row[0] = 0;
+    }
+    constexpr int high = 1 << 22;
+    auto diagonal = stirling_first_column(high, high);
+    assert(int(diagonal.size()) == high + 1 && diagonal.back() == mint(1));
+    for (int i = 0; i < high; ++i) assert(diagonal[i] == mint(0));
 }
 
 inline void check_second_column() {
@@ -46,6 +70,7 @@ inline void check_second_column() {
 }
 
 int main() {
+    check_first_column();
     check_second_column();
     for (int bound : {2, 3, 33, 34, 35, 255, 256, 257, 4096, 4097, 32767, 32768}) {
         check_bernoulli(bound);
