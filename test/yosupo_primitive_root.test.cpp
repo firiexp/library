@@ -2,23 +2,25 @@
 
 #include <algorithm>
 #include <cassert>
-#include <cstdint>
-#include <numeric>
-#include <random>
-#include <vector>
-
-static const int MOD = 1000000007;
-using ll = long long;
-using uint = unsigned;
-using ull = unsigned long long;
-
+#include <charconv>
+#include <cmath>
+#include <cstddef>
 #include <cstdio>
 #include <cstring>
+#include <initializer_list>
+#include <limits>
+#include <numeric>
+#include <random>
 #include <string>
+#include <system_error>
 #include <type_traits>
+#include <utility>
+#include <vector>
 
-#include <charconv>
 using namespace std;
+using ll = long long;
+using ull = unsigned long long;
+
 #include "../util/basic/fastio.cpp"
 #include "../math/modular_equation/primitive_root.cpp"
 

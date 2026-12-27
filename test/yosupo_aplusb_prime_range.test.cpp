@@ -6,14 +6,14 @@ using ull = unsigned long long;
 #include "../util/basic/fastio.cpp"
 #include "../math/prime/primefactor_ll.cpp"
 
-ull power(ull a, ull k, ull n) {
+inline ull power(ull a, ull k, ull n) {
     ull result = 1;
     for (; k; k >>= 1, a = (__uint128_t)a * a % n)
         if (k & 1) result = (__uint128_t)result * a % n;
     return result;
 }
 
-bool reference(ull n) {
+inline bool reference(ull n) {
     if (n < 2) return false;
     if (n % 2 == 0) return n == 2;
     ull d = n - 1;
@@ -33,7 +33,7 @@ bool reference(ull n) {
     return true;
 }
 
-void check_factor(ull n) {
+inline void check_factor(ull n) {
     auto factors = prime_factor(n);
     assert(is_sorted(factors.begin(), factors.end()));
     __uint128_t product = 1;
@@ -49,7 +49,7 @@ void check_factor(ull n) {
     }
 }
 
-void self_check() {
+inline void self_check() {
     for (long long n : {LLONG_MIN, -100LL, -1LL, 0LL, 1LL}) assert(!miller_rabin(n));
     for (int n = 0; n <= 10000; ++n) {
         bool prime = n >= 2;
@@ -57,6 +57,17 @@ void self_check() {
         assert(miller_rabin(n) == prime);
         assert(reference(n) == prime);
     }
+    for (ull center : {1369ULL, 1ULL << 30, 1ULL << 31, 1ULL << 32, 4759123141ULL,
+                       1ULL << 61, 1ULL << 62}) {
+        for (ull n = center - 512; n <= center + 512; ++n) {
+            bool prime = reference(n);
+            assert(miller_rabin(n) == prime);
+            assert(miller_rabin((long long)n) == prime);
+            if (n <= UINT_MAX) assert(miller_rabin(unsigned(n)) == prime);
+        }
+    }
+    for (ull n : {2047ULL, 1373653ULL, 25326001ULL, 3215031751ULL,
+                  341550071728321ULL, 3825123056546413051ULL}) assert(!miller_rabin(n));
     for (ull n = LLONG_MAX - 64; n <= (ull)LLONG_MAX; ++n) {
         assert(miller_rabin(n) == reference(n));
         assert(miller_rabin((long long)n) == reference(n));
