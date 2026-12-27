@@ -4,7 +4,7 @@
 using namespace std;
 using ll = long long;
 using ull = unsigned long long;
-constexpr ull M = (1ULL << 61) - 1;
+inline constexpr ull M = (1ULL << 61) - 1;
 enum { MASK30, MASK31, rd };
 #include "../util/basic/fastio.cpp"
 #include "../string/rolling_hash/rolling_hash.cpp"
@@ -13,9 +13,9 @@ enum { MASK30, MASK31, rd };
 #include "../string/rolling_hash/rolling_hash.cpp"
 #include "../string/suffix/lyndon_factorization.cpp"
 
-constexpr int MOD = 1000000007;
+inline constexpr int MOD = 1000000007;
 
-void hash_check(const string &s) {
+inline void hash_check(const string &s) {
     const RollingHash<MOD> small(s);
     const RollingHashUll large(s);
     for (int l = 0; l <= int(s.size()); ++l) {
@@ -38,7 +38,7 @@ void hash_check(const string &s) {
     }
 }
 
-void lyndon_check(const string &s) {
+inline void lyndon_check(const string &s) {
     auto factors = lyndon_factorization(s);
     int end = 0;
     string previous;
@@ -54,7 +54,7 @@ void lyndon_check(const string &s) {
 }
 
 template<class Hash>
-void shared_powers_check() {
+inline void shared_powers_check() {
     string s(64, 'a');
     const Hash original(s);
     const auto expected = Hash::val(s);
@@ -77,7 +77,7 @@ void shared_powers_check() {
     assert(original.get(0, s.size()) == expected);
 }
 
-void standalone_hash_check() {
+inline void standalone_hash_check() {
     mt19937 rng(179);
     for (int n : {0, 1, 255, 1024}) {
         string s(n, '\0');
@@ -103,7 +103,7 @@ void standalone_hash_check() {
     }
 }
 
-void large_base_hash_check() {
+inline void large_base_hash_check() {
     mt19937_64 rng(224);
     for (ull base : {2ULL, 911382323ULL, M / 2, M - 2, M - 1}) {
         RollingHashUll::B() = base;
@@ -127,7 +127,7 @@ void large_base_hash_check() {
 }
 
 template<class Hash, class T>
-void check_symbols(const vector<T>& input, const vector<__int128_t>& symbols, ull mod) {
+inline void check_symbols(const vector<T>& input, const vector<__int128_t>& symbols, ull mod) {
     const Hash hash(input);
     int n = input.size();
     assert(symbols.size() == input.size());
@@ -157,7 +157,7 @@ void check_symbols(const vector<T>& input, const vector<__int128_t>& symbols, ul
 }
 
 template<class Hash>
-void check_ranges(const string& a, const string& b) {
+inline void check_ranges(const string& a, const string& b) {
     const string padded = "(" + b + ")";
     const string_view view(padded.data() + 1, b.size());
     const Hash first(a), second(view);
@@ -178,7 +178,7 @@ void check_ranges(const string& a, const string& b) {
 }
 
 template<class Hash>
-void api_check(ull mod) {
+inline void api_check(ull mod) {
     static_assert(is_default_constructible_v<Hash>);
     static_assert(!is_constructible_v<Hash, int> && !is_constructible_v<Hash, size_t>);
     static_assert(is_constructible_v<Hash, string_view> && !is_convertible_v<string_view, Hash>);
@@ -234,7 +234,7 @@ void api_check(ull mod) {
 }
 
 template<class Hash>
-void check_hash_tables(ull mod) {
+inline void check_hash_tables(ull mod) {
     using Value = typename Hash::Value;
     mt19937_64 rng(529);
     for (ull base : {1ULL, 2ULL, mod / 2, mod - 2, mod - 1}) {
@@ -309,6 +309,27 @@ int main() {
             }
             lyndon_check(s);
             if (n <= 5) hash_check(s);
+        }
+    }
+    for (int n : {15, 16, 17, 18, 31, 32, 33, 47, 48, 49, 63, 64, 65, 127, 128, 129, 257}) {
+        for (int k : {1, 2, 3, 7, 15, 16, 17, 31, 32, 33}) {
+            string s(n, char(255));
+            for (int i = 0; i < n; i += k) s[i] = char(128);
+            lyndon_check(s);
+            s.back() = 0;
+            lyndon_check(s);
+            s.back() = char(255);
+            lyndon_check(s);
+        }
+    }
+    for (int run : {2, 3, 4, 7, 8, 15, 16, 17}) {
+        for (int gap = 0; gap < 32; ++gap) {
+            for (int len : {run - 1, run, run + 1}) {
+                string s(run, char(128));
+                s += string(gap + 1, char(255)) + string(len, char(128));
+                lyndon_check(s + char(255));
+                lyndon_check(s + char(127) + string(17, char(128)));
+            }
         }
     }
     mt19937 rng(57);
