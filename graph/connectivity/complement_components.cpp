@@ -25,7 +25,7 @@ void collect_complement(vector<vector<int>> &components, vector<int> &remaining,
 }
 }
 
-vector<vector<int>> complement_components(const vector<vector<int>> &g) {
+inline vector<vector<int>> complement_components(const vector<vector<int>> &g) {
     assert(g.size() <= size_t(numeric_limits<int>::max()));
     int n = g.size();
     vector<vector<int>> components;
@@ -73,7 +73,7 @@ vector<vector<int>> complement_components(const vector<vector<int>> &g) {
     return components;
 }
 
-vector<vector<int>> complement_components(int n, const vector<pair<int, int>> &edges) {
+inline vector<vector<int>> complement_components(int n, const vector<pair<int, int>> &edges) {
     assert(n >= 0);
     assert(all_of(edges.begin(), edges.end(), [n](const auto &e) {
         return 0 <= e.first && e.first < n && 0 <= e.second && e.second < n && e.first != e.second;

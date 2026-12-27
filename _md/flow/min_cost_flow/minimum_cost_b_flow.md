@@ -13,7 +13,7 @@ documentation_of: //flow/min_cost_flow/minimum_cost_b_flow.cpp
 `Flow` と `Cost` には64ビット以下の符号付き整数型を使う。
 収支、距離、ポテンシャルと最終的な総費用は `__int128_t` に収まるものとする。
 
-- `MinimumCostBFlow<Flow, Cost> g(n)`
+- `MinimumCostBFlow<Flow = long long, Cost = long long> g(n)`
   頂点数 `n` のインスタンスを作る。$O(N)$
 - `void add_supply(int v, Flow x)`
   頂点 `v` に供給 `x` を足す。$O(1)$
@@ -39,6 +39,17 @@ documentation_of: //flow/min_cost_flow/minimum_cost_b_flow.cpp
 3. 各辺を `add_edge(from, to, lower, upper, cost)` で追加する
 4. `auto [ok, cost] = g.solve();` を呼ぶ
 5. `ok == true` なら `get_flows()` で各辺流量を取得する
+
+```cpp
+MinimumCostBFlow<> g(3);
+g.add_supply(0, 2);
+g.add_demand(2, 2);
+g.add_edge(0, 1, 1, 2, 3);
+g.add_edge(1, 2, 0, 2, 4);
+g.add_edge(0, 2, 0, 2, 10);
+auto [ok, cost] = g.solve();  // ok == true, cost == 14
+auto flows = g.get_flows();   // {2, 2, 0}
+```
 
 ## 実装上の補足
 容量スケーリングで各頂点の残余辺を容量が $\Delta$ 以上・$\Delta$ 未満・$0$ の3区間に分けて管理し、縮約費用が $0$ の辺が作る DAG 上でまとめて流量を送る。

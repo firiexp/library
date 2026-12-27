@@ -11,6 +11,8 @@ documentation_of: //tree/dynamic_tree/link_cut_tree.cpp
 
 - `LinkCutTree<M> lct(n)`
   頂点数 `n` の森を作り、各頂点の値を `M::e()` にする。$O(N)$
+- `LinkCutTree<M> lct(values)`
+  頂点値の配列 `const vector<T>& values` から森を作る。$O(N)$
 - `LinkCutTree<> lct(n)`
   頂点の値とパスの集約値を保存せずに、頂点数 `n` の森を作る。$O(N)$
 - `bool link(int u, int v)`
@@ -88,6 +90,8 @@ int first = lct.find_first_false(u, v, [&](long long sum) { return sum <= limit;
 - `link(u, v)` は `u` を根にしてから `v` 側の木につなぐ。同じ木で失敗した場合も `u` が根になる。
 - `get`・`set` は根を変更しない。
 - `connected`・`lca` は根を変更しない。同じ頂点同士ではそれぞれ `true`・その頂点を返す。
+
+他の木クエリ・UnionFind との使い分けは[木のパス・LCA・UnionFind の選び方](../../guides/tree_and_unionfind_guide.html)を参照。
 
 ## 実装上の補足
 補助木には splay 木を使い、回転の直前に対象の頂点から子へ反転を伝える。

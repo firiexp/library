@@ -13,6 +13,8 @@ constexpr int MOD = 998244353;
 template<class T>
 void check_all(const RangeAddRangeSumBIT<T> &bit, const vector<T> &a) {
     int n = a.size();
+    assert(bit.size() == n);
+    for (int i = 0; i < n; ++i) assert(bit.get(i) == a[i] && bit[i] == a[i]);
     for (int l = 0; l <= n; ++l) {
         T expected = 0;
         for (int r = l; r <= n; ++r) {
@@ -58,6 +60,10 @@ void run() {
             if (t % 3 == 0) {
                 bit.add(l, r, x);
                 for (int i = l; i < r; ++i) a[i] += x;
+            } else if (t % 3 == 1 && n > 0) {
+                int k = rng() % n;
+                bit.set(k, x);
+                a[k] = x;
             } else {
                 T slope = T((int)(rng() % 2001) - 1000);
                 bit.add(l, r, slope, x);

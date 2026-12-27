@@ -25,6 +25,16 @@ documentation_of: //graph/matching/general_matching.cpp
 辺を追加してから `max_matching()` を 1 回呼ぶ。
 最大マッチングが複数あるときは、そのうちの 1 つを `get_pairs()` で取得できる。
 
+```cpp
+GeneralMatching gm(4);
+gm.add_edge(0, 1);
+gm.add_edge(1, 2);
+gm.add_edge(2, 0);
+gm.add_edge(2, 3);
+int matched = gm.max_matching();  // 2
+auto pairs = gm.get_pairs();      // { {0, 1}, {2, 3} }
+```
+
 ## 実装上の補足
 未マッチの頂点同士を貪欲に結んでから、Edmonds の blossom アルゴリズムで増加路を探す。
 辺数が $\lfloor N/2\rfloor$ に達するか、増加路がなくなると探索を終える。

@@ -1,5 +1,6 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/unionfind"
 
+#include <cassert>
 #include <algorithm>
 #include <iomanip>
 #include <map>

@@ -4,14 +4,14 @@
 #include "../convex/convex_hull.cpp"
 
 namespace furthest_pair_detail {
-unsigned __int128 norm2(IntPoint a, IntPoint b) {
+inline unsigned __int128 norm2(IntPoint a, IntPoint b) {
     using u128 = unsigned __int128;
     u128 dx = a.x >= b.x ? u128(a.x) - u128(b.x) : u128(b.x) - u128(a.x);
     u128 dy = a.y >= b.y ? u128(a.y) - u128(b.y) : u128(b.y) - u128(a.y);
     return dx * dx + dy * dy;
 }
 
-__int128 cross_edges(IntPoint a0, IntPoint a1, IntPoint b0, IntPoint b1) {
+inline __int128 cross_edges(IntPoint a0, IntPoint a1, IntPoint b0, IntPoint b1) {
     __int128 ax = __int128(a1.x) - a0.x;
     __int128 ay = __int128(a1.y) - a0.y;
     __int128 bx = __int128(b1.x) - b0.x;
@@ -20,7 +20,7 @@ __int128 cross_edges(IntPoint a0, IntPoint a1, IntPoint b0, IntPoint b1) {
 }
 }
 
-pair<int, int> furthest_pair_convex(const vector<IntPoint> &hull) {
+inline pair<int, int> furthest_pair_convex(const vector<IntPoint> &hull) {
     int n = hull.size();
     if (n < 2) return {-1, -1};
     if (n == 2) return {0, 1};
@@ -57,7 +57,7 @@ pair<int, int> furthest_pair_convex(const vector<IntPoint> &hull) {
     return best;
 }
 
-pair<int, int> furthest_pair(const vector<IntPoint> &points) {
+inline pair<int, int> furthest_pair(const vector<IntPoint> &points) {
     assert(points.size() >= 2);
     int n = points.size(), k = 1;
     while (k < n && points[k] == points[0]) ++k;

@@ -31,6 +31,10 @@ documentation_of: //math/modular/modint_arbitrary.cpp
   `x` の逆元を返す。`x` と $M$ は互いに素とする。$O(\log M)$
 - `x == y`、`x != y`
   値が等しいか、異なるかを判定する。$O(1)$
+- `os << x`
+  `x` が保持する値を出力ストリーム `os` に書き込む。$O(1)$
+- `is >> x`
+  入力ストリーム `is` から `long long` 型の整数を読み、その値を $M$ で割った余りを `x` に代入する。$O(1)$
 
 ## 使い方
 `dynamic_mint` は `dynamic_modint<-1>` の別名である。値を作る前にタグごとに `set_mod` を呼ぶ。法を変更したら、そのタグの値を作り直す。

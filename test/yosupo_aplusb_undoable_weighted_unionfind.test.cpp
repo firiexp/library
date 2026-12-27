@@ -8,7 +8,7 @@ using namespace std;
 
 struct AddGroup {
     using T = long long;
-    static T op(T a, T b) { return a + b; }
+    static T f(T a, T b) { return a + b; }
     static T inv(T a) { return -a; }
     static T e() { return 0; }
     static T random(mt19937 &rng) { return int(rng() % 21) - 10; }
@@ -16,7 +16,7 @@ struct AddGroup {
 
 struct XorGroup {
     using T = int;
-    static T op(T a, T b) { return a ^ b; }
+    static T f(T a, T b) { return a ^ b; }
     static T inv(T a) { return a; }
     static T e() { return 0; }
     static T random(mt19937 &rng) { return rng() & 1; }
@@ -24,7 +24,7 @@ struct XorGroup {
 
 struct PermutationGroup {
     using T = array<int, 3>;
-    static T op(const T &a, const T &b) { return {a[b[0]], a[b[1]], a[b[2]]}; }
+    static T f(const T &a, const T &b) { return {a[b[0]], a[b[1]], a[b[2]]}; }
     static T inv(const T &a) {
         T result;
         for (int i = 0; i < 3; ++i) result[a[i]] = i;
@@ -62,7 +62,7 @@ inline void check(const UndoableWeightedUnionFind<G> &uf, int n, const vector<Co
         for (int i = 0; i < (int)queue.size(); ++i) {
             int v = queue[i];
             for (auto [u, w] : graph[v]) {
-                auto expected = G::op(potential[v], w);
+                auto expected = G::f(potential[v], w);
                 if (component[u] == -1) {
                     component[u] = start;
                     potential[u] = expected;
@@ -83,7 +83,7 @@ inline void check(const UndoableWeightedUnionFind<G> &uf, int n, const vector<Co
             assert(uf.same(v, u) == same);
             auto delta = uf.try_diff(v, u);
             assert(delta.has_value() == (same && valid[component[v]]));
-            if (delta) assert(uf.diff(v, u) == *delta && *delta == G::op(G::inv(potential[v]), potential[u]));
+            if (delta) assert(uf.diff(v, u) == *delta && *delta == G::f(G::inv(potential[v]), potential[u]));
         }
     }
     assert(uf.consistent() == consistent);

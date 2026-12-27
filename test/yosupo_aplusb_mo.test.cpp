@@ -11,7 +11,7 @@ void check_sum_and_distinct() {
         int n = rng() % 101, count = rng() % 201;
         vector<int> a(n);
         for (int &value : a) value = rng() % 16;
-        vector<Query> queries;
+        vector<MoQuery> queries;
         vector<pair<int, int>> expected;
         for (int i = 0; i < count; ++i) {
             int l = rng() % (n + 1), r = rng() % (n + 1);
@@ -26,7 +26,7 @@ void check_sum_and_distinct() {
         const int widths[] = {0, 1, 7, INT_MAX};
         int width = widths[tc / 4 % 4];
         int block = width ? width : max(1, int(n / sqrt(max(1, count))));
-        Query::Order order{block};
+        MoQuery::Order order{block};
         auto run = [&](bool symmetric) {
             int sum = 0, distinct = 0, previous = -1;
             vector<int> freq(16), seen(count);
@@ -60,13 +60,13 @@ void check_sum_and_distinct() {
 }
 
 void check_manual_sort() {
-    vector<Query> qs{ {0, 2, 0}, {0, 6, 1}, {1, 5, 2}, {2, 6, 3}, {3, 5, 4}, {2, 4, 5} };
+    vector<MoQuery> qs{ {0, 2, 0}, {0, 6, 1}, {1, 5, 2}, {2, 6, 3}, {3, 5, 4}, {2, 4, 5} };
     auto ids = [&] {
         vector<int> result;
         for (const auto &q : qs) result.push_back(q.no);
         return result;
     };
-    Query::Order one{1}, two{2};
+    MoQuery::Order one{1}, two{2};
     sort(qs.begin(), qs.end(), two);
     assert(ids() == vector<int>({1, 2, 0, 5, 4, 3}));
     sort(qs.begin(), qs.end(), one);
@@ -77,7 +77,7 @@ void check_manual_sort() {
 }
 
 void check_shared_callbacks() {
-    vector<Query> qs{ {4, 8, 0}, {0, 7, 1}, {3, 6, 2} };
+    vector<MoQuery> qs{ {4, 8, 0}, {0, 7, 1}, {3, 6, 2} };
     int added = 0, erased = 0;
     auto counter = [](int &total) {
         return [&total, calls = 0](int) mutable {
@@ -96,7 +96,7 @@ void check_directions() {
     for (int tc = 0; tc < 1000; ++tc) {
         int n = tc % 5 ? rng() % 100 : INT_MAX;
         int size = 1 + rng() % 20;
-        vector<Query> qs;
+        vector<MoQuery> qs;
         for (int i = 0; i < size; ++i) {
             int l = rng() % (n + 1u), r = rng() % (n + 1u);
             if (i == 0) l = r = n;
@@ -107,12 +107,12 @@ void check_directions() {
         for (int w : {1, 2, 31, INT_MAX}) {
             auto ordered = qs;
             mo_detail::order(n, ordered, w);
-            assert(is_sorted(ordered.begin(), ordered.end(), Query::Order{w}));
+            assert(is_sorted(ordered.begin(), ordered.end(), MoQuery::Order{w}));
         }
         int w = max(1, (int)(n / sqrt(size)));
-        auto cost = [](const vector<Query> &order) {
+        auto cost = [](const vector<MoQuery> &order) {
             long long total = 0;
-            Query prev;
+            MoQuery prev;
             for (auto q : order) {
                 total += abs(q.l - prev.l) + (long long)abs(q.r - prev.r);
                 prev = q;
@@ -129,7 +129,7 @@ void check_directions() {
         for (int count : seen) assert(count == 1);
         long long actual = cost(ordered);
         for (int mask = 0; mask < (1 << (n / w + 1)); ++mask) {
-            sort(qs.begin(), qs.end(), [&](const Query &a, const Query &b) {
+            sort(qs.begin(), qs.end(), [&](const MoQuery &a, const MoQuery &b) {
                 if (a.l / w != b.l / w) return a.l / w < b.l / w;
                 if ((mask >> (a.l / w)) & 1) return tie(a.r, a.l) > tie(b.r, b.l);
                 return tie(a.r, a.l) < tie(b.r, b.l);
@@ -149,7 +149,7 @@ int main() {
         int n = rng() % 31, q = rng() % 41;
         vector<int> a(n);
         for (int& x : a) x = rng() % 10;
-        vector<Query> qs;
+        vector<MoQuery> qs;
         vector<int> expected(q), seen(q);
         for (int i = 0; i < q; ++i) {
             int l = rng() % (n + 1), r = rng() % (n + 1);

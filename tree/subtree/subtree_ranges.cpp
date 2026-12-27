@@ -3,7 +3,7 @@
 
 #include "../../graph/internal/csr.cpp"
 
-vector<pair<int, int>> subtree_ranges(const vector<int>& parent) {
+inline vector<pair<int, int>> subtree_ranges(const vector<int>& parent) {
     int n = parent.size();
     if (!n) return {};
     assert(parent[0] == -1);
@@ -22,7 +22,7 @@ vector<pair<int, int>> subtree_ranges(const vector<int>& parent) {
     return ranges;
 }
 
-vector<pair<int, int>> subtree_ranges(int n, const vector<pair<int, int>>& edges, int root = 0) {
+inline vector<pair<int, int>> subtree_ranges(int n, const vector<pair<int, int>>& edges, int root = 0) {
     if (!n) return {};
     assert(0 <= root && root < n);
     assert((int)edges.size() == n - 1);

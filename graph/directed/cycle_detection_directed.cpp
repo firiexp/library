@@ -9,8 +9,8 @@ struct CycleDetectionDirectedResult {
 };
 
 namespace cycle_detection_directed_detail {
-int destination(int to) { return to; }
-int destination(pair<int, int> edge) { return edge.first; }
+inline int destination(int to) { return to; }
+inline int destination(pair<int, int> edge) { return edge.first; }
 
 template<bool Vertices, bool Edges, class Next, class Read>
 CycleDetectionDirectedResult find_cycle(int n, Next next, Read read) {
@@ -70,22 +70,22 @@ CycleDetectionDirectedResult find_cycle(const vector<vector<Edge>>& g) {
 }
 }
 
-vector<int> cycle_detection_directed_vertices(const vector<vector<int>> &g) {
+inline vector<int> cycle_detection_directed_vertices(const vector<vector<int>> &g) {
     if (g.empty()) return {};
     return cycle_detection_directed_detail::find_cycle<true, false>(g).vertices;
 }
 
-CycleDetectionDirectedResult cycle_detection_directed_with_edges(const vector<vector<pair<int, int>>> &g) {
+inline CycleDetectionDirectedResult cycle_detection_directed_with_edges(const vector<vector<pair<int, int>>> &g) {
     if (g.empty()) return {};
     return cycle_detection_directed_detail::find_cycle<true, true>(g);
 }
 
-vector<int> cycle_detection_directed(const vector<vector<pair<int, int>>> &g) {
+inline vector<int> cycle_detection_directed(const vector<vector<pair<int, int>>> &g) {
     if (g.empty()) return {};
     return cycle_detection_directed_detail::find_cycle<false, true>(g).edge_ids;
 }
 
-vector<int> cycle_detection_directed(const vector<pair<int, int>>& edges, int n) {
+inline vector<int> cycle_detection_directed(const vector<pair<int, int>>& edges, int n) {
     assert(n >= 0 && edges.size() <= size_t(numeric_limits<int>::max()));
     if (edges.empty()) return {};
 #ifndef NDEBUG

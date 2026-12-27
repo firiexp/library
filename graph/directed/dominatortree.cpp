@@ -7,6 +7,7 @@ class DominatorTree {
     using CSR = graph_detail::CSR<graph_detail::CSRKind::directed>;
 
     int n;
+    bool built = false;
     vector<pair<int, int>> edges;
     vector<int> tin, tout;
     vector<unsigned long long> bridge;
@@ -110,7 +111,9 @@ class DominatorTree {
 public:
     DominatorTree(int n)
         : n(n), tin(n, -1), tout(n, -1), semi(n), ord(n), par(n), uf_par(n), m(n), U(n),
-          idom(n), bucket_head(n), bucket_next(n) {}
+          idom(n), bucket_head(n), bucket_next(n) {
+        assert(n >= 0);
+    }
 
     vector<int> semi, ord, par, uf_par, m, U, idom;
     vector<int> bucket_head, bucket_next;
@@ -119,9 +122,11 @@ public:
         assert(0 <= a && a < n && 0 <= b && b < n);
         assert(edges.size() < size_t(numeric_limits<int>::max()));
         edges.emplace_back(a, b);
+        built = false;
     }
 
     bool reachable(int v) const {
+        assert(built && 0 <= v && v < n);
         return tin[v] != -1;
     }
 
@@ -134,6 +139,7 @@ public:
     }
 
     bool reachable_without_edge(int target, int edge_id) const {
+        assert(0 <= edge_id && edge_id < (int)edges.size());
         if (!reachable(target)) return false;
         if (!(bridge[edge_id >> 6] >> (edge_id & 63) & 1)) return true;
         int v = edges[edge_id].second;
@@ -141,6 +147,7 @@ public:
     }
 
     void build(int root) {
+        built = true;
         if (n == 0) return;
         assert(0 <= root && root < n);
         iota(uf_par.begin(), uf_par.end(), 0);

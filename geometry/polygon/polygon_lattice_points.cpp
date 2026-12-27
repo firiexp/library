@@ -7,7 +7,7 @@ struct LatticePointCount {
     long long interior, boundary;
 };
 
-LatticePointCount polygon_lattice_points(const vector<IntPoint> &polygon) {
+inline LatticePointCount polygon_lattice_points(const vector<IntPoint> &polygon) {
     assert(polygon.size() >= 3);
     __int128 area2 = 0, boundary = 0;
     int n = polygon.size();

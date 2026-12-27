@@ -19,3 +19,9 @@ documentation_of: //string/palindrome/manacher.cpp
 `PalindromeRadii radii(s);` とし、`radii.is_palindrome(l, r)` で判定する。
 $0\le l\le r\le N$ を前提とする。構築後の文字列更新には対応しない。
 区切り文字は不要で、NUL や任意の byte を含む文字列にも使える。
+
+```cpp
+PalindromeRadii radii("abba");
+bool ok = radii.is_palindrome(0, 4);  // true
+auto odd = manacher("ababa");         // {1, 2, 3, 2, 1}
+```

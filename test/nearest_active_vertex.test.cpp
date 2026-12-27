@@ -2,7 +2,7 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../tree/centroid/nearest_active_vertex.cpp"
+#include "../tree/subtree/nearest_active_vertex.cpp"
 
 void check(const vector<vector<int>> &g, mt19937 &rng) {
     int n = g.size();

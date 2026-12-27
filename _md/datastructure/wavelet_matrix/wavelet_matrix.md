@@ -49,6 +49,7 @@ documentation_of: //datastructure/wavelet_matrix/wavelet_matrix.cpp
 ## 使い方
 `build_from_index` には重複のない昇順の `sorted_vals` を渡す。位置 `i` の値は `sorted_vals[idx[i]]` となる。クエリにも圧縮後の添字を渡すと、値から添字を求める二分探索を省ける。
 クエリの区間は `0 <= l <= r <= N` とする。生成元を再構築・代入・移動・破棄すると、取得済みの `Cursor` は無効になる。
+2次元クエリや区間統計ライブラリとの使い分けは[2次元クエリ・区間統計の選び方](../../guides/range_2d_and_statistics_guide.html)を参照。
 
 ## 例
 ```cpp

@@ -8,7 +8,34 @@
 
     if (!searchInput || !listEl) return;
 
-    const totalFiles = listEl.querySelectorAll("li.library-file").length;
+    const fileItems = Array.from(listEl.querySelectorAll("li.library-file"));
+    const totalFiles = fileItems.length;
+    const searchIndex = new Map();
+
+    function normalizeText(value) {
+        return (value || "").normalize("NFKC").toLowerCase();
+    }
+
+    function buildSearchEntry(raw) {
+        const norm = normalizeText(raw);
+        return {
+            raw: norm,
+            spaced: norm.replace(/[_/\-]+/g, " ").replace(/\s+/g, " ").trim(),
+            joined: norm.replace(/[_/\-]+/g, ""),
+        };
+    }
+
+    fileItems.forEach((li) => {
+        searchIndex.set(li, buildSearchEntry(li.dataset.search));
+    });
+
+    function matchesTerm(entry, term) {
+        if (entry.raw.includes(term)) return true;
+        const spaced = term.replace(/[_/\-]+/g, " ").replace(/\s+/g, " ").trim();
+        if (spaced && entry.spaced.includes(spaced)) return true;
+        const joined = term.replace(/[_/\-]+/g, "");
+        return Boolean(joined) && entry.joined.includes(joined);
+    }
     const tocItems = new Map();
     if (tocEl) {
         tocEl.querySelectorAll(".library-toc-item").forEach((li) => {
@@ -117,7 +144,7 @@
     }
 
     function applyFilter() {
-        const raw = searchInput.value.trim().toLowerCase();
+        const raw = normalizeText(searchInput.value).trim();
         const terms = raw ? raw.split(/\s+/) : [];
         if (clearBtn) clearBtn.classList.toggle("hidden", !raw);
         if (tocEl) tocEl.classList.toggle("hidden", Boolean(raw) && !isSidebarLayout());
@@ -130,8 +157,8 @@
                 branches.forEach((branch) => {
                     let branchVisible = false;
                     branch.querySelectorAll("li.library-file").forEach((li) => {
-                        const text = li.dataset.search || "";
-                        const ok = terms.every((t) => text.includes(t));
+                        const entry = searchIndex.get(li) || buildSearchEntry(li.dataset.search);
+                        const ok = terms.every((t) => matchesTerm(entry, t));
                         li.classList.toggle("hidden", !ok);
                         if (ok) {
                             branchVisible = true;
@@ -143,8 +170,8 @@
                 });
             } else {
                 root.querySelectorAll("li.library-file").forEach((li) => {
-                    const text = li.dataset.search || "";
-                    const ok = terms.every((t) => text.includes(t));
+                    const entry = searchIndex.get(li) || buildSearchEntry(li.dataset.search);
+                    const ok = terms.every((t) => matchesTerm(entry, t));
                     li.classList.toggle("hidden", !ok);
                     if (ok) {
                         rootVisible = true;

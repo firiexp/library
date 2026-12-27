@@ -10,6 +10,7 @@ class LCA {
     vector<pair<int, int>> edges;
     vector<int> preorder;
     StaticRangeMinimum<int> table;
+    bool built = false;
 
     static int checked_size(size_t n) {
         assert(n <= size_t(numeric_limits<int>::max() / 2) + 1);
@@ -17,6 +18,7 @@ class LCA {
     }
 
     void traverse(int root, bool prepare) {
+        built = true;
         vs.clear();
         if (n == 0) return;
         assert(0 <= root && root < n);
@@ -90,13 +92,14 @@ public:
         assert(0 <= a && a < n && 0 <= b && b < n && g.start.empty());
         assert((int)edges.size() < n - 1);
         edges.emplace_back(a, b);
+        built = false;
     }
 
     void eulertour(int root = 0) { traverse(root, false); }
     void build(int root = 0) { traverse(root, true); }
 
     int lca(int u, int v) const {
-        assert(0 <= u && u < n && 0 <= v && v < n);
+        assert(built && 0 <= u && u < n && 0 <= v && v < n);
         if (u == v) return u;
         assert(!preorder.empty());
         int a = preorder[u], b = preorder[v];

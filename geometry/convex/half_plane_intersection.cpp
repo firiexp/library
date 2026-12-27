@@ -34,21 +34,21 @@ struct HalfPlane {
     }
 };
 
-Point intersection(const HalfPlane &s, const HalfPlane &t) {
+inline Point intersection(const HalfPlane &s, const HalfPlane &t) {
     geometry_real a = cross(t.p - s.p, t.pq) / cross(s.pq, t.pq);
     return s.p + s.pq * a;
 }
 
-bool cuts_corner(const HalfPlane &h, const HalfPlane &a, const HalfPlane &b) {
+inline bool cuts_corner(const HalfPlane &h, const HalfPlane &a, const HalfPlane &b) {
     geometry_real tolerance = EPS * min(fabs(cross(h.pq, a.pq)), fabs(cross(h.pq, b.pq)));
     return h.side(intersection(a, b)) < -tolerance;
 }
 
-bool same_point(Point a, Point b) {
+inline bool same_point(Point a, Point b) {
     return abs(a - b) < EPS;
 }
 
-Polygon intersect_sorted(vector<HalfPlane>& hs) {
+inline Polygon intersect_sorted(vector<HalfPlane>& hs) {
     size_t l = 0, r = 0;
     for (size_t i = 0; i < hs.size();) {
         HalfPlane h = hs[i++];
@@ -82,7 +82,7 @@ Polygon intersect_sorted(vector<HalfPlane>& hs) {
 
 }
 
-Polygon half_plane_intersection(vector<Line> ls) {
+inline Polygon half_plane_intersection(vector<Line> ls) {
     using namespace internal_half_plane_intersection;
 
     vector<HalfPlane> hs;

@@ -3,7 +3,7 @@
 
 #include "floor_sum.cpp"
 
-ll count_mod_linear(ll n, ll m, ll a, ll b, ll l, ll r) {
+inline ll count_mod_linear(ll n, ll m, ll a, ll b, ll l, ll r) {
     assert(0 <= n && n < (1LL << 32));
     assert(1 <= m && m < (1LL << 32));
     assert(0 <= l && l <= r && r <= m);

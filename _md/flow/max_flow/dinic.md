@@ -9,7 +9,7 @@ Dinic 法で有向グラフまたは無向グラフの最大流を求める。
 ## できること
 頂点数を $V$、辺数を $E$、最大容量を $U$ とする。
 
-- `Dinic<T, directed> mf(n)` : 頂点数 `n` のグラフを作る。`directed=false` なら無向辺を扱う。$O(V)$
+- `Dinic<T = long long, directed = true> mf(n)` : 頂点数 `n` のグラフを作る。`directed=false` なら無向辺を扱う。$O(V)$
 - `int add_edge(int from, int to, T cap)` : 容量 `cap`（非負）の辺を追加し、追加順の ID を返す。償却 $O(1)$
 - `T flow(int s, int t, T lim = INF<T>)` : 残余グラフで `s` から `t` へ最大 `lim` だけ流し、今回増えた流量を返す。$O(EV^2)$
 - `T flow_scaling(int s, int t, T lim = INF<T>)` : 容量スケーリングで `s` から `t` へ最大 `lim` だけ流し、今回増えた流量を返す。`T` は整数型に限る。$O(VE \log U)$
@@ -37,6 +37,8 @@ if (!sides.empty()) {
     bool either = sides[v] == 2;
 }
 ```
+
+他のフロー・マッチングとの使い分けは[最短路・マッチング・フローの選び方](../../guides/shortest_path_and_matching_guide.html)を参照。
 
 ## 実装上の補足
 `flow_scaling` は始点から出る辺の残余容量と `lim` から最初のしきい値を決める。

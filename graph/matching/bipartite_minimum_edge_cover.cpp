@@ -3,7 +3,7 @@
 
 #include "hopcroft_karp.cpp"
 
-vector<int> bipartite_minimum_edge_cover(
+inline vector<int> bipartite_minimum_edge_cover(
     int l, int r, const vector<pair<int, int>> &edges) {
     HopcroftKarp matching(l, r);
     vector<int> incident_left(l, -1), incident_right(r, -1);

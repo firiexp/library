@@ -25,6 +25,14 @@ documentation_of: //tree/centroid/range_contour_sum.cpp
 距離 $0$ は `v` 自身を含み、負の半径や木の直径を超える範囲は有効な距離へ切り詰める。
 空の木は `RangeContourSum(vector<pair<int, int>>{}, {})` のように入力の型を指定して構築する。頂点を指定する操作は行わない。
 
+```cpp
+vector<pair<int, int>> edges = { {0, 1}, {1, 2}, {2, 3} };
+RangeContourSum rcs(edges, {1, 2, 3, 4});
+long long s1 = rcs.query(1, 0, 2);  // 6
+rcs.add(2, 10);
+long long s2 = rcs.query(1, 1, 3);  // 18
+```
+
 ## 実装上の補足
 重心分解の途中で各頂点から重心までの距離と枝を記録し、初期値を距離ごとに集めて BIT を線形構築する。
 分解を1段進めるたびに成分の大きさは半分以下になるため、分解中の経路に沿って残す作業用の記録は合計 $2V$ 個未満で済む。

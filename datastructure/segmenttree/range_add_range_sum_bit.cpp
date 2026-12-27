@@ -41,6 +41,19 @@ public:
     explicit RangeAddRangeSumBIT(const vector<T> &values)
         : n(values.size()), bit(differences(values)) {}
 
+    int size() const { return n; }
+
+    T get(int k) const {
+        assert(0 <= k && k < n);
+        return sum(k, k + 1);
+    }
+
+    T operator[](int k) const { return get(k); }
+
+    void set(int k, T x) {
+        add(k, k + 1, x - get(k));
+    }
+
     void add(int l, int r, T x) {
         add(l, r, T(0), x);
     }

@@ -31,7 +31,8 @@ const auto &odd_primes() {
 template<class T>
 vector<T> prime_factor_trial(T n) {
     static_assert(std::numeric_limits<T>::is_integer);
-    if (n < 1 || n > INT_MAX) std::abort();
+    if constexpr (std::is_signed_v<T>) assert(n >= 1 && n <= std::numeric_limits<int>::max());
+    else assert(n >= 1 && n <= static_cast<unsigned>(std::numeric_limits<int>::max()));
     vector<T> res;
     uint remaining = static_cast<uint>(n);
     while (remaining % 2 == 0) {

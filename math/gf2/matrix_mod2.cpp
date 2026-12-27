@@ -122,7 +122,7 @@ inline int rank_tables(vector<DynamicBitset> &a, int m) {
 }
 }
 
-vector<DynamicBitset> matrix_product_mod2(const vector<DynamicBitset> &a,
+inline vector<DynamicBitset> matrix_product_mod2(const vector<DynamicBitset> &a,
                                           const vector<DynamicBitset> &b, int columns = -1) {
     assert(columns >= -1);
     int k = columns < 0 ? (b.empty() ? 0 : b[0].size()) : columns;
@@ -144,14 +144,14 @@ vector<DynamicBitset> matrix_product_mod2(const vector<DynamicBitset> &a,
     return product;
 }
 
-int matrix_rank_mod2(vector<DynamicBitset> a) {
+inline int matrix_rank_mod2(vector<DynamicBitset> a) {
     int m = a.empty() ? 0 : a[0].size();
     for ([[maybe_unused]] const auto &row : a) assert(row.size() == m);
     if (matrix_mod2_detail::use_tables(a, m)) return matrix_mod2_detail::rank_tables(a, m);
     return matrix_mod2_detail::rank_scalar(a, m, 0, 0);
 }
 
-int matrix_determinant_mod2(vector<DynamicBitset> a) {
+inline int matrix_determinant_mod2(vector<DynamicBitset> a) {
     int n = (int)a.size();
     assert(a.empty() || a[0].size() == n);
     return matrix_rank_mod2(std::move(a)) == n;

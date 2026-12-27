@@ -84,7 +84,7 @@ vector<int> sa_is(const T* s, int n, int upper) {
 
 }
 
-vector<int> suffix_array(const vector<int>& s, int upper) {
+inline vector<int> suffix_array(const vector<int>& s, int upper) {
     return suffix_array_detail::sa_is(s.data(), s.size(), upper);
 }
 
@@ -102,7 +102,7 @@ template<class T> vector<int> suffix_array(vector<T> const& s){
     return suffix_array(z, now);
 }
 
-vector<int> suffix_array(const string& s){
+inline vector<int> suffix_array(const string& s){
     return suffix_array_detail::sa_is(reinterpret_cast<const unsigned char*>(s.data()), s.size(), 255);
 }
 
@@ -140,7 +140,7 @@ vector<int> lcp(const vector<T>& s, const vector<int>& sa) {
     return suffix_array_detail::build_lcp(s, sa);
 }
 
-vector<int> lcp(string const& s, vector<int> const& sa){
+inline vector<int> lcp(string const& s, vector<int> const& sa){
     return suffix_array_detail::build_lcp(s, sa);
 }
 

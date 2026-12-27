@@ -25,16 +25,25 @@ struct DynamicSegmentTree {
     vector<T> data;
     int root = -1;
 
-    explicit DynamicSegmentTree(long long n): n(n) {}
+    explicit DynamicSegmentTree(long long n): n(n) {
+        assert(n >= 0);
+    }
 
     long long size() const { return n; }
     void reserve(size_t sz) { node.reserve(sz); }
 
-    void set(long long k, const T &x) { update<false>(k, x); }
+    void set(long long k, const T &x) {
+        assert(0 <= k && k < n);
+        update<false>(k, x);
+    }
 
-    void add(long long k, const T &x) { update<true>(k, x); }
+    void add(long long k, const T &x) {
+        assert(0 <= k && k < n);
+        update<true>(k, x);
+    }
 
     T query(long long a, long long b) const {
+        assert(0 <= a && a <= b && b <= n);
         if (root == -1 || b <= a) return M::e();
         if (a == 0 && b == n) return node[root].val;
         return query_(root, a, b);
@@ -43,6 +52,7 @@ struct DynamicSegmentTree {
     T all_query() const { return root == -1 ? M::e() : node[root].val; }
 
     T get(long long k) const {
+        assert(0 <= k && k < n);
         if (root == -1) return M::e();
         int id = root;
         while (node[id].branch()) {
@@ -58,12 +68,16 @@ struct DynamicSegmentTree {
 
     template<class F>
     long long search_right(long long l, F cond) const {
+        assert(0 <= l && l <= n);
+        assert(cond(M::e()));
         T acc = M::e();
         return root == -1 ? n : search_<true>(root, l, acc, cond);
     }
 
     template<class F>
     long long search_left(long long r, F cond) const {
+        assert(0 <= r && r <= n);
+        assert(cond(M::e()));
         T acc = M::e();
         return root == -1 ? 0 : search_<false>(root, r, acc, cond);
     }

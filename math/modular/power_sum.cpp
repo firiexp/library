@@ -4,7 +4,7 @@
 #include "powk_all.cpp"
 #include "../../fps/evaluation/sample_point_eval.cpp"
 
-mint power_sum(ll n, int k) {
+inline mint power_sum(ll n, int k) {
     assert(n >= 0 && k >= 0 && 1LL + k < mint::get_mod());
     mint x(n);
     if (k == 0 || x.val == 0) return x;

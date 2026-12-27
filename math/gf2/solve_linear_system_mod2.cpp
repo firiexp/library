@@ -9,7 +9,7 @@ struct LinearSystemSolutionMod2 {
     vector<DynamicBitset> basis;
 };
 
-optional<LinearSystemSolutionMod2> solve_linear_system_mod2(
+inline optional<LinearSystemSolutionMod2> solve_linear_system_mod2(
     vector<DynamicBitset> a, DynamicBitset b, int variables = -1, bool build_basis = true) {
     int n = (int)a.size();
     assert(variables >= -1 && b.size() == n);

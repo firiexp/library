@@ -51,9 +51,12 @@ struct TreeHash {
     vector<vector<int>> g;
     vector<int> parent, order, hash_id;
     int kind_count;
+    bool built = false;
 
     explicit TreeHash(int n)
-        : n(n), g(n), parent(n, -1), hash_id(n, -1), kind_count(0) {}
+        : n(n), g(n), parent(n, -1), hash_id(n, -1), kind_count(0) {
+        assert(n >= 0);
+    }
 
     static pair<int, vector<int>> classify(const vector<int> &parent) {
         int n = parent.size();
@@ -84,12 +87,16 @@ struct TreeHash {
     }
 
     void add_edge(int u, int v) {
+        assert(0 <= u && u < n && 0 <= v && v < n);
         g[u].push_back(v);
         g[v].push_back(u);
+        built = false;
     }
 
     vector<int> build(int root = 0) {
+        built = true;
         if (n == 0) return {};
+        assert(0 <= root && root < n);
         order.clear();
         order.reserve(n);
         parent.assign(n, -1);
@@ -113,10 +120,12 @@ struct TreeHash {
     }
 
     int operator[](int v) const {
+        assert(built && 0 <= v && v < n);
         return hash_id[v];
     }
 
     int kinds() const {
+        assert(built);
         return kind_count;
     }
 };

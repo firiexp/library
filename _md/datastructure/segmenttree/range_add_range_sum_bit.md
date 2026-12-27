@@ -17,6 +17,12 @@ documentation_of: //datastructure/segmenttree/range_add_range_sum_bit.cpp
   長さ `n` の零配列を作る。$O(N)$。
 - `RangeAddRangeSumBIT<T> bit(values)`
   `vector<T>` の初期値から構築する。$O(N)$。
+- `int size() const`
+  配列長を返す。$O(1)$。
+- `T get(int k) const` / `bit[k]`
+  `k` 番目の要素の値を返す。$O(\log N)$。
+- `void set(int k, T x)`
+  `k` 番目の要素を `x` に置き換える。$O(\log N)$。
 - `void add(int l, int r, T x)`
   $[l,r)$ に `x` を加える。$O(\log N)$。
 - `void add(int l, int r, T a, T b)`

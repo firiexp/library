@@ -59,7 +59,7 @@ public:
         return tree.lca(u, v);
     }
 
-    int distance(int u, int v) const {
+    int dist(int u, int v) const {
         return tree.dist(u, v);
     }
 

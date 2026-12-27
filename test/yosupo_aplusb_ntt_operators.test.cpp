@@ -89,5 +89,16 @@ void self_check() {
 
 int main() {
     check_cut();
+    poly a = {1, 2, 3, 4}, b = {1, 1};
+    assert((a / b).v == a.divmod(b).first.v && (a % b).v == a.divmod(b).second.v);
+    poly q = a, r = a;
+    q /= b;
+    r %= b;
+    assert(q.v == (a / b).v && r.v == (a % b).v);
+    mint total = 0;
+    for (mint x : a) total += x;
+    assert(total == 10);
+    for (mint &x : a) x += 1;
+    assert((a.v == vector<mint>{2, 3, 4, 5}));
     self_check();
 }

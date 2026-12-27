@@ -26,3 +26,5 @@ IntPoint sum = b + c;
 auto [x, y] = sum;  // x = 3, y = 4
 long long area2 = cross_ll(a, b, c);  // 12
 ```
+
+実数座標系との使い分けは[幾何ライブラリの選び方（実数系 vs 整数系）](../../guides/geometry_guide.html)を参照。

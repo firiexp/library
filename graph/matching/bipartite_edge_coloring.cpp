@@ -159,7 +159,7 @@ struct RegularGraph {
 
 }
 
-pair<int, vector<int>> bipartite_edge_coloring(int l, int r, const vector<pair<int, int>> &edges) {
+inline pair<int, vector<int>> bipartite_edge_coloring(int l, int r, const vector<pair<int, int>> &edges) {
     if (edges.empty()) return {0, {}};
     vector<int> left(l), right(r);
     int delta = 0;

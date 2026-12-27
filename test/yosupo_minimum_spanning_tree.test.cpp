@@ -1,5 +1,6 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/minimum_spanning_tree"
 
+#include <cassert>
 #include <algorithm>
 #include <vector>
 using namespace std;

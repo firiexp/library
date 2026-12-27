@@ -4,7 +4,7 @@
 #include "mo.cpp"
 
 template<class State>
-void rollback_mo_solve(int n, const vector<Query> &queries, State &state, int bucket_size = 0) {
+void rollback_mo_solve(int n, const vector<MoQuery> &queries, State &state, int bucket_size = 0) {
     assert(n >= 0);
     if (queries.empty()) return;
     if (bucket_size <= 0) bucket_size = max(1, (int)(n / sqrt((double)queries.size())));

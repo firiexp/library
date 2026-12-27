@@ -9,7 +9,7 @@ documentation_of: //flow/max_flow/hlpp.cpp
 ## できること
 頂点数を $V$、辺数を $E$ とする。各頂点の入次数と出次数の和は `int` に収まる必要がある。
 
-- `HLPP<T> mf(n)`
+- `HLPP<T = long long> mf(n)`
   頂点数 `n` のグラフを作る。$O(V)$
 - `void add_edge(int from, int to, T cap)`
   `from` から `to` へ容量 `cap`（非負）の有向辺を追加する。償却 $O(1)$

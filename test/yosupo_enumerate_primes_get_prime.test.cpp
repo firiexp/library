@@ -4,7 +4,6 @@
 using namespace std;
 using ull = unsigned long long;
 #include "../util/basic/fastio.cpp"
-#include "../math/prime/get_prime_wheel.cpp"
 #include "../math/prime/get_prime.cpp"
 
 int main() {

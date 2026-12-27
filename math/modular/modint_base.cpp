@@ -13,7 +13,7 @@ public:
     friend constexpr uint firiexp_canonical_modulus(const modint *) { return Mod; }
     static constexpr uint M() { return Mod; }
     modint() : val(0) {}
-    template <class T>
+    template <class T, class = decltype(declval<T>() % 1LL), enable_if_t<!is_same_v<decay_t<T>, bool>, int> = 0>
     modint(T v) { ll x = (ll)(v % (ll)(Mod)); if (x < 0) x += Mod; val = uint(x); }
     modint(bool v) { val = ((unsigned int)(v) % Mod); }
     uint &value() noexcept { return val; }
@@ -60,6 +60,10 @@ public:
     friend modint operator/(const modint& a, const modint& b) { return modint(a) /= b; }
     friend bool operator==(const modint& a, const modint& b) { return a.val == b.val; }
     friend bool operator!=(const modint& a, const modint& b) { return a.val != b.val; }
+    template <class Os, class = decltype(declval<Os&>().rdbuf(), declval<Os&>() << 0U)>
+    friend Os& operator<<(Os& os, const modint& a) { os << a.val; return os; }
+    template <class Is, class = decltype(declval<Is&>().rdbuf(), declval<Is&>() >> declval<long long&>())>
+    friend Is& operator>>(Is& is, modint& a) { long long x; if (is >> x) a = modint(x); return is; }
 };
 
 #endif

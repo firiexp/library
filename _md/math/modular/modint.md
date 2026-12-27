@@ -30,9 +30,17 @@ documentation_of: //math/modular/modint.cpp
   逆元を返す。`x` と `MOD` が互いに素である必要がある。$O(\log \mathrm{MOD})$
 - `x == y`, `x != y`
   値を比較する。$O(1)$
+- `os << x`, `is >> x`
+  標準ストリーム（`ostream` / `istream`）へ値を出力・入力する。$O(1)$
 
 ## 使い方
 `math/modular/modint.cpp` を読み込む前に `MOD` を定義すると、`mint` を `modint<MOD>` の別名として使える。
 `snippets/template.cpp` の `MOD` は `int` 型で、既定値は `998244353`。
 
 `util/basic/fastio.cpp` の `Scanner in` と `Printer out` では `in >> x` と `out << x` で `mint` を読み書きできる。
+
+```cpp
+mint a = 3, b = 5;
+mint c = (a + b) / mint(2);  // 4
+mint d = a.pow(4);           // 81
+```

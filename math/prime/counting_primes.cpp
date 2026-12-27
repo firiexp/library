@@ -11,21 +11,21 @@ constexpr int W = 2 * 3 * 5 * 7, C = 48;
 constexpr int period = W * 11 * 13 * 17;
 constexpr int base = 7;
 
-ll isqrt(ll x) {
+inline ll isqrt(ll x) {
     unsigned long long n = x, r = sqrt((double)x);
     while ((r + 1) * (r + 1) <= n) ++r;
     while (r * r > n) --r;
     return r;
 }
 
-ll icbrt(ll x) {
+inline ll icbrt(ll x) {
     unsigned long long n = x, r = cbrt((double)x);
     while ((r + 1) * (r + 1) * (r + 1) <= n) ++r;
     while (r * r * r > n) --r;
     return r;
 }
 
-ll iroot4(ll x) {
+inline ll iroot4(ll x) {
     return isqrt(isqrt(x));
 }
 
@@ -133,7 +133,7 @@ const vector<Sieve> &rows(const Table &table, ll x) {
     return cache;
 }
 
-ll count(const Table &t, ll x) {
+inline ll count(const Table &t, ll x) {
     const auto &pr = t.primes;
     int cube = icbrt(x);
     int y = max(cube, min<int>((x + MAX - 1) / MAX, pow(x, 0.4)));

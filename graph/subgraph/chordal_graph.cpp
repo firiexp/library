@@ -12,7 +12,7 @@ struct ChordalResult {
 namespace chordal_graph_detail {
 using Graph = graph_detail::CSR<graph_detail::CSRKind::undirected>;
 
-Graph make_graph(int n, const vector<pair<int, int>> &edges) {
+inline Graph make_graph(int n, const vector<pair<int, int>> &edges) {
     assert(n >= 0 && edges.size() <= size_t(numeric_limits<int>::max() / 2));
     assert(all_of(edges.begin(), edges.end(), [n](auto e) {
         auto [u, v] = e;
@@ -21,7 +21,7 @@ Graph make_graph(int n, const vector<pair<int, int>> &edges) {
     return Graph(n, edges);
 }
 
-ChordalResult recognize(const Graph &graph) {
+inline ChordalResult recognize(const Graph &graph) {
     const auto &offset = graph.start;
     const auto &adjacent = graph.elist;
     int n = int(offset.size() - 1);
@@ -109,7 +109,7 @@ ChordalResult recognize(const Graph &graph) {
 
 }
 
-ChordalResult recognize_chordal(int n, const vector<pair<int, int>> &edges) {
+inline ChordalResult recognize_chordal(int n, const vector<pair<int, int>> &edges) {
     return chordal_graph_detail::recognize(chordal_graph_detail::make_graph(n, edges));
 }
 
@@ -119,7 +119,7 @@ struct ChordalColoringResult {
     vector<int> color, max_clique, induced_cycle;
 };
 
-ChordalColoringResult chordal_coloring(int n, const vector<pair<int, int>> &edges) {
+inline ChordalColoringResult chordal_coloring(int n, const vector<pair<int, int>> &edges) {
     auto graph = chordal_graph_detail::make_graph(n, edges);
     auto result = chordal_graph_detail::recognize(graph);
     if (!result.chordal) return {false, 0, {}, {}, std::move(result.induced_cycle)};
@@ -163,7 +163,7 @@ struct ChordalIndependentSetResult {
     vector<int> induced_cycle;
 };
 
-ChordalIndependentSetResult chordal_independent_set(int n, const vector<pair<int, int>> &edges) {
+inline ChordalIndependentSetResult chordal_independent_set(int n, const vector<pair<int, int>> &edges) {
     auto graph = chordal_graph_detail::make_graph(n, edges);
     auto result = chordal_graph_detail::recognize(graph);
     if (!result.chordal) return {false, {}, {}, std::move(result.induced_cycle)};

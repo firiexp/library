@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_FLOW_MAX_FLOW_HLPP_CPP
 #define FIRIEXP_LIBRARY_FLOW_MAX_FLOW_HLPP_CPP
 
-template<class T>
+template<class T = long long>
 class HLPP {
     static_assert(std::is_integral_v<T> && sizeof(T) <= sizeof(long long));
 

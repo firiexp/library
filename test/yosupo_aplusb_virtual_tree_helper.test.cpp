@@ -30,7 +30,7 @@ void check_subsets(const AuxTree& vt, const vector<vector<int>>& graph, int root
         }
         lca[u][v] = a;
         assert(vt.lca(u, v) == a);
-        assert(vt.distance(u, v) == depth[u] + depth[v] - 2 * depth[a]);
+        assert(vt.dist(u, v) == depth[u] + depth[v] - 2 * depth[a]);
     }
     for (unsigned mask = 0; mask < (1u << n); ++mask) {
         vector<int> input;

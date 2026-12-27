@@ -5,7 +5,7 @@
 #include "sample_point_eval.cpp"
 
 namespace sample_point_shift_detail {
-    mint reciprocals(vector<mint>& b, int x, int size, int count) {
+    inline mint reciprocals(vector<mint>& b, int x, int size, int count) {
         for (int i = 0; i < min(size, 4); ++i) b[i] = mint::raw(x + i);
         for (int i = 4; i < size; ++i) b[i] = b[i - 4] * mint::raw(x + i);
         mint product = 1;
@@ -29,7 +29,7 @@ namespace sample_point_shift_detail {
         return product;
     }
 
-    const vector<mint>& inverse_factorials(int n) {
+    inline const vector<mint>& inverse_factorials(int n) {
         static thread_local vector<mint> table{1};
         int old = table.size();
         if (n > old) {
@@ -42,7 +42,7 @@ namespace sample_point_shift_detail {
         return table;
     }
 
-    void differences(const vector<mint>& ys, int c, int m, mint* result) {
+    inline void differences(const vector<mint>& ys, int c, int m, mint* result) {
         int n = ys.size();
         mint d[16], choose[16];
         copy_n(ys.begin(), n, d);
@@ -64,7 +64,7 @@ namespace sample_point_shift_detail {
         }
     }
 
-    void extrapolate(const vector<mint>& ys, int c, int m, mint* result) {
+    inline void extrapolate(const vector<mint>& ys, int c, int m, mint* result) {
         int n = ys.size(), k = min(n, m);
         if (n <= 16) return differences(ys, c, m, result);
         if (m <= 2) {
@@ -133,7 +133,7 @@ namespace sample_point_shift_detail {
     }
 }
 
-vector<mint> sample_point_shift(const vector<mint>& ys, mint c, int m = -1) {
+inline vector<mint> sample_point_shift(const vector<mint>& ys, mint c, int m = -1) {
     assert(ys.size() <= ntt_mod);
     int n = ys.size();
     if (m == -1) m = n;

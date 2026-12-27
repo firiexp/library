@@ -98,6 +98,7 @@ int left = tr.search_left(r, [&](const auto &x) { return x.sum <= limit; });
 ```
 
 この例では、`T` が和 `sum` を持ち、各要素と `limit` は非負とする。
+他の順序付き集合・動的列との使い分けは[順序付き集合・動的列の選び方](../../guides/ordered_set_guide.html)を参照。
 
 ## 実装上の補足
 反転・移動は左右の部分木の末尾交換で処理し、`ImplicitTreap<M, true>` では連続要素を葉にまとめて木の高さを抑える（反転・移動で葉が分かれ再確保することがある）。

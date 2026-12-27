@@ -4,7 +4,7 @@
 #include "../../fps/core/ntt.cpp"
 #include "factorial.cpp"
 
-vector<mint> bell_numbers(int n) {
+inline vector<mint> bell_numbers(int n) {
     assert(0 <= n && n < (1 << 23));
     Factorial<> factorial(n);
     poly base(n + 1);

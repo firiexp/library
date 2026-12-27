@@ -9,7 +9,7 @@ using mint = modint<MOD>;
 #endif
 
 #include "../prime/linear_sieve.cpp"
-vector<mint> powk_all(int n, ll k) {
+inline vector<mint> powk_all(int n, ll k) {
     auto min_factor = get_min_factor(n);
     vector<mint> res(n+1);
     res[1] = 1;

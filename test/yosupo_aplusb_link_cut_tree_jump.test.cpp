@@ -319,6 +319,9 @@ void chain_check() {
 }
 
 int main() {
+    LinkCutTree<Monoid> from_vec(vector<string>{"a", "b", "c"});
+    assert(from_vec.get(0) == "a" && from_vec.get(1) == "b" && from_vec.get(2) == "c");
+    assert(from_vec.link(0, 1) && from_vec.link(1, 2) && from_vec.fold(0, 2) == "abc");
     chain_check();
     connection_check<Monoid>();
     connection_check<void>();

@@ -28,3 +28,10 @@ $Ax=b$ を満たす解を1つと、そこからすべての解を表すための
 mod 5 で $x+y=3$ を解くと、`particular = {3, 0}`、`basis = { {4, 1} }` になる。
 すべての解は $(x,y)=(3,0)+t(4,1) \pmod 5$ と表せる。
 例えば $t=1$ なら $(2,1)$、$t=3$ なら $(0,3)$ が得られる。
+
+```cpp
+vector<vector<modint<5>>> A = { {1, 1} };
+vector<modint<5>> b = {3};
+auto sol = solve_linear_system(A, b);
+// sol->rank == 1, sol->particular == {3, 0}, sol->basis == { {4, 1} }
+```

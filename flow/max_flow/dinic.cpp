@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_FLOW_MAX_FLOW_DINIC_CPP
 #define FIRIEXP_LIBRARY_FLOW_MAX_FLOW_DINIC_CPP
 
-template<class T, bool directed>
+template<class T = long long, bool directed = true>
 class Dinic {
     static_assert(directed || numeric_limits<T>::is_signed,
                   "undirected flow requires a signed capacity type");
@@ -91,9 +91,13 @@ public:
     vector<vector<edge>> G;
     vector<int> level, iter;
     Dinic() = default;
-    explicit Dinic(int n) : G(n), level(n), iter(n) {}
+    explicit Dinic(int n) : G(n), level(n), iter(n) {
+        assert(n >= 0);
+    }
  
     int add_edge(int from, int to, T cap){
+        assert(0 <= from && from < int(G.size()) && 0 <= to && to < int(G.size()));
+        assert(cap >= 0);
         int from_id = G[from].size(), to_id = G[to].size();
         int id = positions.size();
         positions.push_back({from, from_id, cap});
@@ -104,6 +108,7 @@ public:
     }
 
     Edge get_edge(int id) const {
+        assert(0 <= id && id < int(positions.size()));
         const auto &p = positions[id];
         const auto &e = G[p.from][p.index];
         Residual cap = p.capacity;
@@ -112,6 +117,9 @@ public:
     }
 
     void change_edge(int id, T capacity, T flow) {
+        assert(0 <= id && id < int(positions.size()) && capacity >= 0);
+        if constexpr (directed) assert(0 <= flow && flow <= capacity);
+        else assert(-capacity <= flow && flow <= capacity);
         auto &p = positions[id];
         auto &e = G[p.from][p.index];
         p.capacity = capacity;
@@ -141,6 +149,7 @@ public:
     }
 
     vector<char> min_cut(int s) const {
+        assert(0 <= s && s < int(G.size()));
         vector<char> reachable(G.size(), false);
         queue<int> q;
         reachable[s] = true;
@@ -157,6 +166,7 @@ public:
     }
 
     vector<int> min_cut_sides(int s, int t) const {
+        assert(0 <= s && s < int(G.size()) && 0 <= t && t < int(G.size()));
         auto reachable = min_cut(s);
         if (reachable[t]) return {};
         vector<int> side(G.size(), 2);
@@ -178,6 +188,7 @@ public:
     }
 
     T flow(int s, int t, T lim = INF<T>){
+        assert(0 <= s && s < int(G.size()) && 0 <= t && t < int(G.size()));
         T ret = 0;
         while(lim > 0) {
             bfs(s, t, [](const Residual &cap) { return cap > 0; });
@@ -195,6 +206,7 @@ public:
 
     template<class U = T, enable_if_t<is_same_v<U, T> && numeric_limits<U>::is_integer, int> = 0>
     T flow_scaling(int s, int t, T lim = INF<T>){
+        assert(0 <= s && s < int(G.size()) && 0 <= t && t < int(G.size()));
         if(lim <= 0) return 0;
         Residual upper = 0;
         for (const auto &e : G[s]) upper = max(upper, e.cap);

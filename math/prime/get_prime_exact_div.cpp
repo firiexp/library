@@ -4,7 +4,7 @@
 #include "exact_div.cpp"
 #include "linear_sieve.cpp"
 
-vector<ExactDiv<uint>> get_prime_exact_div(int n) {
+inline vector<ExactDiv<uint>> get_prime_exact_div(int n) {
     vector<ExactDiv<uint>> res;
     auto primes = LinearSieve(n).primes;
     res.reserve(primes.size());

@@ -6,26 +6,26 @@ using namespace std;
 #include "../tree/dynamic_tree/lazy_link_cut_tree.cpp"
 
 struct RangeAssignMaxSubarray {
-    struct S {
+    struct T {
         int size, sum, prefix, suffix, best;
     };
-    using F = optional<int>;
+    using L = optional<int>;
 
-    static S op(S l, S r) {
+    static T f(T l, T r) {
         if (l.size == 0) return r;
         if (r.size == 0) return l;
         return {l.size + r.size, l.sum + r.sum,
                 max(l.prefix, l.sum + r.prefix), max(r.suffix, r.sum + l.suffix),
                 max({l.best, r.best, l.suffix + r.prefix})};
     }
-    static S e() { return {0, 0, 0, 0, 0}; }
-    static S mapping(F f, S x) {
-        if (!f || x.size == 0) return x;
-        int sum = *f * x.size, best = max(*f, sum);
+    static T e() { return {0, 0, 0, 0, 0}; }
+    static T g(T x, L act) {
+        if (!act || x.size == 0) return x;
+        int sum = *act * x.size, best = max(*act, sum);
         return {x.size, sum, best, best, best};
     }
-    static F composition(F f, F g) { return f ? f : g; }
-    static F id() { return nullopt; }
+    static L h(L old_act, L new_act) { return new_act ? new_act : old_act; }
+    static L l() { return nullopt; }
 };
 
 int main() {

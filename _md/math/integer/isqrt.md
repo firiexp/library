@@ -13,3 +13,8 @@ documentation_of: //math/integer/isqrt.cpp
 
 ## 使い方
 `unsigned long long` 範囲で使う。
+
+```cpp
+unsigned long long r = Isqrt(100);  // 10
+unsigned long long s = Isqrt(99);   // 9
+```

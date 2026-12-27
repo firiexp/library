@@ -34,7 +34,6 @@ int main() {
 
     g.build();
     HeavyLightDecomposition hld(g.tree);
-    hld.build();
 
     vector<int> pref((int)g.tree.size());
     for (int i = 0; i < (int)g.tree.size(); ++i) {

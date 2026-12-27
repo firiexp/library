@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_TREE_STRUCTURE_TREE_CENTER_CPP
 #define FIRIEXP_LIBRARY_TREE_STRUCTURE_TREE_CENTER_CPP
 
-pair<int, vector<int>> tree_center(const vector<vector<int>> &G) {
+inline pair<int, vector<int>> tree_center(const vector<vector<int>> &G) {
     int n = G.size();
     if (n == 0) return {0, {}};
 

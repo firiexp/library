@@ -21,7 +21,15 @@ void check(const vector<T>& input, const vector<T>& probes) {
     assert(cc.size() == m);
     for (int i = 0; i < m; ++i) {
         assert(!(cc.value(i) < expected[i]) && !(expected[i] < cc.value(i)));
+        assert(!(cc[i] < expected[i]) && !(expected[i] < cc[i]));
         assert(cc.index(cc.value(i)) == i);
+    }
+    CoordinateCompression<T> incremental;
+    for (const T& x : input) incremental.add(x);
+    incremental.build();
+    assert(incremental.size() == m);
+    for (int i = 0; i < m; ++i) {
+        assert(!(incremental[i] < expected[i]) && !(expected[i] < incremental[i]));
     }
     for (const T& x : input) {
         int i = cc.index(x);

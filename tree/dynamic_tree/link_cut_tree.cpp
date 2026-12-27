@@ -32,6 +32,13 @@ struct LinkCutTree {
         nodes.resize(n);
     }
 
+    template <class U = M, class = enable_if_t<!is_void_v<U>>>
+    explicit LinkCutTree(const vector<typename U::T> &values) : n(values.size()), nodes(n) {
+        for (int i = 0; i < n; ++i) {
+            nodes[i].val = nodes[i].sum = nodes[i].rsum = values[i];
+        }
+    }
+
     bool is_root(int x) const {
         assert(0 <= x && x < n);
         int p = nodes[x].p;

@@ -31,6 +31,8 @@ solver.add_query(-x, 0, x, 3);
 auto sums = solver.solve();  // {5}
 ```
 
+他の2次元クエリ・区間統計との使い分けは[2次元クエリ・区間統計の選び方](../../guides/range_2d_and_statistics_guide.html)を参照。
+
 ## 実装上の補足
 点の座標を軸ごとに圧縮し、$x$ 座標の昇順に平面走査しながら $y$ 軸の区間和を BIT で求める。
 `solve()` は内部状態を変更しないため、点やクエリを追加しながら複数回呼べる。

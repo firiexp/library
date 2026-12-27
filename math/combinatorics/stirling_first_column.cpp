@@ -4,7 +4,7 @@
 #include "../../fps/core/ntt.cpp"
 #include "factorial.cpp"
 
-vector<mint> stirling_first_column(int n, int k) {
+inline vector<mint> stirling_first_column(int n, int k) {
     assert(0 <= n && n < (1 << 22) && k >= 0);
     vector<mint> result(n + 1);
     if (k == 0) result[0] = 1;

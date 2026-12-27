@@ -38,7 +38,7 @@ documentation_of: //datastructure/unionfind/undoable_weighted_unionfind.cpp
   制約数が `state` になるまで取り消す。引数を省くと、最後に保存した制約数（初期値 0）を超えた分を取り消す。取り消す範囲の併合と各成分で最初の矛盾の合計を $k$ 件として $O(k)$（該当がなければ $O(1)$）
 
 ## 使い方
-`G` に要素の型 `T`、積 `op(a, b)`、逆元 `inv(a)`、単位元 `e()` を定義し、`T` を等値比較できるようにする。
+`G` に要素の型 `T`、積 `f(a, b)`、逆元 `inv(a)`、単位元 `e()` を定義し、`T` を等値比較できるようにする。
 `rollback` に取り消し後の制約数を指定するときは、`0 <= state <= uf.get_state()` とする。
 
 整数の加法群では `unite(a, b, w)` で $p(b) - p(a) = w$ を追加する。
@@ -46,7 +46,7 @@ documentation_of: //datastructure/unionfind/undoable_weighted_unionfind.cpp
 ```cpp
 struct AddGroup {
     using T = long long;
-    static T op(T a, T b) { return a + b; }
+    static T f(T a, T b) { return a + b; }
     static T inv(T a) { return -a; }
     static T e() { return 0; }
 };

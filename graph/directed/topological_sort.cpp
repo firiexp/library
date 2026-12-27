@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_GRAPH_DIRECTED_TOPOLOGICAL_SORT_CPP
 #define FIRIEXP_LIBRARY_GRAPH_DIRECTED_TOPOLOGICAL_SORT_CPP
 
-vector<int> topological_sort(const vector<vector<int>> &g) {
+inline vector<int> topological_sort(const vector<vector<int>> &g) {
     assert(g.size() <= size_t(numeric_limits<int>::max()));
     int n = g.size();
     if (!n) return {};
@@ -50,7 +50,7 @@ vector<int> topological_sort(const vector<vector<int>> &g) {
     return ord;
 }
 
-vector<int> topological_sort_lexmin(const vector<vector<int>> &g) {
+inline vector<int> topological_sort_lexmin(const vector<vector<int>> &g) {
     assert(g.size() <= size_t(numeric_limits<int>::max()));
     int n = g.size();
     if (!n) return {};

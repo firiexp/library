@@ -14,3 +14,7 @@ documentation_of: //math/modular/powk_all.cpp
 ## 使い方
 `mint` は `math/modular/modint.cpp` の modint を使う。
 `n >= 1`、`k >= 0` とする。最小素因数表を作り、素数に対してだけ二分累乗を行う。
+
+```cpp
+auto p = powk_all(5, 3);  // p[i] == i^3 (1 <= i <= 5)
+```

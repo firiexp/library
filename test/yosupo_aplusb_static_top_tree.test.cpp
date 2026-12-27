@@ -46,8 +46,7 @@ void check(const Edges &edges, int root, mt19937 &rng) {
     };
     vector<AffineSum::Value> values(n);
     generate(values.begin(), values.end(), random_value);
-    HeavyLightDecomposition hld(graph);
-    hld.build({root});
+    HeavyLightDecomposition hld(graph, root);
     AffineSum::calls = 0;
     StaticTopTree<AffineSum> tree(hld, values);
     assert(AffineSum::calls <= 3 * n);
@@ -63,7 +62,7 @@ void check(const Edges &edges, int root, mt19937 &rng) {
             tree.set(v, values[v]);
         }
         AffineSum::calls = 0;
-        assert(tree.all_prod().a == recompute(recompute, root, -1));
+        assert(tree.all_query().a == recompute(recompute, root, -1));
         assert(AffineSum::calls == 0);
     }
 }
@@ -85,7 +84,7 @@ void check_nested_branches() {
     }
     HeavyLightDecomposition hld(n);
     for (auto [v, u] : edges) hld.add_edge(v, u);
-    hld.build({root});
+    hld.build(root);
     AffineSum::calls = 0;
     StaticTopTree<AffineSum> tree(hld, vector<AffineSum::Value>(n, {1, 1}));
     assert(AffineSum::calls <= 3 * n);
@@ -93,7 +92,7 @@ void check_nested_branches() {
     for (int v = 0; v < n; ++v) {
         AffineSum::calls = 0;
         tree.set(v, {2, 1});
-        assert(tree.all_prod().a == (unsigned)(n + v + 1));
+        assert(tree.all_query().a == (unsigned)(n + v + 1));
         assert(AffineSum::calls <= 8 * bits);
     }
 }

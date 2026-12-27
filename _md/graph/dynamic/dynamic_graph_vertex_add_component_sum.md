@@ -26,6 +26,15 @@ documentation_of: //graph/dynamic/dynamic_graph_vertex_add_component_sum.cpp
 `T` の既定は `long long`。
 クエリを時系列順に `q` 個登録してから `solve()` を呼ぶ。
 
+```cpp
+DynamicGraphVertexAddComponentSum<> graph({1, 2, 3}, 4);
+graph.add_edge(0, 1);
+graph.add_component_query(0);
+graph.add_vertex(1, 5);
+graph.add_component_query(0);
+auto ans = graph.solve();  // {3, 8}
+```
+
 ## 実装上の補足
 辺の生存区間を時間セグメント木に登録し、連結成分を rollback Union-Find で管理する。
 頂点加算は時刻順に葉で1回ずつ処理し、対象の頂点から根までの各ノードの部分木和を更新する。

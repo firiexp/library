@@ -3,7 +3,7 @@
 
 #include "../../fps/internal/poly.cpp"
 
-vector<mint> partition_numbers(int n) {
+inline vector<mint> partition_numbers(int n) {
     assert(0 <= n && n < (1 << 23));
     poly denominator(n + 1);
     denominator[0] = 1;

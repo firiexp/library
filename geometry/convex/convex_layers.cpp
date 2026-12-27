@@ -144,7 +144,7 @@ public:
 
 }
 
-vector<int> convex_layers(const vector<IntPoint> &points) {
+inline vector<int> convex_layers(const vector<IntPoint> &points) {
     int n = points.size();
     if (n == 0) return {};
     vector<int> order(n), result(n);

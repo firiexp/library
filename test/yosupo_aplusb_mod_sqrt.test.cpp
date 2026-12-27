@@ -75,12 +75,12 @@ int main() {
     for (int i = 0; i < 10000; ++i) {
         mint a = rng() % ntt_mod, root = 123;
         ll expected = mod_sqrt(a.val, ntt_mod);
-        bool ok = mod_sqrt(a, root);
+        bool ok = ntt_detail::mod_sqrt(a, root);
         assert(ok == (expected != -1));
         if (ok) assert(root * root == a);
         else assert(root == mint(123));
         a *= a;
-        assert(mod_sqrt(a, root) && root * root == a);
-        assert(mod_sqrt(mint(0), root) && root == mint(0));
+        assert(ntt_detail::mod_sqrt(a, root) && root * root == a);
+        assert(ntt_detail::mod_sqrt(mint(0), root) && root == mint(0));
     }
 }

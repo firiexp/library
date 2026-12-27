@@ -4,6 +4,7 @@
 class JumpOnTree {
     static constexpr int doubling_depth_limit = 64;
     int logn;
+    bool built = false;
     vector<int> degree, neighbor_xor;
     vector<int> up, head, index, vertex;
 
@@ -33,17 +34,23 @@ public:
     int n;
     vector<int> depth;
 
-    explicit JumpOnTree(int n) : logn(0), degree(n), neighbor_xor(n), n(n), depth(n, -1) {}
+    explicit JumpOnTree(int n) : logn(0), degree(n), neighbor_xor(n), n(n), depth(n, -1) {
+        assert(n >= 0);
+    }
 
     void add_edge(int u, int v) {
+        assert(0 <= u && u < n && 0 <= v && v < n);
         ++degree[u];
         ++degree[v];
         neighbor_xor[u] ^= v;
         neighbor_xor[v] ^= u;
+        built = false;
     }
 
     void build(int root = 0) {
+        built = true;
         if (n == 0) return;
+        assert(0 <= root && root < n);
         up = neighbor_xor;
         auto& remaining = depth;
         remaining = degree;
@@ -88,6 +95,7 @@ public:
     }
 
     int ancestor(int v, int k) const {
+        assert(built && 0 <= v && v < n);
         if (k < 0 || k > depth[v]) return -1;
         if (logn == 0) {
             int target = depth[v] - k;
@@ -102,6 +110,7 @@ public:
     }
 
     int lca(int u, int v) const {
+        assert(built && 0 <= u && u < n && 0 <= v && v < n);
         if (logn <= 1) {
             if (logn == 1) return u == v || depth[u] == 0 ? u : up[u];
             while (head[u] != head[v]) {
@@ -128,6 +137,7 @@ public:
     }
 
     int jump(int s, int t, int k) const {
+        assert(built && 0 <= s && s < n && 0 <= t && t < n);
         if (s == t) return k == 0 ? s : -1;
         if (k < 0 || k >= n) return -1;
         if (k <= depth[s] - depth[t]) return ancestor(s, k);

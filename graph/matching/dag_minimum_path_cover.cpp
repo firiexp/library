@@ -3,7 +3,7 @@
 
 #include "hopcroft_karp.cpp"
 
-vector<vector<int>> dag_minimum_path_cover(const vector<vector<int>> &g) {
+inline vector<vector<int>> dag_minimum_path_cover(const vector<vector<int>> &g) {
     int n = g.size();
     HopcroftKarp matching(n, n);
     for (int v = 0; v < n; ++v) {

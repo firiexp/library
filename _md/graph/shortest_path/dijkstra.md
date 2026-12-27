@@ -76,6 +76,7 @@ vector<int> ids = route.edge_path_to(2);  // {1, 2}
 `Queue` は既定構築で空になり、`size()` で要素数を返す型とする。
 `emplace(d, v)` で距離と頂点の組を追加し、`top()` で距離が最小の組を返し、`pop()` でその組を取り除く。
 `top()` の返り値の `first` が距離、`second` が頂点を表す。
+他の最短路アルゴリズムとの使い分けは[最短路・マッチング・フローの選び方](../../guides/shortest_path_and_matching_guide.html)を参照。
 
 ## 実装上の補足
 既定の 4 分ヒープでは、候補の半数以上が古くなると最新の候補だけでヒープを作り直す。

@@ -21,11 +21,11 @@ struct Point {
     Point(geometry_real x, geometry_real y) : x(x), y(y) {}
 };
 
-bool sorty(Point a, Point b) {
+inline bool sorty(Point a, Point b) {
     return (a.y != b.y ? a.y < b.y : a.x < b.x);
 }
 
-istream &operator>>(istream &s, Point &P) {
+inline istream &operator>>(istream &s, Point &P) {
     s >> P.x >> P.y;
     return s;
 }
@@ -36,7 +36,7 @@ inline geometry_real cross(Point a, Point b) { return a.x * b.y - a.y * b.x; }
 
 inline geometry_real abs(Point a) { return sqrt(dot(a, a)); }
 
-geometry_real angle(Point A, Point B) {
+inline geometry_real angle(Point A, Point B) {
     return atan2(fabs(cross(A, B)), dot(A, B));
 }
 
@@ -46,7 +46,7 @@ static constexpr int ONLINE_BACK = 2;
 static constexpr int ONLINE_FRONT = -2;
 static constexpr int ON_SEGMENT = 0;
 
-int ccw(Point a, Point b, Point c) {
+inline int ccw(Point a, Point b, Point c) {
     b -= a;
     c -= a;
     double length = abs(b), side = cross(b, c);
@@ -85,16 +85,16 @@ struct Circle {
 
 using Polygon = vector<Point>;
 
-bool intersect(Segment s, Line t) {
+inline bool intersect(Segment s, Line t) {
     int a = ccw(t.a, t.b, s.a), b = ccw(t.a, t.b, s.b);
     return (!(a & 1) || !(b & 1) || a != b);
 }
 
-Point polar(double r, double t) {
+inline Point polar(double r, double t) {
     return Point(r * cos(t), r * sin(t));
 }
 
-double arg(Point p) {
+inline double arg(Point p) {
     return atan2(p.y, p.x);
 }
 
@@ -105,11 +105,11 @@ static constexpr int CIRCUMSCRIBED = 3;
 static constexpr int SEPARATE = 4;
 
 namespace geometry_circle_detail {
-    double tolerance(double scale) {
+    inline double tolerance(double scale) {
         return min(EPS, scale * sqrt(numeric_limits<double>::epsilon()));
     }
 
-    int position(double small, double large, double d) {
+    inline int position(double small, double large, double d) {
         double tol = tolerance(min(small, d));
         double outer = (d - large) - small;
         if (outer > tol) return SEPARATE;
@@ -120,13 +120,13 @@ namespace geometry_circle_detail {
         return INTERSECT;
     }
 
-    pair<double, double> chord(double r, double other, double d) {
+    inline pair<double, double> chord(double r, double other, double d) {
         double a = max(r, d), b = min(r, d);
         double x = clamp((b * b + (a - other) * (a + other)) / (2 * d), -r, r);
         return {x, sqrt((r - x) * (r + x))};
     }
 
-    double segment_area(double r, double x, double h) {
+    inline double segment_area(double r, double x, double h) {
         double angle = 2 * atan2(h, x);
         if (angle < 1e-3) {
             double arc = r * angle;
@@ -136,69 +136,69 @@ namespace geometry_circle_detail {
     }
 }
 
-int intersect(Circle c1, Circle c2) {
+inline int intersect(Circle c1, Circle c2) {
     return geometry_circle_detail::position(min(c1.r, c2.r), max(c1.r, c2.r), abs(c1.c - c2.c));
 }
 
-geometry_real distance(Line l, Point c) {
+inline geometry_real distance(Line l, Point c) {
     return abs(cross(l.b - l.a, c - l.a) / abs(l.b - l.a));
 }
 
-geometry_real distance(Segment s, Point c) {
+inline geometry_real distance(Segment s, Point c) {
     Point direction = s.b - s.a;
     if (dot(direction, c - s.a) <= 0) return abs(c - s.a);
     if (dot(direction, c - s.b) >= 0) return abs(c - s.b);
     return fabs(cross(direction, c - s.a)) / abs(direction);
 }
 
-bool intersect(Segment s, Segment t) {
+inline bool intersect(Segment s, Segment t) {
     if (s.a.x == s.b.x && s.a.y == s.b.y) return distance(t, s.a) <= EPS;
     if (t.a.x == t.b.x && t.a.y == t.b.y) return distance(s, t.a) <= EPS;
     return (ccw(s.a, s.b, t.a) * ccw(s.a, s.b, t.b) <= 0 &&
             ccw(t.a, t.b, s.a) * ccw(t.a, t.b, s.b) <= 0);
 }
 
-geometry_real distance(Segment s, Segment t) {
+inline geometry_real distance(Segment s, Segment t) {
     if (intersect(s, t))
         return 0.0;
     return min({distance(s, t.a), distance(s, t.b),
                 distance(t, s.a), distance(t, s.b)});
 }
 
-Point project(Line l, Point p) {
+inline Point project(Line l, Point p) {
     Point Q = l.b - l.a;
     return l.a + Q * (dot(p - l.a, Q) / dot(Q, Q));
 }
 
-Point project(Segment s, Point p) {
+inline Point project(Segment s, Point p) {
     return project(Line(s.a, s.b), p);
 }
 
-Point reflect(Line l, Point p) {
+inline Point reflect(Line l, Point p) {
     return project(l, p) * 2 - p;
 }
 
-Point reflect(Segment s, Point p) {
+inline Point reflect(Segment s, Point p) {
     return reflect(Line(s.a, s.b), p);
 }
 
 namespace geometry_direction_detail {
-    bool near_zero(double product, Point u, Point v) {
+    inline bool near_zero(double product, Point u, Point v) {
         return product == 0 || fabs(product) < EPS * abs(u) * abs(v);
     }
 }
 
-bool is_orthogonal(Segment s, Segment t) {
+inline bool is_orthogonal(Segment s, Segment t) {
     Point u = s.b - s.a, v = t.b - t.a;
     return geometry_direction_detail::near_zero(dot(u, v), u, v);
 }
 
-bool is_parallel(Segment s, Segment t) {
+inline bool is_parallel(Segment s, Segment t) {
     Point u = s.b - s.a, v = t.b - t.a;
     return geometry_direction_detail::near_zero(cross(u, v), u, v);
 }
 
-Point crossPoint(Segment s, Segment t) {
+inline Point crossPoint(Segment s, Segment t) {
     Point u = s.b - s.a, v = t.b - t.a;
     double d1 = cross(u, v), d2 = cross(u, s.a - t.a);
     if (d1 == 0 || (geometry_direction_detail::near_zero(d1, u, v) && fabs(d2) < EPS * abs(u))) {
@@ -209,7 +209,7 @@ Point crossPoint(Segment s, Segment t) {
     return t.a + v * (d2 / d1);
 }
 
-Point crossPoint(Line s, Line t) {
+inline Point crossPoint(Line s, Line t) {
     Point u = s.b - s.a, v = t.b - t.a;
     double d1 = cross(u, v), d2 = cross(u, s.a - t.a);
     if (geometry_direction_detail::near_zero(d1, u, v) && fabs(d2) < EPS * abs(u))
@@ -217,7 +217,7 @@ Point crossPoint(Line s, Line t) {
     return t.a + v * (d2 / d1);
 }
 
-Polygon crossPoint(Circle c, Line l) {
+inline Polygon crossPoint(Circle c, Line l) {
     Point direction = l.b - l.a;
     double length = abs(direction);
     double offset = cross(direction, c.c - l.a) / length;
@@ -231,7 +231,7 @@ Polygon crossPoint(Circle c, Line l) {
     return {p - q * k, p + q * k};
 }
 
-Polygon crossPoint(Circle c, Segment s) {
+inline Polygon crossPoint(Circle c, Segment s) {
     Point direction = s.b - s.a;
     double tol = EPS * abs(direction);
     if (tol == 0) return {};
@@ -244,7 +244,7 @@ Polygon crossPoint(Circle c, Segment s) {
     return ret;
 }
 
-Polygon crossPoint(Circle c1, Circle c2) {
+inline Polygon crossPoint(Circle c1, Circle c2) {
     Point delta = c2.c - c1.c;
     double d = abs(delta);
     bool reversed = c1.r > c2.r;
@@ -264,7 +264,7 @@ Polygon crossPoint(Circle c1, Circle c2) {
     return {mid + offset, mid - offset};
 }
 
-Polygon tangent(Circle c, Point p) {
+inline Polygon tangent(Circle c, Point p) {
     Point delta = p - c.c;
     double d = abs(delta);
     if (c.r == 0) return {c.c};
@@ -278,7 +278,7 @@ Polygon tangent(Circle c, Point p) {
     return {mid + offset, mid - offset};
 }
 
-vector<Line> tangent(Circle c1, Circle c2) {
+inline vector<Line> tangent(Circle c1, Circle c2) {
     vector<Line> ret;
     if (c1.r < c2.r)
         swap(c1, c2);
@@ -304,7 +304,7 @@ vector<Line> tangent(Circle c1, Circle c2) {
     return ret;
 }
 
-geometry_real area(const Polygon &v) {
+inline geometry_real area(const Polygon &v) {
     if (v.size() < 3)
         return 0.0;
     geometry_real ans = 0.0;
@@ -314,7 +314,7 @@ geometry_real area(const Polygon &v) {
     return ans / 2;
 }
 
-geometry_real area(Circle c, const Polygon &v) {
+inline geometry_real area(Circle c, const Polygon &v) {
     int n = v.size();
     if (c.r == 0 || n < 3) return 0;
     double twice_area = 0, radius2 = c.r * c.r;
@@ -346,7 +346,7 @@ geometry_real area(Circle c, const Polygon &v) {
     return twice_area / 2;
 }
 
-geometry_real area(Circle a, Circle b) {
+inline geometry_real area(Circle a, Circle b) {
     if (a.r > b.r) swap(a, b);
     double d = abs(a.c - b.c);
     int relation = geometry_circle_detail::position(a.r, b.r, d);
@@ -357,7 +357,7 @@ geometry_real area(Circle a, Circle b) {
          + geometry_circle_detail::segment_area(b.r, d - x, h);
 }
 
-Polygon convex_hull(Polygon v) {
+inline Polygon convex_hull(Polygon v) {
     int n = v.size();
     if (n <= 1) return v;
     sort(v.begin(), v.end(), sorty);
@@ -382,7 +382,7 @@ Polygon convex_hull(Polygon v) {
     return ret;
 }
 
-bool is_convex(const Polygon &v) {
+inline bool is_convex(const Polygon &v) {
     int n = v.size();
     for (int i = 0; i < n; ++i) {
         if (ccw(v[(i + n - 1) % n], v[i], v[(i + 1) % n]) == CLOCKWISE)
@@ -391,7 +391,7 @@ bool is_convex(const Polygon &v) {
     return true;
 }
 
-int contains(const Polygon &v, Point p) {
+inline int contains(const Polygon &v, Point p) {
     int n = v.size();
     bool x = false;
     static constexpr int IN = 2, ON = 1, OUT = 0;
@@ -408,7 +408,7 @@ int contains(const Polygon &v, Point p) {
     return (x ? IN : OUT);
 }
 
-int contains_convex(const Polygon &v, Point p) {
+inline int contains_convex(const Polygon &v, Point p) {
     int a = 1, b = int(v.size()) - 1;
     static constexpr int IN = 2, ON = 1, OUT = 0;
     if (v.empty())
@@ -459,7 +459,7 @@ int contains_convex(const Polygon &v, Point p) {
     return res < 0 ? IN : OUT;
 }
 
-geometry_real diameter(const Polygon &v) {
+inline geometry_real diameter(const Polygon &v) {
     int n = v.size();
     if (n <= 1) return 0;
     if (n == 2)
@@ -487,7 +487,7 @@ geometry_real diameter(const Polygon &v) {
     return ret;
 }
 
-Polygon convexCut(const Polygon &v, Line l) {
+inline Polygon convexCut(const Polygon &v, Line l) {
     Polygon q;
     int n = v.size();
     Point direction = l.b - l.a;
@@ -504,7 +504,7 @@ Polygon convexCut(const Polygon &v, Line l) {
     return q;
 }
 
-geometry_real closest_pair(Polygon &v, int l = 0, int r = -1) {
+inline geometry_real closest_pair(Polygon &v, int l = 0, int r = -1) {
     if (r == -1) {
         r = v.size();
         sort(v.begin(), v.end());

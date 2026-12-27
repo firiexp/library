@@ -174,11 +174,11 @@ vector<long long> solve(int n, const Graph &g) {
 }
 }
 
-vector<long long> frequency_table_of_tree_distance(const vector<vector<int>> &g) {
+inline vector<long long> frequency_table_of_tree_distance(const vector<vector<int>> &g) {
     return tree_distance_detail::solve(g.size(), g);
 }
 
-vector<long long> frequency_table_of_tree_distance(int n, const vector<pair<int, int>> &edges) {
+inline vector<long long> frequency_table_of_tree_distance(int n, const vector<pair<int, int>> &edges) {
     if (n <= 1) return vector<long long>(n);
     struct Graph {
         vector<int> start, to;

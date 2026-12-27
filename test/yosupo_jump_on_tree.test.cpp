@@ -1,5 +1,6 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/jump_on_tree"
 
+#include <cassert>
 #include <algorithm>
 #include <queue>
 #include <random>

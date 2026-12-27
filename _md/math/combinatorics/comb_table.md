@@ -15,6 +15,11 @@ documentation_of: //math/combinatorics/comb_table.cpp
 `mint` を四則演算可能な modint として用意してから呼ぶ。
 `res[i][j]` をそのまま参照すれば `C(i, j)` が取れる。
 
+```cpp
+auto c = comb_table(5, 5);
+mint ans = c[5][2];  // 10
+```
+
 ## 実装上の補足
 `res[i][0] = 1` を起点に
 `res[i][j] = res[i - 1][j - 1] + res[i - 1][j]`

@@ -13,7 +13,7 @@ int compare(T ax, T ay, T bx, T by) {
     return lhs > rhs ? -1 : lhs < rhs ? 1 : 0;
 }
 
-unsigned long long key(IntPoint p, int part) {
+inline unsigned long long key(IntPoint p, int part) {
     using U = unsigned long long;
     constexpr U mid = U(1) << 63;
     if (p.y == 0) return p.x < 0 ? ~U(0) : mid;
@@ -34,19 +34,19 @@ unsigned long long key(IntPoint p, int part) {
 
 using Ar2 = array<int, 2>;
 
-void argsort(vector<Ar2> &v) {
+inline void argsort(vector<Ar2> &v) {
     sort(v.begin(), v.end(), [](const Ar2 &a, const Ar2 &b) {
         return geometry_argsort_detail::compare<long long>(a[0], a[1], b[0], b[1]) < 0;
     });
 }
 
-void argsort(vector<IntPoint> &v) {
+inline void argsort(vector<IntPoint> &v) {
     sort(v.begin(), v.end(), [](const IntPoint &a, const IntPoint &b) {
         return geometry_argsort_detail::compare<__int128>(a.x, a.y, b.x, b.y) < 0;
     });
 }
 
-vector<int> arg_sort_indices(const vector<IntPoint> &v) {
+inline vector<int> arg_sort_indices(const vector<IntPoint> &v) {
     vector<int> order(v.size());
     iota(order.begin(), order.end(), 0);
     auto less = [&](int i, int j) {

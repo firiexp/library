@@ -6,14 +6,14 @@
 namespace online_convolution_detail {
 constexpr int block_size = 32;
 
-vector<mint> spectrum(const vector<mint> &a, int w) {
+inline vector<mint> spectrum(const vector<mint> &a, int w) {
     vector<mint> result(2 * w);
     copy_n(a.end() - w, w, result.begin());
     ntt.transform(result, 0);
     return result;
 }
 
-mint dot(const vector<mint> &a, const vector<mint> &b, int count) {
+inline mint dot(const vector<mint> &a, const vector<mint> &b, int count) {
     int k = (int)a.size() - 1;
     mint result = 0;
     for (int first = 0; first < count; first += 16) {

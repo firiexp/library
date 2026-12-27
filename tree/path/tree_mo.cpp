@@ -29,7 +29,7 @@ void tree_mo_solve(const vector<vector<int>> &g, const vector<pair<int, int>> &p
             }
         }
     }
-    vector<Query> queries;
+    vector<MoQuery> queries;
     queries.reserve(paths.size());
     for (int i = 0; i < (int)paths.size(); ++i) {
         auto [u, v] = paths[i];

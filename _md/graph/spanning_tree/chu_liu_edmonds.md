@@ -30,6 +30,14 @@ documentation_of: //graph/spanning_tree/chu_liu_edmonds.cpp
 ## 使い方
 `add_edge` で全辺を追加してから `solve()` を呼び、`exists` が `true` なら親配列と辺番号を参照する。
 
+```cpp
+ChuLiuEdmonds<long long> dmst(3, 0);
+dmst.add_edge(0, 1, 4);
+dmst.add_edge(1, 2, 3);
+dmst.add_edge(0, 2, 10);
+auto res = dmst.solve();  // res.exists == true, res.cost == 7
+```
+
 ## 実装上の補足
 根以外の各頂点に入る辺から、自己ループを除いて最も軽い辺を1本ずつ選ぶ。これだけで全域有向木が得られれば、時間 $O(N + M)$、補助領域 $O(N)$ で求まる。
 

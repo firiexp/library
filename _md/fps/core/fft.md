@@ -11,8 +11,10 @@ $N$ を入力の係数列の最大長、$D$ を `deg` で指定する項数と�
 
 - `vector<unsigned int> ArbitraryConvolution::convolution_mod(const vector<unsigned int>& a, const vector<unsigned int>& b)`
   各係数を $[0, \mathrm{MOD})$ の剰余で渡すと、`MOD` 上の畳み込みを返す。どちらかが空なら空配列を返す。$O(N\log N)$
-- `ArbitraryModPoly(int n)` / `ArbitraryModPoly(vector<mint> vv)`
-  長さ `n` の零多項式、または係数列 `vv`（`vv[i]` が $x^i$ の係数）から多項式を作る。$O(N)$
+- `ArbitraryModPoly(int n)` / `ArbitraryModPoly(vector<mint> vv)` / `ArbitraryModPoly{c0, c1, ...}`
+  長さ `n` の零多項式、係数列 `vv`（`vv[i]` が $x^i$ の係数）、または初期化子リストから多項式を作る。$O(N)$
+- `begin()`, `end()`
+  係数列のイテレータを返す。範囲 for 文や FastIO で直接扱える。$O(1)$
 - `f + g`, `f - g`, `f += g`, `f -= g` / `f + c`, `f - c`, `f += c`, `f -= c`
   多項式の加減算を行う。定数 `c`（`mint`）との加減算では定数項だけを更新する。$O(N)$（`+= c`, `-= c` は $O(1)$）
 - `f * g`, `f *= g`
@@ -39,8 +41,8 @@ $N$ を入力の係数列の最大長、$D$ を `deg` で指定する項数と�
   $fg \equiv 1 \pmod{x^D}$ を満たす $D$ 項の $g$ を返す。係数列は空でなく、定数項は `MOD` と互いに素とする。$O(D\log D)$
 - `pair<ArbitraryModPoly, ArbitraryModPoly> divmod(const ArbitraryModPoly& g) const`
   $f = gq + r$ を満たす商 $q$ と剰余 $r$ を返す。除数 $g$ は非零とし、最高次係数は `MOD` と互いに素とする。$O(N\log N)$
-- `ArbitraryModPoly mod(const ArbitraryModPoly& g) const`
-  `divmod(g)` の剰余だけを返す。$O(N\log N)$
+- `f / g`, `f /= g`, `f % g`, `f %= g`, `f.mod(g)`
+  非零多項式 `g` による商または剰余を求める。$O(N\log N)$
 - `ArbitraryModPoly log(int deg = -1) const`
   素数 mod で $\log f$ の下位 $D$ 項を返す。$D \le \mathrm{MOD}$、係数列は空でなく定数項は $1$。$O(D\log D)$
 - `ArbitraryModPoly exp(int deg = -1) const`
@@ -61,11 +63,11 @@ auto g = f.inv(6);  // {1, 1, 2, 3, 5, 8}
 整数値を保った畳み込みには `math/convolution/integer_convolution.cpp` を使う。
 
 ### 商の求め方
-多項式の商は `f.divmod(g).first`、形式的冪級数の商の下位 $d$ 項は `(f.pre(d) * g.inv(d)).pre(d)` で求める。後者では `g` の定数項が `MOD` と互いに素である必要がある。
+多項式の商は `f / g`（商と剰余を同時に取るなら `f.divmod(g)`）、形式的冪級数の商の下位 $d$ 項は `(f.pre(d) * g.inv(d)).pre(d)` で求める。後者では `g` の定数項が `MOD` と互いに素である必要がある。
 
 ```cpp
-ArbitraryModPoly f(vector<ArbitraryModPoly::mint>{1, 2, 3, 4}), g(vector<ArbitraryModPoly::mint>{1, 1});
-ArbitraryModPoly q = f.divmod(g).first;             // {3, -1, 4}
+ArbitraryModPoly f = {1, 2, 3, 4}, g = {1, 1};
+ArbitraryModPoly q = f / g;             // {3, -1, 4}
 ArbitraryModPoly h = (f.pre(4) * g.inv(4)).pre(4);  // {1, 1, 2, 2}
 ```
 

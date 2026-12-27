@@ -11,13 +11,19 @@ documentation_of: //util/basic/coordinate_compression.cpp
 ## できること
 入力の要素数を $N$、異なる値の数を $M$ とする。
 
+- `CoordinateCompression<T, indexed = false> cc()`
+  空の座標圧縮を作る。`add` で値を追加した後に `build` を呼ぶ。$O(1)$
 - `CoordinateCompression<T, indexed = false> cc(vector<T> values)`
   配列 `values` から構築し、同じ値に同じ添字を割り当てる。64ビット以下の整数型なら時間 $O(N)$、その他は $O(N \log N)$。領域 $O(N)$
+- `void add(const T& x)`
+  登録候補に `x` を追加する。追加後は `build()` を呼ぶ。償却 $O(1)$
+- `void build()`
+  追加した値をソート・重複除去して検索可能にする。64ビット以下の整数型なら時間 $O(N)$、その他は $O(N \log N)$
 - `int size() const`
   異なる値の数 $M$ を返す。$O(1)$
 - `int index(const T& x) const`
   登録値 `x` の添字を返す。未登録なら `-1`。$O(\log M)$
-- `const T& value(int i) const`
+- `const T& value(int i) const` / `cc[i]`
   添字 `i` に対応する元の値を返す。`0 <= i < M` が必要。$O(1)$
 - `int lower_bound(const T& x) const`
   `x` 以上の最初の登録値の添字を返す。なければ `M`。$O(\log M)$
@@ -36,11 +42,11 @@ documentation_of: //util/basic/coordinate_compression.cpp
 該当する値がない場合や `L > R` の場合は `l == r` となる。
 
 ## 使い方
-`CoordinateCompression<long long> cc(values);` のように構築する。
+`CoordinateCompression<long long> cc(values);` のように構築する。値を逐次集める場合は `CoordinateCompression<long long> cc;` に対して `cc.add(x);` を繰り返し、最後に `cc.build();` を呼ぶ。
 `T` には `bool` 以外の、`<` と `==` で比較できる型を使う。
 64ビット以下の整数でクエリが多いときは、`CoordinateCompression<long long, true> cc(values);` とすると追加の $O(M)$ 領域で索引を作り、検索を速くできる。
 
-構築後は登録値を追加できない。点更新先になり得る値は構築用の配列にすべて含める必要がある。
+`build()` 後にさらに `add` した場合は再度 `build()` を呼ぶ必要がある。点更新先になり得る値は構築時にすべて含める。
 重複する値の個数や重みは、同じ圧縮添字へ利用側で集約する。
 
 次は、元の値が閉区間 `[15, 40]` に入る要素の個数を求める例。

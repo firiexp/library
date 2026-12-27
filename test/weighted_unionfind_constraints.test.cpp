@@ -7,7 +7,7 @@ using namespace std;
 struct AddGroup {
     using T = long long;
     static T e() { return 0; }
-    static T op(T a, T b) { return a + b; }
+    static T f(T a, T b) { return a + b; }
     static T inv(T a) { return -a; }
     static T random(mt19937 &rng) { return int(rng() % 21) - 10; }
 };
@@ -15,7 +15,7 @@ struct AddGroup {
 struct PermutationGroup {
     using T = array<int, 4>;
     static T e() { return {0, 1, 2, 3}; }
-    static T op(T a, T b) {
+    static T f(T a, T b) {
         T c;
         for (int i = 0; i < 4; ++i) c[i] = a[b[i]];
         return c;
@@ -51,7 +51,7 @@ inline void check() {
                     int v = queue[i];
                     for (auto [to, w] : graph[v]) {
                         if (distance[to]) continue;
-                        distance[to] = G::op(*distance[v], w);
+                        distance[to] = G::f(*distance[v], w);
                         queue.push_back(to);
                     }
                 }
@@ -99,9 +99,9 @@ inline void check() {
 
 struct CountedGroup : PermutationGroup {
     static inline int products = 0, inverses = 0;
-    static T op(T a, T b) {
+    static T f(T a, T b) {
         ++products;
-        return PermutationGroup::op(a, b);
+        return PermutationGroup::f(a, b);
     }
     static T inv(T a) {
         ++inverses;
@@ -119,15 +119,15 @@ inline void check_operations() {
     uf.unite(2, 3, q);
     uf.unite(2, 5, p);
     uf.unite(0, 2, r);
-    auto link = G::op(G::inv(q), p);
+    auto link = G::f(G::inv(q), p);
     C::products = C::inverses = 0;
     auto same = uf.unite(3, 5, link);
     auto conflict = uf.unite(3, 5, G::e());
     assert(same && !same.merged && !conflict && !conflict.merged);
     assert(C::inverses == 0);
     assert(uf.try_diff(3, 5) == link);
-    assert(uf.weight(3) == G::op(r, q));
-    assert(uf.weight(5) == G::op(r, p));
+    assert(uf.weight(3) == G::f(r, q));
+    assert(uf.weight(5) == G::f(r, p));
     C::products = C::inverses = 0;
     int root = uf.root(3);
     assert(root == uf.root(5) && !C::products && !C::inverses);
@@ -143,8 +143,8 @@ inline void check_operations() {
     chain.unite(0, 4, r);
     auto nested = chain.unite(7, 6, G::inv(p));
     assert(nested && !nested.merged);
-    assert(chain.weight(6) == G::op(r, q));
-    assert(chain.weight(7) == G::op(G::op(r, q), p));
+    assert(chain.weight(6) == G::f(r, q));
+    assert(chain.weight(7) == G::f(G::f(r, q), p));
     assert(chain.diff(0, 0) == G::e());
     assert(chain.size(6) == 8 && chain.count() == 1);
 }

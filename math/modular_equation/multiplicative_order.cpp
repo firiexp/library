@@ -5,7 +5,7 @@
 #include "../multiplicative/eulerphi.cpp"
 #include "../prime/primefactor_ll.cpp"
 
-ll multiplicative_order(ll x, ll m) {
+inline ll multiplicative_order(ll x, ll m) {
     assert(m >= 1);
     if (m == 1) return 1;
     x %= m;

@@ -4,7 +4,7 @@
 #include "hopcroft_karp.cpp"
 #include "../directed/scc.cpp"
 
-pair<int, vector<int>> bipartite_maximum_matching_edges(
+inline pair<int, vector<int>> bipartite_maximum_matching_edges(
     int l, int r, const vector<pair<int, int>> &edges) {
     HopcroftKarp matching(l, r);
     for (auto [u, v] : edges) matching.add_edge(u, v);

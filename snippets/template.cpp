@@ -13,11 +13,19 @@ using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
 constexpr int dx[4]={1,0,-1,0},dy[4]={0,1,0,-1},dx8[8]={1,1,0,-1,-1,-1,0,1},dy8[8]={0,1,1,1,0,-1,-1,-1};
+#ifndef FIRIEXP_LIBRARY_UTIL_BASIC_IFLOOR_CPP
+#define FIRIEXP_LIBRARY_UTIL_BASIC_IFLOOR_CPP
 template<class T> T ifloor(T x,T y){return x/y-(x%y?(x<0)^(y<0):0);}
 template<class T> T iceil(T x,T y){return x/y+(x%y?(x>=0)^(y<0):0);}
-template<class T> bool chmax(T&a,T b){return a<b?(a=b,1):0;}
-template<class T> bool chmin(T&a,T b){return a>b?(a=b,1):0;}
+#endif
+#ifndef FIRIEXP_LIBRARY_CHMIN_CHMAX_DEFINED
+#define FIRIEXP_LIBRARY_CHMIN_CHMAX_DEFINED
+template<class T> bool chmax(T&a,const T&b){return a<b?(a=b,1):0;}
+template<class T> bool chmin(T&a,const T&b){return a>b?(a=b,1):0;}
+#endif
 
+#ifndef FIRIEXP_LIBRARY_UTIL_BASIC_FASTIO_CPP
+#define FIRIEXP_LIBRARY_UTIL_BASIC_FASTIO_CPP
 extern "C" int fileno(FILE *); extern "C" int isatty(int);
 template<class T, class = void> struct FastIoUnsigned {};
 template<class T> struct FastIoUnsigned<T, enable_if_t<is_integral_v<T>>>
@@ -27,6 +35,8 @@ template<> struct FastIoUnsigned<__int128> { using type = unsigned __int128; };
 template<> struct FastIoUnsigned<unsigned __int128> : FastIoUnsigned<__int128> {};
 #endif
 
+template<int K> struct FastIoTag:FastIoTag<K-1>{};
+template<> struct FastIoTag<0>{};
 struct FastIOTb{char n[40000]{};constexpr FastIOTb(){for(int i=0;i<10000;++i){int x=i;for(int j=3;j>=0;--j)n[i*4+j]=char('0'+x%10),x/=10;}}};
 struct Scanner{
     static constexpr int B=1<<17,O=64,Q=1024,D=16; char b[B+1]; int I=0,S=0;unsigned char M=isatty(fileno(stdin))?2:0;string nt;
@@ -45,13 +55,14 @@ struct Scanner{
         char c=skip();bool neg=T(-1)<T(0)&&c=='-';if(neg){if(M==2)nd();c=b[I++];}U y=0;
         if(__builtin_expect(M,0)){if(M==1)y=lng<U>(c);else while(c>='0')y=U(y*10+(c&15)),nd(),c=b[I++];}else while(c>='0')y=U(y*10+(c&15)),c=b[I++];
         x=neg&&y?-T(y-1)-1:T(y);}
-    void read(double&x){read(nt);const char*f=nt.data(),*l=f+nt.size();auto r=from_chars(f,l,x);if(r.ec!=errc{}||r.ptr!=l)__builtin_trap();}
-    template<class T> auto get(T&a,int)->decltype(a.begin(),a.end(),void()){for(auto&x:a)read(x);}
-    template<class T> auto get(T&x,long)->decltype(declval<const T&>().value(),void()){ll v;read(v);x=T(v);}
-    template<class T> auto get(T&x,...)->decltype(x.assign(declval<const string&>()),void()){string s;read(s);if(!x.assign(s))__builtin_trap();}
-    template<class T> auto read(T&x)->decltype(get(x,0)){get(x,0);}
+    template<class T,enable_if_t<is_floating_point_v<T>,int> =0> void read(T&x){read(nt);const char*f=nt.data(),*l=f+nt.size();auto r=from_chars(f,l,x);if(r.ec!=errc{}||r.ptr!=l)__builtin_trap();}
+    template<class T,size_t I=0> void rt(T&t){if constexpr(I<tuple_size<T>::value){read(std::get<I>(t));rt<T,I+1>(t);}}
+    template<class T> auto get(T&a,FastIoTag<3>)->decltype(a.begin(),a.end(),void()){for(auto&x:a)read(x);}
+    template<class T> auto get(T&x,FastIoTag<2>)->decltype(declval<const T&>().value(),void()){ll v;read(v);x=T(v);}
+    template<class T> auto get(T&t,FastIoTag<1>)->decltype(tuple_size<T>::value,void()){rt(t);}
+    template<class T> auto get(T&x,FastIoTag<0>)->decltype(x.assign(declval<const string&>()),void()){string s;read(s);if(!x.assign(s))__builtin_trap();}
+    template<class T> auto read(T&x)->decltype(get(x,FastIoTag<3>{})){get(x,FastIoTag<3>{});}
     template<class H,class N,class... T> void read(H&h,N&n,T&...t){read(h);read(n,t...);}
-    template<class T,class U> void read(pair<T,U>&p){read(p.first,p.second);}
     void read(char&c){c=skip();}
     void read(string &s){s.clear();bk();for(;;){int l=I;while(I<S&&b[I]>' ')++I;s.append(b+l,I-l);if(I<S){++I;break;}ld();if(!S) break;}}
 } din; template<class T> Scanner& operator>>(Scanner&in,T&x){ in.read(x); return in; }
@@ -79,23 +90,60 @@ struct Printer{
         if constexpr(sizeof(U)<=4)q=w32(b+I,(uint)y);else if constexpr(sizeof(U)<=8)q=w64(b+I,(ull)y);
         else{char W[3*sizeof(U)];int p=sizeof(W);while(y>=10000)p-=4,w4(W+p,y%10000),y/=10000;q=wt(b+I,(uint)y);memcpy(q,W+p,sizeof(W)-p);q+=sizeof(W)-p;}I=(int)(q-b);
     }
-    void print_fixed(double x,int p=P){
+    template<class T,enable_if_t<is_floating_point_v<T>,int> =0> void wf(T x,int p){
         if(p<0)__builtin_trap();
-        size_t z=size_t(p)+512;
+        size_t z=size_t(p)+(sizeof(T)>8?5120:512);
         if(nb.size()<z)nb.resize(z);
         char*f=nb.data();auto r=to_chars(f,f+z,x,chars_format::fixed,p);
         if(r.ec!=errc{})__builtin_trap();
         pr(f,r.ptr-f);
     }
-    void print(double x){print_fixed(x);}
-    template<class T> auto put(const T&a,int)->decltype(a.begin(),a.end(),void()){bool f=0;for(auto&&x:a){if(f)pc(' ');f=1;print(x);}}
-    template<class T> auto put(const T&x,long)->decltype(x.value(),void()){print(x.value());}
-    template<class T> auto put(const T&x,...)->decltype(x.to_string(),void()){print(x.to_string());}
-    template<class T> auto print(const T&x)->decltype(put(x,0)){put(x,0);}
+    void print_fixed(double x,int p=P){wf(x,p);}
+    template<class T,enable_if_t<is_floating_point_v<T>&&!is_same_v<T,double>,int> =0> void print_fixed(T x,int p=P){wf(x,p);}
+    template<class T,enable_if_t<is_floating_point_v<T>,int> =0> void print(T x){wf(x,P);}
+    template<class T,size_t I=0> void pt(const T&t){if constexpr(I<tuple_size<T>::value){if constexpr(I>0)pc(' ');print(std::get<I>(t));pt<T,I+1>(t);}}
+    template<class T> auto put(const T&a,FastIoTag<3>)->decltype(a.begin(),a.end(),void()){bool f=0;for(auto&&x:a){if(f)pc(' ');f=1;print(x);}}
+    template<class T> auto put(const T&x,FastIoTag<2>)->decltype(x.value(),void()){print(x.value());}
+    template<class T> auto put(const T&t,FastIoTag<1>)->decltype(tuple_size<T>::value,void()){pt(t);}
+    template<class T> auto put(const T&x,FastIoTag<0>)->decltype(x.to_string(),void()){print(x.to_string());}
+    template<class T> auto print(const T&x)->decltype(put(x,FastIoTag<3>{})){put(x,FastIoTag<3>{});}
     void puts(){pc('\n');}
     template<class H,class... T> void puts(const H&h,const T&...t){ print(h); ((pc(' '),print(t)),...); pc('\n'); }
-    void puts_fixed(double x,int p=P){print_fixed(x,p);pc('\n');}
+    void puts_fixed(double x,int p=P){wf(x,p);pc('\n');}
+    template<class T,enable_if_t<is_floating_point_v<T>&&!is_same_v<T,double>,int> =0> void puts_fixed(T x,int p=P){wf(x,p);pc('\n');}
 } dout; template<class T> Printer& operator<<(Printer&out,const T&x){ out.print(x); return out; }
+#endif
+
+#ifdef LOCAL
+namespace dbg_io{
+template<class T> void pr(const T&x);
+void pr(const string&s){cerr<<'"'<<s<<'"';}
+void pr(string_view s){cerr<<'"'<<s<<'"';}
+void pr(const char*s){cerr<<'"'<<s<<'"';}
+void pr(char c){cerr<<'\''<<c<<'\'';}
+void pr(bool b){cerr<<(b?"true":"false");}
+#ifdef __SIZEOF_INT128__
+void pr(unsigned __int128 x){if(!x){cerr<<'0';return;}string s;while(x)s.push_back(char('0'+x%10)),x/=10;reverse(s.begin(),s.end());cerr<<s;}
+void pr(__int128 x){if(x<0)cerr<<'-',pr((unsigned __int128)0-x);else pr((unsigned __int128)x);}
+#endif
+template<class T> auto pv(const T&x,int)->decltype(cerr<<x,void()){cerr<<x;}
+template<class T,size_t I=0> void pt(const T&t){if constexpr(I<tuple_size<T>::value){if constexpr(I>0)cerr<<", ";pr(std::get<I>(t));pt<T,I+1>(t);}}
+template<class T> auto pv(const T&a,long)->decltype(a.begin(),a.end(),void()){cerr<<'[';bool f=0;for(auto&&x:a){if(f)cerr<<", ";f=1;pr(x);}cerr<<']';}
+template<class T> auto pv(const T&t,...)->decltype(tuple_size<T>::value,void()){cerr<<'(';pt(t);cerr<<')';}
+template<class T> void pr(const T&x){pv(x,0);}
+void out(const char*){}
+template<class H,class... T> void out(const char*s,const H&h,const T&...t){
+    int d=0;const char*p=s;
+    while(*p&&(*p!=','||d)){d+=(*p=='('||*p=='['||*p=='{')-(*p==')'||*p==']'||*p=='}');++p;}
+    while(s<p&&*s<=' ')++s;
+    cerr.write(s,p-s)<<" = ";pr(h);
+    if constexpr(sizeof...(t))cerr<<", ",out(p+1,t...);else cerr<<'\n';
+}
+}
+#define dbg(...) (cerr<<"[L"<<__LINE__<<"] ",dbg_io::out(#__VA_ARGS__,__VA_ARGS__))
+#else
+#define dbg(...) ((void)0)
+#endif
 
 int main(){
     return 0;

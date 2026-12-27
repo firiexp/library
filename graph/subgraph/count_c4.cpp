@@ -52,7 +52,7 @@ vector<Arc> for_each_root(int n, const vector<pair<int, int>>& edges, Make make,
 
 }
 
-long long count_c4(int n, const vector<pair<int, int>>& edges) {
+inline long long count_c4(int n, const vector<pair<int, int>>& edges) {
     assert(n >= 0);
     if (edges.size() < 4) return 0;
     struct Arc { int to; };
@@ -74,7 +74,7 @@ long long count_c4(int n, const vector<pair<int, int>>& edges) {
     return total;
 }
 
-vector<long long> count_c4_per_edge(int n, const vector<pair<int, int>>& edges) {
+inline vector<long long> count_c4_per_edge(int n, const vector<pair<int, int>>& edges) {
     assert(n >= 0);
     int m = edges.size();
     if (m < 4) return vector<long long>(m);

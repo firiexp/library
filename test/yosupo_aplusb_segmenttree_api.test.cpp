@@ -82,7 +82,13 @@ int main() {
     plain.set_raw(0, 1);
     plain.build();
     plain.set(1, 2);
-    assert(plain.get(1) == 2 && plain.all_query() == 3 && plain.size() == 3);
+    plain.add(1, 5);
+    plain.add(2, 4);
+    assert(plain.get(1) == 7 && plain.get(2) == 4 && plain.all_query() == 12 && plain.size() == 3);
+    DualSegmentTree<Sum> dual_init(vector<long long>{10, 20, 30});
+    assert(dual_init.size() == 3 && dual_init[0] == 10 && dual_init[1] == 20 && dual_init[2] == 30);
+    dual_init.apply(0, 2, 5);
+    assert(dual_init.get(0) == 15 && dual_init.get(1) == 25 && dual_init.get(2) == 30);
     LazySegmentTree<MaxAdd> lazy(3);
     lazy.set_raw(1, 3);
     lazy.build();

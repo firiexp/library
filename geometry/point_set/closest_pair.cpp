@@ -164,7 +164,7 @@ pair<int, int> solve(const vector<IntPoint> &points, IntPoint origin, int width 
 }
 }
 
-pair<int, int> closest_pair(const vector<IntPoint> &points) {
+inline pair<int, int> closest_pair(const vector<IntPoint> &points) {
     assert(points.size() >= 2);
     if (points.size() == 2) return {0, 1};
     IntPoint lo = points[0], hi = points[0];

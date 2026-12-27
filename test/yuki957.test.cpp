@@ -1,5 +1,6 @@
 #define PROBLEM "https://yukicoder.me/problems/no/957"
 
+#include <cassert>
 #include <algorithm>
 #include <limits>
 #include <queue>

@@ -8,7 +8,7 @@
 
 namespace kth_root_mod_detail {
 
-ll multiply(ll a, ll b, ll p) {
+inline ll multiply(ll a, ll b, ll p) {
     return (__uint128_t)a * b % p;
 }
 
@@ -32,13 +32,14 @@ struct PrimeOrderLog {
             if (const ll *it = baby.find(x)) return i + *it;
             x = multiply(x, inverse_step, p);
         }
-        std::abort();
+        assert(false);
+        return -1;
     }
 };
 
 }
 
-long long kth_root_mod(long long k, long long y, long long p) {
+inline long long kth_root_mod(long long k, long long y, long long p) {
     using kth_root_mod_detail::multiply;
     assert(k >= 0 && p >= 2);
     y %= p;

@@ -9,7 +9,7 @@ using namespace std;
 struct Permutations {
     using T = array<int, 4>;
     static T e() { return {0, 1, 2, 3}; }
-    static T op(T a, T b) {
+    static T f(T a, T b) {
         T c;
         for (int i = 0; i < 4; ++i) c[i] = a[b[i]];
         return c;
@@ -28,7 +28,7 @@ void unionfind_check() {
     minimal.unite(0, 1, G::e());
     minimal.unite(2, 3, b);
     minimal.unite(0, 2, c);
-    assert(minimal.diff(0, 3) == G::op(c, b));
+    assert(minimal.diff(0, 3) == G::f(c, b));
     assert(minimal.diff(2, 3) == b);
     mt19937 rng(28);
     for (int n = 1; n <= 40; ++n) {
@@ -38,7 +38,7 @@ void unionfind_check() {
         iota(component.begin(), component.end(), 0);
         WeightedUnionFind<G> uf(n);
         auto difference = [&](int u, int v) {
-            return G::op(G::inv(potential[u]), potential[v]);
+            return G::f(G::inv(potential[u]), potential[v]);
         };
         for (int step = 0; step < 100; ++step) {
             // Force the single-vertex component to join a larger one.

@@ -11,15 +11,15 @@ documentation_of: //tree/path/hld.cpp
 集約 API は区間集約 `q`・`ql`・`qr` が $O(\log N)$、結合演算 `f` が $O(1)$ の場合を示す。
 
 - `HeavyLightDecomposition hld(n)`
-  頂点数 `n` の木を作る。$O(N)$
-- `HeavyLightDecomposition hld(n, edges)`
-  頂点数 `n` と無向辺の列 `const vector<pair<int, int>>& edges` から木を作る。$O(N)$
-- `HeavyLightDecomposition hld(g)`
-  隣接リスト `const vector<vector<int>>& g` から木を作る。$O(N)$
+  頂点数 `n` の木を作る。`add_edge` で辺を追加した後に `build` を呼ぶ。$O(N)$
+- `HeavyLightDecomposition hld(n, edges, root = 0)`, `HeavyLightDecomposition hld(n, edges, roots)`
+  頂点数 `n` と無向辺の列 `const vector<pair<int, int>>& edges` から木を作り、指定した根で前処理する。$O(N)$
+- `HeavyLightDecomposition hld(g, root = 0)`, `HeavyLightDecomposition hld(g, roots)`
+  隣接リスト `const vector<vector<int>>& g` から木を作り、指定した根で前処理する。$O(N)$
 - `void add_edge(int u, int v)`
   木辺を張る。償却 $O(1)$
-- `void build(vector<int> roots = {0})`
-  前処理をする。根を `r` にするには `build({r})` とする。森では各成分の根を `roots` に1つずつ指定する。時間・領域 $O(N)$
+- `void build(int root = 0)`, `void build(vector<int> roots)`
+  前処理をする。森では各成分の根を `roots` に1つずつ指定する。時間・領域 $O(N)$
 - `int head(int v) const`
   `v` を含む重いパスの先頭の頂点を返す。$O(1)$
 - `int component_root(int v) const`
@@ -36,7 +36,7 @@ documentation_of: //tree/path/hld.cpp
   辺 `u - v` に対応する位置（子側の頂点の `id`）を返す。隣接しなければ `-1`。$O(1)$
 - `int ancestor(int v, int k) const`
   `v` から根へ `k` 辺進んだ頂点を返す。存在しない場合は `-1`。$O(\log N)$
-- `int distance(int u, int v) const`
+- `int dist(int u, int v) const`
   木上距離を返す。$O(\log N)$
 - `int jump(int u, int v, int k) const`
   `u` から `v` へ `k` 辺進んだ頂点を返す。存在しない場合は `-1`。$O(\log N)$
@@ -65,7 +65,7 @@ documentation_of: //tree/path/hld.cpp
 木を構成して `build()` を呼んだあと、`id[v]` を頂点 `v` の 1 次元位置としてセグメント木や BIT に載せる。
 部分木は `subtree(v)` の区間 1 本で取れる。
 パスは `path` / `path_ordered` / `path_query` / `path_query_ordered` を使う。
-`lca`・`distance` およびパス操作は両端点が同じ連結成分に属することを前提とする。
+`lca`・`dist` およびパス操作は両端点が同じ連結成分に属することを前提とする。
 辺を扱うときは末尾に `true`（`edge = true`）を渡す。辺の値は `edge_index(u, v)` の位置に置く。
 集約の `e` は単位元、`f(a, b)` は結合演算とする。辺のないパスの集約値は `e`。
 `q(l, r)` と `ql(l, r)` は区間 `[l, r)` を添字の昇順、`qr(l, r)` は降順に集約する。

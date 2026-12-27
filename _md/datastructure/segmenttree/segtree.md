@@ -23,6 +23,8 @@ documentation_of: //datastructure/segmenttree/segtree.cpp
   設定した葉の値から木を構築する。$O(N)$
 - `void set(int k, const T &x)`
   位置 `k` の値を `x` に置き換える。$O(\log N)$
+- `void add(int k, const T &x)`
+  位置 `k` の値を `M::f(get(k), x)` に更新する。$O(\log N)$
 - `T all_query() const`
   配列全体の積を返す。$O(1)$
 - `T query(int l, int r) const`
@@ -55,6 +57,8 @@ const SegmentTree<Monoid> seg(values);
 long long total = seg.all_query(); // 8
 long long sum = seg.query(1, 3);   // 3
 ```
+
+BIT や静的区間クエリを含めた使い分けは[セグメント木・BIT・静的区間クエリの選び方](../../guides/range_query_guide.html)を参照。
 
 ## 実装上の補足
 区間の両端から、長さが 2 のべき乗の部分木をビット演算で列挙する。

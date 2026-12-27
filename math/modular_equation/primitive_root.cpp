@@ -2,7 +2,7 @@
 #define FIRIEXP_LIBRARY_MATH_MODULAR_EQUATION_PRIMITIVE_ROOT_CPP
 
 #include "../prime/primefactor_ll.cpp"
-ll primitive_root(ll m) {
+inline ll primitive_root(ll m) {
     if (m == 2) return 1;
     auto divs = prime_factor(m - 1);
     divs.erase(unique(divs.begin(), divs.end()), divs.end());

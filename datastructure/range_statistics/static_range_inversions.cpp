@@ -57,7 +57,7 @@ vector<long long> static_range_inversions(const vector<T>& a, const vector<pair<
     int n = a.size(), q = ranges.size();
     if (!q) return {};
     vector<long long> ans(q);
-    vector<Query> queries;
+    vector<MoQuery> queries;
     queries.reserve(q);
     for (int id = 0; id < q; ++id) {
         auto [l, r] = ranges[id];
@@ -122,7 +122,7 @@ vector<long long> static_range_inversions(const vector<T>& a, const vector<pair<
             for (int k = head; k != -1; k = next[k]) {
                 const auto &cur = queries[k];
                 int id = cur.no;
-                Query prev = k ? queries[k - 1] : Query{};
+                MoQuery prev = k ? queries[k - 1] : MoQuery{};
                 int from = greater ? prev.r : prev.l;
                 int to = greater ? cur.r : cur.l;
                 int first = min(from, to), last = max(from, to);

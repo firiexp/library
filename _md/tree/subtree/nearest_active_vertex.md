@@ -1,6 +1,6 @@
 ---
 title: 木の最近傍有効頂点
-documentation_of: //tree/centroid/nearest_active_vertex.cpp
+documentation_of: //tree/subtree/nearest_active_vertex.cpp
 ---
 ## 説明
 固定された重みなし木で、頂点の有効・無効を切り替えながら、指定頂点から最も近い有効頂点を求める。

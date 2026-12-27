@@ -3,7 +3,7 @@
 
 #include "../prime/primefactor_ll.cpp"
 
-int mobius_mu(ll n) {
+inline int mobius_mu(ll n) {
     assert(n >= 1);
     auto factors = prime_factor(n);
     if (adjacent_find(factors.begin(), factors.end()) != factors.end()) return 0;

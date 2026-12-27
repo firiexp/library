@@ -9,7 +9,7 @@ documentation_of: //datastructure/unionfind/weightedunionfind.cpp
 
 ## できること
 頂点数を $N$、頂点 `v` のポテンシャルを $f(v)$ とする。
-`G` はポテンシャルを表す群で、積 `op`、逆元 `inv`、単位元 `e` を定義する。積は可換でなくてもよい。
+`G` はポテンシャルを表す群で、積 `f`、逆元 `inv`、単位元 `e` を定義する。積は可換でなくてもよい。
 以下では群演算を $O(1)$ とする。
 
 - `WeightedUnionFind<G> uf(n)`
@@ -41,7 +41,7 @@ documentation_of: //datastructure/unionfind/weightedunionfind.cpp
 ```cpp
 struct Group {
     using T = long long;
-    static T op(T a, T b) { return a + b; }
+    static T f(T a, T b) { return a + b; }
     static T inv(T a) { return -a; }
     static T e() { return 0; }
 };

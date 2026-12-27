@@ -16,7 +16,7 @@ using ll = long long;
 
 #include <charconv>
 #include "../util/basic/fastio.cpp"
-#include "../tree/structure/diameter_weighted.cpp"
+#include "../tree/structure/diameter.cpp"
 
 int main() {
     Scanner sc;
@@ -33,7 +33,7 @@ int main() {
         g[b].push_back({a, c});
     }
 
-    auto [dist, path] = tree_diameter_weighted_path(g);
+    auto [dist, path] = tree_diameter_path(g);
     pr.puts(dist, (int)path.size());
     pr.puts(path);
     return 0;

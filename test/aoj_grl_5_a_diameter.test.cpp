@@ -11,7 +11,7 @@ using namespace std;
 
 #include <charconv>
 #include "../util/basic/fastio.cpp"
-#include "../tree/structure/diameter_weighted.cpp"
+#include "../tree/structure/diameter.cpp"
 
 int main() {
     Scanner sc;
@@ -27,6 +27,6 @@ int main() {
         g[t].push_back({s, w});
     }
 
-    pr.puts(tree_diameter_weighted(g).first);
+    pr.puts(tree_diameter(g).first);
     return 0;
 }

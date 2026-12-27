@@ -3,7 +3,7 @@
 
 #include "isqrt.cpp"
 
-vector<ll> sqrt_fraction(ll n) {
+inline vector<ll> sqrt_fraction(ll n) {
     ll a0 = Isqrt(n);
     vector<ll> ret{a0};
     if (a0 * a0 == n) return ret;
@@ -17,7 +17,7 @@ vector<ll> sqrt_fraction(ll n) {
     return ret;
 }
 
-pair<ll, ll> pell_equation(ll d) {
+inline pair<ll, ll> pell_equation(ll d) {
     auto li = sqrt_fraction(d);
     if (li.size() <= 1) return {0, 0};
     li.pop_back();

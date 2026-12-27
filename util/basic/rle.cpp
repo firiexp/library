@@ -22,7 +22,7 @@ vector<pair<T, int>> RLE(const vector<T>& a) {
     return rle_detail::encode(a);
 }
 
-vector<pair<char, int>> RLE(string_view s) {
+inline vector<pair<char, int>> RLE(string_view s) {
     return rle_detail::encode(s);
 }
 

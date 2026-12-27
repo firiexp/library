@@ -10,13 +10,13 @@ documentation_of: //util/offline/mo.cpp
 配列長を $N$、クエリ数を $Q$、バケット幅を $B$ とする。
 `mo_solve` では $Q$ が `uint32_t` に収まる必要がある。
 
-- `Query(l, r, no)`
+- `MoQuery(l, r, no)`
   半開区間 `[l, r)` のクエリを作る。`no` はクエリ番号。$O(1)$
 - `void mo_solve(n, queries, add, erase, output, bucket_size = 0)`
   左右共通の `add(i)`・`erase(i)` でクエリを並べ替えて処理し、各回答時に `output(no)` を呼ぶ。要素の追加・削除は合計 $O(QB+N^2/B)$ 回、並べ替えは $O(Q)$ 時間、作業領域は $O(Q)$
 - `void mo_solve(n, queries, add_left, add_right, erase_left, erase_right, output, bucket_size = 0)`
   左端と右端で別々の追加・削除操作を指定して処理する。要素の追加・削除は合計 $O(QB+N^2/B)$ 回、並べ替えは $O(Q)$ 時間、作業領域は $O(Q)$
-- `sort(qs.begin(), qs.end(), Query::Order{B})`
+- `sort(qs.begin(), qs.end(), MoQuery::Order{B})`
   正のバケット幅 `B` を指定して、左端のブロック順・右端の蛇行順でクエリを手動ソートする。$O(Q\log Q)$
 
 ## 使い方
@@ -26,7 +26,7 @@ documentation_of: //util/offline/mo.cpp
 
 ```cpp
 vector<int> a = {4, 1, 5};
-vector<Query> qs = { {1, 3, 0}, {0, 2, 1} };
+vector<MoQuery> qs = { {1, 3, 0}, {0, 2, 1} };
 vector<long long> ans(qs.size());
 long long sum = 0;
 mo_solve(a.size(), qs,
@@ -35,7 +35,7 @@ mo_solve(a.size(), qs,
          [&](int no) { ans[no] = sum; }); // ans = {6, 5}
 ```
 
-`bucket_size` が正なら、その幅で `Query::Order` に従って処理する。
+`bucket_size` が正なら、その幅で `MoQuery::Order` に従って処理する。
 省略または $0$ 以下なら $B=\max(1,\lfloor N/\sqrt Q\rfloor)$ とし、両端の移動量を減らすように順序を調整する。
 
 ## 実装上の補足

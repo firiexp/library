@@ -8,7 +8,7 @@
 #include "../../datastructure/unionfind/unionfind.cpp"
 #include "../../tree/subtree/subtree_ranges.cpp"
 
-template<class T>
+template<class T = long long>
 class GomoryHuTree {
     static_assert(numeric_limits<T>::is_integer && numeric_limits<T>::is_signed,
                   "GomoryHuTree requires a signed integer capacity type");

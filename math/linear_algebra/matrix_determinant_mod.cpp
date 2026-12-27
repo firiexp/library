@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_MATH_LINEAR_ALGEBRA_MATRIX_DETERMINANT_MOD_CPP
 #define FIRIEXP_LIBRARY_MATH_LINEAR_ALGEBRA_MATRIX_DETERMINANT_MOD_CPP
 
-ll matrix_determinant_mod(vector<vector<ll>> A, int mod) {
+inline ll matrix_determinant_mod(vector<vector<ll>> A, int mod) {
     assert(mod >= 1);
     int n = A.size();
     for (auto& row : A) {

@@ -8,7 +8,7 @@ namespace primefactor_ll_detail {
 
 using miller_rabin_detail::u128;
 
-vector<ExactDiv<ull>> get_prime(int n){
+inline vector<ExactDiv<ull>> get_prime(int n){
     if(n <= 1) return vector<ExactDiv<ull>>();
     vector<bool> is_prime(n+1, true);
     vector<ExactDiv<ull>> prime;
@@ -68,7 +68,7 @@ struct mod64_lazy {
 
 ull mod64_lazy::mod, mod64_lazy::inv, mod64_lazy::r2;
 
-vector<ull> get_pollard_pm1_exponents() {
+inline vector<ull> get_pollard_pm1_exponents() {
     vector<ull> res;
     ull product = 1;
     for (auto &&p : primes()) {
@@ -90,7 +90,7 @@ const auto &pollard_pm1_exponents() {
     return table;
 }
 
-mod64_lazy pow_mod64_lazy(mod64_lazy x, ull exponent) {
+inline mod64_lazy pow_mod64_lazy(mod64_lazy x, ull exponent) {
     mod64_lazy res = x;
     for (int bit = 62 - __builtin_clzll(exponent); bit >= 0; --bit) {
         res *= res;
@@ -99,7 +99,7 @@ mod64_lazy pow_mod64_lazy(mod64_lazy x, ull exponent) {
     return res;
 }
 
-ull pollard_pm1(ull n) {
+inline ull pollard_pm1(ull n) {
     mod64_lazy::set_mod(n);
     mod64_lazy x(2), one(1);
     for (ull exponent : pollard_pm1_exponents()) {

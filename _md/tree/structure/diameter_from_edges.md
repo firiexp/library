@@ -20,7 +20,7 @@ vector<tuple<int, int, long long>> edges = { {0, 1, 4}, {1, 2, 7} };
 auto [length, path] = tree_diameter_from_edges(3, edges); // length = 11, path = {0, 1, 2}
 ```
 
-隣接リストがすでにある場合は `tree_diameter_weighted_path` も使える。
+隣接リストがすでにある場合は `tree_diameter_path` も使える。
 
 ## 実装上の補足
 各頂点の次数と辺番号の XOR から葉を順に削り、隣接頂点へ最長パスを集約する。

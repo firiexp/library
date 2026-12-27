@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_FLOW_MIN_COST_FLOW_MINIMUM_COST_B_FLOW_CPP
 #define FIRIEXP_LIBRARY_FLOW_MIN_COST_FLOW_MINIMUM_COST_B_FLOW_CPP
 
-template<class Flow, class Cost>
+template<class Flow = long long, class Cost = long long>
 struct MinimumCostBFlow {
     static_assert(is_integral_v<Flow> && is_signed_v<Flow> && sizeof(Flow) <= 8);
     static_assert(is_integral_v<Cost> && is_signed_v<Cost> && sizeof(Cost) <= 8);

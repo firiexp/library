@@ -3,7 +3,7 @@
 
 #include "matrix_mod2.cpp"
 
-vector<DynamicBitset> inverse_matrix_mod2(vector<DynamicBitset> a) {
+inline vector<DynamicBitset> inverse_matrix_mod2(vector<DynamicBitset> a) {
     int n = (int)a.size();
     for ([[maybe_unused]] const auto &row : a) assert(row.size() == n);
     if (!n) return {};

@@ -14,12 +14,12 @@ interactive 問題のプログラムを端末で直接起動し、手入力で�
 
 - `in.read(T& x)`
   整数 `x` を読む
-- `in.read(double& x)`
-  浮動小数点数を読む
+- `in.read(double& x)` / `in.read(long double& x)`
+  浮動小数点数（`float` / `double` / `long double`）を読む
 - `in.read(a, b, c, ...)`
   複数の値を続けて読む
-- `in.read(pair<T, U>& p)`
-  `p.first`, `p.second` を順に読む
+- `in.read(pair<T, U>& p)`, `in.read(tuple<Ts...>& t)`
+  `pair`・`tuple` の各要素を順に読む
 - `in.read(Range& a)`
   `string` 以外の range を先頭から順に読む
 - `in.read(char& c)`
@@ -36,9 +36,11 @@ interactive 問題のプログラムを端末で直接起動し、手入力で�
 ### Printer
 
 - `out.print(x)`
-  整数、`bool`、`char`、`string`、文字列リテラルを出力する。`double` は小数点以下15桁で出力する
-- `out.print_fixed(double x, int precision = 15)`
-  `double` を小数点以下 `precision` 桁で出力する
+  整数、`bool`、`char`、`string`、文字列リテラルを出力する。浮動小数点数は小数点以下15桁で出力する
+- `out.print_fixed(x, int precision = 15)`
+  浮動小数点数（`float` / `double` / `long double`）を小数点以下 `precision` 桁で出力する
+- `out.print(pair<T, U> const& p)`, `out.print(tuple<Ts...> const& t)`
+  `pair`・`tuple` の各要素を空白区切りで出力する
 - `out.print(x)` (`x.value()` を持つ型)
   `x.value()` の値を出力する（`modint` など）
 - `out.print(x)` (`x.to_string()` を持つ型)
@@ -49,7 +51,7 @@ interactive 問題のプログラムを端末で直接起動し、手入力で�
   `print(x)` の後に改行する
 - `out.puts(a, b, c, ...)`
   空白区切りで複数の値を出力して改行する
-- `out.puts_fixed(double x, int precision = 15)`
+- `out.puts_fixed(x, int precision = 15)`
   `out.print_fixed(x, precision)` の後に改行する
 - `out.puts()`
   改行だけ出力する
@@ -74,7 +76,7 @@ vector<int> a(n);
 in.read(a);
 
 out.puts(a);
-out.puts(p.first, p.second);
+out.puts(p);
 out.puts(x);
 out.puts_fixed(x, 8);
 ```

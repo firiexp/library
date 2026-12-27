@@ -3,6 +3,7 @@
 #include <cassert>
 #include <cstdio>
 #include <cstring>
+#include <sstream>
 #include <string>
 #include <type_traits>
 
@@ -53,6 +54,14 @@ void common_check() {
 
     assert(Mint(42) == Mint(42));
     assert(Mint(42) != Mint(24));
+
+    stringstream ss("-5 1000000000");
+    Mint s1, s2;
+    ss >> s1 >> s2;
+    assert(s1 == Mint(-5) && s2 == Mint(1000000000));
+    ostringstream oss;
+    oss << s1 << ' ' << s2;
+    assert(oss.str() == to_string(s1.value()) + " " + to_string(s2.value()));
 }
 
 template<class Mint>
