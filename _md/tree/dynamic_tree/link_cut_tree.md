@@ -36,7 +36,10 @@ documentation_of: //tree/dynamic_tree/link_cut_tree.cpp
 - `T fold(int u, int v)`
   パス `u -> v` 上の値を順番通りに集約する。両端点は連結とする。償却 $O(\log N)$
 - `int find_first_false(int u, int v, F pred)`
-  パス `u -> v` の累積値に対し、`pred` が初めて偽になる頂点を返す。最後まで真なら `-1`。両端点は連結とし、判定が $O(1)$ なら償却 $O(\log N)$
+  パス `u -> v` の累積値に対し、`pred` が初めて偽になる頂点を返す。最後まで真なら `-1`。両端点は連結とし、`pred` は次の条件を満たすものとする。判定が $O(1)$ なら償却 $O(\log N)$
+  - `pred(M::e())` は真。
+  - 同じ値には同じ結果を返す。
+  - 累積値を延ばしたとき、一度偽になれば以降も偽。
 - `int dist(int u, int v)`
   パスの辺数を返す。両端点は連結とする。償却 $O(\log N)$
 - `int jump(int u, int v, int k)`
@@ -72,12 +75,6 @@ long long sum = lct.fold(0, 1);
 ```
 
 ### 境界探索
-`find_first_false(u, v, pred)` は、`u` からの順序で累積値を判定する。`pred` は次の条件を満たすものとする。
-
-- `pred(M::e())` は真。
-- 同じ値には同じ結果を返す。
-- 累積値を延ばしたとき、一度偽になれば以降も偽。
-
 頂点値と `limit` が非負なら、和が `limit` を超える最初の頂点を次のように探せる。
 
 ```cpp
@@ -94,6 +91,6 @@ int first = lct.find_first_false(u, v, [&](long long sum) { return sum <= limit;
 他の木クエリ・UnionFind との使い分けは[木のパス・LCA・UnionFind の選び方](../../guides/tree_and_unionfind_guide.html)を参照。
 
 ## 実装上の補足
-補助木には splay 木を使い、回転の直前に対象の頂点から子へ反転を伝える。
-`jump` と `find_first_false` は補助木を下りながら、それぞれ部分木の大きさとパスの集約値を調べる。
-内部の `push_stack` を廃止し、`Node` の左右の子を `l`、`r` から `child[0]`、`child[1]` に変更した。
+`fold`、`find_first_false`、`dist`、`jump` はパスを LCA で分けて調べる。
+新しい根を記録し、根の向きが必要になるまで補助木（splay 木）の反転を遅らせる。
+`jump` や `dist` を続けて呼ぶと、補助木の探索にかかった手数に応じて重軽分解の索引を $O(N)$ で作る。補助木を組み替えるまで、両操作でこの索引を使う。

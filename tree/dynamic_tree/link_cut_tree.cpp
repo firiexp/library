@@ -3,8 +3,10 @@
 
 namespace link_cut_detail {
 struct Links {
-    int child[2] = {-1, -1}, p = -1, sz = 1;
-    bool rev = false;
+    int child[2] = {-1, -1}, p = -1;
+    unsigned sz : numeric_limits<int>::digits;
+    unsigned rev : 1;
+    Links() : sz(1), rev(0) {}
 };
 
 template <class M>
@@ -42,7 +44,7 @@ struct LinkCutTree {
     bool is_root(int x) const {
         assert(0 <= x && x < n);
         int p = nodes[x].p;
-        return p == -1 || (nodes[p].child[0] != x && nodes[p].child[1] != x);
+        return p < 0 || (nodes[p].child[0] != x && nodes[p].child[1] != x);
     }
 
     void reverse(int x) {
@@ -63,9 +65,7 @@ struct LinkCutTree {
     void pull(int x) {
         Node &nx = nodes[x];
         if constexpr (is_void_v<M>) {
-            int size = 1;
-            for (int c : nx.child) if (c != -1) size += nodes[c].sz;
-            nx.sz = size;
+            nx.sz = 1 + size_of(nx.child[0]) + size_of(nx.child[1]);
         } else {
             nx.sz = 1;
             nx.sum = nx.val;
@@ -92,12 +92,16 @@ private:
         if (middle != -1) nodes[middle].p = p;
         nodes[x].child[1 - d] = p;
         nodes[p].p = x;
-        pull(p);
+        if constexpr (is_void_v<M>) {
+            int sz = nodes[p].sz;
+            nodes[p].sz = sz - nodes[x].sz + size_of(middle);
+            nodes[x].sz = sz;
+        } else pull(p);
     }
 
     bool replace(int top, int x, int up) {
         nodes[x].p = up;
-        if (up == -1) return false;
+        if (up < 0) return false;
         Node &a = nodes[up];
         if (a.child[0] == top) a.child[0] = x;
         else if (a.child[1] == top) a.child[1] = x;
@@ -108,6 +112,7 @@ private:
 public:
     void rotate(int x) {
         assert(!is_root(x));
+        index.clear();
         int p = nodes[x].p, up = nodes[p].p;
         push(p);
         push(x);
@@ -116,13 +121,17 @@ public:
         pull(x);
     }
 
-    void splay(int x) {
+private:
+    int promote(int x) {
+        index.clear();
         if (is_root(x)) {
             push(x);
-            return;
+            return 1;
         }
+        int steps = 1;
         int p = nodes[x].p;
         while (true) {
+            ++steps;
             bool single = is_root(p);
             int top = single ? p : nodes[p].p;
             int up = nodes[top].p;
@@ -143,15 +152,142 @@ public:
             if (!replace(top, x, up)) break;
             p = up;
         }
-        pull(x);
+        if constexpr (!is_void_v<M>) pull(x);
+        return steps;
     }
 
+public:
+    void splay(int x) { promote(x); }
+
 private:
-    int access(int x) {
+    static constexpr int splay_depth = numeric_limits<unsigned>::digits;
+    struct Position {
+        int link, top, pos;
+        int head(int x) const { return link < 0 ? x : link; }
+        int above() const {
+            assert(link < -1);
+            return -2 - link;
+        }
+    };
+    vector<Position> index;
+    vector<int> vertex;
+    long long work = 0;
+
+    void build_index() {
+        index.resize(n);
+        vertex.clear();
+        vertex.reserve(n);
+        for (int t = 0; t < n; ++t) if (is_root(t)) {
+            int x = t, p = nodes[t].p < 0 ? ~t : nodes[t].p;
+            while (x >= 0 || !vertex.empty()) {
+                while (x >= 0) {
+                    push(x);
+                    vertex.push_back(x);
+                    x = nodes[x].child[0];
+                }
+                x = vertex.back();
+                vertex.pop_back();
+                index[x] = {p, 0, -1};
+                p = x;
+                x = nodes[x].child[1];
+            }
+        }
+        auto &order = vertex;
+        for (int i = 0; i < n; ++i) if (!index[i].top) {
+            int l = order.size();
+            for (int x = i; x >= 0 && !index[x].top; x = index[x].link) {
+                order.push_back(x);
+                index[x].top = 1;
+            }
+            std::reverse(order.begin() + l, order.end());
+        }
+        assert((int)order.size() == n);
+        for (int i = n - 1; i >= 0; --i) {
+            int x = order[i], p = index[x].link;
+            if (p < 0) continue;
+            index[p].top += index[x].top;
+            int &heavy = index[p].pos;
+            if (heavy < 0 || index[x].top > index[heavy].top) heavy = x;
+        }
+        int count = 0;
+        for (int h : order) if (index[h].top > 0) {
+            int p = index[h].link;
+            int t = p < 0 ? p : index[p].top;
+            assert(t < 0);
+            for (int x = h; x >= 0;) {
+                auto &v = index[x];
+                int next = v.pos;
+                v = {x == h ? -2 - max(-1, p) : h, t, count++};
+                x = next;
+            }
+        }
+        assert(count == n);
+        for (int i = 0; i < n; ++i) vertex[index[i].pos] = i;
+    }
+
+    bool indexed() {
+        if (!index.empty()) return true;
+        if (work < 3LL * n) return false;
+        work = 0;
+        build_index();
+        return true;
+    }
+
+    void defer_root(int top, int u) {
+        assert(nodes[top].p < 0);
+        nodes[top].p = -2 - u;
+    }
+
+    int pending_root(int top) const {
+        assert(nodes[top].p < 0);
+        return -2 - nodes[top].p;
+    }
+
+    int indexed_path(int u, int v, int k) {
+        defer_root(~index[u].top, u);
+        if (index[u].top != index[v].top) return -1;
+        int x = u, y = v, a = 0, b = 0;
+        int h = index[x].head(x), g = index[y].head(y);
+        while (h != g) {
+            if (index[x].pos > index[y].pos) {
+                int length = index[x].pos - index[h].pos + 1;
+                if (k >= 0 && k < length) return vertex[index[x].pos - k];
+                if (k >= 0) k -= length;
+                a += length;
+                x = index[h].above();
+                h = index[x].head(x);
+            } else {
+                b += index[y].pos - index[g].pos + 1;
+                y = index[g].above();
+                g = index[y].head(y);
+            }
+        }
+        int diff = index[x].pos - index[y].pos;
+        if (k < 0) return a + b + max(diff, -diff);
+        if (k <= max(diff, 0)) return vertex[index[x].pos - k];
+        k = b + max(diff, -diff) - k;
+        if (k < 0) return -1;
+        while (true) {
+            int z = index[v].head(v);
+            int length = index[v].pos - index[z].pos + 1;
+            if (k < length) return vertex[index[v].pos - k];
+            k -= length;
+            v = index[z].above();
+        }
+    }
+
+    int access(int x, int *branch = nullptr) {
         assert(0 <= x && x < n);
         int last = -1;
-        for (int v = x; v != -1; v = nodes[v].p) {
-            splay(v);
+        for (int v = x; v >= 0; v = nodes[v].p) {
+            int steps = promote(v);
+            if (branch) {
+                work += steps;
+                if (nodes[v].p < 0) {
+                    *branch = last;
+                    return v;
+                }
+            }
             if (nodes[v].child[1] != last) {
                 nodes[v].child[1] = last;
                 pull(v);
@@ -162,20 +298,48 @@ private:
     }
 
     int reroot(int u) {
+        work = 0;
         int top = access(u);
+        nodes[top].p = -1;
         reverse(top);
         return top;
     }
 
-    int path(int u, int v) {
+    int reroot_path(int u, int v) {
         int first = reroot(u);
         int last = access(v);
-        return first == last || nodes[first].p != -1 ? last : -1;
+        return first == last || nodes[first].p >= 0 ? last : -1;
     }
+
+    int root_path(int x) {
+        int top = access(x);
+        int root = pending_root(top);
+        if (root != -1) {
+            reroot(root);
+            top = access(x);
+        }
+        return top;
+    }
+
+    struct Path {
+        int a, mid, b;
+    };
+
+    Path split(int u, int v, bool track = false) {
+        int first = access(u);
+        defer_root(first, u);
+        int b = -1;
+        int mid = access(v, &b);
+        if (!track) work = 0;
+        if (first != mid && nodes[first].p < 0) return {-1, -1, -1};
+        return {nodes[mid].child[1], mid, b};
+    }
+
+    int size_of(int x) const { return x == -1 ? 0 : nodes[x].sz; }
 
 public:
     int expose(int x) {
-        int top = access(x);
+        int top = root_path(x);
         if (top != x) splay(x);
         return top;
     }
@@ -183,7 +347,11 @@ public:
     void evert(int x) { reroot(x); }
 
     int get_root(int x) {
-        x = access(x);
+        assert(0 <= x && x < n);
+        int top = index.empty() ? access(x) : ~index[x].top;
+        int root = pending_root(top);
+        if (root != -1) return root;
+        x = top;
         while (nodes[x].child[0] != -1) {
             push(x);
             x = nodes[x].child[0];
@@ -192,19 +360,25 @@ public:
         return x;
     }
 
-    bool connected(int u, int v) { return lca(u, v) != -1; }
+    bool connected(int u, int v) {
+        assert(0 <= u && u < n && 0 <= v && v < n);
+        if (u == v) return true;
+        if (!index.empty()) return index[u].top == index[v].top;
+        int first = access(u);
+        return first == access(v) || nodes[first].p >= 0;
+    }
 
     bool link(int u, int v) {
         int first = reroot(u);
         int last = access(v);
-        if (first == last || nodes[first].p != -1) return false;
+        if (first == last || nodes[first].p >= 0) return false;
         if (last != v) splay(v);
         nodes[first].p = v;
         return true;
     }
 
     bool cut(int u, int v) {
-        int top = path(u, v);
+        int top = reroot_path(u, v);
         if (top == -1 || nodes[top].sz != 2) return false;
         nodes[top].child[top == u] = -1;
         nodes[top == u ? v : u].p = -1;
@@ -215,9 +389,9 @@ public:
     int lca(int u, int v) {
         assert(0 <= u && u < n && 0 <= v && v < n);
         if (u == v) return u;
-        int first = access(u);
+        int first = root_path(u);
         int last = access(v);
-        return first == last || nodes[first].p != -1 ? last : -1;
+        return first == last || nodes[first].p >= 0 ? last : -1;
     }
 
     int parent(int x) {
@@ -236,6 +410,7 @@ public:
     template <class U = M>
     void set(int x, const typename U::T &val) {
         assert(0 <= x && x < n);
+        work = 0;
         splay(x);
         nodes[x].val = val;
         pull(x);
@@ -249,56 +424,83 @@ public:
 
     template <class U = M>
     typename U::T fold(int u, int v) {
-        int top = path(u, v);
-        assert(top != -1);
-        return nodes[top].sum;
+        auto [a, mid, b] = split(u, v);
+        assert(mid != -1);
+        T result = nodes[mid].val;
+        if (a != -1) result = M::f(nodes[a].rsum, result);
+        if (b != -1) result = M::f(result, nodes[b].sum);
+        return result;
     }
 
     template <class F, class U = M, class = typename U::T>
     int find_first_false(int u, int v, F pred) {
         assert(pred(M::e()));
-        int x = path(u, v);
-        assert(x != -1);
-        if (pred(nodes[x].sum)) return -1;
+        auto [a, mid, b] = split(u, v);
+        assert(mid != -1);
         T prefix = M::e();
+        int d = 0, x = b;
+        if (a != -1 && !pred(nodes[a].rsum)) {
+            d = 1;
+            x = a;
+        } else {
+            prefix = a == -1 ? nodes[mid].val : M::f(nodes[a].rsum, nodes[mid].val);
+            if (!pred(prefix)) return mid;
+            if (b == -1 || pred(M::f(prefix, nodes[b].sum))) return -1;
+        }
+        int steps = 0;
         while (true) {
+            ++steps;
             push(x);
-            int left = nodes[x].child[0];
+            int left = nodes[x].child[d];
             if (left != -1) {
-                T next = M::f(prefix, nodes[left].sum);
+                T next = M::f(prefix, d ? nodes[left].rsum : nodes[left].sum);
                 if (!pred(next)) {
                     x = left;
                     continue;
                 }
-                prefix = move(next);
+                prefix = std::move(next);
             }
             prefix = M::f(prefix, nodes[x].val);
             if (!pred(prefix)) {
-                splay(x);
+                if (steps > splay_depth) splay(x);
                 return x;
             }
-            x = nodes[x].child[1];
+            x = nodes[x].child[d ^ 1];
         }
     }
 
     int dist(int u, int v) {
-        int top = path(u, v);
-        assert(top != -1);
-        return nodes[top].sz - 1;
+        assert(0 <= u && u < n && 0 <= v && v < n);
+        if (indexed()) {
+            int d = indexed_path(u, v, -1);
+            assert(d != -1);
+            return d;
+        }
+        auto [a, mid, b] = split(u, v, true);
+        assert(mid != -1);
+        return size_of(a) + size_of(b);
     }
 
     int jump(int u, int v, int k) {
         assert(0 <= u && u < n && 0 <= v && v < n);
         if (k < 0) return -1;
-        int x = path(u, v);
-        if (x == -1 || k >= nodes[x].sz) return -1;
+        if (indexed()) return indexed_path(u, v, k);
+        auto [a, mid, b] = split(u, v, true);
+        if (mid == -1) return -1;
         if (k == 0) return u;
-        if (k == nodes[x].sz - 1) return v;
+        int up = size_of(a), length = up + size_of(b);
+        if (k >= length) return k == length ? v : -1;
+        if (k == up) return mid;
+        int x = k < up ? a : b;
+        k = k < up ? up - 1 - k : k - up - 1;
+        int steps = 0;
         while (true) {
+            ++steps;
             push(x);
-            int left = nodes[x].child[0] == -1 ? 0 : nodes[nodes[x].child[0]].sz;
+            int left = size_of(nodes[x].child[0]);
             if (k == left) {
-                splay(x);
+                work += steps;
+                if (steps > splay_depth) splay(x);
                 return x;
             }
             if (k < left) {
