@@ -19,42 +19,76 @@ public:
     template<class Snapshot, class Apply, class Rollback, class Answer>
     void run(Snapshot snapshot, Apply apply, Rollback rollback, Answer answer) const {
         if (q == 0) return;
-        size_t size = 1;
-        while (size < (size_t)q) size *= 2;
-        auto decompose = [&](const Interval &interval, auto visit) {
-            size_t l = size + interval.l, r = size + interval.r;
+        vector<int> cuts;
+        vector<Interval> compact;
+        if (intervals.size() <= size_t(q) / 16) {
+            cuts.reserve(2 * intervals.size() + 2);
+            cuts.push_back(0);
+            cuts.push_back(q);
+            for (auto e : intervals) {
+                cuts.push_back(e.l);
+                cuts.push_back(e.r);
+            }
+            sort(cuts.begin(), cuts.end());
+            cuts.erase(unique(cuts.begin(), cuts.end()), cuts.end());
+            auto index = [&](int t) { return int(lower_bound(cuts.begin(), cuts.end(), t) - cuts.begin()); };
+            compact.reserve(intervals.size());
+            for (auto e : intervals) compact.push_back({index(e.l), index(e.r), e.id});
+        }
+        const auto &list = cuts.empty() ? intervals : compact;
+        size_t n = cuts.empty() ? size_t(q) : cuts.size() - 1;
+        using U = unsigned long long;
+        U base = 1;
+        while (base < n) base *= 2;
+        auto index = [&](int t) {
+            U x = base + t;
+            return x < 2 * n ? x : 2 * (x - n);
+        };
+        auto decompose = [&](const Interval &e, auto visit) {
+            U l = index(e.l), r = index(e.r);
+#if defined(__GNUC__) || defined(__clang__)
+            while (l + (l & -l) <= r) {
+                visit(l >> __builtin_ctzll(l));
+                l += l & -l;
+            }
+            while (l < r) {
+                visit((r >> __builtin_ctzll(r)) - 1);
+                r &= r - 1;
+            }
+#else
             while (l < r) {
                 if (l & 1) visit(l++);
                 if (r & 1) visit(--r);
                 l /= 2;
                 r /= 2;
             }
+#endif
         };
-        vector<size_t> offset(2 * size + 1);
-        for (const auto &interval : intervals) {
-            decompose(interval, [&](size_t node) { ++offset[node + 1]; });
-        }
+        vector<size_t> offset(2 * n + 1);
+        for (const auto &e : list) decompose(e, [&](size_t p) { ++offset[p]; });
         for (size_t i = 1; i < offset.size(); ++i) offset[i] += offset[i - 1];
         vector<int> events(offset.back());
-        {
-            auto cursor = offset;
-            for (const auto &interval : intervals) {
-                decompose(interval, [&](size_t node) { events[cursor[node]++] = interval.id; });
-            }
-        }
-        auto dfs = [&](auto &&self, size_t node, size_t l, size_t r) -> void {
-            if (l >= (size_t)q) return;
+        for (auto it = list.rbegin(); it != list.rend(); ++it)
+            decompose(*it, [&](size_t p) { events[--offset[p]] = it->id; });
+
+        int t = 0, leaf = 0;
+        auto dfs = [&](auto &&self, size_t p) -> void {
+            auto descend = [&] {
+                if (p < n) {
+                    self(self, 2 * p);
+                    self(self, 2 * p + 1);
+                } else {
+                    int end = cuts.empty() ? t + 1 : cuts[++leaf];
+                    while (t < end) answer(t++);
+                }
+            };
+            if (p != 1 && offset[p] == offset[p + 1]) return descend();
             auto state = snapshot();
-            for (size_t i = offset[node]; i < offset[node + 1]; ++i) apply(events[i]);
-            if (r - l == 1) answer((int)l);
-            else {
-                size_t mid = l + (r - l) / 2;
-                self(self, node * 2, l, mid);
-                self(self, node * 2 + 1, mid, r);
-            }
+            for (size_t i = offset[p]; i < offset[p + 1]; ++i) apply(events[i]);
+            descend();
             rollback(state);
         };
-        dfs(dfs, 1, 0, size);
+        dfs(dfs, 1);
     }
 };
 
