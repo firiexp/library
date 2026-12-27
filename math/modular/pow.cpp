@@ -22,7 +22,12 @@ inline U64 pow32(U64 x, U64 n, unsigned m) {
 inline U64 pow64(U64 x, U64 n, U64 m) {
     if (m <= ~0U) return pow32(x, n, m);
 #ifdef __SIZEOF_INT128__
-    if (n < (1U << 18)) {
+#if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__)) && !defined(FIRIEXP_DISABLE_ASM)
+    constexpr U64 direct_limit = 1U << 18;
+#else
+    constexpr U64 direct_limit = 16;
+#endif
+    if (n < direct_limit) {
         auto mul = [m](U64 a, U64 b) {
 #if defined(__x86_64__) && (defined(__GNUC__) || defined(__clang__)) && !defined(FIRIEXP_DISABLE_ASM)
             U64 lo = a * b, hi = high(a, b);

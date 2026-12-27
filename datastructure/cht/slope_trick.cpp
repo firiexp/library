@@ -230,7 +230,10 @@ public:
         min_f = sum(min_f, a);
     }
 
-    __attribute__((always_inline)) void add_a_minus_x(T a) {
+#if defined(__GNUC__) || defined(__clang__)
+    __attribute__((always_inline))
+#endif
+    void add_a_minus_x(T a) {
         checked(a);
         invalidate_eval_cache(LeftOnly, a);
         if (!R.empty() && top_R() < a) {
@@ -242,7 +245,10 @@ public:
         push_L(a);
     }
 
-    __attribute__((always_inline)) void add_x_minus_a(T a) {
+#if defined(__GNUC__) || defined(__clang__)
+    __attribute__((always_inline))
+#endif
+    void add_x_minus_a(T a) {
         checked(a);
         invalidate_eval_cache(RightOnly, a);
         if (!L.empty() && a < top_L()) {

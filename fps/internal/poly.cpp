@@ -161,7 +161,7 @@ private:
 
     static const mint *reciprocals(int n) {
         assert(0 <= n && n < ntt_mod);
-        static vector<mint> invs{0, 1};
+        static thread_local vector<mint> invs{0, 1};
         int old = invs.size();
         if (old <= n) {
             invs.resize(n + 1);

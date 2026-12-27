@@ -141,13 +141,13 @@ private:
 
 #if FIRIEXP_HAS_X86_SIMD
     __attribute__((target("popcnt,bmi2")))
-    void sample(const unsigned char *s, int n, int base, int a, long long &next) {
+    void sample(const unsigned char *s, int n, int base, int a, long long &next, vector<int> &out) {
         for (int i = 0; i < n; i += 8) {
             Word x = load(s + i);
             int end = count + __builtin_popcountll(x);
             for (; next < end; next += a) {
                 Word bit = __builtin_ia32_pdep_di(1ULL << (next - count), x);
-                picked.push_back(base + i * 30 + off64[__builtin_ctzll(bit)]);
+                out.push_back(base + i * 30 + off64[__builtin_ctzll(bit)]);
             }
             count = end;
         }
@@ -220,7 +220,7 @@ private:
             }
 #if FIRIEXP_HAS_X86_SIMD
             if (fast) {
-                sample(s, len, l * 30 + 7, a, next);
+                sample(s, len, l * 30 + 7, a, next, out);
                 continue;
             }
 #endif

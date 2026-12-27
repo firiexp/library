@@ -3,12 +3,7 @@
 
 #include "../modular/modint.cpp"
 #include "../../util/internal/simd.cpp"
-
-namespace squarematrix_mint_detail {
-#define FIRIEXP_LIBRARY_MATH_INTERNAL_FIXED_MOD_DOT_PRODUCT_SCOPED
 #include "../internal/fixed_mod_dot_product.cpp"
-#undef FIRIEXP_LIBRARY_MATH_INTERNAL_FIXED_MOD_DOT_PRODUCT_SCOPED
-}
 
 template<size_t SIZE>
 struct SquareMatrixMint {
@@ -57,10 +52,10 @@ public:
 
     mat A;
 private:
-    using Dot = squarematrix_mint_detail::FixedModDotProduct<mod>;
+    using Dot = FixedModDotProduct<mod>;
 
 #if FIRIEXP_HAS_X86_SIMD
-    using Block = squarematrix_mint_detail::ModularMatrixBlock<mod>;
+    using Block = ModularMatrixBlock<mod>;
 
     template<size_t W>
     void pack(PreparedMul &b, size_t n) const {
@@ -295,6 +290,7 @@ public:
 
 private:
     void copy_into(SquareMatrixMint &b, size_t n) const {
+        assert(n <= SIZE);
         for (size_t i = 0; i < n; ++i) copy_n(A[i].begin(), n, b[i].begin());
     }
 
@@ -348,7 +344,7 @@ private:
     }
 
     SquareMatrixMint window_pow(ull k, size_t n, int bit, int first, int last, unsigned mask) const {
-        constexpr bool large = sizeof(PreparedMul) > (1u << 18);
+        constexpr bool large = sizeof(PreparedMul) > (1u << 16);
         conditional_t<large, vector<PreparedMul>, array<PreparedMul, 4>> odd;
         if constexpr (large) odd.resize(last + 1);
         MatrixMulScratch scratch;

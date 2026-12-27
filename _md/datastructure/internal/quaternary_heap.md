@@ -4,13 +4,13 @@ documentation_of: //datastructure/internal/quaternary_heap.cpp
 ---
 
 ## 説明
-`BinaryHeap` と `SlopeTrick` が優先度の高い要素を取り出すために使う。`heap_detail::QuaternaryHeap<T, Compare>` は各要素に最大 4 個の子を持つヒープを配列で表す。
+`BinaryHeap` と `SlopeTrick` が優先度の高い要素を取り出すために使う内部実装。`heap_detail::QuaternaryHeap<T, Compare>` は各要素に最大 4 個の子を持つヒープを配列で表す。
 
 ## できること
 要素数を $N$ とする。`top`、`pop`、`replace_top` は空でないヒープに使う。
 
-- `heap_detail::QuaternaryHeap<T, Compare> heap(values, comp)`
-  `vector<T> values` から比較器 `comp` を使ってヒープを構築する。$O(N)$
+- `heap_detail::QuaternaryHeap<T, Compare> heap(values = {}, comp = Compare{})`
+  `vector<T> values` から比較器 `comp` を使ってヒープを構築する。引数を省略すると空のヒープを作る。$O(N)$
 - `typename std::vector<T>::const_reference top() const`
   優先度が最も高い要素を返す。$O(1)$
 - `void push(T x)`

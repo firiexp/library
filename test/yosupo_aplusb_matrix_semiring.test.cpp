@@ -254,7 +254,7 @@ void fixed_product_check() {
     fill(lhs);
     fill(rhs);
     assert((lhs * rhs) == reference_product(lhs, rhs));
-    constexpr auto batch = matrix_product_detail::FixedModDotProduct<Mod>::batch;
+    constexpr auto batch = FixedModDotProduct<Mod>::batch;
     for (size_t i = 0; i < lhs.height(); ++i) {
         for (size_t j = 0; j < lhs.width(); ++j) lhs[i][j].value() = j < batch ? 0 : Mod - 1;
         lhs[i][0] = 1;

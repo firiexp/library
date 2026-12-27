@@ -1,5 +1,6 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/stern_brocot_tree"
 
+#include <algorithm>
 #include <cassert>
 #include <limits>
 #include <utility>

@@ -177,16 +177,18 @@ private:
             G.clear();
             built_edges = m;
         }
-        int faces = m - active + 2;
-        assert(faces > 0);
-        A.resize(faces);
-        G.resize(faces);
-        size_t avg = size_t(m) * 2 / faces;
+        int estimate = max(1, m - active + 2);
+        A.reserve(estimate);
+        G.reserve(estimate);
+        size_t avg = size_t(m) * 2 / estimate;
         int f = 0;
         for (int i = 0; i < n; ++i) {
             for (auto &first : G_[i]) {
                 if (first.id2) continue;
-                assert(f < faces);
+                if (f == int(A.size())) {
+                    A.emplace_back();
+                    G.emplace_back();
+                }
                 auto &boundary = A[f];
                 boundary.clear();
                 boundary.reserve(avg);
@@ -206,7 +208,8 @@ private:
                 ++f;
             }
         }
-        assert(f == faces);
+        A.resize(f);
+        G.resize(f);
         for (auto [l, r] : sides) {
             G[l].emplace_back(r);
             G[r].emplace_back(l);

@@ -76,7 +76,9 @@ inline T eulerphi_from_factors(const vector<T> &factors) {
     for (T p : factors) {
         assert(p > 1 && p >= previous);
         T factor = p == previous ? p : p - 1;
-        assert(phi <= std::numeric_limits<T>::max() / factor);
+        if constexpr (std::numeric_limits<T>::is_bounded) {
+            assert(phi <= std::numeric_limits<T>::max() / factor);
+        }
         phi *= factor;
         previous = p;
     }

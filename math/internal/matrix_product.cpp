@@ -2,6 +2,7 @@
 #define FIRIEXP_LIBRARY_MATH_INTERNAL_MATRIX_PRODUCT_CPP
 
 #include "../../util/internal/simd.cpp"
+#include "fixed_mod_dot_product.cpp"
 
 template<int Id> class dynamic_modint;
 
@@ -18,10 +19,6 @@ struct SemiRing {
 };
 
 namespace matrix_product_detail {
-#define FIRIEXP_LIBRARY_MATH_INTERNAL_FIXED_MOD_DOT_PRODUCT_SCOPED
-#include "fixed_mod_dot_product.cpp"
-#undef FIRIEXP_LIBRARY_MATH_INTERNAL_FIXED_MOD_DOT_PRODUCT_SCOPED
-
 template<class T>
 inline constexpr unsigned firiexp_canonical_modulus(const T *) { return 0; }
 

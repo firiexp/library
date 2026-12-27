@@ -66,6 +66,16 @@ void check_phi() {
     assert(eulerphi_from_factors(vector<ull>(63, 2)) == (1ULL << 62));
     assert(eulerphi_from_factors(vector<ull>{3, 5, 17, 257, 641, 65537, 6700417})
            == 9208981628670443520ULL);
+    struct UnboundedInt {
+        long long v;
+        UnboundedInt(long long x = 0) : v(x) {}
+        bool operator>(const UnboundedInt &o) const { return v > o.v; }
+        bool operator>=(const UnboundedInt &o) const { return v >= o.v; }
+        bool operator==(const UnboundedInt &o) const { return v == o.v; }
+        UnboundedInt operator-(const UnboundedInt &o) const { return v - o.v; }
+        UnboundedInt &operator*=(const UnboundedInt &o) { v *= o.v; return *this; }
+    };
+    assert(eulerphi_from_factors(vector<UnboundedInt>{2, 2, 3, 5}) == UnboundedInt(16));
 }
 
 void self_check() {

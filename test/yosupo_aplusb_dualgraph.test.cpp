@@ -32,8 +32,25 @@ inline void check(const Polygon &points, const vector<pair<int, int>> &edges) {
                 if (j) assert(angle_to(adj[j - 1].to) <= angle_to(e.to));
             }
         }
-        assert(int(dual.A.size()) == (m ? m - active + 2 : 0));
-        if (dual.A.size() > 1) {
+        int components = 0;
+        {
+            vector<int> vis(n);
+            for (int u = 0; u < n; ++u) if (!dual.G_[u].empty() && !vis[u]) {
+                ++components;
+                vector<int> st{u};
+                vis[u] = 1;
+                while (!st.empty()) {
+                    int x = st.back();
+                    st.pop_back();
+                    for (const auto &e : dual.G_[x]) if (!vis[e.to]) {
+                        vis[e.to] = 1;
+                        st.push_back(e.to);
+                    }
+                }
+            }
+        }
+        assert(int(dual.A.size()) == (m ? m - active + 2 * components : 0));
+        if (dual.A.size() > 1 && components == 1) {
             int outer = 0;
             for (const auto &face : dual.A) {
                 double a = area(face);
@@ -187,6 +204,12 @@ inline void self_check() {
     check({Point(0, 0), Point(2, 0), Point(0, 2)}, {{0, 1}, {1, 2}, {2, 0}});
     check({Point(0, 0), Point(2, 0), Point(0, 2), Point(-1, 0)},
           {{0, 1}, {1, 2}, {2, 0}, {0, 3}});
+    check({Point(0, 0), Point(1, 0), Point(5, 0), Point(6, 0)},
+          {{0, 1}, {2, 3}});
+    check({Point(0, 0), Point(2, 0), Point(0, 2), Point(10, 0), Point(12, 0), Point(10, 2)},
+          {{0, 1}, {1, 2}, {2, 0}, {3, 4}, {4, 5}, {5, 3}});
+    check({Point(0, 0), Point(2, 0), Point(0, 2), Point(5, 5), Point(10, 0), Point(11, 0)},
+          {{0, 1}, {1, 2}, {2, 0}, {4, 5}});
     mt19937 rng(15);
     for (int degree : {3, 14, 15, 16, 17, 31, 32, 33, 64}) {
         Polygon points{Point(0, 0)};

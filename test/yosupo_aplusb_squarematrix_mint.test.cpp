@@ -116,6 +116,12 @@ int main() {
     assert(empty.pow(0).A.empty() && empty.pow(12).A.empty());
     assert((empty * empty).A.empty());
     assert(empty.mul_vec({}).empty());
+    SquareMatrixMint<1> one;
+    one[0][0] = 3;
+    assert(one.pow(0)[0][0] == 1 && one.pow(1)[0][0] == 3 && one.pow(5)[0][0] == 243);
+    assert(one.pow(0, 0)[0][0] == 0 && one.pow(5, 0)[0][0] == 0);
+    auto [one_p, one_s] = one.pow_sum(4);
+    assert(one_p[0][0] == 81 && one_s[0][0] == 40);
     Mat a, b;
     for (auto &row : a.A) for (auto &x : row) x.value() = rng() % MOD;
     for (auto &row : b.A) for (auto &x : row) x.value() = (rng() & 1) ? MOD - 1 : rng() % MOD;
