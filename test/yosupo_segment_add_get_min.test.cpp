@@ -3,13 +3,13 @@
 #include <cassert>
 #include <cstdint>
 #include <algorithm>
-#include <deque>
 #include <limits>
+#include <utility>
 #include <vector>
 
 using ll = long long;
 using namespace std;
-template<class T> constexpr T INF = numeric_limits<T>::max() / 32 * 15 + 208;
+template<class T> inline constexpr T INF = numeric_limits<T>::max() / 32 * 15 + 208;
 
 #include <cstdio>
 #include <cstring>
@@ -26,49 +26,41 @@ int main() {
 
     int n, q;
     in.read(n, q);
-    struct Segment {
-        ll l, r, a, b;
+    struct Line { ll l, r, a, b; };
+    vector<Line> lines;
+    lines.reserve(n + q);
+    auto read_line = [&]() {
+        auto &[l, r, a, b] = lines.emplace_back();
+        in.read(l, r, a, b);
     };
-    vector<Segment> init(n);
-    for (int i = 0; i < n; ++i) {
-        in.read(init[i].l, init[i].r, init[i].a, init[i].b);
-    }
-
-    struct Query {
-        int t;
-        ll l, r, a, b, p;
-    };
-    vector<Query> qs;
-    qs.reserve(q);
+    for (int i = 0; i < n; ++i) read_line();
     vector<ll> xs;
+    vector<int> upto;
     xs.reserve(q);
-
+    upto.reserve(q + 1);
     for (int i = 0; i < q; ++i) {
         int t;
         in.read(t);
-        if (!t) {
-            ll l, r, a, b;
-            in.read(l, r, a, b);
-            qs.push_back({0, l, r, a, b, 0});
-        } else {
-            ll p;
-            in.read(p);
-            qs.push_back({1, 0, 0, 0, 0, p});
-            xs.push_back(p);
+        if (t == 0) read_line();
+        else {
+            ll x;
+            in.read(x);
+            xs.push_back(x);
+            upto.push_back(lines.size());
         }
     }
+    upto.push_back(lines.size());
 
-    LiChaoTree<ll> li(xs);
-    for (auto s : init) li.add_segment(s.a, s.b, s.l, s.r);
-
-    for (auto qu : qs) {
-        if (qu.t == 0) {
-            li.add_segment(qu.a, qu.b, qu.l, qu.r);
-        } else {
-            auto ans = li.query_with_id(qu.p);
-            if (ans.second == -1) out.puts("INFINITY");
-            else out.puts(ans.first);
+    LiChaoTree<ll> tree(xs);
+    int j = 0;
+    for (int i = 0; i < int(upto.size()); ++i) {
+        while (j < upto[i]) {
+            auto [l, r, a, b] = lines[j++];
+            tree.add_segment(a, b, l, r);
         }
+        if (i == int(xs.size())) break;
+        auto ans = tree.query_with_id(xs[i]);
+        if (ans.second == -1) out.puts("INFINITY");
+        else out.puts(ans.first);
     }
-    return 0;
 }
