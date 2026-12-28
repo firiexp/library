@@ -23,4 +23,17 @@ int main() {
         signed_row.swap(next_signed);
         unsigned_row.swap(next_unsigned);
     }
+    for (int n : {257, 511, 512, 513, 524, 525, 8191, 8192, 8199, 8205, 65537, 131101}) {
+        auto s = stirling_first_row(n);
+        auto c = stirling_first_row_unsigned(n);
+        assert(int(s.size()) == n + 1 && s.size() == c.size());
+        assert(s[0] == 0 && s[n] == 1);
+        for (int i = 0; i <= n; ++i) assert(s[i] == ((n - i) & 1 ? -c[i] : c[i]));
+        for (mint x : {17, 998244352, 372883719, 55667788}) {
+            mint value = 0, product = 1;
+            for (int i = n; i >= 0; --i) value = value * x + s[i];
+            for (int i = 0; i < n; ++i) product *= x - i;
+            assert(value == product);
+        }
+    }
 }
