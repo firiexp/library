@@ -2,14 +2,47 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-template<class T> constexpr T INF = numeric_limits<T>::max() / 32 * 15 + 208;
+template<class T> inline constexpr T INF = numeric_limits<T>::max() / 32 * 15 + 208;
 #include "../util/basic/fastio.cpp"
 #include "../flow/min_cost_flow/primaldual.cpp"
-#include "../flow/min_cost_flow/minimum_cost_b_flow.cpp"
+
+inline vector<long long> unit_costs(int n, const vector<array<int, 4>>& input, int limit) {
+    struct Edge { int u, v, cap; long long cost; };
+    vector<Edge> edges;
+    for (auto [u, v, cap, cost] : input) {
+        edges.push_back({u, v, cap, cost});
+        edges.push_back({v, u, 0, -1LL * cost});
+    }
+    vector<long long> result{0}, dist(n);
+    vector<int> path(n);
+    while (int(result.size()) <= limit) {
+        fill(dist.begin(), dist.end(), INF<long long>);
+        dist[0] = 0;
+        for (int k = 1; k < n; ++k) {
+            bool changed = false;
+            for (int i = 0; i < int(edges.size()); ++i) {
+                auto [u, v, cap, cost] = edges[i];
+                if (cap && dist[u] != INF<long long> && dist[u] + cost < dist[v]) {
+                    dist[v] = dist[u] + cost;
+                    path[v] = i;
+                    changed = true;
+                }
+            }
+            if (!changed) break;
+        }
+        if (dist.back() == INF<long long>) break;
+        result.push_back(result.back() + dist.back());
+        for (int v = n - 1; v; v = edges[path[v]].u) {
+            --edges[path[v]].cap;
+            ++edges[path[v] ^ 1].cap;
+        }
+    }
+    return result;
+}
 
 template<class C>
-void check_edges(const PrimalDual<int, C> &mf, int n,
-                 const vector<array<int, 4>> &input, int amount, long long cost) {
+inline void check_edges(const PrimalDual<int, C> &mf, int n,
+                        const vector<array<int, 4>> &input, int amount, long long cost) {
     auto edges = mf.edges();
     assert(edges.size() == input.size());
     vector<int> balance(n);
@@ -31,7 +64,7 @@ void check_edges(const PrimalDual<int, C> &mf, int n,
 }
 
 template<class C = long long>
-void check(int n, const vector<array<int, 4>>& edges) {
+inline void check(int n, const vector<array<int, 4>>& edges) {
     int total = 0;
     for (auto e : edges) total += e[2];
     vector<long long> best(total + 1, INF<long long>);
@@ -55,16 +88,8 @@ void check(int n, const vector<array<int, 4>>& edges) {
     enumerate(enumerate, 0, 0);
     int maximum = total;
     while (best[maximum] == INF<long long>) --maximum;
-    MinimumCostBFlow<int, long long> bflow(n);
-    for (auto [u, v, cap, cost] : edges) bflow.add_edge(u, v, 0, cap, cost);
-    for (int amount = 0; amount <= maximum + 1; ++amount) {
-        auto fixed = bflow;
-        fixed.add_supply(0, amount);
-        fixed.add_demand(n - 1, amount);
-        auto [feasible, cost] = fixed.solve();
-        assert(feasible == (amount <= maximum));
-        if (feasible) assert(cost == best[amount]);
-    }
+    auto by_unit = unit_costs(n, edges, maximum + 1);
+    assert(int(by_unit.size()) == maximum + 1 && equal(by_unit.begin(), by_unit.end(), best.begin()));
     PrimalDual<int, C> graph(n);
     for (int id = 0; id < int(edges.size()); ++id) {
         auto [u, v, cap, cost] = edges[id];
@@ -110,7 +135,62 @@ void check(int n, const vector<array<int, 4>>& edges) {
     check_edges(unlimited, n, edges, result.first, result.second);
 }
 
+template<class C>
+inline void check_limits() {
+    constexpr C hi = numeric_limits<C>::max(), lo = numeric_limits<C>::lowest();
+    PrimalDual<int, C> parallel(4);
+    parallel.add_edge(0, 1, 1, -hi);
+    parallel.add_edge(0, 1, 1, hi);
+    parallel.add_edge(2, 3, 1, hi);
+    for (int i = 0; i < 16; ++i) parallel.add_edge(0, 1, 0, 1);
+    auto curve = parallel.slope(0, 1, 2);
+    assert((curve == vector<pair<int, C>>{{0, 0}, {1, -hi}, {2, 0}}));
+    auto independent = parallel.flow(2, 3, 1);
+    assert((independent == pair<int, C>{1, hi}));
+    auto undo = parallel.flow(1, 0, 2);
+    assert((undo == pair<int, C>{2, 0}));
+
+    PrimalDual<int, C> chain(3);
+    chain.add_edge(0, 1, 1, -hi);
+    chain.add_edge(1, 2, 1, -1);
+    auto minimum = chain.flow(0, 2, 1);
+    assert((minimum == pair<int, C>{1, lo}));
+
+    PrimalDual<int, C> added(4);
+    added.add_edge(0, 1, 1, 10);
+    auto first = added.flow(0, 1, 1);
+    added.add_edge(0, 3, 1, 10);
+    added.add_edge(0, 2, 1, 1);
+    added.add_edge(2, 3, 1, 0);
+    auto second = added.flow(0, 3, 1);
+    assert(first.second == 10 && second.second == 1);
+}
+
 int main() {
+    check_limits<int>();
+    check_limits<long long>();
+#if defined(__SIZEOF_INT128__)
+    check_limits<__int128_t>();
+#endif
+    for (int n : {31, 32, 33, 65}) {
+        int t = 2 * n + 1;
+        PrimalDual<int, long long> graph(t + 1);
+        for (int i = 0; i < n; ++i) {
+            graph.add_edge(0, 1 + i, 1, 0);
+            graph.add_edge(1 + n + i, t, 1, 0);
+            for (int j = n - 1; j >= 0; --j)
+                graph.add_edge(1 + i, 1 + n + j, 1, i / 3 + j / 5 - 12);
+        }
+        vector<pair<int, long long>> expected{{0, 0}};
+        long long cost = 0;
+        for (int i = 0; i < n; ++i) {
+            cost += i / 3 + i / 5 - 12;
+            if (i % 3 && i % 5) expected.pop_back();
+            expected.emplace_back(i + 1, cost);
+        }
+        auto curve = graph.slope(0, t);
+        assert(curve == expected);
+    }
     for (int cost : {INF<int> - 600000000, 600000000}) {
         check<int>(2, {{0, 1, 1, -600000000}, {0, 1, 1, cost}});
         check<int>(4, {{0, 1, 1, -600000000}, {0, 1, 1, cost},
@@ -145,7 +225,6 @@ int main() {
         int n = 3 + rng() % 9;
         vector<array<int, 4>> input;
         PrimalDual<int, long long> graph(n);
-        MinimumCostBFlow<int, long long> reference(n);
         vector<int> label(n);
         for (auto& v : label) v = int(rng() % 41) - 20;
         for (int i = 0; i < n * 10; ++i) {
@@ -153,20 +232,13 @@ int main() {
             int cost = int(rng() % 13) + label[v] - label[u];
             input.push_back({u, v, cap, cost});
             graph.add_edge(u, v, cap, cost);
-            reference.add_edge(u, v, 0, cap, cost);
         }
+        auto expected = unit_costs(n, input, 50);
         for (int limit : {1, 2, 5, 50}) {
             auto mf = graph;
             auto [amount, cost] = mf.flow(0, n - 1, limit);
             check_edges(mf, n, input, amount, cost);
-            for (int demand = amount; demand <= min(limit, amount + 1); ++demand) {
-                auto fixed = reference;
-                fixed.add_supply(0, demand);
-                fixed.add_demand(n - 1, demand);
-                auto [ok, value] = fixed.solve();
-                assert(ok == (demand == amount));
-                if (ok) assert(value == cost);
-            }
+            assert(amount == min(limit, int(expected.size()) - 1) && expected[amount] == cost);
         }
     }
     rng.seed(94);
@@ -230,7 +302,8 @@ int main() {
     signed_paths.dijkstra(3);
     assert(signed_paths.min_cost[0] == INF<long long>);
     assert(distance(4) == -3);
-    assert((signed_paths.slope(3, 4).back() == pair<int, long long>{1, -3}));
+    auto signed_curve = signed_paths.slope(3, 4);
+    assert((signed_curve.back() == pair<int, long long>{1, -3}));
     const int length = 50000;
     PrimalDual<int, int> chain(length + 1);
     for (int i = 1; i <= length; ++i) chain.add_edge(i, i - 1, 1, -2);
@@ -252,7 +325,8 @@ int main() {
     wide.add_edge(0, 1, 1, 2 * cost);
     wide.add_edge(1, 3, 1, cost);
     wide.add_edge(2, 1, 1, 0);
-    assert((wide.slope(0, 3) == vector<pair<int, long long>>{{0, 0}, {1, cost}, {2, 4 * cost}}));
+    auto wide_curve = wide.slope(0, 3);
+    assert((wide_curve == vector<pair<int, long long>>{{0, 0}, {1, cost}, {2, 4 * cost}}));
     for (int v = 0; v < 4; ++v) for (auto e : wide.G[v])
         if (e.cap) assert(e.cost + wide.potential[v] - wide.potential[e.to] >= 0);
 
