@@ -8,7 +8,7 @@ using namespace std;
 
 using Rect = array<int, 4>;
 
-void check(const vector<Rect>& rects) {
+inline void check(const vector<Rect>& rects) {
     RectangleUnionBeats beats;
     AreaOfUnionOfRectangles<int, uint64_t> sweep;
     for (auto [l, d, r, u] : rects) {
@@ -82,4 +82,22 @@ int main() {
         nested.push_back({INT_MIN + i, INT_MIN + i, INT_MAX - i, INT_MAX - i});
     }
     check(nested);
+    vector<Rect> strips;
+    for (int i = 0; i < 4096; ++i) {
+        strips.push_back({INT_MIN, 2 * i, INT_MAX, 2 * i + 1});
+        strips.push_back({2 * i, INT_MIN, 2 * i + 1, INT_MAX});
+    }
+    check(strips);
+    RectangleUnionBeats cross;
+    for (auto [l, d, r, u] : strips) cross.add_rectangle(l, d, r, u);
+    uint64_t area = cross.solve();
+    assert(area == 8192 * side - 4096 * 4096);
+    for (int width : {7, 8, 9, 15, 16, 17, 255, 256, 257}) {
+        vector<Rect> ranges;
+        for (int i = 0; i < 4000; ++i) {
+            int x = int(rng() % 300000) - 80000;
+            ranges.push_back({x, i, x + 20000, i + width});
+        }
+        check(ranges);
+    }
 }
