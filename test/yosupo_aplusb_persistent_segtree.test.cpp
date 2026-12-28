@@ -13,14 +13,15 @@ struct Monoid {
 };
 
 template<class M, class F>
-void check_search(const PersistentSegmentTree<M> &seg, int version,
-                  const vector<typename M::T> &a, int end, F cond) {
+inline void check_search(const PersistentSegmentTree<M> &seg, int version,
+                         const vector<typename M::T> &a, int end, F cond) {
     int left = end, right = end;
     auto acc = M::e();
     while(left && cond(M::f(a[left - 1], acc))) acc = M::f(a[--left], acc);
     acc = M::e();
     while(right < int(a.size()) && cond(M::f(acc, a[right]))) acc = M::f(acc, a[right++]);
-    size_t nodes = seg.node.size(), roots = seg.root.size();
+    size_t nodes = seg.node.size(), values = seg.leaf.size();
+    int versions = seg.versions();
     auto before = seg.query(version, 0, seg.n);
     assert(seg.search_left(version, end, cond) == left);
     assert(seg.search_right(version, end, cond) == right);
@@ -28,11 +29,11 @@ void check_search(const PersistentSegmentTree<M> &seg, int version,
         assert(seg.search_left(end, cond) == left);
         assert(seg.search_right(end, cond) == right);
     }
-    assert(seg.node.size() == nodes && seg.root.size() == roots);
+    assert(seg.node.size() == nodes && seg.versions() == versions && seg.leaf.size() == values);
     assert(seg.query(version, 0, seg.n) == before);
 }
 
-void self_check() {
+inline void self_check() {
     PersistentSegmentTree<Monoid> large(1000000000);
     assert(large.node.size() == 1);
     int a = large.set(0, 0, "a");
@@ -61,7 +62,10 @@ void self_check() {
         vector<string> initial(n);
         if (from_array) for (auto &s : initial) s = string(1, 'a' + rng() % 3);
         auto seg = from_array ? PersistentSegmentTree<Monoid>(initial) : PersistentSegmentTree<Monoid>(n);
-        assert(seg.node.size() == (size_t)(from_array && n ? 2 * n - 1 : 1));
+        int groups = 1;
+        while (groups * 4 <= n) groups *= 4;
+        assert(seg.node.size() == 1 + (from_array ? (groups - 1) / 3U : 0U));
+        assert(seg.leaf.size() == 4U + (from_array ? n : 0));
         vector<vector<string>> versions{initial};
         for(int end = 0; end <= n; ++end) check_search(seg, 0, initial, end, empty);
         for (int step = 0; step < 180; ++step) {
@@ -116,7 +120,7 @@ struct Sum {
     static T f(T a, T b) { return a + b; }
 };
 
-void sum_check() {
+inline void sum_check() {
     for (int n : {1'500'000'000, INT_MAX}) {
         PersistentSegmentTree<Sum> seg(n);
         int last = n - 1;
@@ -177,7 +181,7 @@ struct Affine {
     static T f(T x, T y) { return {x.a * y.a, x.b * y.a + y.b}; }
 };
 
-void affine_check() {
+inline void affine_check() {
     mt19937 rng(725);
     for (int n : {1, 2, 3, 8, 11, 32, 65, 129}) {
         vector<Affine::T> initial(n, Affine::e());
@@ -210,27 +214,127 @@ void affine_check() {
     }
 }
 
-void reserve_check() {
+inline void reserve_check() {
     PersistentSegmentTree<Sum> seg(vector<long long>{2, 3, 5}, 12);
     auto cur = seg.root_cursor();
-    assert(seg.node.size() == 5 && seg.node.capacity() >= 12);
+    assert(seg.node.size() == 1 && seg.leaf.size() == 7 && seg.leaf.capacity() >= 16);
     int a = seg.set(0, 1, 8);
     int b = seg.add(0, 2, 4);
     seg.reserve(64);
     seg.reserve(1);
-    assert(seg.node.capacity() >= 64 && seg.versions() == 3);
+    assert(seg.leaf.capacity() >= 67 && seg.versions() == 3);
     assert(cur.all_query() == 10 && seg.split(cur).low.all_query() == 2);
     assert(seg.query(a, 0, 3) == 15 && seg.query(b, 0, 3) == 14);
     int c = seg.add(a, 0, 1);
     assert(seg.query(c, 0, 3) == 16 && seg.query(0, 0, 3) == 10);
     PersistentSegmentTree<Sum> unreserved(65536);
     for (int i = 0; i < 64; ++i) unreserved.add(i * 1023, i + 1);
-    size_t cap = unreserved.node.capacity();
-    assert((cap & (cap - 1)) == 0);
+    assert(unreserved.node.size() == 1 + 64 * 8);
+    assert(unreserved.leaf.size() == 4 + 64);
+    assert(unreserved.all_query() == 64 * 65 / 2);
+    for (int n : {1, 2, 3, 4, 5, 16, 21, 31, 63, 64, 65, 256, 511, 1025}) {
+        int h = 1;
+        for (int i = n - 1; i; i >>= 1) ++h;
+        int q = 2 * n + 1;
+        size_t capacity = size_t(2 * n - 1) + size_t(q) * h;
+        PersistentSegmentTree<Sum> tree(vector<long long>(n, 1), capacity);
+        auto nodes = tree.node.data();
+        auto cells = tree.leaf.data();
+        for (int i = 0; i < q; ++i) tree.add(i % n, 1);
+        assert(tree.node.data() == nodes && tree.leaf.data() == cells);
+        assert(tree.all_query() == n + q && tree.all_query(0) == n);
+        assert(tree.query(INT_MIN, INT_MAX) == n + q);
+    }
+}
+
+inline void version_check() {
+    using Tree = PersistentSegmentTree<Sum>;
+    for (int n : {0, 1, 2, 3, 4, 5, 15, 16, 17}) {
+        for (bool dense : {false, true}) {
+            Tree seg = dense ? Tree(vector<long long>(n, 3)) : Tree(n);
+            auto original = seg.root_cursor();
+            int delta = n ? 1 : 0;
+            long long initial = dense ? 3 * n : 0;
+            for (int i = 1; i <= 100; ++i) {
+                int k = n ? i % n : 0;
+                int v = seg.add(i / 2, k, i);
+                assert(v == i);
+                if (i == 40) seg.reserve(4096);
+                if (i == 80) seg.reserve(1);
+                assert(seg.versions() == i + 1 && seg.latest_version() == i);
+            }
+            assert(original.all_query() == initial);
+            for (int v = 0; v <= 100; ++v) {
+                long long expected = initial;
+                for (int i = v; i; i /= 2) expected += i * delta;
+                assert(seg.all_query(v) == expected && seg.root_cursor(v).all_query() == expected);
+                assert(seg.query(v, 0, n) == expected);
+            }
+            if (!n) assert(seg.node.size() == 1 && seg.leaf.size() == 4);
+        }
+    }
+}
+
+inline void cursor_check() {
+    mt19937 rng(901);
+    for (int n : {0, 1, 2, 3, 4, 5, 7, 9, 15, 16, 17, 34, 63, 64, 65, 251, 1025}) {
+        vector<string> words(n);
+        for (auto& w : words) w = char('a' + rng() % 26);
+        PersistentSegmentTree<Monoid> tree(words);
+        auto original = tree.root_cursor();
+        auto saved = original;
+        for (int i = 0; i < n; ++i) {
+            tree.add(i, "x");
+            if (!saved.is_leaf()) saved = tree.split(saved).high;
+        }
+        tree.reserve(10000);
+        if (n) assert(saved.index() == n - 1 && saved.all_query() == words.back());
+        auto visit = [&](auto&& self, auto cur, int t) -> void {
+            auto [l, r] = cur.range();
+            string expected;
+            for (int i = l; i < r; ++i) expected += words[i] + (i < t ? "x" : "");
+            assert(cur.all_query() == expected);
+            if (r - l < 2) return;
+            auto [low, high] = tree.split(cur);
+            assert(low.range() == make_pair(l, l + (r - l) / 2));
+            assert(high.range() == make_pair(l + (r - l) / 2, r));
+            self(self, low, t);
+            self(self, high, t);
+        };
+        visit(visit, original, 0);
+        visit(visit, tree.root_cursor(n / 2), n / 2);
+        visit(visit, tree.root_cursor(), n);
+    }
+}
+
+struct Minimum {
+    struct T {
+        int value;
+        explicit T(int value) : value(value) {}
+    };
+    static T f(const T& a, const T& b) { return T(min(a.value, b.value)); }
+    static T e() { return T(INT_MAX); }
+};
+
+inline void non_default_check() {
+    PersistentSegmentTree<Minimum> tree(67);
+    int x = tree.add(3, Minimum::T(12));
+    int y = tree.set(19, Minimum::T(1));
+    for (int i = 0; i < 256; ++i) tree.set(0, i % 67, Minimum::T(i));
+    assert(tree.query(0, 0, 67).value == INT_MAX);
+    assert(tree.query(x, 0, 67).value == 12);
+    assert(tree.query(y, 3, 19).value == 12);
+    assert(tree.query(y, 4, 20).value == 1);
+    auto cond = [](const Minimum::T& v) { return v.value >= 5; };
+    assert(tree.search_right(y, 2, cond) == 19);
+    assert(tree.search_left(y, 60, cond) == 20);
 }
 
 int main() {
+    non_default_check();
+    cursor_check();
     reserve_check();
+    version_check();
     affine_check();
     self_check();
     sum_check();
