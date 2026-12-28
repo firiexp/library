@@ -9,8 +9,8 @@ using Tree = KDTree<long long>;
 using Point = Tree::Point;
 using Distance = Tree::Distance;
 
-void check(const vector<Point>& points, long long x, long long y, Distance radius_squared,
-           long long l, long long d, long long r, long long u) {
+inline void check(const vector<Point>& points, long long x, long long y, Distance radius_squared,
+                  long long l, long long d, long long r, long long u) {
     Tree tree(points);
     long long expected_sum = 0;
     vector<int> expected_ids, ids, rectangle_ids;
@@ -52,7 +52,8 @@ struct Weight {
 };
 
 int main() {
-    constexpr long long low = -(1LL << 62), high = (1LL << 62) - 1;
+    constexpr int shift = (numeric_limits<Distance>::digits - 3) / 2;
+    constexpr long long low = -(1LL << shift), high = (1LL << shift) - 1;
     Distance span = Distance(high) - low;
     check({}, 0, 0, 0, -1, -1, 1, 1);
     vector<Point> corners{{low, low, 1}, {high, high, 2}, {high, high, -3}, {low, high, 9}};
@@ -103,8 +104,91 @@ int main() {
     for (int t = 0; t < 500; ++t) {
         vector<Point> points(1 + wide() % 40);
         for (auto& p : points) p = {coord(wide), coord(wide), 1};
-        Distance radius = Distance(wide() >> 1) << 64 | wide();
+        Distance radius = wide() >> 1;
+#if defined(__SIZEOF_INT128__)
+        radius = (radius << 64) | wide();
+#endif
         check(points, coord(wide), coord(wide), radius, lo, lo, hi, hi);
+    }
+
+    Tree balance({{0, 0, hi}, {1, 0, 1}, {2, 0, -1}});
+    assert(balance.sum(0, 0, 3, 1) == hi);
+    assert(balance.sum(1, 0, 3, 1) == 0);
+#if defined(__SIZEOF_INT128__)
+    using I = __int128_t;
+    constexpr I mx = numeric_limits<I>::max(), mn = numeric_limits<I>::lowest();
+    KDTree<I> wide_sum({{0, 0, mx}, {1, 0, 1}, {2, 0, -1}, {3, 0, mn}, {4, 0, -1}, {5, 0, 1}});
+    assert(wide_sum.sum(0, 0, 3, 1) == mx);
+    assert(wide_sum.sum(3, 0, 6, 1) == mn);
+    assert(wide_sum.sum(0, 0, 6, 1) == -1);
+#endif
+
+    for (int n : {8, 31, 32, 33, 64, 65, 511, 512, 513, 4095, 4096, 4097, 32771}) {
+        vector<Point> a(n);
+        for (int i = 0; i < n; ++i) {
+            long long x = i % 3 == 0 ? coord(wide) : values[wide() % values.size()];
+            long long y = i % 2 ? coord(wide) : (long long)(wide() % 31);
+            a[i] = {x, y, (long long)(wide() % 201) - 100};
+        }
+        Tree tree(a);
+        for (int j = 0; j < 90; ++j) {
+            long long l = coord(wide), d = coord(wide), r = coord(wide), u = coord(wide);
+            if (l > r) swap(l, r);
+            if (d > u) swap(d, u);
+            if (j % 3 == 0) l = lo, r = hi;
+            if (j % 3 == 1) d = 0, u = 31;
+            long long expected = 0;
+            vector<int> list, actual;
+            for (int i = 0; i < n; ++i) {
+                if (l <= a[i].x && a[i].x < r && d <= a[i].y && a[i].y < u) {
+                    expected += a[i].w;
+                    list.push_back(i);
+                }
+            }
+            assert(tree.sum(l, d, r, u) == expected);
+            tree.enumerate_rectangle(l, d, r, u, [&](int i) { actual.push_back(i); });
+            sort(actual.begin(), actual.end());
+            assert(list == actual);
+        }
+    }
+    for (long long edge : {(1LL << 31) - 1, 1LL << 31, 1LL << 32, hi}) {
+        vector<Point> a;
+        for (int i = 0; i < 80; ++i) a.push_back({-edge + i, edge - 2 * i, i});
+        check(a, 0, 0, numeric_limits<Distance>::max(), -edge, -edge, edge, edge);
+    }
+    for (long long edge : {(1LL << 31) - 1, 1LL << 31, (1LL << 32) + 1}) {
+        for (int j = 0; j < 32; ++j) {
+            vector<Point> a(32, {hi - edge, lo + edge, 1});
+            a[j].x += 2;
+            check(a, hi, lo, numeric_limits<Distance>::max(), lo, lo, hi, hi);
+        }
+    }
+
+    for (long long width : {(1LL << 31) - 1, 1LL << 31, (1LL << 32) - 2, (1LL << 32) - 1, 1LL << 32}) {
+        for (long long dx : {width, width / 2}) {
+            vector<Point> a{{lo, hi, -3}, {lo + dx, hi - width, 7}};
+            auto next = [&](long long bound) { return (long long)(wide() % (bound + 1)); };
+            for (int i = 0; i < 1079; ++i)
+                a.push_back({lo + next(dx), hi - next(width), next(62) - 31});
+            long long x = lo + dx / 2, y = hi - width / 2;
+            check(a, x, y, numeric_limits<Distance>::max(), lo, y, hi, hi);
+            check(a, hi, lo, 1, x, lo, lo + dx, hi);
+            Tree tree(a);
+            for (int i = 0; i < 96; ++i) {
+                long long l = lo + next(dx), r = lo + next(dx);
+                long long d = hi - next(width), u = hi - next(width);
+                if (l > r) swap(l, r);
+                if (d > u) swap(d, u);
+                if (i & 1) r = hi;
+                if (i & 2) d = lo;
+                long long sum = 0;
+                for (auto p : a)
+                    if (l <= p.x && p.x < r && d <= p.y && p.y < u) sum += p.w;
+                assert(tree.sum(l, d, r, u) == sum);
+            }
+            assert(tree.sum(lo + dx + 1, lo, hi, hi) == 0);
+            assert(tree.sum(lo, lo, hi, hi - width) == 0);
+        }
     }
 
     mt19937 rng(745);
