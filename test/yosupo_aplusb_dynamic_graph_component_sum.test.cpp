@@ -6,7 +6,7 @@ using namespace std;
 #include "../util/basic/fastio.cpp"
 #include "../graph/dynamic/dynamic_graph_vertex_add_component_sum.cpp"
 
-void check(int n, int q, int mode, mt19937 &rng) {
+inline void check(int n, int q, int mode, mt19937 &rng) {
     vector<long long> values(n);
     for (auto &x : values) x = (int)(rng() % 21) - 10;
     DynamicGraphVertexAddComponentSum solver(values, q);
@@ -64,7 +64,56 @@ void check(int n, int q, int mode, mt19937 &rng) {
     assert(solver.solve() == expected);
 }
 
+inline void check_groups(int groups) {
+    DynamicGraphVertexAddComponentSum<> graph({0, 7, 3}, 8 * groups + 2);
+    vector<long long> expected;
+    long long value = 0;
+    for (int t = 0; t < groups; ++t) {
+        graph.add_vertex(0, 2);
+        value += 2;
+        graph.add_edge(1, 2);
+        graph.erase_edge(2, 1);
+        if (t % 2 == 0) graph.add_edge(0, 1);
+        else graph.erase_edge(1, 0);
+        graph.add_component_query(0);
+        expected.push_back(value + (t % 2 == 0 ? 7 : 0));
+        graph.add_vertex(0, -3);
+        value -= 3;
+        graph.add_component_query(1);
+        graph.add_component_query(2);
+        expected.push_back(7 + (t % 2 == 0 ? value : 0));
+        expected.push_back(3);
+    }
+    graph.add_edge(1, 2);
+    graph.add_vertex(2, 8);
+    assert(graph.solve() == expected);
+    assert(graph.solve() == expected);
+}
+
+inline void check_widths() {
+    DynamicGraphVertexAddComponentSum<signed char> tiny({120, 127, -127}, 9);
+    tiny.add_edge(0, 1);
+    tiny.add_edge(1, 2);
+    tiny.add_component_query(2);
+    tiny.add_vertex(0, 7);
+    tiny.add_component_query(1);
+    tiny.erase_edge(1, 0);
+    tiny.add_component_query(0);
+    tiny.add_component_query(2);
+    tiny.add_vertex(2, 3);
+    assert(tiny.solve() == vector<signed char>({120, 127, 127, 0}));
+
+    RollbackUnionFindComponentSum<unsigned long long> uf(2, {ULLONG_MAX, 2});
+    uf.unite(0, 1);
+    assert(uf.get_sum(0) == 1);
+    uf.add_value(1, 4);
+    uf.rollback(0);
+    assert(uf.get_sum(0) == ULLONG_MAX && uf.get_sum(1) == 6);
+}
+
 int main() {
+    for (int groups : {0, 1, 2, 3, 7, 8, 9, 255, 256, 257, 4097}) check_groups(groups);
+    check_widths();
     DynamicGraphVertexAddComponentSum parallel({1, 2}, 10);
     parallel.add_edge(0, 1);
     parallel.add_edge(1, 0);
@@ -123,6 +172,7 @@ int main() {
     uf.rollback(snapshot);
     assert(uf.get_sum(0) == lo && uf.get_sum(1) == 0 && uf.get_sum(2) == 1);
 
+#if defined(__SIZEOF_INT128__)
     using Wide = __int128;
     Wide large = Wide(1) << 90;
     DynamicGraphVertexAddComponentSum<Wide> wide({large, -large}, 8);
@@ -138,4 +188,5 @@ int main() {
     vector<Wide> sums{large, -large, -2 * large, 2 * large};
     assert(wide.solve() == sums);
     assert(wide.solve() == sums);
+#endif
 }
