@@ -19,21 +19,30 @@ inline Word load_word(const Word *src, const Word *other, int i) {
     return src[i];
 }
 
+inline int ones(Word x) {
+#if defined(__GNUC__) || defined(__clang__)
+    return __builtin_popcountll(x);
+#else
+    int n = 0;
+    for (; x; x &= x - 1) ++n;
+    return n;
+#endif
+}
+
 template<Operation Op = Operation::Identity>
-__attribute__((always_inline)) inline int count_scalar(const Word *src, int m, const Word *other = nullptr) {
+#if defined(__GNUC__) || defined(__clang__)
+__attribute__((always_inline))
+#endif
+inline int count_scalar(const Word *src, int m, const Word *other = nullptr) {
     int result = 0;
-    int i = 0;
-    for (; i + 4 <= m; i += 4) {
-        result += __builtin_popcountll(load_word<Op>(src, other, i))
-                + __builtin_popcountll(load_word<Op>(src, other, i + 1))
-                + __builtin_popcountll(load_word<Op>(src, other, i + 2))
-                + __builtin_popcountll(load_word<Op>(src, other, i + 3));
-    }
-    for (; i < m; ++i) result += __builtin_popcountll(load_word<Op>(src, other, i));
+#if defined(__GNUC__) || defined(__clang__)
+#pragma GCC unroll 4
+#endif
+    for (int i = 0; i < m; ++i) result += ones(load_word<Op>(src, other, i));
     return result;
 }
 
-#if FIRIEXP_HAS_X86_SIMD
+#if FIRIEXP_HAS_X86_SIMD && (defined(__GNUC__) || defined(__clang__))
 template<Operation Op = Operation::Identity>
 __attribute__((target("popcnt"))) inline int count_popcnt(const Word *src, int m, const Word *other = nullptr) {
     return count_scalar<Op>(src, m, other);

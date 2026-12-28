@@ -6,41 +6,31 @@
 
 namespace dynamic_bitset_detail {
 using Word = unsigned long long;
-constexpr int avx2_threshold_words = 8;
+inline constexpr int avx2_threshold_words = 8;
 
-constexpr int word_count(int n) {
+inline constexpr int word_count(int n) {
+    assert(n >= 0);
     return (n + 63LL) / 64;
 }
 
-#if FIRIEXP_HAS_X86_SIMD
-__attribute__((target("avx2"))) inline void and_assign_avx2(Word *dst, const Word *src, int m) {
+#if FIRIEXP_HAS_X86_SIMD && (defined(__GNUC__) || defined(__clang__))
+template<char Op>
+__attribute__((target("avx2"))) inline void combine(Word *dst, const Word *src, int m) {
     int i = 0;
+#pragma GCC unroll 2
     for (; i + 4 <= m; i += 4) {
-        __m256i x = _mm256_loadu_si256((const __m256i *)(dst + i));
-        __m256i y = _mm256_loadu_si256((const __m256i *)(src + i));
-        _mm256_storeu_si256((__m256i *)(dst + i), _mm256_and_si256(x, y));
+        auto x = _mm256_loadu_si256((const __m256i *)(dst + i));
+        auto y = _mm256_loadu_si256((const __m256i *)(src + i));
+        if constexpr (Op == '&') x = _mm256_and_si256(x, y);
+        if constexpr (Op == '|') x = _mm256_or_si256(x, y);
+        if constexpr (Op == '^') x = _mm256_xor_si256(x, y);
+        _mm256_storeu_si256((__m256i *)(dst + i), x);
     }
-    for (; i < m; ++i) dst[i] &= src[i];
-}
-
-__attribute__((target("avx2"))) inline void or_assign_avx2(Word *dst, const Word *src, int m) {
-    int i = 0;
-    for (; i + 4 <= m; i += 4) {
-        __m256i x = _mm256_loadu_si256((const __m256i *)(dst + i));
-        __m256i y = _mm256_loadu_si256((const __m256i *)(src + i));
-        _mm256_storeu_si256((__m256i *)(dst + i), _mm256_or_si256(x, y));
+    for (; i < m; ++i) {
+        if constexpr (Op == '&') dst[i] &= src[i];
+        if constexpr (Op == '|') dst[i] |= src[i];
+        if constexpr (Op == '^') dst[i] ^= src[i];
     }
-    for (; i < m; ++i) dst[i] |= src[i];
-}
-
-__attribute__((target("avx2"))) inline void xor_assign_avx2(Word *dst, const Word *src, int m) {
-    int i = 0;
-    for (; i + 4 <= m; i += 4) {
-        __m256i x = _mm256_loadu_si256((const __m256i *)(dst + i));
-        __m256i y = _mm256_loadu_si256((const __m256i *)(src + i));
-        _mm256_storeu_si256((__m256i *)(dst + i), _mm256_xor_si256(x, y));
-    }
-    for (; i < m; ++i) dst[i] ^= src[i];
 }
 
 __attribute__((target("avx2"))) inline bool all_full_words_avx2(const Word *src, int m) {
@@ -56,12 +46,12 @@ __attribute__((target("avx2"))) inline bool all_full_words_avx2(const Word *src,
     }
     return true;
 }
+#endif
 
 inline bool has_avx2() {
     return FIRIEXP_SIMD_HAS_AVX2();
 }
-#endif
-}  // namespace dynamic_bitset_detail
+}
 
 namespace matrix_mod2_detail { struct BitsetAccess; }
 
@@ -74,14 +64,52 @@ class DynamicBitset {
     int n;
     vector<Word> a;
 
-    static int popcount(Word x) {
-        return __builtin_popcountll(x);
-    }
     static int ctz(Word x) {
+#if defined(__GNUC__) || defined(__clang__)
         return __builtin_ctzll(x);
+#else
+        return bitset_count_detail::ones((x & -x) - 1);
+#endif
     }
+
     static int clz(Word x) {
+#if defined(__GNUC__) || defined(__clang__)
         return __builtin_clzll(x);
+#else
+        int bits = 0;
+        for (; x; x >>= 1) ++bits;
+        return B - bits;
+#endif
+    }
+
+    template<bitset_count_detail::Operation Op>
+    int count_words(const Word *other) const {
+        using namespace bitset_count_detail;
+        int m = int(a.size());
+#if FIRIEXP_HAS_X86_SIMD
+        if (m >= popcnt_threshold_words) return count_dispatched<Op>(a.data(), m, other);
+#endif
+        return count_scalar<Op>(a.data(), m, other);
+    }
+
+    template<char Op>
+    DynamicBitset &combine(const DynamicBitset &r, int first) {
+        int m = int(a.size());
+        assert(n == r.n && 0 <= first && first <= m);
+        Word *p = a.data();
+        const Word *q = r.a.data();
+#if FIRIEXP_HAS_X86_SIMD
+        if (m - first >= dynamic_bitset_detail::avx2_threshold_words && dynamic_bitset_detail::has_avx2()) {
+            dynamic_bitset_detail::combine<Op>(p + first, q + first, m - first);
+            return *this;
+        }
+#endif
+        for (int i = first; i < m; ++i) {
+            if constexpr (Op == '&') p[i] &= q[i];
+            if constexpr (Op == '|') p[i] |= q[i];
+            if constexpr (Op == '^') p[i] ^= q[i];
+        }
+        return *this;
     }
 
     Word tail_mask() const {
@@ -109,6 +137,67 @@ class DynamicBitset {
         apply(a[last], high);
     }
 
+    template<bool Left, char Op>
+    DynamicBitset &shift(int s) {
+        if (s <= 0) {
+            if constexpr (Op == '^') reset();
+            return *this;
+        }
+        if (s >= n) {
+            if constexpr (Op == '=') reset();
+            return *this;
+        }
+        int words = int(a.size()), block = s >> 6, rem = s & 63;
+        int len = words - block;
+        if constexpr (Op == '=' && Left) {
+            if (s == 1 && (words < 32 || !dynamic_bitset_detail::has_avx2())) {
+                Word carry = 0;
+                for (Word &v : a) {
+                    Word next = v >> (B - 1);
+                    v = (v << 1) | carry;
+                    carry = next;
+                }
+                normalize();
+                return *this;
+            }
+        }
+#if FIRIEXP_HAS_X86_SIMD
+        using bitset_shift_detail::Operation;
+        constexpr auto op = Op == '=' ? Operation::Assign : Op == '|' ? Operation::Or : Operation::Xor;
+        if (rem && len >= bitset_shift_detail::threshold_words && dynamic_bitset_detail::has_avx2()) {
+            bitset_shift_detail::shift<Left, op>(a.data(), words, block, rem);
+            if constexpr (Left) normalize();
+            return *this;
+        }
+#endif
+        auto store = [](Word &to, Word x) {
+            if constexpr (Op == '=') to = x;
+            if constexpr (Op == '|') to |= x;
+            if constexpr (Op == '^') to ^= x;
+        };
+        Word *dst = a.data() + (Left ? block : 0);
+        const Word *src = a.data() + (Left ? 0 : block);
+        if (!rem) {
+            if constexpr (Op == '=') memmove(dst, src, sizeof(Word) * len);
+            else if constexpr (Left) {
+                for (int i = len - 1; i >= 0; --i) store(dst[i], src[i]);
+            } else {
+                for (int i = 0; i < len; ++i) store(dst[i], src[i]);
+            }
+        } else if constexpr (Left) {
+            for (int i = len - 1; i > 0; --i)
+                store(dst[i], (src[i] << rem) | (src[i - 1] >> (B - rem)));
+            store(dst[0], src[0] << rem);
+        } else {
+            for (int i = 0; i + 1 < len; ++i)
+                store(dst[i], (src[i] >> rem) | (src[i + 1] << (B - rem)));
+            store(dst[len - 1], src[len - 1] >> rem);
+        }
+        if constexpr (Op == '=') fill_n(a.data() + (Left ? 0 : len), block, 0);
+        if constexpr (Left) normalize();
+        return *this;
+    }
+
 public:
     DynamicBitset() : n(0) {}
     explicit DynamicBitset(int n, bool x = false) : n(n), a(dynamic_bitset_detail::word_count(n), x ? ~0ULL : 0ULL) {
@@ -132,6 +221,11 @@ public:
         normalize();
     }
 
+    Word word(int i) const {
+        assert(0 <= i && i < int(a.size()));
+        return a[i];
+    }
+
     bool test(int k) const {
         return (a[k >> 6] >> (k & 63)) & 1ULL;
     }
@@ -144,9 +238,15 @@ public:
     void flip(int k) {
         a[k >> 6] ^= 1ULL << (k & 63);
     }
+#if defined(__GNUC__) || defined(__clang__)
+    __attribute__((always_inline))
+#endif
     void assign(int k, bool x) {
-        if (x) set(k);
-        else reset(k);
+        assert(0 <= k && k < n);
+        Word mask = 1ULL << (k & 63);
+        Word &w = a[k >> 6];
+        Word diff = w ^ -Word(x);
+        if (diff) w ^= diff & mask;
     }
 
     void set(int l, int r) {
@@ -190,63 +290,19 @@ public:
         return p[m - 1] == tail_mask();
     }
     int count() const {
-        const Word *p = a.data();
-        int m = (int)a.size();
-        if (m <= 1) return m ? popcount(p[0]) : 0;
-#if FIRIEXP_HAS_X86_SIMD
-        if (m >= bitset_count_detail::popcnt_threshold_words) {
-            return bitset_count_detail::count_dispatched(p, m);
-        }
-#endif
-        int res = 0;
-        int i = 0;
-        for (; i + 4 <= m; i += 4) {
-            res += popcount(p[i + 0]) + popcount(p[i + 1]) + popcount(p[i + 2]) + popcount(p[i + 3]);
-        }
-        for (; i < m; ++i) res += popcount(p[i]);
-        return res;
+        return count_words<bitset_count_detail::Operation::Identity>(nullptr);
     }
-
     int count_and(const DynamicBitset &other) const {
-        const Word *p = a.data(), *q = other.a.data();
-        int m = (int)a.size();
-        if (m <= 1) return m ? popcount(p[0] & q[0]) : 0;
-#if FIRIEXP_HAS_X86_SIMD
-        if (m >= bitset_count_detail::popcnt_threshold_words) {
-            return bitset_count_detail::count_dispatched<bitset_count_detail::Operation::And>(p, m, q);
-        }
-#endif
-        int res = 0;
-        int i = 0;
-        for (; i + 4 <= m; i += 4) {
-            res += popcount(p[i] & q[i]) + popcount(p[i + 1] & q[i + 1])
-                 + popcount(p[i + 2] & q[i + 2]) + popcount(p[i + 3] & q[i + 3]);
-        }
-        for (; i < m; ++i) res += popcount(p[i] & q[i]);
-        return res;
+        assert(n == other.n);
+        return count_words<bitset_count_detail::Operation::And>(other.a.data());
     }
-
     int count_xor(const DynamicBitset &other) const {
-        if (this == &other) return 0;
-        const Word *p = a.data(), *q = other.a.data();
-        int m = (int)a.size();
-        if (m <= 1) return m ? popcount(p[0] ^ q[0]) : 0;
-#if FIRIEXP_HAS_X86_SIMD
-        if (m >= bitset_count_detail::popcnt_threshold_words) {
-            return bitset_count_detail::count_dispatched<bitset_count_detail::Operation::Xor>(p, m, q);
-        }
-#endif
-        int res = 0;
-        int i = 0;
-        for (; i + 4 <= m; i += 4) {
-            res += popcount(p[i] ^ q[i]) + popcount(p[i + 1] ^ q[i + 1])
-                 + popcount(p[i + 2] ^ q[i + 2]) + popcount(p[i + 3] ^ q[i + 3]);
-        }
-        for (; i < m; ++i) res += popcount(p[i] ^ q[i]);
-        return res;
+        assert(n == other.n);
+        return count_words<bitset_count_detail::Operation::Xor>(other.a.data());
     }
 
     bool intersects(const DynamicBitset &other) const {
+        assert(n == other.n);
         const Word *p = a.data(), *q = other.a.data();
         int m = (int)a.size();
 #if FIRIEXP_HAS_X86_SIMD
@@ -303,45 +359,10 @@ public:
         return -1;
     }
 
-    DynamicBitset &operator&=(const DynamicBitset &r) {
-        Word *p = a.data();
-        const Word *q = r.a.data();
-        int m = (int)a.size();
-#if FIRIEXP_HAS_X86_SIMD
-        if (m >= dynamic_bitset_detail::avx2_threshold_words && dynamic_bitset_detail::has_avx2()) {
-            dynamic_bitset_detail::and_assign_avx2(p, q, m);
-            return *this;
-        }
-#endif
-        for (int i = 0; i < m; ++i) p[i] &= q[i];
-        return *this;
-    }
-    DynamicBitset &operator|=(const DynamicBitset &r) {
-        Word *p = a.data();
-        const Word *q = r.a.data();
-        int m = (int)a.size();
-#if FIRIEXP_HAS_X86_SIMD
-        if (m >= dynamic_bitset_detail::avx2_threshold_words && dynamic_bitset_detail::has_avx2()) {
-            dynamic_bitset_detail::or_assign_avx2(p, q, m);
-            return *this;
-        }
-#endif
-        for (int i = 0; i < m; ++i) p[i] |= q[i];
-        return *this;
-    }
+    DynamicBitset &operator&=(const DynamicBitset &r) { return combine<'&'>(r, 0); }
+    DynamicBitset &operator|=(const DynamicBitset &r) { return combine<'|'>(r, 0); }
     DynamicBitset &xor_from_word(const DynamicBitset &r, int first_word) {
-        Word *p = a.data();
-        const Word *q = r.a.data();
-        int m = (int)a.size();
-        assert(n == r.n && 0 <= first_word && first_word <= m);
-#if FIRIEXP_HAS_X86_SIMD
-        if (m - first_word >= dynamic_bitset_detail::avx2_threshold_words && dynamic_bitset_detail::has_avx2()) {
-            dynamic_bitset_detail::xor_assign_avx2(p + first_word, q + first_word, m - first_word);
-            return *this;
-        }
-#endif
-        for (int i = first_word; i < m; ++i) p[i] ^= q[i];
-        return *this;
+        return combine<'^'>(r, first_word);
     }
     DynamicBitset &operator^=(const DynamicBitset &r) {
         return xor_from_word(r, 0);
@@ -351,198 +372,12 @@ public:
     friend DynamicBitset operator|(DynamicBitset l, const DynamicBitset &r) { l |= r; return l; }
     friend DynamicBitset operator^(DynamicBitset l, const DynamicBitset &r) { l ^= r; return l; }
 
-    DynamicBitset &operator<<=(int s) {
-        if (s <= 0 || n == 0) return *this;
-        if (s >= n) {
-            reset();
-            return *this;
-        }
-#if FIRIEXP_HAS_X86_SIMD
-        if ((s & 63) && (int)a.size() - (s >> 6) >= bitset_shift_detail::assign_threshold_words &&
-            dynamic_bitset_detail::has_avx2()) {
-            bitset_shift_detail::shift<true, bitset_shift_detail::Operation::Assign>(
-                a.data(), (int)a.size(), s >> 6, s & 63);
-            normalize();
-            return *this;
-        }
-#endif
-        if (s == 1) {
-            Word carry = 0;
-            for (int i = 0; i < (int)a.size(); ++i) {
-                Word next = a[i] >> (B - 1);
-                a[i] = (a[i] << 1) | carry;
-                carry = next;
-            }
-            normalize();
-            return *this;
-        }
-        int m = (int)a.size();
-        int block = s >> 6;
-        int rem = s & 63;
-        if (rem == 0) {
-            memmove(a.data() + block, a.data(), sizeof(Word) * (m - block));
-        } else {
-            for (int i = m - 1; i > block; --i) {
-                a[i] = (a[i - block] << rem) | (a[i - block - 1] >> (B - rem));
-            }
-            a[block] = a[0] << rem;
-        }
-        fill(a.begin(), a.begin() + block, 0);
-        normalize();
-        return *this;
-    }
-    DynamicBitset &operator>>=(int s) {
-        if (s <= 0 || n == 0) return *this;
-        if (s >= n) {
-            reset();
-            return *this;
-        }
-#if FIRIEXP_HAS_X86_SIMD
-        if ((s & 63) && (int)a.size() - (s >> 6) >= bitset_shift_detail::assign_threshold_words &&
-            dynamic_bitset_detail::has_avx2()) {
-            bitset_shift_detail::shift<false, bitset_shift_detail::Operation::Assign>(
-                a.data(), (int)a.size(), s >> 6, s & 63);
-            normalize();
-            return *this;
-        }
-#endif
-        if (s == 1) {
-            int m = (int)a.size();
-            for (int i = 0; i < m; ++i) {
-                Word next = i + 1 < m ? (a[i + 1] << (B - 1)) : 0;
-                a[i] = (a[i] >> 1) | next;
-            }
-            normalize();
-            return *this;
-        }
-        int m = (int)a.size();
-        int block = s >> 6;
-        int rem = s & 63;
-        if (rem == 0) {
-            memmove(a.data(), a.data() + block, sizeof(Word) * (m - block));
-        } else {
-            int last = m - block - 1;
-            for (int i = 0; i < last; ++i) {
-                a[i] = (a[i + block] >> rem) | (a[i + block + 1] << (B - rem));
-            }
-            a[last] = a[m - 1] >> rem;
-        }
-        fill(a.begin() + (m - block), a.end(), 0);
-        normalize();
-        return *this;
-    }
-
-    DynamicBitset &or_shift_left(int s) {
-        if (s <= 0 || s >= n) return *this;
-        int m = (int)a.size();
-        int block = s >> 6;
-        int rem = s & 63;
-#if FIRIEXP_HAS_X86_SIMD
-        if ((rem) && m - (block) >= bitset_shift_detail::threshold_words &&
-            dynamic_bitset_detail::has_avx2()) {
-            bitset_shift_detail::shift<true, bitset_shift_detail::Operation::Or>(
-                a.data(), m, block, rem);
-            normalize();
-            return *this;
-        }
-#endif
-        if (rem == 0) {
-            for (int i = m - 1; i >= block; --i) a[i] |= a[i - block];
-        } else {
-            for (int i = m - 1; i > block; --i) {
-                a[i] |= (a[i - block] << rem) | (a[i - block - 1] >> (B - rem));
-            }
-            a[block] |= a[0] << rem;
-        }
-        normalize();
-        return *this;
-    }
-
-    DynamicBitset &or_shift_right(int s) {
-        if (s <= 0 || s >= n) return *this;
-        int m = (int)a.size();
-        int block = s >> 6;
-        int rem = s & 63;
-#if FIRIEXP_HAS_X86_SIMD
-        if ((rem) && m - (block) >= bitset_shift_detail::threshold_words &&
-            dynamic_bitset_detail::has_avx2()) {
-            bitset_shift_detail::shift<false, bitset_shift_detail::Operation::Or>(
-                a.data(), m, block, rem);
-            normalize();
-            return *this;
-        }
-#endif
-        if (rem == 0) {
-            for (int i = 0; i < m - block; ++i) a[i] |= a[i + block];
-        } else {
-            int last = m - block - 1;
-            for (int i = 0; i < last; ++i) {
-                a[i] |= (a[i + block] >> rem) | (a[i + block + 1] << (B - rem));
-            }
-            a[last] |= a[m - 1] >> rem;
-        }
-        return *this;
-    }
-
-    DynamicBitset &xor_shift_left(int s) {
-        if (s <= 0) {
-            reset();
-            return *this;
-        }
-        if (s >= n) return *this;
-        int m = (int)a.size();
-        int block = s >> 6;
-        int rem = s & 63;
-#if FIRIEXP_HAS_X86_SIMD
-        if ((rem) && m - (block) >= bitset_shift_detail::threshold_words &&
-            dynamic_bitset_detail::has_avx2()) {
-            bitset_shift_detail::shift<true, bitset_shift_detail::Operation::Xor>(
-                a.data(), m, block, rem);
-            normalize();
-            return *this;
-        }
-#endif
-        if (rem == 0) {
-            for (int i = m - 1; i >= block; --i) a[i] ^= a[i - block];
-        } else {
-            for (int i = m - 1; i > block; --i) {
-                a[i] ^= (a[i - block] << rem) | (a[i - block - 1] >> (B - rem));
-            }
-            a[block] ^= a[0] << rem;
-        }
-        normalize();
-        return *this;
-    }
-
-    DynamicBitset &xor_shift_right(int s) {
-        if (s <= 0) {
-            reset();
-            return *this;
-        }
-        if (s >= n) return *this;
-        int m = (int)a.size();
-        int block = s >> 6;
-        int rem = s & 63;
-#if FIRIEXP_HAS_X86_SIMD
-        if ((rem) && m - (block) >= bitset_shift_detail::threshold_words &&
-            dynamic_bitset_detail::has_avx2()) {
-            bitset_shift_detail::shift<false, bitset_shift_detail::Operation::Xor>(
-                a.data(), m, block, rem);
-            normalize();
-            return *this;
-        }
-#endif
-        if (rem == 0) {
-            for (int i = 0; i < m - block; ++i) a[i] ^= a[i + block];
-        } else {
-            int last = m - block - 1;
-            for (int i = 0; i < last; ++i) {
-                a[i] ^= (a[i + block] >> rem) | (a[i + block + 1] << (B - rem));
-            }
-            a[last] ^= a[m - 1] >> rem;
-        }
-        return *this;
-    }
+    DynamicBitset &operator<<=(int s) { return shift<true, '='>(s); }
+    DynamicBitset &operator>>=(int s) { return shift<false, '='>(s); }
+    DynamicBitset &or_shift_left(int s) { return shift<true, '|'>(s); }
+    DynamicBitset &or_shift_right(int s) { return shift<false, '|'>(s); }
+    DynamicBitset &xor_shift_left(int s) { return shift<true, '^'>(s); }
+    DynamicBitset &xor_shift_right(int s) { return shift<false, '^'>(s); }
 
     friend DynamicBitset operator<<(DynamicBitset l, int s) { l <<= s; return l; }
     friend DynamicBitset operator>>(DynamicBitset l, int s) { l >>= s; return l; }

@@ -14,7 +14,7 @@ documentation_of: //datastructure/bitset/bitset_count.cpp
 - AVX2 が使え、ワード数が $128$ 以上なら、各バイトの bit 数を表引きで求める。
 - それ以外は POPCNT で数える。
 
-SIMD で処理した後の端数も POPCNT で数える。短い配列や POPCNT が使えない環境では、各 bitset のスカラ処理を使う。
+SIMD で処理した後の端数も POPCNT で数える。短い配列や POPCNT が使えない環境ではスカラ処理で数える。
 共通 bit の個数は読み込んだワードの AND、Hamming 距離は XOR の結果を数える。どちらも一時配列を作らない。
 交差判定では $8$ ワード以上で AVX2 が使える場合に SIMD を使い、共通 bit を見つけた時点で返す。
 ワード数を $W$ とすると、集計時間は $O(W)$、追加領域は $O(1)$。
