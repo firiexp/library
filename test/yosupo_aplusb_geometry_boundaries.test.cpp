@@ -7,7 +7,7 @@ using namespace std;
 #include "../geometry/point_set/area_of_union_of_rectangles.cpp"
 #include "../graph/spanning_tree/manhattanmst.cpp"
 
-void reflection_check() {
+inline void reflection_check() {
     vector<Segment> segments(2);
     vector<Line> lines(1);
     vector<Circle> circles(1);
@@ -28,7 +28,7 @@ void reflection_check() {
     assert(real(complex<double>(2, 3)) == 2);
 }
 
-void hull_check() {
+inline void hull_check() {
     auto check = [](Polygon input, const Polygon &expected) {
         auto actual = convex_hull(input);
         assert(actual.size() == expected.size());
@@ -57,7 +57,7 @@ void hull_check() {
     }
 }
 
-void circle_polygon_area_check() {
+inline void circle_polygon_area_check() {
     const long double pi_ref = acosl(-1);
     for (double r : {1e-6, 1.0, 2e6, 1e8}) {
         Point center(3 * r, -2 * r);
@@ -87,7 +87,7 @@ void circle_polygon_area_check() {
     }
 }
 
-void polygon_ray_check() {
+inline void polygon_ray_check() {
     Polygon pentagon{Point(0, -5), Point(10, -5), Point(12, 0), Point(10, 5), Point(0, 5)};
     for (int order = 0; order < 2; ++order) {
         for (double y : {-EPS, 0.0, EPS}) {
@@ -107,7 +107,7 @@ void polygon_ray_check() {
     }
 }
 
-void segment_distance_boundary_check() {
+inline void segment_distance_boundary_check() {
     for (double length : {1e-12, 9e-6, 1.0}) {
         Segment s(Point(), Point(length, 0));
         for (int order = 0; order < 2; ++order) {
@@ -134,7 +134,7 @@ void segment_distance_boundary_check() {
     assert(distance(Segment(Point(), Point()), Point(3, 4)) == 5);
 }
 
-void scaled_circle_tangent_check() {
+inline void scaled_circle_tangent_check() {
     for (double scale : {1e-12, 1e-6, 1.0}) {
         auto check = [&](double separation, double radius, int expected) {
             Circle a(Point(), scale), b(Point(separation * scale, 0), radius * scale);
@@ -161,7 +161,7 @@ void scaled_circle_tangent_check() {
     }
 }
 
-void segment_cross_point_check() {
+inline void segment_cross_point_check() {
     auto check = [](Segment s, Segment t) {
         for (Segment first : {s, Segment(s.b, s.a)}) {
             for (Segment second : {t, Segment(t.b, t.a)}) {
@@ -181,7 +181,7 @@ void segment_cross_point_check() {
     check(Segment(Point(0, 0), Point(0, 1)), Segment(Point(-1e-12, 0.5), Point(1e-12, 0.5)));
 }
 
-void circle_segment_check() {
+inline void circle_segment_check() {
     Circle c(Point(), 1e8);
     Point end(1e8, 3e8), hit = end / sqrt(10.0);
     auto check = [&](Segment s, Polygon expected) {
@@ -201,7 +201,7 @@ void circle_segment_check() {
     check({{1e8, 0}, {1e8, 0}}, {});
 }
 
-void circle_line_check() {
+inline void circle_line_check() {
     Circle c(Point(), 1);
     assert(crossPoint(c, Line(Point(0, 2), Point(1, 2))).empty());
     Line tangent_line(Point(-1, 2), Point(3, -1));
@@ -224,7 +224,7 @@ void circle_line_check() {
     assert(fabs(area(c, right_half) - pi / 2) < EPS);
 }
 
-void circle_pair_check() {
+inline void circle_pair_check() {
     auto check = [](Circle a, Circle b, Polygon expected, double overlap) {
         for (int order = 0; order < 2; ++order) {
             auto points = crossPoint(a, b);
@@ -262,7 +262,7 @@ void circle_pair_check() {
     check(large, Circle(Point(nextafter(99999.9, 1e9), 0), 0.1), {Point(100000, 0)}, pi * 0.01);
 }
 
-void circle_circle_tangent_check() {
+inline void circle_circle_tangent_check() {
     const Circle small({3, 0}, 1), large({0, 0}, 2);
     for (auto lines : {tangent(small, large), tangent(large, small)}) {
         assert(lines.size() == 3);
@@ -282,7 +282,7 @@ void circle_circle_tangent_check() {
     }
 }
 
-void circle_point_tangent_check() {
+inline void circle_point_tangent_check() {
     Circle c(Point(), sqrt(2.0));
     assert(tangent(c, c.c).empty());
     assert(tangent(c, Point(0.5, 1)).empty());
@@ -303,7 +303,12 @@ void circle_point_tangent_check() {
     assert(abs(points[1] - Point(1, -3)) < EPS);
 }
 
-void diameter_check() {
+inline void diameter_check() {
+    Polygon triangle{{0, 0}, {2, 0}, {2, 0}, {0, 1}};
+    for (int t = 0; t < 4; ++t) {
+        assert(diameter(triangle) == sqrt(5.0));
+        rotate(triangle.begin(), triangle.begin() + 1, triangle.end());
+    }
     mt19937 rng(111);
     auto check = [&](Polygon points) {
         double expected = 0;
@@ -336,7 +341,7 @@ void diameter_check() {
     }
 }
 
-void direction_scale_check() {
+inline void direction_scale_check() {
     for (double s : {1e-6, 1.0}) {
         Segment base(Point(), Point(s, 0)), parallel({0, s / 2}, {s, s / 2});
         assert(is_parallel(base, parallel) && !is_orthogonal(base, parallel));
@@ -368,7 +373,7 @@ void direction_scale_check() {
     }
 }
 
-void convex_cut_check() {
+inline void convex_cut_check() {
     auto check = [](const Polygon &polygon, Line line, const Polygon &expected) {
         auto cut = convexCut(polygon, line);
         assert(cut.size() == expected.size());
@@ -392,7 +397,7 @@ void convex_cut_check() {
     check({Point(0, -1)}, bottom, {});
 }
 
-void polygon_read_check() {
+inline void polygon_read_check() {
     const Polygon polygon{{0, 0}, {4, 0}, {4, 3}, {0, 3}};
     const auto original = polygon;
     const Circle disk({0, 0}, 8);
@@ -416,7 +421,7 @@ void polygon_read_check() {
         assert(polygon[i].x == original[i].x && polygon[i].y == original[i].y);
 }
 
-void contains_convex_check() {
+inline void contains_convex_check() {
     Polygon empty;
     assert(contains_convex(empty, Point(0, 0)) == 0);
     auto check = [](Polygon polygon) {
@@ -449,7 +454,7 @@ void contains_convex_check() {
 }
 
 template<class Coord, class Area>
-void check_rectangle_area(const vector<array<Coord, 4>> &rectangles) {
+inline void check_rectangle_area(const vector<array<Coord, 4>> &rectangles) {
     AreaOfUnionOfRectangles<Coord, Area> solver;
     vector<Coord> xs, ys;
     for (auto [l, d, r, u] : rectangles) {
@@ -476,7 +481,7 @@ void check_rectangle_area(const vector<array<Coord, 4>> &rectangles) {
     assert(solver.solve() == expected);
 }
 
-void rectangle_check() {
+inline void rectangle_check() {
     auto check = check_rectangle_area<int, long long>;
     check({});
     check({{-2000000000, 0, 2000000000, 1}});
@@ -505,7 +510,7 @@ void rectangle_check() {
     }
 }
 
-void rectangle_sort_and_storage_check() {
+inline void rectangle_sort_and_storage_check() {
     for (int n : {1, 100, 1000, 2047, 2048, 2049}) {
         vector<array<int, 4>> signed_rectangles(n, {INT_MIN, INT_MIN, INT_MIN + 1, INT_MAX});
         signed_rectangles.back() = {INT_MAX - 1, -1, INT_MAX, 1};
@@ -560,7 +565,7 @@ void rectangle_sort_and_storage_check() {
     assert(strips.solve() == 10LL * n);
 }
 
-long long prim(const vector<vector<long long>> &g) {
+inline long long prim(const vector<vector<long long>> &g) {
     int n = g.size();
     if (n == 0) return 0;
     vector<long long> distance(n, LLONG_MAX);
@@ -579,7 +584,7 @@ long long prim(const vector<vector<long long>> &g) {
     return result;
 }
 
-void manhattan_check() {
+inline void manhattan_check() {
     auto check = [](const auto &x, const auto &y) {
         int n = x.size();
         auto edges = manhattan_mst(x, y);
@@ -638,7 +643,7 @@ void manhattan_check() {
     }
 }
 
-void translated_area_check() {
+inline void translated_area_check() {
     auto check = [](const vector<pair<long long, long long>> &vertices) {
         for (long long t : {0LL, 100000000LL, 1000000000LL, -1000000000LL}) {
             Polygon polygon;

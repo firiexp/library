@@ -2,25 +2,24 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cmath>
+#include <cstddef>
+#include <initializer_list>
 #include <limits>
 #include <numeric>
 #include <random>
+#include <type_traits>
+#include <utility>
 #include <vector>
+
 using namespace std;
 using ull = unsigned long long;
 
-#include <cstdio>
-#include <cstring>
-#include <string>
-#include <type_traits>
-
-#include <charconv>
-#include "../util/basic/fastio.cpp"
 #include "../math/multiplicative/eulerphi.cpp"
 #include "../math/prime/divisor.cpp"
 #include "../math/prime/primefactor_ll.cpp"
 
-void check_phi() {
+inline void check_phi() {
     static_assert(is_same_v<decltype(eulerphi(1)), int>);
     static_assert(is_same_v<decltype(eulerphi(1LL)), long long>);
     assert(eulerphi_from_factors(vector<int>{}) == 1);
@@ -78,7 +77,7 @@ void check_phi() {
     assert(eulerphi_from_factors(vector<UnboundedInt>{2, 2, 3, 5}) == UnboundedInt(16));
 }
 
-void self_check() {
+inline void self_check() {
     assert(divisor(0).empty());
     assert((divisor(1000000000039LL) == vector<long long>{1, 1000000000039LL}));
     vector<long long> square_divisors;

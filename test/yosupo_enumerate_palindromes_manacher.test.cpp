@@ -1,15 +1,20 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/enumerate_palindromes"
 
+#include <algorithm>
+#include <cassert>
+#include <charconv>
+#include <cstddef>
+#include <cstdio>
+#include <cstring>
+#include <limits>
 #include <string>
+#include <system_error>
+#include <tuple>
+#include <type_traits>
+#include <utility>
 #include <vector>
 using namespace std;
 
-#include <cstdio>
-#include <cstring>
-#include <string>
-#include <type_traits>
-
-#include <charconv>
 #include "../util/basic/fastio.cpp"
 #include "../string/palindrome/manacher.cpp"
 

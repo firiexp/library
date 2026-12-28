@@ -5,7 +5,7 @@ using namespace std;
 
 #include "../graph/matching/bipartite_matching_lexmin.cpp"
 
-void check(int l, int r, const vector<pair<int, int>> &edges) {
+inline void check(int l, int r, const vector<pair<int, int>> &edges) {
     BipartiteMatchingLexMin solver(l, r);
     HopcroftKarp ordinary(l, r);
     vector<vector<int>> g(l);
@@ -54,10 +54,27 @@ void check(int l, int r, const vector<pair<int, int>> &edges) {
         pairs.emplace_back(u, best[u]);
     }
     assert(solver.match_right == right && solver.get_pairs() == pairs);
-    assert(solver.max_matching() == size && solver.match_left == best);
+    int repeated = solver.max_matching();
+    assert(repeated == size && solver.match_left == best);
+}
+
+inline void check_chain() {
+    int n = 100001;
+    BipartiteMatchingLexMin solver(n, n);
+    for (int i = 0; i < n; ++i) {
+        solver.add_edge(i, (i + 1) % n);
+        solver.add_edge(i, i);
+    }
+    int size = solver.max_matching();
+    assert(size == n);
+    for (int i = 0; i < n; ++i) {
+        assert(solver.match_left[i] == i);
+        assert(solver.match_right[i] == i);
+    }
 }
 
 int main() {
+    check_chain();
     BipartiteMatchingLexMin growing(3, 2);
     growing.add_edge(0, 1);
     int size = growing.max_matching();

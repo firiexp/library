@@ -1,82 +1,110 @@
 #ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_SEGMENTTREE_RANGE_ADD_RANGE_SUM_BIT_CPP
 #define FIRIEXP_LIBRARY_DATASTRUCTURE_SEGMENTTREE_RANGE_ADD_RANGE_SUM_BIT_CPP
 
-#include "binaryindexedtree.cpp"
-
 template<class T>
 class RangeAddRangeSumBIT {
-    struct Coefficients {
-        T intercept, slope, offset;
+    struct Node {
+        T slope = T(0), intercept = T(0), offset = T(0);
 
-        Coefficients(int value = 0) : intercept(value), slope(value), offset(value) {}
-        Coefficients(T slope, T intercept, T offset)
-            : intercept(intercept), slope(slope), offset(offset) {}
-
-        Coefficients &operator+=(const Coefficients &other) {
-            slope += other.slope;
-            intercept += other.intercept;
-            offset += other.offset;
-            return *this;
+        void append(const Node &x) {
+            slope += x.slope;
+            intercept += x.intercept;
+            offset += x.offset;
         }
+
+        T sum(int k) const { return slope * triangle(k) + intercept * k - offset; }
     };
-    int n;
-    BIT<Coefficients> bit;
+    vector<Node> tree;
 
-    static long long triangle(int k) {
-        return 1LL * k * (k - 1) / 2;
-    }
+    static long long triangle(int k) { return 1LL * k * (k - 1) / 2; }
 
-    static vector<Coefficients> differences(const vector<T> &values) {
-        vector<Coefficients> result(values.size());
-        for (int i = 0; i < (int)values.size(); ++i) {
-            T delta = values[i] - (i == 0 ? T(0) : values[i - 1]);
-            result[i] = {T(0), delta, delta * i};
+    template<bool Linear>
+    void add_range(int l, int r, T a, T b) {
+        assert(0 <= l && l <= r && r <= size());
+        if (l == r) return;
+        T start = b * l;
+        if constexpr (Linear) start = a * triangle(l) + start;
+        for (; l < r; l |= l + 1) {
+            if constexpr (Linear) tree[l].slope += a;
+            tree[l].intercept += b;
+            tree[l].offset += start;
         }
-        return result;
+        if (r == size()) return;
+        T end = b * r;
+        if constexpr (Linear) end = a * triangle(r) + end;
+        end = T(0) - end;
+        T neg_a = T(0) - a, neg_b = T(0) - b;
+        l = min(l, size());
+        for (; r < l; r |= r + 1) {
+            if constexpr (Linear) tree[r].slope += neg_a;
+            tree[r].intercept += neg_b;
+            tree[r].offset += end;
+        }
+        T delta = start + end;
+        for (; l < size(); l |= l + 1) tree[l].offset += delta;
     }
 
 public:
-    explicit RangeAddRangeSumBIT(int n) : n(n), bit(n) {}
+    explicit RangeAddRangeSumBIT(int n) : tree((assert(n >= 0), n)) {}
 
-    explicit RangeAddRangeSumBIT(const vector<T> &values)
-        : n(values.size()), bit(differences(values)) {}
+    explicit RangeAddRangeSumBIT(const vector<T> &values) : tree(values.size()) {
+        assert(values.size() <= size_t(numeric_limits<int>::max()));
+        for (int i = 0; i < size(); ++i) {
+            T delta = values[i] - (i ? values[i - 1] : T(0));
+            tree[i].intercept = delta;
+            tree[i].offset = delta * i;
+        }
+        for (int i = 0; i < size(); ++i) {
+            int j = i | (i + 1);
+            if (j < size()) {
+                tree[j].intercept += tree[i].intercept;
+                tree[j].offset += tree[i].offset;
+            }
+        }
+    }
 
-    int size() const { return n; }
+    int size() const { return int(tree.size()); }
 
     T get(int k) const {
-        assert(0 <= k && k < n);
-        return sum(k, k + 1);
+        assert(0 <= k && k < size());
+        T a = T(0), b = T(0);
+        for (int i = k + 1; i; i &= i - 1) {
+            a += tree[i - 1].slope;
+            b += tree[i - 1].intercept;
+        }
+        return a * k + b;
     }
 
     T operator[](int k) const { return get(k); }
 
     void set(int k, T x) {
+        assert(0 <= k && k < size());
         add(k, k + 1, x - get(k));
     }
 
-    void add(int l, int r, T x) {
-        add(l, r, T(0), x);
-    }
+    void add(int l, int r, T x) { add_range<false>(l, r, T(0), x); }
 
-    void add(int l, int r, T a, T b) {
-        assert(0 <= l && l <= r && r <= n);
-        if (l == r) return;
-        bit.add(l, {a, b, a * triangle(l) + b * l});
-        if (r < n) {
-            bit.add(r, {T(0) - a, T(0) - b, T(0) - (a * triangle(r) + b * r)});
-        }
-    }
+    void add(int l, int r, T a, T b) { add_range<true>(l, r, a, b); }
 
     T sum(int r) const {
-        assert(0 <= r && r <= n);
-        auto coefficients = bit.sum(r);
-        return coefficients.slope * triangle(r) + coefficients.intercept * r - coefficients.offset;
+        assert(0 <= r && r <= size());
+        Node v;
+        for (int i = r; i; i &= i - 1) v.append(tree[i - 1]);
+        return v.sum(r);
     }
 
     T sum(int l, int r) const {
-        assert(0 <= l && l <= r && r <= n);
+        assert(0 <= l && l <= r && r <= size());
         if (l == r) return T(0);
-        return sum(r) - sum(l);
+        Node a, b;
+        int i = l, j = r;
+        for (; i && j; i &= i - 1, j &= j - 1) {
+            a.append(tree[i - 1]);
+            b.append(tree[j - 1]);
+        }
+        for (; i; i &= i - 1) a.append(tree[i - 1]);
+        for (; j; j &= j - 1) b.append(tree[j - 1]);
+        return b.sum(r) - a.sum(l);
     }
 };
 

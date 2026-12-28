@@ -3,14 +3,13 @@
 #include <cassert>
 #include <cstdint>
 #include <algorithm>
-#include <deque>
 #include <limits>
 #include <utility>
 #include <vector>
 
 using ll = long long;
 using namespace std;
-template<class T> constexpr T INF = numeric_limits<T>::max() / 32 * 15 + 208;
+template<class T> inline constexpr T INF = numeric_limits<T>::max() / 32 * 15 + 208;
 
 #include <cstdio>
 #include <cstring>
@@ -27,41 +26,39 @@ int main() {
 
     int n, q;
     in.read(n, q);
-    vector<pair<ll, ll>> init(n);
-    for (int i = 0; i < n; ++i) {
-        in.read(init[i].first, init[i].second);
-    }
-
-    struct Query {
-        int t;
-        ll a, b, p;
+    struct Line { ll a, b; };
+    vector<Line> lines;
+    lines.reserve(n + q);
+    auto read_line = [&]() {
+        auto &[a, b] = lines.emplace_back();
+        in.read(a, b);
     };
-    vector<Query> qs;
-    qs.reserve(q);
+    for (int i = 0; i < n; ++i) read_line();
     vector<ll> xs;
+    vector<int> upto;
     xs.reserve(q);
-
+    upto.reserve(q + 1);
     for (int i = 0; i < q; ++i) {
         int t;
         in.read(t);
-        if (!t) {
-            ll a, b;
-            in.read(a, b);
-            qs.push_back({0, a, b, 0});
-        } else {
-            ll p;
-            in.read(p);
-            qs.push_back({1, 0, 0, p});
-            xs.push_back(p);
+        if (t == 0) read_line();
+        else {
+            ll x;
+            in.read(x);
+            xs.push_back(x);
+            upto.push_back(lines.size());
         }
     }
+    upto.push_back(lines.size());
 
-    LiChaoTree<ll> li(xs);
-    for (auto [a, b] : init) li.add_line(a, b);
-
-    for (auto qu : qs) {
-        if (qu.t == 0) li.add_line(qu.a, qu.b);
-        else out.puts(li.query(qu.p));
+    LiChaoTree<ll> tree(xs);
+    int j = 0;
+    for (int i = 0; i < int(upto.size()); ++i) {
+        while (j < upto[i]) {
+            auto [a, b] = lines[j++];
+            tree.add_line(a, b);
+        }
+        if (i == int(xs.size())) break;
+        out.puts(tree.query(xs[i]));
     }
-    return 0;
 }

@@ -18,7 +18,7 @@ using ull = unsigned long long;
 
 #include "../math/modular/modint_arbitrary.cpp"
 
-ll permutation_determinant(const vector<vector<ll>>& a, int mod) {
+inline ll permutation_determinant(const vector<vector<ll>>& a, int mod) {
     int n = a.size();
     vector<int> p(n);
     iota(p.begin(), p.end(), 0);
@@ -36,7 +36,7 @@ ll permutation_determinant(const vector<vector<ll>>& a, int mod) {
     return ans < 0 ? ans + mod : ans;
 }
 
-void check(const vector<vector<ll>>& a, int mod) {
+inline void check(const vector<vector<ll>>& a, int mod) {
     auto original = a;
     ll result = matrix_determinant_mod(a, mod);
     assert(a == original);
@@ -45,7 +45,7 @@ void check(const vector<vector<ll>>& a, int mod) {
 }
 
 template<class Mint>
-void check_modint(const vector<vector<ll>>& a) {
+inline void check_modint(const vector<vector<ll>>& a) {
     int n = a.size();
     vector<vector<Mint>> values(n, vector<Mint>(n));
     for (int i = 0; i < n; ++i) {
@@ -61,7 +61,7 @@ void check_modint(const vector<vector<ll>>& a) {
 }
 
 template<class T>
-void check_prime_field_matrices() {
+inline void check_prime_field_matrices() {
     using Matrix = vector<vector<T>>;
     Matrix empty;
     assert(gauss_jordan(empty) == 0 && matrix_rank(empty) == 0);
@@ -129,7 +129,7 @@ void check_prime_field_matrices() {
 
 
 template<class Mint>
-void check_modint_cases() {
+inline void check_modint_cases() {
     if (Mint::get_mod() == 998244353 || Mint::get_mod() == INT_MAX) check_prime_field_matrices<Mint>();
     check_modint<Mint>({});
     check_modint<Mint>({{0}});
@@ -149,7 +149,31 @@ void check_modint_cases() {
     }
 }
 
-void self_check() {
+inline void check_rank_one() {
+    mt19937_64 rng(613002);
+    for (int mod : {1, 2, 6, 1 << 30, 998244353, INT_MAX - 1, INT_MAX}) {
+        for (int n : {15, 16, 17, 31, 32, 33, 65, 128}) {
+            vector<vector<ll>> a(n, vector<ll>(n));
+            vector<ll> u(n), v(n);
+            ll expected = 1 % mod;
+            for (int i = 0; i < n; ++i) {
+                u[i] = rng() % mod;
+                v[i] = rng() % mod;
+                expected = (expected + u[i] * v[i]) % mod;
+            }
+            for (int i = 0; i < n; ++i) for (int j = 0; j < n; ++j)
+                a[i][j] = u[i] * v[j] + (i == j);
+            assert(matrix_determinant_mod(a, mod) == expected);
+            swap(a.front(), a.back());
+            assert(matrix_determinant_mod(a, mod) == (mod - expected) % mod);
+            a[1] = a.back();
+            assert(matrix_determinant_mod(a, mod) == 0);
+        }
+    }
+}
+
+inline void self_check() {
+    check_rank_one();
     check_modint_cases<modint<1>>();
     check_modint_cases<modint<6>>();
     check_modint_cases<modint<998244353>>();

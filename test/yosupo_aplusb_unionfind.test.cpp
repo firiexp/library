@@ -34,6 +34,40 @@ int main() {
     assert((reordered.groups() == vector<vector<int>>{{1}, {0, 2}}));
 
     mt19937 rng(414);
+    {
+        constexpr int n = 1 << 16;
+        vector<int> order(n);
+        iota(order.begin(), order.end(), 0);
+        shuffle(order.begin(), order.end(), rng);
+        UnionFind uf(n);
+        for (int w = 1; w < n; w *= 2) {
+            for (int i = 0; i < n; i += 2 * w) {
+                auto m = uf.unite(order[i], order[i + w]);
+                assert(m.keep == order[i] && m.absorbed == order[i + w]);
+            }
+            if (w != 1024 && 2 * w != n) continue;
+            auto other = uf;
+            vector<int> key(n);
+            vector<vector<int>> expected;
+            for (int i = 0; i < n; i += 2 * w) {
+                auto &vs = expected.emplace_back(order.begin() + i, order.begin() + i + 2 * w);
+                for (int v : vs) key[v] = order[i];
+                sort(vs.begin(), vs.end());
+            }
+            sort(expected.begin(), expected.end(), [&](const auto &a, const auto &b) {
+                return key[a[0]] < key[b[0]];
+            });
+            auto groups = other.groups();
+            assert(groups == expected && other.count() == n / (2 * w));
+            for (int i = n - 1; i >= 0; --i) {
+                assert(other.size(order[i]) == 2 * w);
+                assert(other.root(order[i]) == order[i - i % (2 * w)]);
+            }
+            auto again = uf.groups();
+            assert(again == groups);
+        }
+    }
+
     for (int tc = 0; tc < 250; ++tc) {
         int n = 1 + rng() % 40;
         UnionFind uf(n);

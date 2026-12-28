@@ -5,13 +5,13 @@ using namespace std;
 using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
-constexpr int MOD = 998244353;
+inline constexpr int MOD = 998244353;
 
 #include "../math/modular/modint.cpp"
 #include "../datastructure/segmenttree/range_add_range_sum_bit.cpp"
 
 template<class T>
-void check_all(const RangeAddRangeSumBIT<T> &bit, const vector<T> &a) {
+inline void check_all(const RangeAddRangeSumBIT<T> &bit, const vector<T> &a) {
     int n = a.size();
     assert(bit.size() == n);
     for (int i = 0; i < n; ++i) assert(bit.get(i) == a[i] && bit[i] == a[i]);
@@ -26,7 +26,7 @@ void check_all(const RangeAddRangeSumBIT<T> &bit, const vector<T> &a) {
 }
 
 template<class T>
-void run() {
+inline void run() {
     for (int n = 0; n <= 6; ++n) {
         for (int l = 0; l <= n; ++l) {
             for (int r = l; r <= n; ++r) {
@@ -96,7 +96,49 @@ void run() {
     }
 }
 
+template<class T>
+inline void limits_case() {
+    if constexpr (numeric_limits<T>::is_bounded) {
+        T hi = numeric_limits<T>::max(), lo = numeric_limits<T>::lowest();
+        RangeAddRangeSumBIT<T> last(1);
+        last.add(0, 1, lo);
+        assert(last.get(0) == lo && last.sum(1) == lo);
+        last.add(0, 1, T(0), hi);
+        assert(last.get(0) == T(-1));
+        for (T sign : {T(1), T(-1)}) {
+            vector<T> a(32);
+            a[0] = sign * (hi - 100);
+            RangeAddRangeSumBIT<T> bit(a);
+            bit.add(1, 2, sign * 100);
+            a[1] = sign * 100;
+            check_all(bit, a);
+            bit.add(1, 2, T(0), sign * -100);
+            a[1] = 0;
+            check_all(bit, a);
+        }
+    }
+}
+
+struct Integer {
+    long long x;
+    explicit Integer(long long v) : x(v) {}
+    Integer &operator+=(Integer b) { x += b.x; return *this; }
+    Integer operator+(Integer b) const { return Integer(x + b.x); }
+    Integer operator-(Integer b) const { return Integer(x - b.x); }
+    Integer operator*(long long k) const { return Integer(x * k); }
+};
+
 int main() {
+    limits_case<int>();
+    limits_case<long long>();
+#ifdef __SIZEOF_INT128__
+    limits_case<__int128>();
+#endif
+    vector<Integer> a(33, Integer(2));
+    RangeAddRangeSumBIT<Integer> bit(a);
+    bit.add(9, 25, Integer(2), Integer(-3));
+    bit.set(24, Integer(0));
+    assert(bit.get(10).x == 19 && bit.sum(9, 25).x == 465);
     run<ll>();
     run<mint>();
     run<modint<8>>();

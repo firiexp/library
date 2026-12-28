@@ -3,356 +3,324 @@
 
 #include "../../util/internal/simd.cpp"
 
-#if FIRIEXP_HAS_X86_SIMD
+template<int W> struct NttWord;
+template<> struct NttWord<1> { using V = unsigned long long; };
+
+#if FIRIEXP_HAS_X86_SIMD && (defined(__clang__) || (defined(__GNUC__) && __GNUC__ >= 12))
+#define FIRIEXP_NTT_SIMD 1
 #include <immintrin.h>
+#define FIRIEXP_NTT_FN __attribute__((always_inline)) inline
+
+template<int W>
+struct NttWord {
+    typedef unsigned V __attribute__((vector_size(4 * W), aligned(1), may_alias));
+    typedef unsigned long long A __attribute__((vector_size(32)));
+    typedef unsigned long long B __attribute__((vector_size(64)));
+    using D = conditional_t<W == 8, A, B>;
+
+    [[gnu::target("avx2")]] static void mul(A &z, const A &x, const A &y) {
+        z = A(_mm256_mul_epu32(__m256i(x), __m256i(y)));
+    }
+    [[gnu::target("avx512f")]] static void mul(B &z, const B &x, const B &y) {
+        z = B(_mm512_maskz_mul_epu32(255, __m512i(x), __m512i(y)));
+    }
+    [[gnu::target("avx2")]] static void cap(V &a, const V &b) {
+        a = V(_mm256_min_epu32(__m256i(a), __m256i(b)));
+    }
+    [[gnu::target("avx2")]] static void blend(V &z, const D &a, const D &b) {
+        z = V(_mm256_blend_epi32(_mm256_srli_epi64(__m256i(a), 32), __m256i(b), 0xaa));
+    }
+};
+#else
+#define FIRIEXP_NTT_SIMD 0
+#define FIRIEXP_NTT_FN inline
 #endif
 
-template<unsigned Mod, unsigned PrimitiveRoot>
-struct NttTables {
-    static_assert(Mod > 2 && Mod < (1U << 31) && (Mod & 1));
+template<unsigned M, unsigned G, class Mint>
+struct NttPlan {
+    static_assert(M > 2 && M < (1U << 31) && (M & 1));
+    using U = unsigned long long;
 
-    static constexpr int trailing(unsigned x) {
+    static constexpr int ctz(unsigned x) {
 #if defined(__GNUC__) || defined(__clang__)
         return __builtin_ctz(x);
 #else
-        int k = 0;
-        while (!(x & 1)) {
-            ++k;
-            x >>= 1;
-        }
-        return k;
+        return x & 1 ? 0 : 1 + ctz(x >> 1);
 #endif
     }
 
-    static constexpr int max_base = trailing(Mod - 1);
-    unsigned root[31]{}, iroot[31]{}, rate[31]{}, irate[31]{}, inv_pow2[31]{};
+    static constexpr int max_base = ctz(M - 1);
+    struct Roots {
+        unsigned root[31]{}, rate[31]{};
+        static constexpr int trailing(unsigned x) { return ctz(x); }
+        static constexpr unsigned power(U a, unsigned k) {
+            U r = 1;
+            for (; k; k >>= 1, a = a * a % M)
+                if (k & 1) r = r * a % M;
+            return r;
+        }
+        constexpr Roots(bool inv) {
+            unsigned t = (M - 1) >> max_base;
+            U r = power(G, inv ? M - 1 - t : t);
+            for (int i = max_base; i >= 0; --i, r = r * r % M) root[i] = r;
+            for (int i = 3; i <= max_base; ++i)
+                rate[i - 3] = U(root[i]) * root[i - 1] % M * (M - root[2]) % M;
+        }
+    };
+    static constexpr Roots table{false}, backward{true};
 
-    static constexpr unsigned power(unsigned long long x, unsigned k) {
-        unsigned long long r = 1;
-        while (k) {
-            if (k & 1) r = r * x % Mod;
-            x = x * x % Mod;
-            k >>= 1;
+    static constexpr unsigned inverse() {
+        unsigned r = M;
+        for (int i = 0; i < 5; ++i) r *= 2 - r * M;
+        return r;
+    }
+
+    Mint root_pow2(int k) const { return Mint::raw(table.root[k]); }
+    Mint iroot_pow2(int k) const { return Mint::raw(backward.root[k]); }
+    Mint inv_size(int n) const {
+        int h = ctz(n);
+        return Mint::raw((U(-inverse() & ((1U << h) - 1)) * M + 1) >> h);
+    }
+
+    struct Factor {
+        unsigned v, q;
+        constexpr Factor(unsigned x = 0) : v(x), q((U(x) << 32) / M) {}
+    };
+
+private:
+    template<int W, bool Inv> struct Kernel;
+
+#if FIRIEXP_NTT_SIMD
+    template<class T, unsigned T::* = &T::val>
+    static constexpr bool packed(int) { return sizeof(T) == 4; }
+    template<class> static constexpr bool packed(...) { return false; }
+
+    template<bool I>
+    [[gnu::target("avx2")]] static void simd8(Mint *p, int n) { Kernel<8, I>::run(p, n); }
+
+    template<bool I>
+    [[gnu::target("avx512f")]] static void simd16(Mint *p, int n) { Kernel<16, I>::run(p, n); }
+#endif
+
+    template<bool I>
+    static void run(Mint *p, int n) {
+#if FIRIEXP_NTT_SIMD
+        if constexpr (M < (1U << 30) && max_base >= 6 && packed<Mint>(0)) {
+            if (n >= 64 && FIRIEXP_SIMD_HAS_AVX512F()) return simd16<I>(p, n);
+            if (n >= 64 && FIRIEXP_SIMD_HAS_AVX2()) return simd8<I>(p, n);
+        }
+#endif
+        Kernel<1, I>::run(p, n);
+    }
+
+public:
+    void transform(vector<Mint> &a, bool inverse) const {
+        int n = int(a.size());
+        assert(n > 0 && !(n & (n - 1)) && ctz(n) <= max_base);
+        if (n <= 1) return;
+        if (inverse) run<true>(a.data(), n);
+        else run<false>(a.data(), n);
+    }
+};
+
+template<unsigned M, unsigned G, class Mint>
+template<int W, bool Inv>
+struct NttPlan<M, G, Mint>::Kernel {
+    using Word = NttWord<W>;
+    using V = typename Word::V;
+    static constexpr const Roots &roots = Inv ? backward : table;
+    static constexpr conditional_t<W == 1, U, unsigned> bias =
+        W > 1 ? 2 * M : Inv ? M : U(M) * M;
+
+    static unsigned reduce(U x) {
+#if defined(__SIZEOF_INT128__) && (defined(__GNUC__) || defined(__clang__))
+        using Wide = unsigned __int128;
+        constexpr int h = 64 + 31 - __builtin_clz(M);
+        constexpr Wide one = Wide(1) << h;
+        constexpr bool down = Wide(4) * M * M * (M - one % M) > one;
+        constexpr U inv = one / M + !down;
+        return unsigned(x) - unsigned(Wide(x + down) * inv >> h) * M;
+#else
+        return x % M;
+#endif
+    }
+
+    struct X {
+        V v;
+        FIRIEXP_NTT_FN X cut(unsigned m = 2 * M) const {
+            if constexpr (W == 1) return *this;
+            else if constexpr (W == 16) return {v < v - m ? v : v - m};
+            else {
+                X x{v};
+                Word::cap(x.v, v - m);
+                return x;
+            }
+        }
+        FIRIEXP_NTT_FN X operator+(const X &b) const { return {v + b.v}; }
+        FIRIEXP_NTT_FN X operator-(const X &b) const { return {v + bias - b.v}; }
+
+        FIRIEXP_NTT_FN X diff(const X &b) const { return {v + (W == 1 ? 2 * bias : bias) - b.v}; }
+
+        FIRIEXP_NTT_FN X high(const V &y, bool same) const {
+            using D = typename Word::D;
+            D a, b;
+            Word::mul(a, D(v), D(y));
+            Word::mul(b, D(v) >> 32, same ? D(y) : D(y) >> 32);
+            X z;
+            if constexpr (W == 8) Word::blend(z.v, a, b);
+            else z.v = V((a >> 32) | (b & 0xffffffff00000000ULL));
+            return z;
+        }
+        FIRIEXP_NTT_FN X operator*(Factor b) const {
+            if constexpr (W == 1) return {v * b.v};
+            else return {v * b.v - high(V{} + b.q, true).v * M};
+        }
+        FIRIEXP_NTT_FN X imag() const {
+            constexpr U i = roots.root[2];
+            if constexpr (W == 1) return {Inv ? reduce(v * i) : U(reduce(v)) * i};
+            else return *this * Factor(i);
+        }
+        FIRIEXP_NTT_FN X operator*(const X &b) const {
+            X q{v * b.v * inverse()};
+            return {high(b.v, false).v + M - q.high(V{} + M, true).v};
+        }
+    };
+
+    template<class T>
+    static FIRIEXP_NTT_FN void apply(X &x, X &y, X &z, X &t, const T &a, const T &b, const T &c) {
+        if constexpr (Inv) {
+            X u = (x + y).cut(), v = (x - y).cut(), w = (z + t).cut(), h = (z - t).imag();
+            x = (u + w).cut(); y = (v + h) * a; z = u.diff(w) * b; t = (v - h) * c;
+        } else {
+            x = x.cut();
+            y = y * a; z = z * b; t = t * c;
+            X u = (x + z).cut(), v = (x - z).cut(), w = (y + t).cut(), h = (y - t).imag();
+            x = u + w; y = u.diff(w); z = v + h; t = v - h;
+        }
+    }
+
+    static FIRIEXP_NTT_FN X read(Mint *p) {
+        if constexpr (W == 1) return {U(p->val)};
+        else return {*(const V *)p};
+    }
+    static FIRIEXP_NTT_FN void write(Mint *p, const X &x, bool last) {
+        if constexpr (W == 1) *p = Mint::raw(reduce(x.v));
+        else *(V *)p = last ? x.cut().cut(M).v : x.v;
+    }
+
+#if FIRIEXP_NTT_SIMD
+    struct Rotations {
+        unsigned first[6][W]{};
+        Factor step[max_base][6]{};
+        constexpr Rotations() {
+            for (int i : {0, 3}) {
+                int d = i ? 1 : 4;
+                U r = 1;
+                for (int j = 0; j < W; ++j) {
+                    if (j && j % d == 0) r = r * roots.rate[ctz(j / d)] % M;
+                    U f = (1ULL << 32) % M;
+                    for (int k = i; k < i + 3; ++k) first[k][j] = f = f * r % M;
+                }
+                for (int j = 0; j < max_base - 5; ++j) {
+                    U a = r * roots.rate[j + ctz(W / d)] % M, f = 1;
+                    for (int k = i; k < i + 3; ++k) step[j][k] = f = f * a % M;
+                }
+            }
+        }
+    };
+
+    template<int P, int... I>
+    static FIRIEXP_NTT_FN void flip(X &x, X &y, integer_sequence<int, I...>) {
+        V a = x.v, b = y.v;
+        x.v = __builtin_shufflevector(a, b, ((I & ~P) + (I & P ? W : 0))...);
+        y.v = __builtin_shufflevector(a, b, ((I | P) + (I & P ? W : 0))...);
+    }
+    template<int P>
+    static FIRIEXP_NTT_FN void transpose(X &x, X &y, X &z, X &t) {
+        make_integer_sequence<int, W> lanes;
+        flip<P>(x, y, lanes); flip<P>(z, t, lanes);
+        if constexpr (2 * P < W) {
+            flip<2 * P>(x, z, lanes);
+            flip<2 * P>(y, t, lanes);
+        }
+    }
+
+    static FIRIEXP_NTT_FN void tail(Mint *a, int n, int base, X *w) {
+        static constexpr Rotations rotations;
+        if (!base) {
+            for (int i = 0; i < 6; ++i) w[i].v = *(const V *)rotations.first[i];
+        }
+        for (int s = base / (4 * W); s < (base + n) / (4 * W); ++s, a += 4 * W) {
+            constexpr int d = 3 * W - 16;
+            X x = read(a), y = read(a + 16), z = read(a + d), t = read(a + 3 * W);
+            transpose<4>(x, y, z, t);
+            if constexpr (!Inv) apply(x, y, z, t, w[0], w[1], w[2]);
+            transpose<1>(x, y, z, t);
+            apply(x, y, z, t, w[3], w[4], w[5]);
+            transpose<1>(x, y, z, t);
+            if constexpr (Inv) apply(x, y, z, t, w[0], w[1], w[2]);
+            transpose<4>(x, y, z, t);
+            write(a, x, !Inv); write(a + 16, y, !Inv);
+            write(a + d, z, !Inv); write(a + 3 * W, t, !Inv);
+            const auto *step = rotations.step[ctz(~unsigned(s))];
+            for (int i = 0; i < 6; ++i) w[i] = (w[i] * step[i]).cut(M);
+        }
+    }
+#endif
+
+    static FIRIEXP_NTT_FN void half(Mint *a, int n) {
+        n /= 2;
+        for (int i = 0; i < n; i += W) {
+            X x = read(a + i), y = read(a + i + n);
+            write(a + i, x + y, true);
+            write(a + i + n, x - y, true);
+        }
+    }
+
+    static FIRIEXP_NTT_FN U stage(Mint *a, int k, int base, int len, U r, bool last) {
+        int p = 1 << (k - 2);
+        for (int s = base >> k; s < ((base + len) >> k); ++s, a += 4 * p) {
+            U r2 = r * r % M;
+            Factor f(r), g(r2), h(r2 * r % M);
+            for (int j = 0; j < p; j += W) {
+                Mint *q = a + j;
+                X x = read(q), y = read(q + p), z = read(q + 2 * p), t = read(q + 3 * p);
+                apply(x, y, z, t, f, g, h);
+                write(q, x, last); write(q + p, y, last);
+                write(q + 2 * p, z, last); write(q + 3 * p, t, last);
+            }
+            r = r * roots.rate[ctz(~unsigned(s))] % M;
         }
         return r;
     }
 
-    constexpr NttTables() {
-        root[max_base] = power(PrimitiveRoot, (Mod - 1) >> max_base);
-        iroot[max_base] = power(root[max_base], Mod - 2);
-        for (int i = max_base - 1; i >= 0; --i) {
-            root[i] = 1ULL * root[i + 1] * root[i + 1] % Mod;
-            iroot[i] = 1ULL * iroot[i + 1] * iroot[i + 1] % Mod;
+    static FIRIEXP_NTT_FN void run(Mint *a, int n) {
+        int h = ctz(n);
+        constexpr int block = 12;
+        if (h % 2 && !Inv) half(a, n);
+        int top = h & ~1;
+        U rot[16]{};
+        X w[6]{};
+        for (int pass = 0; pass < 2; ++pass) {
+            bool whole = pass == Inv;
+            if (whole && top <= block) continue;
+            int low = whole ? block + 2 : (W == 1 ? 2 : 6);
+            int high = whole ? top : min(block, top);
+            int len = whole ? n : min(1 << block, n);
+            for (int base = 0; base < n; base += len) {
+                if constexpr (Inv && W > 1) if (!whole) tail(a + base, len, base, w);
+                for (int k = Inv ? low : high; low <= k && k <= high; k += Inv ? 2 : -2) {
+                    rot[k / 2] = stage(a + base, k, base, len, base ? rot[k / 2] : 1, Inv && k == h);
+                }
+                if constexpr (!Inv && W > 1) if (!whole) tail(a + base, len, base, w);
+            }
         }
-        unsigned long long prod = 1, iprod = 1;
-        for (int i = 0; i + 3 <= max_base; ++i) {
-            rate[i] = root[i + 3] * prod % Mod;
-            irate[i] = iroot[i + 3] * iprod % Mod;
-            prod = prod * iroot[i + 3] % Mod;
-            iprod = iprod * root[i + 3] % Mod;
-        }
-        inv_pow2[0] = 1;
-        for (int i = 1; i <= 30; ++i) {
-            unsigned x = inv_pow2[i - 1];
-            inv_pow2[i] = (x + (x & 1) * Mod) / 2;
-        }
+        if (h % 2 && Inv) half(a, n);
     }
 };
 
-template<unsigned Mod, unsigned PrimitiveRoot>
-inline constexpr NttTables<Mod, PrimitiveRoot> ntt_tables{};
-
-#if FIRIEXP_HAS_X86_SIMD
-template<unsigned Mod, unsigned PrimitiveRoot>
-struct NttRadix4 {
-    static_assert(Mod < (1U << 30) && (Mod & 1) && ntt_tables<Mod, PrimitiveRoot>.max_base >= 6);
-
-    static constexpr unsigned inverse() {
-        unsigned x = Mod;
-        for (int i = 0; i < 5; ++i) x *= 2 - Mod * x;
-        return x;
-    }
-
-    using V = __m256i;
-
-    __attribute__((target("avx2")))
-    static V reduce(V x, unsigned m = 2 * Mod) {
-        return _mm256_min_epu32(x, _mm256_sub_epi32(x, _mm256_set1_epi32(m)));
-    }
-
-    __attribute__((target("avx2")))
-    static V add(V a, V b) {
-        return reduce(_mm256_add_epi32(a, b));
-    }
-
-    __attribute__((target("avx2")))
-    static V sub(V a, V b) {
-        return reduce(_mm256_add_epi32(_mm256_sub_epi32(a, b), _mm256_set1_epi32(2 * Mod)));
-    }
-
-    template<bool Broadcast>
-    __attribute__((target("avx2")))
-    static V high(V x, V y) {
-        V even = _mm256_mul_epu32(x, y);
-        if constexpr (!Broadcast) y = _mm256_srli_epi64(y, 32);
-        V odd = _mm256_mul_epu32(_mm256_srli_epi64(x, 32), y);
-        return _mm256_blend_epi32(_mm256_srli_epi64(even, 32), odd, 0xaa);
-    }
-
-    __attribute__((target("avx2")))
-    static V multiply(V x, V y) {
-        V mod = _mm256_set1_epi32(Mod);
-        V yinv = _mm256_mullo_epi32(y, _mm256_set1_epi32(inverse()));
-        V q = _mm256_mullo_epi32(x, yinv);
-        return _mm256_sub_epi32(_mm256_add_epi32(high<false>(x, y), mod), high<true>(q, mod));
-    }
-
-    struct Constant {
-        unsigned value, quotient;
-
-        constexpr Constant(unsigned x = 0) : value(x), quotient((1ULL << 32) * x / Mod) {}
-    };
-
-    struct Factor {
-        V val, quotient;
-    };
-
-    __attribute__((target("avx2")))
-    static Factor factor(Constant c) {
-        return {_mm256_set1_epi32(c.value), _mm256_set1_epi32(c.quotient)};
-    }
-
-    __attribute__((target("avx2")))
-    static V multiply(V x, Factor y) {
-        V q = high<true>(x, y.quotient);
-        return _mm256_sub_epi32(_mm256_mullo_epi32(x, y.val), _mm256_mullo_epi32(q, _mm256_set1_epi32(Mod)));
-    }
-
-    template<bool Inverse, class W>
-    __attribute__((target("avx2")))
-    static void butterfly(V &x, V &y, V &z, V &t, W w1, W w2, W w3, Factor unit) {
-        if constexpr (Inverse) {
-            V u = add(x, y), v = sub(x, y);
-            V w = add(z, t), h = multiply(sub(z, t), unit);
-            x = add(u, w);
-            y = multiply(add(v, h), w1);
-            z = multiply(sub(u, w), w2);
-            t = multiply(sub(v, h), w3);
-        } else {
-            y = multiply(y, w1);
-            z = multiply(z, w2);
-            t = multiply(t, w3);
-            V u = add(x, z), v = sub(x, z);
-            V w = add(y, t), h = multiply(sub(y, t), unit);
-            x = add(u, w);
-            y = sub(u, w);
-            z = add(v, h);
-            t = sub(v, h);
-        }
-    }
-
-    __attribute__((target("avx2")))
-    static void transpose(V &x, V &y, V &z, V &t) {
-        V u = _mm256_unpacklo_epi32(x, y), v = _mm256_unpackhi_epi32(x, y);
-        V w = _mm256_unpacklo_epi32(z, t), h = _mm256_unpackhi_epi32(z, t);
-        x = _mm256_unpacklo_epi64(u, w);
-        y = _mm256_unpackhi_epi64(u, w);
-        z = _mm256_unpacklo_epi64(v, h);
-        t = _mm256_unpackhi_epi64(v, h);
-    }
-
-    struct Rotations {
-        static constexpr int levels = NttTables<Mod, PrimitiveRoot>::max_base - 5;
-        alignas(32) unsigned first[6][8]{};
-        Constant step[levels][6]{};
-
-        constexpr Rotations(const unsigned *rate) {
-            for (int row : {0, 3}) {
-                int width = row == 0 ? 4 : 1;
-                int shift = __builtin_ctz(8 / width);
-                unsigned long long rot = 1;
-                for (int j = 0; j < 8; ++j) {
-                    if (j && j % width == 0) rot = rot * rate[__builtin_ctz(j / width)] % Mod;
-                    unsigned long long w = (1ULL << 32) % Mod;
-                    for (int t = 0; t < 3; ++t) first[row + t][j] = w = w * rot % Mod;
-                }
-                for (int j = 0; j < levels; ++j) {
-                    unsigned long long r = rot * rate[j + shift] % Mod, w = 1;
-                    for (int t = 0; t < 3; ++t) step[j][row + t] = w = w * r % Mod;
-                }
-            }
-        }
-    };
-
-    template<bool Inverse, class Mint>
-    __attribute__((target("avx2")))
-    static void tail(Mint *a, int n, Factor unit) {
-        constexpr auto &roots = ntt_tables<Mod, PrimitiveRoot>;
-        static constexpr Rotations table(Inverse ? roots.irate : roots.rate);
-        V w[6];
-        for (int i = 0; i < 6; i++) w[i] = _mm256_load_si256((const V *)table.first[i]);
-        for (int s = 0; s < n / 32; ++s, a += 32) {
-            V u = _mm256_loadu_si256((const V *)a);
-            V v = _mm256_loadu_si256((const V *)(a + 8));
-            V g = _mm256_loadu_si256((const V *)(a + 16));
-            V h = _mm256_loadu_si256((const V *)(a + 24));
-            V x = _mm256_permute2x128_si256(u, g, 0x20);
-            V y = _mm256_permute2x128_si256(u, g, 0x31);
-            V z = _mm256_permute2x128_si256(v, h, 0x20);
-            V t = _mm256_permute2x128_si256(v, h, 0x31);
-            if constexpr (!Inverse) butterfly<false>(x, y, z, t, w[0], w[1], w[2], unit);
-            transpose(x, y, z, t);
-            butterfly<Inverse>(x, y, z, t, w[3], w[4], w[5], unit);
-            transpose(x, y, z, t);
-            if constexpr (Inverse) butterfly<true>(x, y, z, t, w[0], w[1], w[2], unit);
-            else {
-                x = reduce(x, Mod);
-                y = reduce(y, Mod);
-                z = reduce(z, Mod);
-                t = reduce(t, Mod);
-            }
-            _mm256_storeu_si256((V *)a, _mm256_permute2x128_si256(x, y, 0x20));
-            _mm256_storeu_si256((V *)(a + 8), _mm256_permute2x128_si256(z, t, 0x20));
-            _mm256_storeu_si256((V *)(a + 16), _mm256_permute2x128_si256(x, y, 0x31));
-            _mm256_storeu_si256((V *)(a + 24), _mm256_permute2x128_si256(z, t, 0x31));
-            if (s + 1 == n / 32) break;
-            const auto *step = table.step[__builtin_ctz(~(unsigned)s)];
-            for (int i = 0; i < 6; ++i) w[i] = multiply(w[i], factor(step[i]));
-        }
-    }
-
-    template<bool Inverse, class Mint>
-    __attribute__((target("avx2")))
-    static void transform(Mint *a, int n, const unsigned *rate, Mint imag) {
-        static_assert(sizeof(Mint) == 4);
-        Factor unit = factor(imag.val);
-        bool odd = __builtin_ctz((unsigned)n) & 1;
-        if (odd && !Inverse) radix2(a, n);
-        if constexpr (Inverse) tail<true>(a, n, unit);
-        int top = n >> (2 + odd);
-        for (int p = Inverse ? 16 : top; p >= 16 && p <= top; p = Inverse ? p * 4 : p / 4) {
-            Mint rot = 1;
-            Mint *b = a;
-            for (int s = 0; s < n / (4 * p); ++s, b += 4 * p) {
-                Mint r = rot;
-                Factor w1 = factor(r.val);
-                r *= rot;
-                Factor w2 = factor(r.val);
-                r *= rot;
-                Factor w3 = factor(r.val);
-                for (int i = 0; i < p; i += 8) {
-                    V x = _mm256_loadu_si256((const V *)(b + i));
-                    V y = _mm256_loadu_si256((const V *)(b + i + p));
-                    V z = _mm256_loadu_si256((const V *)(b + i + 2 * p));
-                    V t = _mm256_loadu_si256((const V *)(b + i + 3 * p));
-                    butterfly<Inverse>(x, y, z, t, w1, w2, w3, unit);
-                    if (Inverse && p == top) {
-                        x = reduce(x, Mod);
-                        y = reduce(y, Mod);
-                        z = reduce(z, Mod);
-                        t = reduce(t, Mod);
-                    }
-                    _mm256_storeu_si256((V *)(b + i), x);
-                    _mm256_storeu_si256((V *)(b + i + p), y);
-                    _mm256_storeu_si256((V *)(b + i + 2 * p), z);
-                    _mm256_storeu_si256((V *)(b + i + 3 * p), t);
-                }
-                if (s + 1 < n / (4 * p)) rot *= Mint::raw(rate[__builtin_ctz(~(unsigned)s)]);
-            }
-        }
-        if constexpr (!Inverse) tail<false>(a, n, unit);
-        if (odd && Inverse) radix2(a, n);
-    }
-
-    template<class Mint>
-    __attribute__((target("avx2")))
-    static void radix2(Mint *a, int n) {
-        for (int i = 0; i < n / 2; i += 8) {
-            V x = _mm256_loadu_si256((const V *)(a + i));
-            V y = _mm256_loadu_si256((const V *)(a + i + n / 2));
-            _mm256_storeu_si256((V *)(a + i), reduce(_mm256_add_epi32(x, y), Mod));
-            V z = _mm256_add_epi32(_mm256_sub_epi32(x, y), _mm256_set1_epi32(Mod));
-            _mm256_storeu_si256((V *)(a + i + n / 2), reduce(z, Mod));
-        }
-    }
-};
-#endif
-
-template<unsigned Mod, unsigned PrimitiveRoot, class Mint>
-struct NttPlan {
-    static constexpr auto &table = ntt_tables<Mod, PrimitiveRoot>;
-    static constexpr int max_base = table.max_base;
-
-    Mint root_pow2(int k) const { return Mint::raw(table.root[k]); }
-    Mint iroot_pow2(int k) const { return Mint::raw(table.iroot[k]); }
-    Mint inv_size(int n) const { return Mint::raw(table.inv_pow2[table.trailing(n)]); }
-
-    static void radix2(Mint *a, int n) {
-        for (int i = 0; i < n / 2; ++i) {
-            Mint x = a[i], y = a[i + n / 2];
-            a[i] = x + y;
-            a[i + n / 2] = x - y;
-        }
-    }
-
-    template<bool Inverse>
-    static void scalar(Mint *a, int n, const unsigned *step, Mint imag) {
-        bool odd = table.trailing(n) & 1;
-        if (odd && !Inverse) radix2(a, n);
-        int top = n >> (2 + odd);
-        for (int p = Inverse ? 1 : top; p >= 1 && p <= top; p = Inverse ? p * 4 : p / 4) {
-            Mint rot = 1;
-            Mint *b = a;
-            for (int s = 0; s < n / (4 * p); ++s, b += 4 * p) {
-                Mint rot2 = rot * rot, rot3 = rot2 * rot;
-                for (int i = 0; i < p; ++i) {
-                    using U = unsigned long long;
-                    U x = b[i].val, y = b[i + p].val, z = b[i + 2 * p].val, t = b[i + 3 * p].val;
-                    if constexpr (Inverse) {
-                        U u = x + y, v = x + Mod - y;
-                        U w = z + t, h = (z + Mod - t) * imag.val % Mod;
-                        b[i] = Mint(u + w);
-                        b[i + p] = Mint((v + h) * rot.val);
-                        b[i + 2 * p] = Mint((u + 2ULL * Mod - w) * rot2.val);
-                        b[i + 3 * p] = Mint((v + Mod - h) * rot3.val);
-                    } else {
-                        constexpr U m2 = U(Mod) * Mod;
-                        y *= rot.val;
-                        z *= rot2.val;
-                        t *= rot3.val;
-                        U u = x + z, v = x + m2 - z;
-                        U w = y + t, h = (y + m2 - t) % Mod * imag.val;
-                        b[i] = Mint(u + w);
-                        b[i + p] = Mint(u + 2 * m2 - w);
-                        b[i + 2 * p] = Mint(v + h);
-                        b[i + 3 * p] = Mint(v + m2 - h);
-                    }
-                }
-                if (s + 1 < n / (4 * p)) rot *= Mint::raw(step[table.trailing(~(unsigned)s)]);
-            }
-        }
-        if (odd && Inverse) radix2(a, n);
-    }
-
-    void transform(vector<Mint> &a, bool inverse) const {
-        int n = (int)a.size();
-        assert(n > 0 && !(n & (n - 1)) && table.trailing(n) <= max_base);
-        if (n <= 1) return;
-#if FIRIEXP_HAS_X86_SIMD
-        if constexpr (Mod < (1U << 30) && max_base >= 6) {
-            if (n >= 64 && FIRIEXP_SIMD_HAS_AVX2()) {
-                using Fast = NttRadix4<Mod, PrimitiveRoot>;
-                if (inverse) Fast::template transform<true>(a.data(), n, table.irate, iroot_pow2(2));
-                else Fast::template transform<false>(a.data(), n, table.rate, root_pow2(2));
-                return;
-            }
-        }
-#endif
-        if (inverse) scalar<true>(a.data(), n, table.irate, iroot_pow2(2));
-        else scalar<false>(a.data(), n, table.rate, root_pow2(2));
-    }
-};
-
+#undef FIRIEXP_NTT_FN
+#undef FIRIEXP_NTT_SIMD
 #endif
 
 /**

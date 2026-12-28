@@ -7,7 +7,7 @@ using uint = unsigned;
 using ull = unsigned long long;
 
 #include "../util/basic/fastio.cpp"
-#include "../fps/core/ntt.cpp"
+#include "../fps/internal/poly.cpp"
 #include "../fps/recurrence/fastkitamasa.cpp"
 
 int main() {

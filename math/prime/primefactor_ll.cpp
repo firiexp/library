@@ -4,9 +4,36 @@
 #include "exact_div.cpp"
 #include "miller_rabin.cpp"
 
+namespace miller_rabin_detail {
+struct mod64 {
+    using U = unsigned long long;
+    inline static thread_local modular_detail::Montgomery<U> ctx{3};
+    U n;
+    mod64(U x = 0) : n(ctx.encode(x)) {}
+    static void set_mod(U m) {
+        assert(m < (1ULL << 63));
+        ctx = modular_detail::Montgomery<U>(m);
+    }
+    mod64 &operator*=(mod64 x) {
+        n = ctx.mul(n, x.n);
+        return *this;
+    }
+    mod64 &operator+=(mod64 x) {
+        n += x.n;
+        if (n >= ctx.mod) n -= ctx.mod;
+        return *this;
+    }
+    U val() const { return ctx.decode(n); }
+};
+}
+
 namespace primefactor_ll_detail {
 
-using miller_rabin_detail::u128;
+#if defined(__SIZEOF_INT128__)
+using Wide = __uint128_t;
+#else
+using Wide = ull;
+#endif
 
 inline vector<ExactDiv<ull>> get_prime(int n){
     if(n <= 1) return vector<ExactDiv<ull>>();
@@ -25,39 +52,39 @@ inline vector<ExactDiv<ull>> get_prime(int n){
     return prime;
 }
 
-constexpr int pollard_pm1_bound = 3000;
-const auto &primes() {
+inline constexpr int pollard_pm1_bound = 3000;
+inline const auto &primes() {
     static const auto table = get_prime(pollard_pm1_bound);
     return table;
 }
 
-constexpr ull pollard_batch_size = 208;
-constexpr ull pollard_pm1_trigger = 2048;
-constexpr ull pollard_pm1_mod_threshold = 500000000000000000ULL;
-constexpr ull pollard_lazy_mod_limit = 1ULL << 61;
+inline constexpr ull pollard_batch_size = 208;
+inline constexpr ull pollard_pm1_trigger = 2048;
+inline constexpr ull pollard_pm1_mod_threshold = 500000000000000000ULL;
+inline constexpr ull pollard_lazy_mod_limit = 1ULL << 61;
 
-// REDC の結果を正規化しない。mod < 2^61 なら rho 内の値は 4 * mod 未満に収まる。
+#if defined(__SIZEOF_INT128__)
 struct mod64_lazy {
     ull n;
-    static ull mod, inv, r2;
+    inline static thread_local ull mod, inv, r2;
     mod64_lazy() : n(0) {}
     mod64_lazy(ull x) : n(init(x)) {}
     static void set_mod(ull m) {
         mod = inv = m;
         for (int i = 0; i < 5; ++i) inv *= 2 - inv * m;
         inv = -inv;
-        r2 = -u128(m) % m;
+        r2 = -Wide(m) % m;
     }
-    static ull reduce(u128 x) {
+    static ull reduce(Wide x) {
         ull q = (ull)x * inv;
-        return (x + u128(q) * mod) >> 64;
+        return (x + Wide(q) * mod) >> 64;
     }
     static ull init(ull x) {
-        ull y = reduce(u128(x) * r2);
+        ull y = reduce(Wide(x) * r2);
         return y >= mod ? y - mod : y;
     }
     mod64_lazy& operator*=(mod64_lazy x) {
-        n = reduce(u128(n) * x.n);
+        n = reduce(Wide(n) * x.n);
         return *this;
     }
     mod64_lazy& operator+=(mod64_lazy x) {
@@ -65,8 +92,9 @@ struct mod64_lazy {
         return *this;
     }
 };
-
-ull mod64_lazy::mod, mod64_lazy::inv, mod64_lazy::r2;
+#else
+using mod64_lazy = miller_rabin_detail::mod64;
+#endif
 
 inline vector<ull> get_pollard_pm1_exponents() {
     vector<ull> res;
@@ -85,14 +113,20 @@ inline vector<ull> get_pollard_pm1_exponents() {
     return res;
 }
 
-const auto &pollard_pm1_exponents() {
+inline const auto &pollard_pm1_exponents() {
     static const auto table = get_pollard_pm1_exponents();
     return table;
 }
 
 inline mod64_lazy pow_mod64_lazy(mod64_lazy x, ull exponent) {
     mod64_lazy res = x;
-    for (int bit = 62 - __builtin_clzll(exponent); bit >= 0; --bit) {
+#if defined(__GNUC__) || defined(__clang__)
+    int bit = 62 - __builtin_clzll(exponent);
+#else
+    int bit = -1;
+    for (ull x = exponent; x > 1; x >>= 1) ++bit;
+#endif
+    for (; bit >= 0; --bit) {
         res *= res;
         if ((exponent >> bit) & 1) res *= x;
     }
@@ -110,13 +144,13 @@ inline ull pollard_pm1(ull n) {
     return g != 1 && g != n ? g : 0;
 }
 
-mt19937_64 &pollard_rng() {
-    static mt19937_64 rng(0x8a5cd789635d2dffULL);
+inline mt19937_64 &pollard_rng() {
+    static thread_local mt19937_64 rng(0x8a5cd789635d2dffULL);
     return rng;
 }
 
 template<class Mint>
-ull pollard_rho_impl(ull nn, bool use_pm1) {
+inline ull pollard_rho_impl(ull nn, bool use_pm1) {
     auto &rng = pollard_rng();
     uniform_int_distribution<ull> ra(1, nn - 1);
     Mint::set_mod(nn);
@@ -163,7 +197,7 @@ ull pollard_rho_impl(ull nn, bool use_pm1) {
 }
 
 template<class T>
-T pollard_rho(T n) {
+inline T pollard_rho(T n) {
     assert(n >= 4 && static_cast<ull>(n) < (1ULL << 63));
     ull nn = n;
     if ((nn & 1) == 0) return 2;
@@ -177,7 +211,7 @@ T pollard_rho(T n) {
 namespace primefactor_ll_detail {
 
 template<class T>
-void prime_factor_impl(T n, vector<T> &res, bool trial){
+inline void prime_factor_impl(T n, vector<T> &res, bool trial){
     if(trial) {
         for (auto &&i : primes()) {
             while (i.divide(n)){
@@ -191,10 +225,14 @@ void prime_factor_impl(T n, vector<T> &res, bool trial){
         res.emplace_back(n);
         return;
     }
+#if defined(__GNUC__) || defined(__clang__)
     ull root = __builtin_sqrtl((long double)n);
-    while ((u128)(root + 1) * (root + 1) <= (ull)n) ++root;
-    while ((u128)root * root > (ull)n) --root;
-    if ((u128)root * root == (ull)n) {
+#else
+    ull root = sqrt((long double)n);
+#endif
+    while ((Wide)(root + 1) * (root + 1) <= (ull)n) ++root;
+    while ((Wide)root * root > (ull)n) --root;
+    if ((Wide)root * root == (ull)n) {
         size_t first = res.size();
         prime_factor_impl((T)root, res, false);
         size_t last = res.size();
@@ -210,7 +248,7 @@ void prime_factor_impl(T n, vector<T> &res, bool trial){
 }
 
 template<class T>
-vector<T> prime_factor(T n){
+inline vector<T> prime_factor(T n){
     assert(n >= 1 && static_cast<ull>(n) < (1ULL << 63));
     vector<T> res;
     primefactor_ll_detail::prime_factor_impl(n, res, true);

@@ -1,31 +1,21 @@
 #define PROBLEM "https://judge.yosupo.jp/problem/unionfind"
 
-#include <cassert>
 #include <algorithm>
-#include <iomanip>
-#include <map>
-#include <set>
-#include <queue>
-#include <stack>
-#include <numeric>
-#include <bitset>
-#include <cmath>
-#include <cstdint>
-
-static const int MOD = 1000000007;
-using ll = long long;
-using uint = uint32_t;
-using namespace std;
-
-template<class T> constexpr T INF = ::numeric_limits<T>::max()/32*15+208;
-
-#include "../datastructure/unionfind/unionfind.cpp"
+#include <cassert>
+#include <charconv>
+#include <cstddef>
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <system_error>
+#include <tuple>
 #include <type_traits>
+#include <utility>
+#include <vector>
 
-#include <charconv>
+using namespace std;
+
+#include "../datastructure/unionfind/unionfind.cpp"
 #include "../util/basic/fastio.cpp"
 
 int main() {

@@ -3,75 +3,178 @@
 
 template<class T>
 class LeftistHeap {
-    static_assert(numeric_limits<int>::digits <= numeric_limits<unsigned char>::max());
+    static void add(T &x, const T &y) {
+#if defined(__SIZEOF_INT128__)
+        if constexpr (is_same_v<T, __int128_t>) x = T(__uint128_t(x) + __uint128_t(y));
+        else
+#endif
+        if constexpr (is_integral_v<T> && is_signed_v<T>) {
+            using U = make_unsigned_t<T>;
+            x = T(U(x) + U(y));
+        } else x += y;
+    }
+
+    static bool before(const T &a, int i, const T &b, int j) {
+        return a < b || (!(b < a) && i < j);
+    }
+
+    struct Item {
+        T value;
+        int id;
+        bool operator<(const Item &b) const {
+            return before(value, id, b.value, b.id);
+        }
+    };
+
+    static constexpr int capacity = 256;
 
     struct Node {
-        T value, lazy;
+        T value{}, lazy{};
         int id, left = -1, right = -1;
-        unsigned char rank = 1, left_rank = 0;
+        unsigned weight : numeric_limits<int>::digits;
+        unsigned dirty : 1;
+        Node() : weight(1), dirty(0) {}
+
+        Item item() const { return {value, id}; }
+
+        void set(const Item &key) {
+            value = key.value;
+            id = key.id;
+        }
+
+        void insert(vector<Item> &rest, Item key) {
+            if (before(key.value, key.id, value, id)) {
+                Item old = item();
+                set(key);
+                key = old;
+            }
+            int p = int(rest.size());
+            rest.push_back(key);
+            while (p && key < rest[(p - 1) / 2]) {
+                rest[p] = rest[(p - 1) / 2];
+                p = (p - 1) / 2;
+            }
+            rest[p] = key;
+        }
+
+        void advance(vector<Item> &rest) {
+            set(rest[0]);
+            auto key = rest.back();
+            rest.pop_back();
+            int p = 0, n = int(rest.size());
+            if (n == 16 && rest.capacity() >= 64) vector<Item>(rest).swap(rest);
+            if (!n) return;
+            while (2 * p + 1 < n) {
+                int i = 2 * p + 1;
+                if (i + 1 < n && rest[i + 1] < rest[i]) ++i;
+                if (!(rest[i] < key)) break;
+                rest[p] = rest[i];
+                p = i;
+            }
+            rest[p] = key;
+        }
     };
 
-    struct Heap {
-        int root = -1, count = 0;
-    };
-
+    struct Heap { int root = -1, batch = -1, count = 0; };
     vector<Node> nodes;
+    vector<vector<Item>> blocks;
     vector<Heap> heaps;
     int free_head = -1;
 
     bool valid(int i) const { return 0 <= i && i < int(heaps.size()); }
 
+    bool multi(int v) const { return v < int(blocks.size()) && !blocks[v].empty(); }
+
     void apply(int v, const T &delta) {
-        if (v == -1) return;
+        if (v < 0) return;
         auto &node = nodes[v];
-        node.value += delta;
-        node.lazy += delta;
+        add(node.value, delta);
+        if (node.left < 0 && !multi(v)) return;
+        if (node.dirty) add(node.lazy, delta);
+        else node.lazy = delta;
+        node.dirty = true;
     }
 
     void push_lazy(int v) {
         auto &node = nodes[v];
-        if constexpr (is_arithmetic_v<T>) {
-            if (node.lazy == T{}) return;
-        }
+        if (!node.dirty) return;
         apply(node.left, node.lazy);
         apply(node.right, node.lazy);
-        const T zero{};
-        node.lazy = zero;
+        if (multi(v)) {
+            for (auto &key : blocks[v]) add(key.value, node.lazy);
+        }
+        node.dirty = false;
     }
+
+    int weight(int v) const { return v < 0 ? 0 : int(nodes[v].weight); }
 
     bool less(int a, int b) const {
         const auto &x = nodes[a], &y = nodes[b];
-        bool smaller = x.value < y.value, larger = y.value < x.value;
-        return smaller || (!larger && x.id < y.id);
+        return before(x.value, x.id, y.value, y.id);
     }
 
     int merge(int a, int b) {
-        if (a == -1) return b;
-        if (b == -1) return a;
-        return merge_nonempty(a, b);
-    }
-
-    int merge_nonempty(int a, int b) {
-        int path[2 * numeric_limits<int>::digits], len = 0;
-        do {
+        if (b < 0) return a;
+        int root, *out = &root;
+        while (a >= 0) {
             if (!less(a, b)) swap(a, b);
             push_lazy(a);
-            path[len++] = a;
-            a = nodes[a].right;
-        } while (a != -1);
-        auto rank = nodes[b].rank;
-        while (len) {
-            a = path[--len];
-            auto &node = nodes[a];
-            node.right = b;
-            if (node.left_rank < rank) {
-                swap(node.left, node.right);
-                swap(node.left_rank, rank);
-            }
-            node.rank = ++rank;
-            b = a;
+            *out = a;
+            auto &x = nodes[a];
+            a = x.right;
+            int right = weight(a);
+            int left = x.weight - 1 - right;
+            int extra = weight(b);
+            x.weight += extra;
+            if (left < right + extra) {
+                x.right = x.left;
+                out = &x.left;
+            } else out = &x.right;
         }
-        return b;
+        *out = b;
+        return root;
+    }
+
+    void release(int v) {
+        assert(!multi(v) && nodes[v].weight == 1 && !nodes[v].dirty);
+        nodes[v].left = free_head;
+        free_head = v;
+    }
+
+    int batch_size(int v) const {
+        return multi(v) ? int(blocks[v].size()) + 1 : 1;
+    }
+
+    void combine(Heap &h, int v) {
+        if (h.batch < 0) {
+            h.batch = v;
+            return;
+        }
+        if (batch_size(h.batch) < batch_size(v)) swap(h.batch, v);
+        int u = h.batch;
+        if (!multi(u)) {
+            h.root = merge(h.root, merge(u, v));
+            h.batch = -1;
+        } else if (batch_size(u) + batch_size(v) >= capacity) {
+            h.root = merge(h.root, u);
+            h.batch = v;
+        } else {
+            push_lazy(u);
+            push_lazy(v);
+            nodes[u].insert(blocks[u], nodes[v].item());
+            if (multi(v)) {
+                for (const auto &z : blocks[v]) nodes[u].insert(blocks[u], z);
+                if (blocks[v].capacity() > 16) vector<Item>().swap(blocks[v]);
+                else blocks[v].clear();
+            }
+            release(v);
+        }
+    }
+
+    int first(const Heap &h) const {
+        if (h.batch < 0) return h.root;
+        if (h.root < 0) return h.batch;
+        return less(h.root, h.batch) ? h.root : h.batch;
     }
 
 public:
@@ -89,51 +192,81 @@ public:
 
     T top(int i) const {
         assert(!empty(i));
-        return nodes[heaps[i].root].value;
+        return nodes[first(heaps[i])].value;
     }
 
     pair<T, int> top_with_id(int i) const {
         assert(!empty(i));
-        const auto &node = nodes[heaps[i].root];
+        const auto &node = nodes[first(heaps[i])];
         return {node.value, node.id};
     }
 
     void push(int i, const T &value, int id = -1) {
         assert(valid(i));
+        auto &h = heaps[i];
+        assert(h.count < numeric_limits<int>::max());
+        ++h.count;
+        if (h.batch >= 0) {
+            push_lazy(h.batch);
+            if (int(blocks.size()) <= h.batch) blocks.resize(h.batch + 1);
+            nodes[h.batch].insert(blocks[h.batch], {value, id});
+            if (blocks[h.batch].size() + 1 == capacity) {
+                h.root = merge(h.root, h.batch);
+                h.batch = -1;
+            }
+            return;
+        }
         int v = free_head;
-        if (v == -1) {
+        if (v < 0) {
             assert(nodes.size() < size_t(numeric_limits<int>::max()));
             v = int(nodes.size());
-            nodes.push_back({value, T{}, id});
-        } else {
-            free_head = nodes[v].left;
-            nodes[v] = {value, T{}, id};
-        }
-        heaps[i].root = merge(heaps[i].root, v);
-        ++heaps[i].count;
+            nodes.emplace_back();
+        } else free_head = nodes[v].left;
+        nodes[v].left = -1;
+        nodes[v].set({value, id});
+        h.batch = v;
     }
 
     void pop(int i) {
         assert(!empty(i));
-        int v = heaps[i].root;
+        auto &h = heaps[i];
+        --h.count;
+        int v = first(h);
+        auto &x = nodes[v];
         push_lazy(v);
-        heaps[i].root = merge(nodes[v].left, nodes[v].right);
-        nodes[v].left = free_head;
-        free_head = v;
-        --heaps[i].count;
+        if (multi(v)) {
+            x.advance(blocks[v]);
+            if ((x.left < 0 || !less(x.left, v)) && (x.right < 0 || !less(x.right, v))) return;
+            h.root = merge(x.left, x.right);
+            x.left = x.right = -1;
+            x.weight = 1;
+            h.root = merge(h.root, v);
+            return;
+        }
+        if (v == h.batch) h.batch = -1;
+        else {
+            h.root = merge(x.left, x.right);
+            x.weight = 1;
+            x.right = -1;
+        }
+        release(v);
     }
 
     void meld(int i, int j) {
         assert(valid(i) && valid(j));
         if (i == j) return;
-        heaps[i].root = merge(heaps[i].root, heaps[j].root);
-        heaps[i].count += heaps[j].count;
-        heaps[j] = {};
+        auto &a = heaps[i], &b = heaps[j];
+        assert(a.count <= numeric_limits<int>::max() - b.count);
+        a.root = merge(a.root, b.root);
+        if (b.batch >= 0) combine(a, b.batch);
+        a.count += b.count;
+        b = {};
     }
 
     void add_all(int i, const T &delta) {
         assert(valid(i));
         apply(heaps[i].root, delta);
+        apply(heaps[i].batch, delta);
     }
 };
 

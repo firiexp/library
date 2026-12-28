@@ -243,8 +243,33 @@ inline void self_check() {
     }
 }
 
+inline void separate_triangles() {
+    DualGraph dual({});
+    constexpr int count = 2048;
+    for (int i = 0; i < count; ++i) {
+        double x = 3 * i;
+        dual.add_point({x, 0});
+        dual.add_point({x + 1, 0});
+        dual.add_point({x, 1});
+        for (int j = 0; j < 3; ++j) dual.add_edge(3 * i + j, 3 * i + (j + 1) % 3);
+    }
+    for (int k = 0; k < 2; ++k) {
+        dual.build();
+        assert(dual.A.size() == 2 * count && dual.G.size() == dual.A.size());
+        size_t reserved = 0;
+        for (int i = 0; i < 2 * count; ++i) {
+            reserved += dual.A[i].capacity();
+            assert(dual.A[i].size() == 3);
+            assert(dual.G[i] == vector<int>(3, i ^ 1));
+            assert(abs(area(dual.A[i])) == 0.5);
+        }
+        assert(reserved <= 64 * count);
+    }
+}
+
 int main() {
     self_check();
+    separate_triangles();
     rebuild();
     close_angles();
     translated_fans();

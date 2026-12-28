@@ -42,5 +42,5 @@ auto successors = scc.G_out[scc[0]];
 ```
 
 ## 実装上の補足
-明示的なスタックで Tarjan 法を実行する。`groups()` の各列を参照する間は返り値を保持する。
+`build` は内部部品 `scc_detail::decompose` を使い、明示的なスタックで Tarjan 法を実行する。`groups()` の各列を参照する間は返り値を保持する。
 `G_out` から取得した列は次の `build` で無効になる。

@@ -3,10 +3,9 @@
 #include <bits/stdc++.h>
 using namespace std;
 
-#include "../util/basic/fastio.cpp"
 #include "../geometry/basic/geometry.cpp"
 
-void check(Polygon points, int l = 0, int r = -1) {
+inline void check(Polygon points, int l = 0, int r = -1) {
     auto original = points;
     int end = r == -1 ? int(points.size()) : r;
     if (r == -1) sort(original.begin(), original.end());
@@ -27,13 +26,13 @@ void check(Polygon points, int l = 0, int r = -1) {
         assert(points[i].x == original[i].x && points[i].y == original[i].y);
 }
 
-void self_check() {
+inline void self_check() {
     check({Point(0, 0), Point(3, 4)});
     check({Point(1e9, -1e9), Point(-1e9, 1e9)});
     check({Point(0, 0), Point(1e-12, 0), Point(0, 2e-12)});
     check({Point(0, 0), Point(1, 0), Point(0, 1), Point(1, 1)});
     check({Point(0, 0), Point(10, 0), Point(20, 0), Point(0, 0)}, 1, 3);
-    for (int n : {2, 3, 7, 8, 9, 31, 32, 33, 64}) {
+    for (int n : {2, 3, 7, 8, 9, 11, 12, 13, 23, 24, 25, 31, 32, 33, 47, 48, 49, 64, 257}) {
         for (int shape = 0; shape < 5; ++shape) {
             Polygon points;
             for (int i = 0; i < n; ++i) {

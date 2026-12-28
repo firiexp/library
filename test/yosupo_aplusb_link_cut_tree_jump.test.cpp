@@ -55,21 +55,25 @@ struct Forest {
     }
 };
 
-void check_get(const LinkCutTree<Monoid> &lct, const Forest &forest) {
+inline bool same_node(const LinkCutTree<Monoid>::Node &a, const LinkCutTree<Monoid>::Node &b) {
+    return a.sz == b.sz && a.rev == b.rev &&
+           tie(a.child[0], a.child[1], a.p, a.val, a.sum, a.rsum) ==
+           tie(b.child[0], b.child[1], b.p, b.val, b.sum, b.rsum);
+}
+
+inline void check_get(const LinkCutTree<Monoid> &lct, const Forest &forest) {
     auto before = lct.nodes;
     for (int x = 0; x < forest.n; ++x) assert(lct.get(x) == forest.values[x]);
     for (int x = 0; x < forest.n; ++x) {
-        auto a = before[x], b = lct.nodes[x];
-        assert(tie(a.child[0], a.child[1], a.p, a.sz, a.rev, a.val, a.sum, a.rsum) ==
-               tie(b.child[0], b.child[1], b.p, b.sz, b.rev, b.val, b.sum, b.rsum));
+        assert(same_node(before[x], lct.nodes[x]));
     }
 }
 
-void compare_edges(bool actual, bool expected) {
+inline void compare_edges(bool actual, bool expected) {
     assert(actual == expected);
 }
 
-void pending_reverse_check() {
+inline void pending_reverse_check() {
     LinkCutTree<Monoid> lct(9);
     Forest forest(9);
     for (int x = 0; x < 9; ++x) {
@@ -113,7 +117,7 @@ void pending_reverse_check() {
     }
 }
 
-void self_check() {
+inline void self_check() {
     mt19937 rng(174);
     for (int tc = 0; tc < 180; ++tc) {
         int n = 1 + rng() % 24;
@@ -175,9 +179,7 @@ void self_check() {
                 auto before = lct.nodes;
                 assert(lct.jump(u, v, k) == -1);
                 for (int x = 0; x < n; ++x) {
-                    auto a = before[x], b = lct.nodes[x];
-                    assert(tie(a.child[0], a.child[1], a.p, a.sz, a.rev, a.val, a.sum, a.rsum) ==
-                           tie(b.child[0], b.child[1], b.p, b.sz, b.rev, b.val, b.sum, b.rsum));
+                    assert(same_node(before[x], lct.nodes[x]));
                 }
             } else {
                 forest.evert(u);
@@ -220,7 +222,7 @@ void self_check() {
 }
 
 template <class M>
-void connection_check() {
+inline void connection_check() {
     LinkCutTree<M> lct(6);
     for (auto [u, v] : vector<pair<int, int>>{{1, 0}, {2, 0}, {3, 1}, {5, 4}}) {
         bool linked = lct.link(u, v);
@@ -247,7 +249,76 @@ void connection_check() {
     assert(cut && !lct.connected(0, 4) && lct.lca(0, 4) == -1);
 }
 
-void rotation_check() {
+inline void batch_check() {
+    constexpr int n = 48;
+    mt19937 rng(63201);
+    LinkCutTree<Monoid> tree(n);
+    Forest forest(n);
+    for (int i = 0; i < n; ++i) {
+        forest.values[i] = string(1, 'a' + i % 26);
+        tree.set(i, forest.values[i]);
+        if (i == 0 || i == 32 || i == n - 1) continue;
+        int p = i < 16 || i > 32 ? i - 1 : int(rng() % i);
+        compare_edges(tree.link(i, p), forest.link(i, p));
+    }
+    for (int rep = 0; rep < 12; ++rep) {
+        for (int j = 0; j < 1500; ++j) {
+            int u = rng() % n, v = rng() % n;
+            auto path = forest.path(u, v);
+            int length = path.size();
+            int k = j % 17 == 0 ? INT_MAX : j % 19 == 0 ? -1 : int(rng() % (length + 1));
+            int result = tree.jump(u, v, k);
+            if (k >= 0) forest.evert(u);
+            assert(result == (0 <= k && k < length ? path[k] : -1));
+            if (length && j % 5 == 0) {
+                int d = tree.dist(u, v);
+                forest.evert(u);
+                assert(d == length - 1);
+            }
+            if (j > 1200) {
+                assert(tree.connected(u, v) == bool(length));
+                assert(tree.get_root(u) == forest.roots[u]);
+            }
+        }
+        for (int v = 0; v < n; ++v) assert(tree.get_root(v) == forest.roots[v]);
+        int u = rep % 2 == 0 ? 30 : 42;
+        int v = rep % 2 == 0 ? 42 : 30;
+        if (rep % 2 == 0) compare_edges(tree.link(u, v), forest.link(u, v));
+        else compare_edges(tree.cut(u, v), forest.cut(u, v));
+        int root = rng() % n;
+        tree.evert(root);
+        forest.evert(root);
+        tree.set(u, forest.values[u] += "x");
+        string word;
+        for (int x : forest.path(u, u < 32 ? 0 : 32)) word += forest.values[x];
+        auto result = tree.fold(u, u < 32 ? 0 : 32);
+        forest.evert(u);
+        assert(result == word);
+    }
+}
+
+inline void distance_check() {
+    LinkCutTree<> tree(64);
+    for (int i = 1; i < 64; ++i) {
+        if (i != 32) compare_edges(tree.link(i, i - 1), true);
+    }
+    for (int q = 0; q < 2048; ++q) {
+        int u = (q * 13) % 64, v = (u & 32) + q / 64;
+        int d = tree.dist(u, v);
+        assert(d == abs(u - v));
+        assert(tree.get_root(v) == u);
+    }
+    int k = tree.jump(9, 41, 0);
+    assert(k == -1);
+    assert(tree.get_root(31) == 9 && tree.get_root(32) == (2047 * 13) % 64);
+    assert(tree.parent(32) == 33 && tree.parent(31) == 30);
+    compare_edges(tree.link(31, 32), true);
+    assert(tree.dist(0, 63) == 63);
+    compare_edges(tree.cut(15, 16), true);
+    assert(!tree.connected(0, 63));
+}
+
+inline void rotation_check() {
     LinkCutTree<Monoid> lct(3);
     lct.set(0, "ab");
     lct.set(1, "cd");
@@ -262,6 +333,15 @@ void rotation_check() {
     assert(lct.nodes[x].sz == 3);
     assert(lct.nodes[x].sum == "abcdef");
     assert(lct.nodes[x].rsum == "efcdab");
+    for (int i = 0; i < 64; ++i) {
+        int mid = lct.jump(0, 2, 1);
+        assert(mid == 1);
+    }
+    lct.reverse(x);
+    int mid = lct.jump(0, 2, 1);
+    assert(mid == 1);
+    string s = lct.fold(0, 2);
+    assert(s == "abcdef");
 }
 
 struct Endpoints {
@@ -278,7 +358,7 @@ struct Endpoints {
     }
 };
 
-void chain_check() {
+inline void chain_check() {
     LinkCutTree<Endpoints> empty(0);
     LinkCutTree<> plain(0);
     assert(plain.nodes.empty());
@@ -321,11 +401,15 @@ void chain_check() {
 int main() {
     LinkCutTree<Monoid> from_vec(vector<string>{"a", "b", "c"});
     assert(from_vec.get(0) == "a" && from_vec.get(1) == "b" && from_vec.get(2) == "c");
-    assert(from_vec.link(0, 1) && from_vec.link(1, 2) && from_vec.fold(0, 2) == "abc");
+    compare_edges(from_vec.link(0, 1), true);
+    compare_edges(from_vec.link(1, 2), true);
+    assert(from_vec.fold(0, 2) == "abc");
     chain_check();
     connection_check<Monoid>();
     connection_check<void>();
     rotation_check();
+    distance_check();
+    batch_check();
     pending_reverse_check();
     self_check();
 }

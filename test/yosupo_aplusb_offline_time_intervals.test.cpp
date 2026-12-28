@@ -13,7 +13,7 @@ struct XorGroup {
     static T e() { return 0; }
 };
 
-void check(const UndoableWeightedUnionFind<XorGroup> &uf, int n,
+inline void check(const UndoableWeightedUnionFind<XorGroup> &uf, int n,
            const vector<array<int, 3>> &edges) {
     vector<vector<pair<int, int>>> g(n);
     for (auto [u, v, w] : edges) {
@@ -50,7 +50,36 @@ void check(const UndoableWeightedUnionFind<XorGroup> &uf, int n,
     }
 }
 
+inline void check_sparse() {
+    for (int q : {1, 2, 3, 7, 8, 9, 15, 16, 17, 47, 48, 49, 63, 64, 65, 65537}) {
+        OfflineTimeIntervals tm(q);
+        int snapshots = 0, t = 0, value = 21;
+        auto save = [&] { ++snapshots; return value; };
+        auto add = [&](int id) { value += id; };
+        auto restore = [&](int state) { value = state; };
+        tm.run(save, add, restore, [&](int i) {
+            assert(i == t && value == 21);
+            ++t;
+        });
+        assert(t == q && snapshots == 1 && value == 21);
+        tm.add_interval(0, q, 4);
+        tm.add_interval(0, 0, 10);
+        tm.add_interval(1, q, 4);
+        tm.add_interval(q / 3, q, -5);
+        for (int j = 0; j < 2; ++j) {
+            snapshots = t = 0;
+            tm.run(save, add, restore, [&](int i) {
+                assert(i == t && value == 25 + (i > 0 ? 4 : 0) - (i >= q / 3 ? 5 : 0));
+                ++t;
+            });
+            assert(t == q && value == 21);
+            if (q >= 48) assert(snapshots <= 5);
+        }
+    }
+}
+
 int main() {
+    check_sparse();
     mt19937 rng(156);
     for (int tc = 0; tc < 1500; ++tc) {
         int n = 1 + rng() % 8, q = rng() % 26, k = rng() % 36;
@@ -84,7 +113,8 @@ int main() {
                     }
                 },
                 [&](int time) {
-                    assert(time == t++);
+                    assert(time == t);
+                    ++t;
                     auto expected = base;
                     vector<int> counts(events.size());
                     for (auto [l, r, id] : intervals) {
@@ -107,7 +137,8 @@ int main() {
     for (int i = 0; i < k; ++i) tm.add_interval(i, min(q, i + width), i);
     tm.run([&] { return sum; }, [&](int) { ++sum; }, [&](int state) { sum = state; },
         [&](int t) {
-            assert(t == time++);
+            assert(t == time);
+            ++time;
             assert(sum == 7 + min(t + 1, k) - max(0, t - width + 1));
         });
     assert(sum == 7 && time == q);

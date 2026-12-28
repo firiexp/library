@@ -8,7 +8,7 @@ documentation_of: //string/suffix/lyndon_factorization.cpp
 
 ## できること
 - `vector<pair<int, int>> lyndon_factorization(const string& s)`
-  各因子の半開区間 `[l, r)` を順に返す。$O(|s|)$
+  各因子の半開区間 `[l, r)` を順に返す。空文字列なら空配列を返す。文字列の長さは `INT_MAX` 以下とする。$O(|s|)$
 
 ## 使い方
 返り値の各区間を `s.substr(l, r - l)` として取り出せる。
@@ -21,4 +21,4 @@ for (auto &&[l, r] : segs) {
 ```
 
 ## 実装上の補足
-Duval algorithm を使う。
+Duval 法を使う。内部部品 `util/internal/sse2.cpp` で `FIRIEXP_HAS_SSE2` が `1` の場合は、SSE2 で 16 バイトずつ比較して遷移と一致長の走査をまとめる。残りが 16 バイト未満の場合や SIMD が無効な場合は 1 バイトずつ比較する。
