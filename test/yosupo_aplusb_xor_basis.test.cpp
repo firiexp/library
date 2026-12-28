@@ -20,7 +20,7 @@ using ull = unsigned long long;
 #include "../util/basic/fastio.cpp"
 #include "../math/gf2/xor_basis.cpp"
 
-vector<uint16_t> enumerate(const vector<uint16_t> &values) {
+inline vector<uint16_t> enumerate(const vector<uint16_t> &values) {
     vector<uint16_t> result{0};
     for (uint16_t x : values) {
         int n = result.size();
@@ -31,7 +31,7 @@ vector<uint16_t> enumerate(const vector<uint16_t> &values) {
     return result;
 }
 
-void check_order(const XorBasis<uint16_t> &basis, const vector<uint16_t> &values) {
+inline void check_order(const XorBasis<uint16_t> &basis, const vector<uint16_t> &values) {
     for (int k = 0; k < (int)values.size(); ++k) assert(basis.kth(k) == values[k]);
     assert(!basis.kth(values.size()));
     assert(!basis.kth(numeric_limits<uint16_t>::max()));
@@ -42,7 +42,7 @@ void check_order(const XorBasis<uint16_t> &basis, const vector<uint16_t> &values
 }
 
 template<class T>
-void wide_order_check() {
+inline void wide_order_check() {
     using U = make_unsigned_t<T>;
     constexpr int B = numeric_limits<U>::digits;
     const U high = U(1) << (B - 1), maximum = numeric_limits<U>::max();
@@ -76,14 +76,15 @@ void wide_order_check() {
     for (int i = 0; i < 1000; ++i) {
         U x = i == 0 ? maximum : static_cast<U>(rng());
         U k = x >> 1;
-        int parity = __builtin_popcountll(k) & 1;
+        int parity = 0;
+        for (U v = k; v; v &= v - 1) parity ^= 1;
         U value = (k << 1) | parity;
         assert(even.kth(k) == static_cast<T>(value));
         assert(even.order_of_key(static_cast<T>(x)) == k + ((x & 1) && !parity));
     }
 }
 
-void order_check() {
+inline void order_check() {
     XorBasis<uint16_t> example;
     example.add(3);
     check_order(example, {0, 3});
@@ -94,13 +95,15 @@ void order_check() {
         for (auto &x : a) {
             x = rng() % 256;
             left.add(x);
-            assert(!left.add(x));
+            bool duplicate = left.add(x);
+            assert(!duplicate);
         }
         for (auto &x : b) {
             x = rng() % 256;
             right.add(x);
         }
-        assert(!left.add(0));
+        bool zero = left.add(0);
+        assert(!zero);
         auto va = enumerate(a), vb = enumerate(b);
         check_order(left, va);
         check_order(right, vb);
@@ -121,7 +124,7 @@ void order_check() {
     wide_order_check<int64_t>();
 }
 
-void check_signed_bytes() {
+inline void check_signed_bytes() {
     mt19937 rng(198);
     for (int trial = 0; trial < 100; ++trial) {
         XorBasis<int8_t> basis;
@@ -150,7 +153,7 @@ void check_signed_bytes() {
     }
 }
 
-bool brute(const vector<int> &a) {
+inline bool brute(const vector<int> &a) {
     int n = a.size();
     for (int mask = 1; mask < (1 << n) - 1; ++mask) {
         int xb = 0;
@@ -164,7 +167,7 @@ bool brute(const vector<int> &a) {
     return false;
 }
 
-void self_check() {
+inline void self_check() {
     {
         for (int n = 2; n <= 12; ++n) {
             for (int mask = 0; mask < (1 << n); ++mask) {
@@ -199,7 +202,38 @@ void self_check() {
     }
 }
 
+template<class T>
+inline void check_pivot_order() {
+    using U = typename XorBasis<T>::U;
+    constexpr int bits = XorBasis<T>::B;
+    mt19937_64 rng(387);
+    for (int rep = 0; rep < 160; ++rep) {
+        XorBasis<T> a;
+        vector<U> values{0};
+        for (int i = 0; i < 10; ++i) {
+            U x = U(rng());
+            if constexpr (bits > 64) x |= U(rng()) << 64;
+            if (!a.add(static_cast<T>(x))) continue;
+            for (int j = int(values.size()) - 1; j >= 0; --j) values.push_back(values[j] ^ x);
+        }
+        sort(values.begin(), values.end());
+        for (size_t i = 0; i < values.size(); ++i) {
+            auto kth = a.kth(i);
+            assert(kth && static_cast<U>(*kth) == values[i]);
+            for (U t : {values[i], U(values[i] + 1), U(values[i] - 1)}) {
+                auto pos = lower_bound(values.begin(), values.end(), t);
+                assert(a.order_of_key(static_cast<T>(t)) == U(pos - values.begin()));
+            }
+        }
+    }
+}
+
 int main() {
+    check_pivot_order<uint32_t>();
+    check_pivot_order<int64_t>();
+#if defined(__SIZEOF_INT128__)
+    check_pivot_order<__int128_t>();
+#endif
     order_check();
     check_signed_bytes();
     self_check();
