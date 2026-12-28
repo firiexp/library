@@ -5,7 +5,7 @@ using namespace std;
 
 #include "../graph/subgraph/count_c4.cpp"
 
-long long brute_force(int n, const vector<pair<int, int>> &edges) {
+inline long long brute_force(int n, const vector<pair<int, int>> &edges) {
     vector<vector<bool>> adj(n, vector<bool>(n));
     for (auto [u, v] : edges) adj[u][v] = adj[v][u] = true;
     long long total = 0;
@@ -23,7 +23,7 @@ long long brute_force(int n, const vector<pair<int, int>> &edges) {
     return total;
 }
 
-void check_per_edge(int n, const vector<pair<int, int>>& edges) {
+inline void check_per_edge(int n, const vector<pair<int, int>>& edges) {
     vector<vector<int>> mult(n, vector<int>(n));
     for (auto [u, v] : edges) {
         ++mult[u][v];
@@ -45,7 +45,38 @@ void check_per_edge(int n, const vector<pair<int, int>>& edges) {
     }
 }
 
+inline void check_blocks() {
+    mt19937 rng(6919);
+    for (int n : {63, 64, 65, 127, 128, 129, 257}) {
+        vector<pair<int, int>> edges;
+        for (int i = 0; i < n; ++i)
+            for (int j = 0; j < i; ++j) edges.emplace_back(i, j);
+        shuffle(edges.begin(), edges.end(), rng);
+        long long per = (n - 2) * (n - 3);
+        assert(count_c4(n, edges) == n * (n - 1) * per / 8);
+        for (int copies : {1, 3, 4}) {
+            auto multi = edges;
+            for (int k = 1; k < copies; ++k)
+                for (auto [u, v] : edges) multi.emplace_back(v, u);
+            auto ans = count_c4_per_edge(n, multi);
+            assert(ans.size() == multi.size());
+            for (auto v : ans) assert(v == per * copies * copies * copies);
+        }
+    }
+    vector<pair<int, int>> edges;
+    for (int u = 0; u < 65; ++u) {
+        for (int v = 0; v < u; ++v) {
+            int copies = rng() % 8;
+            for (int j = 0; j < copies; ++j) edges.emplace_back(u, v);
+        }
+    }
+    shuffle(edges.begin(), edges.end(), rng);
+    check_per_edge(65, edges);
+    check_per_edge(110, edges);
+}
+
 int main() {
+    check_blocks();
     for (int n = 0; n <= 6; ++n) {
         vector<pair<int, int>> all;
         for (int u = 0; u < n; ++u)
