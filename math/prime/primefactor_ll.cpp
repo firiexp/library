@@ -64,7 +64,6 @@ inline constexpr ull pollard_pm1_mod_threshold = 500000000000000000ULL;
 inline constexpr ull pollard_lazy_mod_limit = 1ULL << 61;
 
 #if defined(__SIZEOF_INT128__)
-// REDC の結果を正規化しない。mod < 2^61 なら rho 内の値は 4 * mod 未満に収まる。
 struct mod64_lazy {
     ull n;
     inline static thread_local ull mod, inv, r2;

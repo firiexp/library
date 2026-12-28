@@ -333,6 +333,15 @@ inline void rotation_check() {
     assert(lct.nodes[x].sz == 3);
     assert(lct.nodes[x].sum == "abcdef");
     assert(lct.nodes[x].rsum == "efcdab");
+    for (int i = 0; i < 64; ++i) {
+        int mid = lct.jump(0, 2, 1);
+        assert(mid == 1);
+    }
+    lct.reverse(x);
+    int mid = lct.jump(0, 2, 1);
+    assert(mid == 1);
+    string s = lct.fold(0, 2);
+    assert(s == "abcdef");
 }
 
 struct Endpoints {

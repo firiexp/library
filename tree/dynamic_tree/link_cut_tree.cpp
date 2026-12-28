@@ -47,7 +47,8 @@ struct LinkCutTree {
         return p < 0 || (nodes[p].child[0] != x && nodes[p].child[1] != x);
     }
 
-    void reverse(int x) {
+private:
+    void reverse_node(int x) {
         if (x == -1) return;
         Node &nx = nodes[x];
         swap(nx.child[0], nx.child[1]);
@@ -55,10 +56,16 @@ struct LinkCutTree {
         nx.rev ^= 1;
     }
 
+public:
+    void reverse(int x) {
+        index.clear();
+        reverse_node(x);
+    }
+
     void push(int x) {
         if (x == -1 || !nodes[x].rev) return;
-        reverse(nodes[x].child[0]);
-        reverse(nodes[x].child[1]);
+        reverse_node(nodes[x].child[0]);
+        reverse_node(nodes[x].child[1]);
         nodes[x].rev = false;
     }
 
@@ -301,7 +308,7 @@ private:
         work = 0;
         int top = access(u);
         nodes[top].p = -1;
-        reverse(top);
+        reverse_node(top);
         return top;
     }
 
