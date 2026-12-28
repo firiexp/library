@@ -11,6 +11,16 @@ struct OfflineDynamicConnectivity : graph_detail::EdgeTimeline {
 
     explicit OfflineDynamicConnectivity(int n, int q) : EdgeTimeline(q), n(n), uf(n) {}
 
+    void insert(int t, int u, int v) {
+        assert(0 <= u && u < n && 0 <= v && v < n);
+        EdgeTimeline::insert(t, u, v);
+    }
+
+    void erase(int t, int u, int v) {
+        assert(0 <= u && u < n && 0 <= v && v < n);
+        EdgeTimeline::erase(t, u, v);
+    }
+
     void build() {
         EdgeTimeline::build(true);
     }
@@ -22,7 +32,7 @@ struct OfflineDynamicConnectivity : graph_detail::EdgeTimeline {
                 for (auto &&[u, v] : edges) uf.unite(u, v);
             },
             [&](int, const EdgeRange &edges) {
-                for (size_t i = 0; i < edges.size(); ++i) uf.undo();
+                if (edges.size()) uf.rollback(uf.get_state() - int(edges.size()));
             },
             [&](int t) {
                 if constexpr (is_invocable_v<F, int, UndoableUnionFind &>) {
