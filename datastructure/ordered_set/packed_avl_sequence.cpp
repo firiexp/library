@@ -6,11 +6,22 @@ class PackedAVLSequence {
     using T = typename M::T;
     using L = typename M::L;
     static constexpr int width = 64;
+    static constexpr int path_capacity = 16 * sizeof(int);
+    static constexpr int max_size = ~0U >> 1;
+
     struct Node {
-        int child[2], size, height;
+        int child[2], size, pivot;
+        unsigned char height;
         bool rev = false, dirty = false;
         T sum;
         L lazy;
+
+        void orient(int& l, int& r) const {
+            if (!rev) return;
+            swap(l, r);
+            l = size - l;
+            r = size - r;
+        }
     };
     vector<Node> tree;
     vector<array<T, width + 1>> data;
@@ -28,11 +39,13 @@ class PackedAVLSequence {
         return v;
     }
 
+    const auto& block(int v) const { return data[tree[v].child[0]]; }
     auto& block(int v) { return data[tree[v].child[0]]; }
 
     int leaf() {
         int v = allocate();
-        tree[v].height = tree[v].size = 0;
+        tree[v].height = 0;
+        tree[v].size = 0;
         if (vacant.empty()) {
             tree[v].child[0] = data.size();
             data.emplace_back();
@@ -49,8 +62,9 @@ class PackedAVLSequence {
         spare.push_back(v);
     }
 
-    T product(int v, int l, int r) {
-        auto& a = block(v);
+    T product(int v, int l, int r) const {
+        assert(0 <= l && l < r && r <= tree[v].size);
+        const auto& a = block(v);
         T x = a[l++];
         if (l == r) return x;
         T y = a[l++];
@@ -65,92 +79,134 @@ class PackedAVLSequence {
     int pull(int v) {
         auto& p = tree[v];
         const auto &a = tree[p.child[0]], &b = tree[p.child[1]];
+        assert(!p.rev && !p.dirty && a.height <= b.height + 1 && b.height <= a.height + 1);
         p.height = 1 + max(a.height, b.height);
         p.size = a.size + b.size;
+        p.pivot = a.size;
         p.sum = M::f(a.sum, b.sum);
         return v;
     }
 
-    int branch(int a, int b) {
-        int v = allocate();
+    int link(int a, int b, int v) {
         tree[v].child[0] = a;
         tree[v].child[1] = b;
         return pull(v);
     }
 
+    int branch(int a, int b) { return link(a, b, allocate()); }
+
     void mark(int v, const L& f) {
         auto& p = tree[v];
         p.sum = M::g(p.sum, f);
-        if (p.size == 1) {
-            block(v)[0] = p.sum;
-            return;
-        }
         p.lazy = p.dirty ? M::h(p.lazy, f) : f;
         p.dirty = true;
     }
 
-    void push(int v) {
+    void distribute(int v) {
         auto& p = tree[v];
-        if (!p.rev && !p.dirty) return;
-        if (p.height) {
-            if (p.rev) {
-                swap(p.child[0], p.child[1]);
-                for (int c : p.child) tree[c].rev ^= true;
-            }
-            if (p.dirty)
-                for (int c : p.child) mark(c, p.lazy);
-        } else {
-            auto& a = block(v);
-            if (p.rev) std::reverse(a.begin(), a.begin() + p.size);
-            if (p.dirty)
-                for (int i = 0; i < p.size; ++i) a[i] = M::g(a[i], p.lazy);
-        }
-        p.rev = p.dirty = false;
+        for (int c : p.child) mark(c, p.lazy);
+        p.dirty = false;
     }
 
-    int rotate(int v, int d) {
-        int u = tree[v].child[d];
-        push(u);
-        tree[v].child[d] = tree[u].child[d ^ 1];
-        tree[u].child[d ^ 1] = pull(v);
-        return pull(u);
+    void propagate(int v) {
+        auto& p = tree[v];
+        if (p.rev) {
+            swap(p.child[0], p.child[1]);
+            p.pivot = p.size - p.pivot;
+            for (int c : p.child) tree[c].rev ^= true;
+            p.rev = false;
+        }
+        if (p.dirty) distribute(v);
+    }
+
+    void unpack(int v) {
+        auto& p = tree[v];
+        if (!p.rev && !p.dirty) return;
+        auto& a = block(v);
+        if (p.rev) {
+            int h = p.size / 2;
+            for (int i = 0; i < h; ++i) swap(a[i], a[p.size - 1 - i]);
+        }
+        if (p.dirty)
+            for (int i = 0; i < p.size; ++i) a[i] = M::g(a[i], p.lazy);
+        p.rev = p.dirty = false;
     }
 
     int balance(int v) {
         auto& p = tree[v];
         int diff = tree[p.child[0]].height - tree[p.child[1]].height;
         if (-1 <= diff && diff <= 1) return pull(v);
-        int d = diff < 0, u = p.child[d];
-        push(u);
-        if (tree[tree[u].child[d]].height < tree[tree[u].child[d ^ 1]].height)
-            p.child[d] = rotate(u, d ^ 1);
-        return rotate(v, d);
+        return rotate(v, diff < 0);
+    }
+
+    int rotate(int v, int d) {
+        auto& p = tree[v];
+        int u = p.child[d];
+        auto [a, b] = detach(u);
+        auto& q = tree[u];
+        int w = d ? a : b;
+        q.child[d] = d ? b : a;
+        if (tree[q.child[d]].height >= tree[w].height) {
+            p.child[d] = w;
+            q.child[d ^ 1] = pull(v);
+            return pull(u);
+        }
+        auto [x, y] = detach(w);
+        auto& s = tree[w];
+        p.child[d] = d ? x : y;
+        q.child[d ^ 1] = d ? y : x;
+        s.child[d] = pull(u);
+        s.child[d ^ 1] = pull(v);
+        return pull(w);
+    }
+
+    int combine(int a, int b, int v) {
+        if (tree[a].height || tree[b].height || tree[a].size + tree[b].size > width)
+            return link(a, b, v);
+        unpack(a);
+        unpack(b);
+        copy_n(block(b).begin(), tree[b].size, block(a).begin() + tree[a].size);
+        tree[a].size += tree[b].size;
+        tree[a].sum = M::f(tree[a].sum, tree[b].sum);
+        release(b);
+        spare.push_back(v);
+        return a;
+    }
+
+    pair<int, int> detach(int v) {
+        auto& p = tree[v];
+        int a = p.child[p.rev], b = p.child[!p.rev];
+        tree[a].rev ^= p.rev;
+        tree[b].rev ^= p.rev;
+        if (p.dirty) distribute(v);
+        p.rev = false;
+        return {a, b};
+    }
+
+    template<int d>
+    int attach(int a, int b, int v) {
+        auto [left, right] = detach(a);
+        int u = d ? right : left;
+        tree[a].child[d ^ 1] = d ? left : right;
+        if (tree[u].height > tree[b].height + 1) {
+            tree[a].child[d] = attach<d>(u, b, v);
+        } else {
+            tree[a].child[d] = d ? combine(u, b, v) : combine(b, u, v);
+        }
+        return balance(a);
+    }
+
+    int join(int a, int b, int v) {
+        int diff = tree[a].height - tree[b].height;
+        if (diff > 1) return attach<1>(a, b, v);
+        if (diff < -1) return attach<0>(b, a, v);
+        return combine(a, b, v);
     }
 
     int join(int a, int b) {
         if (a < 0) return b;
         if (b < 0) return a;
-        int diff = tree[a].height - tree[b].height;
-        if (diff > 1) {
-            push(a);
-            tree[a].child[1] = join(tree[a].child[1], b);
-            return balance(a);
-        }
-        if (diff < -1) {
-            push(b);
-            tree[b].child[0] = join(a, tree[b].child[0]);
-            return balance(b);
-        }
-        if (!tree[a].height && !tree[b].height && tree[a].size + tree[b].size <= width) {
-            push(a);
-            push(b);
-            copy_n(block(b).begin(), tree[b].size, block(a).begin() + tree[a].size);
-            tree[a].size += tree[b].size;
-            tree[a].sum = M::f(tree[a].sum, tree[b].sum);
-            release(b);
-            return a;
-        }
-        return branch(a, b);
+        return join(a, b, allocate());
     }
 
     int cut(int v, int k) {
@@ -164,75 +220,170 @@ class PackedAVLSequence {
     }
 
     pair<int, int> split(int v, int k) {
-        if (!k) return {-1, v};
-        if (k == tree[v].size) return {v, -1};
-        push(v);
-        if (!tree[v].height) return {v, cut(v, k)};
-        int a = tree[v].child[0], b = tree[v].child[1];
-        release(v);
-        int m = tree[a].size;
+        if (!tree[v].height) {
+            unpack(v);
+            return {v, cut(v, k)};
+        }
+        const auto& p = tree[v];
+        int m = p.rev ? p.size - p.pivot : p.pivot;
+        auto [a, b] = detach(v);
         if (k < m) {
             auto [l, r] = split(a, k);
-            return {l, join(r, b)};
+            return {l, join(r, b, v)};
         }
-        if (k == m) return {a, b};
-        auto [l, r] = split(b, k - m);
-        return {join(a, l), r};
+        if (k > m) {
+            auto [l, r] = split(b, k - m);
+            return {join(a, l, v), r};
+        }
+        spare.push_back(v);
+        return {a, b};
     }
 
-    int remove_at(int v, int k) {
-        push(v);
-        if (!tree[v].height) {
-            auto& p = tree[v];
-            if (p.size == 1) {
-                release(v);
-                return -1;
-            }
-            auto a = block(v).begin();
-            std::move(a + k + 1, a + p.size, a + k);
-            p.sum = product(v, 0, --p.size);
+    int reverse_range(int v, int l, int r) {
+        if (!l && r == tree[v].size) {
+            tree[v].rev ^= true;
             return v;
         }
-        int m = tree[tree[v].child[0]].size;
-        int d = k >= m;
-        int u = remove_at(tree[v].child[d], d ? k - m : k);
-        if (u < 0) {
-            int other = tree[v].child[d ^ 1];
-            release(v);
-            return other;
+        if (!tree[v].height) {
+            tree[v].orient(l, r);
+            auto ptr = block(v).begin();
+            std::reverse(ptr + l, ptr + r);
+            return v;
         }
-        tree[v].child[d] = u;
-        return balance(v);
+        propagate(v);
+        int a = tree[v].child[0], b = tree[v].child[1], m = tree[v].pivot;
+        if (r <= m || l >= m) {
+            int d = l >= m;
+            int h = tree[tree[v].child[d]].height;
+            int w = d ? reverse_range(b, l - m, r - m) : reverse_range(a, l, r);
+            if (h != tree[w].height) return d ? join(a, w, v) : join(w, b, v);
+            tree[v].child[d] = w;
+            return v;
+        }
+        int before = -1, after = -1;
+        if (l) {
+            auto parts = split(a, l);
+            before = parts.first;
+            a = parts.second;
+        }
+        if (r < tree[v].size) {
+            auto parts = split(b, r - m);
+            b = parts.first;
+            after = parts.second;
+        }
+        tree[a].rev ^= true;
+        tree[b].rev ^= true;
+        int left = join(before, b), right = join(a, after);
+        return join(left, right, v);
     }
 
-    template<bool update>
-    T range(int v, int l, int r, const L* f) {
-        auto& p = tree[v];
-        if (l == 0 && r == p.size) {
-            if constexpr (update) mark(v, *f);
-            return p.sum;
-        }
-        push(v);
-        if (!p.height) {
-            if constexpr (update) {
-                auto& a = block(v);
-                for (int i = l; i < r; ++i) a[i] = M::g(a[i], *f);
-                p.sum = product(v, 0, p.size);
-                return p.sum;
+    T edge(int v, int k, int d) const {
+        T x = M::e();
+        for (;;) {
+            const auto& p = tree[v];
+            if (k == p.size) return M::f(x, p.sum);
+            d ^= p.rev;
+            if (!p.height) {
+                int l = d ? p.size - k : 0;
+                T y = product(v, l, l + k);
+                return M::f(x, p.dirty ? M::g(y, p.lazy) : y);
+            }
+            int a = p.child[d], m = d ? p.size - p.pivot : p.pivot;
+            if (p.dirty) {
+                T y = k <= m ? edge(a, k, d) : M::f(tree[a].sum, edge(p.child[d ^ 1], k - m, d));
+                return M::f(x, M::g(y, p.lazy));
+            }
+            if (k > m) {
+                x = M::f(x, tree[a].sum);
+                k -= m;
+                v = p.child[d ^ 1];
             } else {
-                return product(v, l, r);
+                v = a;
             }
         }
-        int a = p.child[0], b = p.child[1], m = tree[a].size;
-        if constexpr (update) {
-            if (l < m) range<true>(a, l, min(r, m), f);
-            if (m < r) range<true>(b, max(0, l - m), r - m, f);
-            return p.sum = M::f(tree[a].sum, tree[b].sum);
-        } else {
-            if (r <= m) return range<false>(a, l, r, f);
-            if (l >= m) return range<false>(b, l - m, r - m, f);
-            return M::f(range<false>(a, l, m, f), range<false>(b, 0, r - m, f));
+    }
+
+    T query(int v, int l, int r) const {
+        for (;;) {
+            const auto& p = tree[v];
+            if (!l && r == p.size) return p.sum;
+            p.orient(l, r);
+            if (!p.height) {
+                T x = product(v, l, r);
+                return p.dirty ? M::g(x, p.lazy) : x;
+            }
+            int a = p.child[0], b = p.child[1], m = p.pivot;
+            if (r <= m) {
+                v = a;
+            } else if (l >= m) {
+                v = b;
+                l -= m;
+                r -= m;
+            } else {
+                T x = M::f(edge(a, m - l, 1), edge(b, r - m, 0));
+                return p.dirty ? M::g(x, p.lazy) : x;
+            }
+            if (p.dirty) return M::g(query(v, l, r), p.lazy);
         }
+    }
+
+    void update(int v, int l, int r, const L& f) {
+        auto& p = tree[v];
+        if (l == 0 && r == p.size) {
+            mark(v, f);
+            return;
+        }
+        if (p.height) {
+            propagate(v);
+            int a = p.child[0], b = p.child[1], m = p.pivot;
+            if (l < m) update(a, l, min(r, m), f);
+            if (m < r) update(b, max(0, l - m), r - m, f);
+            p.sum = M::f(tree[a].sum, tree[b].sum);
+            return;
+        }
+        p.orient(l, r);
+        auto& a = block(v);
+        if (p.dirty) {
+            L g = M::h(p.lazy, f);
+            for (int i = 0; i < l; ++i) a[i] = M::g(a[i], p.lazy);
+            for (int i = l; i < r; ++i) a[i] = M::g(a[i], g);
+            for (int i = r; i < p.size; ++i) a[i] = M::g(a[i], p.lazy);
+            p.dirty = false;
+        } else {
+            for (int i = l; i < r; ++i) a[i] = M::g(a[i], f);
+        }
+        p.sum = product(v, 0, p.size);
+    }
+
+    template<int delta>
+    int descend(int& k, int* path, int& depth, const T* value) {
+        int v = root;
+        while (tree[v].height) {
+            auto& p = tree[v];
+            if (p.dirty) distribute(v);
+            if (p.rev) k = p.size - k - (delta < 0);
+            p.size += delta;
+            if constexpr (delta > 0) p.sum = M::f(p.sum, *value);
+            int m = p.pivot;
+            if (k < m) p.pivot += delta;
+            assert(depth < path_capacity);
+            path[depth++] = v;
+            v = p.child[k >= m];
+            if (k >= m) k -= m;
+        }
+        return v;
+    }
+
+    void replace(int v, int u, const int* path, int depth) {
+        while (depth) {
+            int parent = path[--depth];
+            auto& p = tree[parent];
+            p.child[p.child[1] == v] = u;
+            if (p.rev) propagate(parent);
+            u = balance(parent);
+            v = parent;
+        }
+        root = u;
     }
 
     int build(const vector<T>& a, int l, int r) {
@@ -249,11 +400,12 @@ class PackedAVLSequence {
     }
 
     void collect(int v, vector<T>& a) {
-        push(v);
         if (tree[v].height) {
+            propagate(v);
             collect(tree[v].child[0], a);
             collect(tree[v].child[1], a);
         } else {
+            unpack(v);
             auto it = block(v).begin();
             a.insert(a.end(), it, it + tree[v].size);
         }
@@ -272,12 +424,14 @@ class PackedAVLSequence {
 public:
     PackedAVLSequence() = default;
     explicit PackedAVLSequence(const vector<T>& a) {
+        assert(a.size() <= size_t(max_size));
         if (a.empty()) return;
         reserve(a.size());
         root = build(a, 0, a.size());
     }
 
     void reserve(int n) {
+        assert(n >= 0);
         int cap = 2 * (n / width + 1);
         tree.reserve(2 * cap);
         data.reserve(cap);
@@ -286,22 +440,12 @@ public:
     int size() const { return root < 0 ? 0 : tree[root].size; }
 
     void insert(int k, const T& value) {
+        assert(0 <= k && k <= size() && size() < max_size);
         if (root < 0) root = leaf();
-        struct Step { int parent, side; };
-        Step path[64];
-        int depth = 0, v = root;
-        while (tree[v].height) {
-            push(v);
-            auto& p = tree[v];
-            ++p.size;
-            p.sum = M::f(p.sum, value);
-            int m = tree[p.child[0]].size;
-            int d = k >= m;
-            path[depth++] = {v, d};
-            if (d) k -= m;
-            v = p.child[d];
-        }
-        push(v);
+        int path[path_capacity], depth = 0;
+        int v = descend<1>(k, path, depth, &value);
+        if (tree[v].dirty) unpack(v);
+        if (tree[v].rev) k = tree[v].size - k;
         auto a = block(v).begin();
         auto& p = tree[v];
         move_backward(a + k, a + p.size, a + p.size + 1);
@@ -310,45 +454,56 @@ public:
             p.sum = M::f(p.sum, value);
             return;
         }
+        unpack(v);
         int u = branch(v, cut(v, width / 2));
-        while (depth) {
-            auto [parent, d] = path[--depth];
-            tree[parent].child[d] = u;
-            u = balance(parent);
-        }
-        root = u;
+        replace(v, u, path, depth);
     }
 
     void erase(int k) {
-        root = remove_at(root, k);
+        assert(0 <= k && k < size());
+        int path[path_capacity], depth = 0;
+        int v = descend<-1>(k, path, depth, nullptr);
+        auto& p = tree[v];
+        if (p.size == 1) {
+            release(v);
+            int u = -1;
+            if (depth) {
+                int parent = path[--depth];
+                u = tree[parent].child[tree[parent].child[0] == v];
+                if (tree[parent].rev) tree[u].rev ^= true;
+                release(parent);
+                v = parent;
+            }
+            replace(v, u, path, depth);
+        } else {
+            if (p.rev) k = p.size - 1 - k;
+            auto a = block(v).begin();
+            std::move(a + k + 1, a + p.size, a + k);
+            p.sum = product(v, 0, --p.size);
+            if (p.dirty) p.sum = M::g(p.sum, p.lazy);
+            while (depth) {
+                auto& q = tree[path[--depth]];
+                q.sum = M::f(tree[q.child[0]].sum, tree[q.child[1]].sum);
+            }
+        }
         compact();
     }
 
     void reverse(int l, int r) {
+        assert(0 <= l && l <= r && r <= size());
         if (r - l <= 1) return;
-        if (!l && r == size()) {
-            tree[root].rev ^= true;
-            return;
-        }
-        if (!tree[root].height) {
-            push(root);
-            auto a = block(root).begin();
-            std::reverse(a + l, a + r);
-            return;
-        }
-        auto [a, bc] = split(root, l);
-        auto [b, c] = split(bc, r - l);
-        tree[b].rev ^= true;
-        root = join(join(a, b), c);
+        root = reverse_range(root, l, r);
         compact();
     }
 
     void apply(int l, int r, const L& f) {
-        if (l < r) range<true>(root, l, r, &f);
+        assert(0 <= l && l <= r && r <= size());
+        if (l < r) update(root, l, r, f);
     }
 
-    T fold(int l, int r) {
-        return l == r ? M::e() : range<false>(root, l, r, nullptr);
+    T fold(int l, int r) const {
+        assert(0 <= l && l <= r && r <= size());
+        return l == r ? M::e() : query(root, l, r);
     }
 
     vector<T> to_vector() {

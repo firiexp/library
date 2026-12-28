@@ -7,7 +7,8 @@ documentation_of: //datastructure/ordered_set/packed_avl_sequence.cpp
 要素の挿入・削除と、区間の反転・作用・集約を扱う動的列。集約演算が可換なモノイドに使う。
 
 ## できること
-列の要素数を $N$ とし、`M` の各演算は $O(1)$ とする。位置は 0-indexed、区間は半開区間 $[l, r)$ とする。
+列の要素数 $N$ は `int` に収まる必要がある。位置は 0-indexed、区間は半開区間 $[l, r)$ とする。
+`M` は集約と作用を定義する型で、各演算は $O(1)$ とする。
 
 - `PackedAVLSequence<M> tr`
   空の列を作る。$O(1)$
@@ -20,12 +21,12 @@ documentation_of: //datastructure/ordered_set/packed_avl_sequence.cpp
 - `void insert(int k, const T& value)`
   位置 `k`（`0 <= k <= size()`）に `value` を挿入する。償却 $O(\log N)$
 - `void erase(int k)`
-  位置 `k` の要素を削除する。償却 $O(\log N)$
+  位置 `k`（`0 <= k < size()`）の要素を削除する。償却 $O(\log N)$
 - `void reverse(int l, int r)`
   $[l, r)$ を反転する。償却 $O(\log N)$
 - `void apply(int l, int r, const L& f)`
   $[l, r)$ の各要素に作用 `f` を適用する。$O(\log N)$
-- `T fold(int l, int r)`
+- `T fold(int l, int r) const`
   $[l, r)$ の集約値を返す。空区間なら `M::e()`。$O(\log N)$
 - `vector<T> to_vector()`
   現在の列を配列にして返す。$O(N)$
@@ -62,5 +63,5 @@ auto sum = tr.fold(0, 1).first;  // 10
 ```
 
 ## 実装上の補足
-固定サイズのブロックを葉に持つ AVL 木で実装し、反転と作用を遅延伝播する。
-削除や反転で葉が断片化したときは自動で列を再構築する。`fold` と `to_vector` は遅延伝播を行うため非 `const`。
+AVL 木の葉に最大64要素をまとめ、内部節点には左部分木の要素数を記録する。削除や反転で葉が断片化すると列を再構築する。
+`fold` は反転に合わせて添字を読み替え、遅延中の作用を集約値に適用するため、木を変更しない。
