@@ -7,7 +7,7 @@ using namespace std;
 
 using Run = tuple<long long, long long, int>;
 
-vector<Run> clipped_runs(const vector<int> &a, int l, int r) {
+inline vector<Run> clipped_runs(const vector<int> &a, int l, int r) {
     vector<Run> result;
     for (int begin = l; begin < r;) {
         int end = begin + 1;
@@ -18,7 +18,7 @@ vector<Run> clipped_runs(const vector<int> &a, int l, int r) {
     return result;
 }
 
-void check_intervals(const IntervalMap<int> &intervals, const vector<int> &a, int l, int r) {
+inline void check_intervals(const IntervalMap<int> &intervals, const vector<int> &a, int l, int r) {
     if (l == 0 && r == (int)a.size()) {
         assert(!intervals.contains(-1) && !intervals.contains(r));
         assert(intervals.size() == (long long)clipped_runs(a, l, r).size());
@@ -39,7 +39,7 @@ void check_intervals(const IntervalMap<int> &intervals, const vector<int> &a, in
     assert(actual == clipped_runs(a, l, r));
 }
 
-void check(const vector<int> &initial, const vector<tuple<int, int, int>> &operations) {
+inline void check(const vector<int> &initial, const vector<tuple<int, int, int>> &operations) {
     int n = initial.size();
     IntervalMap<int> intervals(initial), reference(n, 0);
     for (auto [l, r, value] : clipped_runs(initial, 0, n)) reference.assign(l, r, value);
@@ -92,10 +92,12 @@ void check(const vector<int> &initial, const vector<tuple<int, int, int>> &opera
 struct Value {
     const int value;
     explicit Value(int value) : value(value) {}
+    Value(const Value &) = default;
+    Value(Value &&) = delete;
     bool operator==(const Value &other) const { return value == other.value; }
 };
 
-void check_blocks() {
+inline void check_blocks() {
     IntervalMap uniform(129, 0);
     static_assert(is_same_v<decltype(uniform), IntervalMap<int>>);
     vector<int> a(129);
@@ -106,7 +108,7 @@ void check_blocks() {
         }
         check_intervals(uniform, a, 0, 129);
         IntervalMap copy(uniform);
-        IntervalMap moved(move(copy));
+        IntervalMap moved(std::move(copy));
         for (int i = 0; i < 64; ++i) {
             uniform.assign(i, 129 - i, i + 2, [&](long long l, long long r, const int &old) {
                 assert(old == a[l] && old == a[r - 1]);
@@ -138,12 +140,102 @@ void check_blocks() {
     static_assert(is_same_v<decltype(generic), IntervalMap<Value>>);
     static_assert(is_same_v<decltype(other), IntervalMap<Value>>);
     IntervalMap copied(generic);
-    IntervalMap moved(move(copied));
+    IntervalMap moved(std::move(copied));
     moved.assign(0, 1, other.get(0));
     assert(moved.size() == 1 && generic.size() == 2);
 }
 
+struct Color {
+    int x;
+    explicit Color(int x) : x(x) {}
+    Color(const Color &) = default;
+    Color &operator=(const Color &) = default;
+    Color(Color &&) = delete;
+    Color &operator=(Color &&) = delete;
+    bool operator==(const Color &other) const { return x == other.x; }
+};
+
+inline void check_colors() {
+    IntervalMap<Color> empty(vector<Color>{});
+    assert(empty.size() == 0);
+    vector<Color> a;
+    for (int i = 0; i < 4097; ++i) a.emplace_back(i % 97);
+    IntervalMap<Color> m(a), fill(int(a.size()), Color(0));
+    for (int i = 0; i < int(a.size()); ++i) fill.assign(i, i + 1, a[i]);
+    for (int i = 0; i < int(a.size()); ++i) {
+        assert(m.get(i) == a[i] && fill.get(i) == a[i]);
+    }
+    for (auto *p : {&m, &fill}) {
+        int expected = 1;
+        p->assign(1, 4096, Color(0), [&](long long l, long long r, const Color &v) {
+            assert(l == expected && r == l + 1 && v == a[l] && p->get(l) == v);
+            ++expected;
+        });
+        assert(expected == 4096 && p->size() == 2);
+        p->assign(4096, 4097, Color(0));
+        assert(p->size() == 1 && p->find_interval(5).r == 4097);
+        p->assign(120, 180, Color(1));
+        assert(p->size() == 3 && p->get(152).x == 1);
+    }
+}
+
+inline void check_pages() {
+    for (int width : {16, 32, 48, 64, 96, 128, 256}) {
+        vector<int> a(6 * width);
+        for (int i = 0; i < int(a.size()); ++i) a[i] = i / 2;
+        IntervalMap<int> m(a);
+        m.assign(2 * width - 1, 4 * width, -1);
+        fill(a.begin() + 2 * width - 1, a.begin() + 4 * width, -1);
+        check_intervals(m, a, 0, int(a.size()));
+    }
+
+    constexpr int n = 32769;
+    vector<int> a(n);
+    for (int i = 0; i < n; ++i) a[i] = i / 2;
+    IntervalMap<int> m(a), saved(0, 0);
+    saved = m;
+    auto initial = a;
+    auto paint = [&](int l, int r, int c) {
+        auto before = clipped_runs(a, l, r);
+        auto count = m.size();
+        int k = 0;
+        m.assign(l, r, c, [&](long long x, long long y, const int &v) {
+            assert(m.size() == count && k < int(before.size()));
+            assert(before[k] == make_tuple(x, y, v));
+            assert(m.get(x) == v && m.get(y - 1) == v);
+            m.for_each_interval(x, y, [&](long long lo, long long hi, const int &u) {
+                assert(lo == x && hi == y && &u == &v);
+            });
+            ++k;
+        });
+        assert(k == int(before.size()));
+        fill(a.begin() + l, a.begin() + r, c);
+        if (l != r) assert(m.get(l) == c && m.get(r - 1) == c);
+    };
+    mt19937 rng(48203);
+    for (int i = 0; i < n; i += 2) paint(i, i + 1, -i - 1);
+    check_intervals(m, a, 0, n);
+    for (int i = 0; i < 24000; ++i) {
+        int l = rng() % n, r = min(n, l + int(rng() % 19));
+        paint(l, r, rng() % 5);
+        if (!(i % 2048)) check_intervals(m, a, 0, n);
+    }
+    auto copy = m;
+    auto snapshot = a;
+    paint(1, n - 2, -1);
+    paint(0, n, -1);
+    check_intervals(m, a, 0, n);
+    check_intervals(copy, snapshot, 0, n);
+    check_intervals(saved, initial, 0, n);
+    for (int i = n - 1; i >= 0; --i) paint(i, i + 1, i % 7);
+    check_intervals(m, a, 0, n);
+    for (int i = 0; i < n; ++i) paint(i, i + 1, 0);
+    check_intervals(m, a, 0, n);
+}
+
 int main() {
+    check_pages();
+    check_colors();
     check_blocks();
     check({}, {{0, 0, 1}, {0, 0, 0}});
     check({0}, {{0, 1, 1}, {0, 1, 1}, {1, 1, 2}, {0, 1, 0}});
