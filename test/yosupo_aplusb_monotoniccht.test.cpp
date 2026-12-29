@@ -2,14 +2,14 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-template<class T> constexpr T INF = numeric_limits<T>::max() / 32 * 15 + 208;
+template<class T> inline constexpr T INF = numeric_limits<T>::max() / 32 * 15 + 208;
 using ll = long long;
 
 #include "../util/basic/fastio.cpp"
 #include "../math/integer/biginteger.cpp"
 #include "../datastructure/cht/monotoniccht.cpp"
 
-void check_products() {
+inline void check_products() {
     MonotonicCHT<ll, false> cht;
     auto check = [&](const array<ll, 6> &v) {
         BigInteger lhs = (BigInteger(v[3]) - v[1]) * (BigInteger(v[2]) - v[4]);
@@ -37,7 +37,7 @@ void check_products() {
 }
 
 template<bool get_max>
-void check_queries() {
+inline void check_queries() {
     mt19937 rng(130);
     for (int rep = 0; rep < 500; ++rep) {
         vector<pair<ll, ll>> lines;
@@ -88,7 +88,7 @@ void check_queries() {
 }
 
 template<bool get_max>
-void check_boundaries() {
+inline void check_boundaries() {
     constexpr ll limit = 1LL << 62;
     for (bool reverse_order : {false, true}) {
         vector<pair<ll, ll>> lines{{limit, limit}, {limit - 1, -limit}, {-limit, limit}};
@@ -104,7 +104,7 @@ void check_boundaries() {
 }
 
 template<bool get_max>
-void check_ties_and_interleaved() {
+inline void check_ties_and_interleaved() {
     for (bool reverse_order : {false, true}) {
         vector<pair<ll, ll>> lines{{-2, 0}, {-2, -1}, {-2, 1}, {-1, 0}, {0, 0}, {0, 0}, {1, 0}, {2, 0}};
         if (reverse_order) reverse(lines.begin(), lines.end());
@@ -128,7 +128,7 @@ void check_ties_and_interleaved() {
     }
 }
 
-void check_clear_and_reuse() {
+inline void check_clear_and_reuse() {
     MonotonicCHT<ll, false> cht;
     const auto &view = cht;
     assert(view.empty() && view.size() == 0);
@@ -149,7 +149,89 @@ void check_clear_and_reuse() {
     assert((cht.query_with_id(4) == pair<ll, int>{4, 14}));
 }
 
+template<class T, bool get_max>
+inline void check_blocks() {
+    for (bool rev : {false, true}) {
+        MonotonicCHT<T, get_max> cht;
+        vector<pair<T, T>> added;
+        auto verify = [&](pair<T, int> ans, T x) {
+            auto [y, i] = ans;
+            assert(0 <= i && i < int(added.size()));
+            assert(added[i].first * x + added[i].second == y);
+            for (auto [a, b] : added) {
+                T u = a * x + b;
+                assert(get_max ? y >= u : y <= u);
+            }
+        };
+        for (int i = 0; i < 1025; ++i) {
+            T a = (i - 512) * (rev ? 1 : -1);
+            T b = (get_max ? -1 : 1) * a * a;
+            int id = cht.add_line(a, b);
+            assert(id == i);
+            added.emplace_back(a, b);
+            verify(cht.query_with_id(i - 512), i - 512);
+        }
+        assert(cht.size() == added.size());
+        auto inc = cht, dec = cht;
+        for (int x = -1100; x <= 1100; ++x) {
+            verify(cht.query_with_id(x), x);
+            verify(inc.query_increase_with_id(x), x);
+            verify(dec.query_decrease_with_id(-x), -x);
+        }
+        assert(inc.size() == 1 && dec.size() == 1 && cht.size() == added.size());
+        cht.clear();
+        added.clear();
+        for (int i = 0; i < 1700; ++i) {
+            int a = (get_max ? 1 : -1) * (rev ? -i : i);
+            int b = (get_max ? -1 : 1) * i * i;
+            int x = (rev ? -1 : 1) * (2 * i - 540);
+            int id = cht.add_line(a, b);
+            assert(id == i);
+            added.emplace_back(a, b);
+            verify(rev ? cht.query_decrease_with_id(x) : cht.query_increase_with_id(x), x);
+            verify(cht.query_with_id(x), x);
+        }
+    }
+}
+
+inline void check_extreme_values() {
+    constexpr ll h = 1LL << 62;
+    MonotonicCHT<ll> low;
+    MonotonicCHT<ll, true> high;
+    low.add_line(h, -h);
+    high.add_line(-h, 0);
+    assert(low.query(2) == h && high.query(2) == LLONG_MIN);
+    for (int count : {32, 64, 128, 256, 384, 512}) {
+        for (int dir : {-1, 1}) {
+            for (ll d : {0, 1, 2}) {
+                low.clear();
+                high.clear();
+                for (int i = count - 1; i >= 0; --i) {
+                    low.add_line(dir * i, i * i - h);
+                    high.add_line(-dir * i, h - i * i);
+                }
+                low.add_line(-dir, h - d);
+                high.add_line(dir, d - h);
+                ll x = dir == 1 ? LLONG_MAX : LLONG_MIN;
+                ll expected = min(-h, dir == 1 ? h - d - x : x + h - d);
+                assert(low.query(x) == expected && high.query(x) == -expected);
+                assert(low.query_increase(x) == expected);
+                assert(high.query_decrease(x) == -expected);
+            }
+        }
+    }
+    MonotonicCHT<unsigned long long> u;
+    for (unsigned i = 0; i < 1025; ++i) u.add_line(i, (1024 - i) * (1024 - i));
+    assert(u.query(ULLONG_MAX) == 1024 * 1024);
+    assert(u.query_increase(ULLONG_MAX) == 1024 * 1024);
+}
+
 int main() {
+    check_extreme_values();
+    check_blocks<ll, false>();
+    check_blocks<ll, true>();
+    check_blocks<int, false>();
+    check_blocks<double, true>();
     check_clear_and_reuse();
     check_products();
     check_queries<false>();
