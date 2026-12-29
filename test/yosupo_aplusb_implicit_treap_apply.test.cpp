@@ -26,7 +26,7 @@ struct StringAffine {
     static L l() { return {1, 0}; }
 };
 
-inline void check_both(ImplicitTreap<StringAffine> &tr, const string &expected, int l, int r) {
+inline void check_both(const ImplicitTreap<StringAffine> &tr, const string &expected, int l, int r) {
     auto [forward, backward] = tr.fold_both(l, r);
     string part = expected.substr(l, r - l);
     assert(forward == part);
@@ -35,7 +35,7 @@ inline void check_both(ImplicitTreap<StringAffine> &tr, const string &expected, 
     assert(tr.all_fold() == expected);
 }
 
-inline void check_vector(ImplicitTreap<StringAffine> &tr, const string &expected) {
+inline void check_vector(const ImplicitTreap<StringAffine> &tr, const string &expected) {
     vector<string> oracle;
     for (char c : expected) oracle.emplace_back(1, c);
     int root = tr.root;
@@ -198,6 +198,15 @@ inline void leaf_application() {
     auto first = tr.pop_front();
     assert((first == CountedSum::T{11, 1}));
     assert((tr.all_fold() == CountedSum::T{9, 1}));
+    for (int i = 0; i < 17; ++i) tr.push_back({i, 1});
+    tr.reverse(0, tr.size());
+    tr.apply(0, tr.size(), 2);
+    tr.apply(0, tr.size(), -7);
+    for (int i = 16; i >= 0; --i) {
+        auto v = tr.erase(0);
+        assert((v == CountedSum::T{i - 5, 1}));
+        assert((tr.all_fold() == CountedSum::T{4 + i * (i - 1) / 2 - 5 * i, i + 1}));
+    }
 }
 
 inline void whole_and_empty_ranges() {
@@ -235,10 +244,13 @@ inline void insertion_and_erasure() {
                 int k = step % 3 == 0 ? 0 : step % 3 == 1 ? n : rng() % (n + 1);
                 char c = rng() % 128;
                 auto allocated = tr.nodes.size();
-                bool reuse = !tr.free_nodes.empty();
+                size_t spare = tr.free_nodes.size();
                 tr.insert(k, string(1, c));
+                if (equal_priority) for (auto &a : tr.nodes) if (a.ch[0] != -1) a.pri = 0;
                 expected.insert(expected.begin() + k, c);
-                assert(tr.nodes.size() == allocated + !reuse);
+                size_t added = tr.nodes.size() - tr.free_nodes.size() - (allocated - spare);
+                assert(n == 0 ? added == 1 : added == 0 || added == 2);
+                assert(tr.nodes.size() == allocated + (added > spare ? added - spare : 0));
             } else if (n) {
                 int k = step % 3 == 0 ? 0 : step % 3 == 1 ? n - 1 : rng() % n;
                 auto removed = tr.erase(k);
@@ -249,6 +261,7 @@ inline void insertion_and_erasure() {
             assert(tr.size() == (int)expected.size());
             if (step % 13 == 0) check_vector(tr, expected);
             vector<bool> seen(tr.nodes.size());
+            int total = 0, leaves = 0;
             vector<int> todo;
             if (!tr.empty()) todo.push_back(tr.root);
             for (int i = 0; i < (int)todo.size(); ++i) {
@@ -256,15 +269,26 @@ inline void insertion_and_erasure() {
                 assert(!seen[v]);
                 seen[v] = true;
                 const auto &node = tr.nodes[v];
-                assert(node.lsz == (node.l == -1 ? 0 : tr.nodes[node.l].sz));
-                assert(node.sz == node.lsz + 1 + (node.r == -1 ? 0 : tr.nodes[node.r].sz));
-                for (int child : {tr.nodes[v].l, tr.nodes[v].r}) {
+                assert(node.lsz == (node.ch[0] == -1 ? 0 : tr.nodes[node.ch[0]].sz));
+                assert((node.ch[0] == -1) == (node.ch[1] == -1));
+                assert(node.sz > 0 && node.sz == (int)node.sum.size());
+                assert(node.rsum == string(node.sum.rbegin(), node.sum.rend()));
+                if (node.ch[0] == -1) {
+                    assert(node.pri == ~0u);
+                    total += node.sz;
+                    ++leaves;
+                } else {
+                    assert(node.pri < ~0u);
+                    assert(node.sz == node.lsz + tr.nodes[node.ch[1]].sz);
+                }
+                for (int child : tr.nodes[v].ch) {
                     if (child == -1) continue;
                     assert(tr.nodes[v].pri <= tr.nodes[child].pri);
                     todo.push_back(child);
                 }
             }
-            assert(todo.size() == expected.size());
+            assert(total == tr.size());
+            assert((int)todo.size() == (leaves ? 2 * leaves - 1 : 0));
             for (int v : tr.free_nodes) {
                 assert(!seen[v]);
                 seen[v] = true;
@@ -278,6 +302,147 @@ inline void insertion_and_erasure() {
         auto front = tr.pop_front();
         assert(back == "a");
         assert(front == "b");
+    }
+}
+
+template<class Tree>
+inline vector<int> gaps(const Tree &tr) {
+    vector<int> result(tr.size(), -1);
+    auto dfs = [&](auto &self, int v, int begin, bool rev) -> void {
+        const auto &p = tr.nodes[v];
+        if (p.ch[0] == -1) return;
+        rev ^= p.rev;
+        int left = p.ch[rev], right = p.ch[!rev];
+        assert(p.pri <= tr.nodes[left].pri && p.pri <= tr.nodes[right].pri);
+        int mid = begin + tr.nodes[left].sz;
+        result[mid] = v;
+        self(self, left, begin, rev);
+        self(self, right, mid, rev);
+    };
+    dfs(dfs, tr.root, 0, false);
+    return result;
+}
+
+template<bool commutative>
+inline void long_paths() {
+    using Tree = ImplicitTreap<CountedSum, commutative>;
+    using T = CountedSum::T;
+    Tree tr;
+    tr.rng_state = 0;
+    vector<T> v;
+    for (int i = 0; i < 6151; ++i) {
+        v.push_back({i, 1});
+        size_t before = tr.nodes.size();
+        tr.push_back(v.back());
+        for (size_t j = before; j < tr.nodes.size(); ++j)
+            if (tr.nodes[j].ch[0] != -1) tr.nodes[j].pri = 0;
+    }
+    int depth = 0;
+    for (int i = tr.root; i >= 0; i = tr.nodes[i].ch[1]) ++depth;
+    assert(depth > 128);
+    const Tree &view = tr;
+    mt19937 rng(73);
+    int n = v.size();
+    for (int step = 0; step < 400; ++step) {
+        int a = rng() % n, b = rng() % n;
+        if (a > b) swap(a, b);
+        ++b;
+        if (!step) a = 1, b = n - 1;
+        auto marks = gaps(view);
+        auto flip = [&](int l, int r) { reverse(marks.begin() + l + 1, marks.begin() + r); };
+        if (step % 4 == 0) {
+            flip(a, b);
+            tr.reverse(a, b);
+            reverse(v.begin() + a, v.begin() + b);
+        } else if (step % 4 == 1) {
+            int k = rng() % (n - (b - a) + 1);
+            tr.move_range(a, b, k);
+            if (k != a) {
+                int l = min(a, k), m = k < a ? a : b, r = max(b, k + (b - a));
+                flip(l, m);
+                flip(m, r);
+                flip(l, r);
+            }
+            if (k < a) rotate(v.begin() + k, v.begin() + a, v.begin() + b);
+            if (k > a) rotate(v.begin() + a, v.begin() + b, v.begin() + k + (b - a));
+        } else if (step % 4 == 2) {
+            tr.apply(a, b, 1);
+            for (int i = a; i < b; ++i) ++v[i][0];
+        } else {
+            auto removed = tr.erase(a);
+            assert(removed == v[a]);
+            v.erase(v.begin() + a);
+            tr.insert(b - 1, removed);
+            v.insert(v.begin() + b - 1, removed);
+        }
+        if (step % 4 != 3) assert(marks == gaps(view));
+        T expected{0, 0};
+        for (int i = a; i < b; ++i) expected = CountedSum::f(expected, v[i]);
+        assert(view.fold(a, b) == expected);
+        assert(view.fold_both(a, b) == make_pair(expected, expected));
+        assert(view.get(b - 1) == v[b - 1]);
+        if (step % 10 == 0) {
+            auto snapshot = tr.nodes;
+            assert(view.to_vector() == v);
+            auto test = [&](const T &x) { return x[1] <= b - a; };
+            assert(view.search_right(a, test) == b);
+            assert(view.search_left(b, test) == a);
+            assert(snapshot.size() == tr.nodes.size());
+            for (size_t j = 0; j < snapshot.size(); ++j) {
+                const auto &p = snapshot[j], &q = tr.nodes[j];
+                assert(p.ch[0] == q.ch[0] && p.ch[1] == q.ch[1] && p.sz == q.sz && p.lsz == q.lsz);
+                assert(p.pri == q.pri && p.rev == q.rev && p.sum == q.sum);
+                assert(p.lazy == q.lazy && p.dirty == q.dirty);
+                if constexpr (!commutative) assert(p.rsum == q.rsum);
+            }
+        }
+    }
+}
+
+inline void ordered_blocks() {
+    mt19937 rng(309392);
+    for (int n : {31, 32, 33, 85, 129, 257, 738}) {
+        string s(n, 'a');
+        ImplicitTreap<StringAffine> tr;
+        for (int i = 0; i < n; ++i) {
+            s[i] = rng() % 128;
+            tr.push_back(string(1, s[i]));
+        }
+        for (int step = 0; step < 1600; ++step) {
+            int l = rng() % (n + 1), r = rng() % (n + 1);
+            if (l > r) swap(l, r);
+            if (step % 9 == 0) l = 0;
+            if (step % 11 == 0) r = n;
+            if (step % 5 == 0) {
+                tr.reverse(l, r);
+                reverse(s.begin() + l, s.begin() + r);
+            } else if (step % 5 == 1) {
+                int k = rng() % (n - r + l + 1);
+                tr.move_range(l, r, k);
+                if (k < l) rotate(s.begin() + k, s.begin() + l, s.begin() + r);
+                else if (k > l) rotate(s.begin() + l, s.begin() + r, s.begin() + k + (r - l));
+            } else if (step % 5 == 2) {
+                int i = rng() % n;
+                auto removed = tr.erase(i);
+                assert(removed == s.substr(i, 1));
+                s.erase(i, 1);
+                int k = rng() % n;
+                tr.insert(k, removed);
+                s.insert(k, removed);
+            } else {
+                StringAffine::L f{int(rng() % 128), int(rng() % 128)};
+                tr.apply(l, r, f);
+                s.replace(l, r - l, StringAffine::g(s.substr(l, r - l), f));
+            }
+            int a = rng() % n, b = int(rng() % n) + 1;
+            if (a > b) swap(a, b);
+            const auto &view = tr;
+            assert(view.get(a) == s.substr(a, 1));
+            assert(view.fold(a, b) == s.substr(a, b - a));
+            assert(view.all_fold() == s);
+            check_both(tr, s, a, b);
+            if (step % 73 == 0) check_vector(tr, s);
+        }
     }
 }
 
@@ -319,7 +484,46 @@ inline void delayed_operations() {
     }
 }
 
+template<bool commutative>
+inline void strided_updates() {
+    using Tree = ImplicitTreap<CountedSum, commutative>;
+    using T = CountedSum::T;
+    for (int stride : {11, 12, 13, 32, 35, 36, 37, 40, 72}) {
+        int n = stride * 131;
+        vector<T> v(n + 1), expected(n + 1);
+        Tree tr;
+        tr.push_back({0, 1});
+        expected[0] = v[0] = {0, 1};
+        for (int i = 0; i < n; ++i) {
+            int r = i % stride, q = i / stride;
+            expected[1 + r * 131 + q] = v[i + 1] = {i + 1, 1};
+            tr.insert((r + 1) * (q + 1), v[i + 1]);
+        }
+        assert(tr.to_vector() == expected);
+        auto in_order = gaps(Tree(v)), reordered = gaps(tr);
+        for (int i = 0; i < n; ++i)
+            assert((in_order[1 + i] < 0) == (reordered[1 + i % stride * 131 + i / stride] < 0));
+        for (int i = 0; i < n; i += 131) {
+            tr.apply(i + 1, i + 132, i - 9);
+            for (int j = i + 1; j < i + 132; ++j) expected[j][0] += i - 9;
+        }
+        tr.reverse(1, n + 1);
+        reverse(expected.begin() + 1, expected.end());
+        assert(tr.to_vector() == expected);
+        for (int i = n; i >= 0; --i) {
+            T x = tr.pop_back();
+            assert(x == expected[i]);
+        }
+        assert(tr.empty());
+    }
+}
+
 int main() {
+    strided_updates<true>();
+    strided_updates<false>();
+    long_paths<true>();
+    long_paths<false>();
+    ordered_blocks();
     delayed_operations();
     static_assert(sizeof(ImplicitTreap<CountedSum, true>::Node) < sizeof(ImplicitTreap<CountedSum>::Node));
     move_boundaries();
