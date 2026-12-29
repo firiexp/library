@@ -11,10 +11,10 @@ class PackedAVLSequence {
 
     struct Node {
         int child[2], size, pivot;
-        unsigned char height;
-        bool rev = false, dirty = false;
         T sum;
         L lazy;
+        unsigned char height;
+        bool rev = false, dirty = false;
 
         void orient(int& l, int& r) const {
             if (!rev) return;
@@ -102,6 +102,9 @@ class PackedAVLSequence {
         p.dirty = true;
     }
 
+#if defined(__GNUC__) || defined(__clang__)
+    __attribute__((noinline))
+#endif
     void distribute(int v) {
         auto& p = tree[v];
         for (int c : p.child) mark(c, p.lazy);
@@ -161,8 +164,6 @@ class PackedAVLSequence {
     }
 
     int combine(int a, int b, int v) {
-        if (tree[a].height || tree[b].height || tree[a].size + tree[b].size > width)
-            return link(a, b, v);
         unpack(a);
         unpack(b);
         copy_n(block(b).begin(), tree[b].size, block(a).begin() + tree[a].size);
@@ -191,22 +192,23 @@ class PackedAVLSequence {
         if (tree[u].height > tree[b].height + 1) {
             tree[a].child[d] = attach<d>(u, b, v);
         } else {
-            tree[a].child[d] = d ? combine(u, b, v) : combine(b, u, v);
+            int l = d ? u : b, r = d ? b : u;
+            if (!(tree[u].height | tree[b].height) && tree[u].size + tree[b].size <= width)
+                tree[a].child[d] = combine(l, r, v);
+            else tree[a].child[d] = link(l, r, v);
         }
         return balance(a);
     }
 
+#if defined(__GNUC__) || defined(__clang__)
+    __attribute__((always_inline))
+#endif
     int join(int a, int b, int v) {
-        int diff = tree[a].height - tree[b].height;
-        if (diff > 1) return attach<1>(a, b, v);
-        if (diff < -1) return attach<0>(b, a, v);
-        return combine(a, b, v);
-    }
-
-    int join(int a, int b) {
-        if (a < 0) return b;
-        if (b < 0) return a;
-        return join(a, b, allocate());
+        int ha = tree[a].height, hb = tree[b].height;
+        if (ha > hb + 1) return attach<1>(a, b, v);
+        if (hb > ha + 1) return attach<0>(b, a, v);
+        if (!(ha | hb) && tree[a].size + tree[b].size <= width) return combine(a, b, v);
+        return link(a, b, v);
     }
 
     int cut(int v, int k) {
@@ -239,6 +241,112 @@ class PackedAVLSequence {
         return {a, b};
     }
 
+    void prefetch([[maybe_unused]] const Node &p) const {
+#if defined(__GNUC__) || defined(__clang__)
+        __builtin_prefetch(&tree[p.child[0]]);
+        __builtin_prefetch(&tree[p.child[1]]);
+#endif
+    }
+
+    using Step = unsigned long long;
+
+    int advance(int v, int &k, int &rev, Step *path, int &h, int side) {
+        auto &p = tree[v];
+        prefetch(p);
+        if (p.dirty) distribute(v);
+        rev ^= p.rev;
+        p.rev = false;
+        int m = p.pivot + ((p.size - p.pivot) - p.pivot) * rev;
+        int d = k >= m;
+        k -= d ? m : 0;
+        unsigned out = side ^ d ^ 1;
+        assert(h + 1 < path_capacity);
+        int w = p.child[d ^ rev ^ 1];
+        tree[w].rev ^= rev;
+        path[++h] = (Step(2 * path_capacity - p.height - tree[w].height) << 33) | (Step(v) << 2) | (d << 1) | out;
+        int child = p.child[d ^ rev];
+        p.child[0] = w;
+        return child;
+    }
+
+    int overfull(int a, int i, int b, int j) {
+        int u = leaf();
+        tree[u].size = tree[b].size - j;
+        copy_n(block(b).begin() + j, tree[u].size, block(u).begin());
+        tree[u].sum = product(u, 0, tree[u].size);
+        tree[b].size = j;
+        int n = tree[a].size - i;
+        copy_n(block(a).begin() + i, n, block(b).begin() + j);
+        tree[a].size = i;
+        tree[b].size += n;
+        tree[a].sum = product(a, 0, i);
+        tree[b].sum = product(b, 0, j + n);
+        return branch(a, u);
+    }
+
+    void exchange_leaves(int &a, int i, int &b, int j) {
+        if (!i && !j) {
+            swap(a, b);
+            return;
+        }
+        unpack(a);
+        unpack(b);
+        int n = tree[a].size, m = tree[b].size;
+        assert(0 <= i && i < n && 0 <= j && j < m);
+        if (i + m - j > width) {
+            a = overfull(a, i, b, j);
+            return;
+        }
+        if (j + n - i > width) {
+            b = overfull(b, j, a, i);
+            return;
+        }
+        auto x = block(a).begin(), y = block(b).begin();
+        int k = min(n - i, m - j);
+        swap_ranges(x + i, x + i + k, y + j);
+        if (i + k < n) copy(x + i + k, x + n, y + j + k);
+        if (j + k < m) copy(y + j + k, y + m, x + i + k);
+        tree[a].size = i + m - j;
+        tree[b].size = j + n - i;
+        tree[a].sum = product(a, 0, tree[a].size);
+        tree[b].sum = product(b, 0, tree[b].size);
+    }
+
+    int exchange(int a, int i, int b, int j, int v) {
+        Step x[path_capacity], y[path_capacity];
+        x[0] = y[0] = 0;
+        int h = 0, k = 0, ra = 0, rb = 1;
+        while (tree[a].height && tree[b].height) {
+            a = advance(a, i, ra, x, h, 0);
+            b = advance(b, j, rb, y, k, 1);
+        }
+        while (tree[a].height) a = advance(a, i, ra, x, h, 0);
+        while (tree[b].height) b = advance(b, j, rb, y, k, 1);
+        tree[a].rev ^= ra;
+        tree[b].rev ^= rb;
+        exchange_leaves(a, i, b, j);
+        int cur[] = {a, b};
+        const Step *lpath = x + h, *rpath = y + k;
+        while (*lpath | *rpath) {
+            Step lhs = *lpath, rhs = *rpath;
+            bool take = lhs >= rhs;
+            Step z = take ? lhs : rhs;
+            lpath -= take;
+            rpath -= !take;
+            int &u = cur[z & 1];
+            int t = unsigned(z >> 2) & max_size;
+            int d = z >> 1 & 1;
+            int w = tree[t].child[0];
+            unsigned diff = unsigned(u ^ w) & -unsigned(d);
+            int l = u ^ diff, r = w ^ diff;
+            [[maybe_unused]] int level = tree[t].height;
+            u = join(l, r, t);
+            assert(tree[u].height <= level + 1);
+        }
+        tree[cur[1]].rev ^= true;
+        return join(cur[0], cur[1], v);
+    }
+
     int reverse_range(int v, int l, int r) {
         if (!l && r == tree[v].size) {
             tree[v].rev ^= true;
@@ -260,21 +368,19 @@ class PackedAVLSequence {
             tree[v].child[d] = w;
             return v;
         }
-        int before = -1, after = -1;
-        if (l) {
-            auto parts = split(a, l);
-            before = parts.first;
-            a = parts.second;
+        if (!l) {
+            auto [x, y] = split(b, r - m);
+            tree[a].rev ^= true;
+            tree[x].rev ^= true;
+            return join(x, join(a, y, allocate()), v);
         }
-        if (r < tree[v].size) {
-            auto parts = split(b, r - m);
-            b = parts.first;
-            after = parts.second;
+        if (r == tree[v].size) {
+            auto [x, y] = split(a, l);
+            tree[y].rev ^= true;
+            tree[b].rev ^= true;
+            return join(join(x, b, allocate()), y, v);
         }
-        tree[a].rev ^= true;
-        tree[b].rev ^= true;
-        int left = join(before, b), right = join(a, after);
-        return join(left, right, v);
+        return exchange(a, l, b, tree[v].size - r, v);
     }
 
     T edge(int v, int k, int d) const {
@@ -288,6 +394,7 @@ class PackedAVLSequence {
                 T y = product(v, l, l + k);
                 return M::f(x, p.dirty ? M::g(y, p.lazy) : y);
             }
+            prefetch(p);
             int a = p.child[d], m = d ? p.size - p.pivot : p.pivot;
             if (p.dirty) {
                 T y = k <= m ? edge(a, k, d) : M::f(tree[a].sum, edge(p.child[d ^ 1], k - m, d));
@@ -327,35 +434,68 @@ class PackedAVLSequence {
         }
     }
 
-    void update(int v, int l, int r, const L& f) {
-        auto& p = tree[v];
-        if (l == 0 && r == p.size) {
-            mark(v, f);
-            return;
+    void update_block(int v, int l, int r, const L &f, const L *old) {
+        auto &a = block(v);
+        auto &p = tree[v];
+        if (old) {
+            for (int i = 0; i < l; ++i) a[i] = M::g(a[i], *old);
+            for (int i = r; i < p.size; ++i) a[i] = M::g(a[i], *old);
         }
-        if (p.height) {
-            propagate(v);
-            int a = p.child[0], b = p.child[1], m = p.pivot;
-            if (l < m) update(a, l, min(r, m), f);
-            if (m < r) update(b, max(0, l - m), r - m, f);
-            p.sum = M::f(tree[a].sum, tree[b].sum);
-            return;
-        }
-        p.orient(l, r);
-        auto& a = block(v);
-        if (p.dirty) {
-            L g = M::h(p.lazy, f);
-            for (int i = 0; i < l; ++i) a[i] = M::g(a[i], p.lazy);
-            for (int i = l; i < r; ++i) a[i] = M::g(a[i], g);
-            for (int i = r; i < p.size; ++i) a[i] = M::g(a[i], p.lazy);
-            p.dirty = false;
-        } else {
-            for (int i = l; i < r; ++i) a[i] = M::g(a[i], f);
-        }
+        for (int i = l; i < r; ++i) a[i] = M::g(a[i], f);
         p.sum = product(v, 0, p.size);
     }
 
-    template<int delta>
+    void update_edge(int v, int k, bool back, const L &x, const L *old) {
+        auto &p = tree[v];
+        auto current = [&] { return old ? M::h(*old, x) : x; };
+        if (k == p.size) return mark(v, current());
+        if (p.height) prefetch(p);
+        if (p.dirty) {
+            if (old) p.lazy = M::h(p.lazy, *old);
+            old = &p.lazy;
+            p.dirty = false;
+        }
+        back ^= p.rev;
+        if (!p.height) {
+            int l = back ? p.size - k : 0;
+            return update_block(v, l, l + k, current(), old);
+        }
+        int m = back ? p.size - p.pivot : p.pivot;
+        int a = p.child[back], b = p.child[!back];
+        if (k <= m) {
+            if (old) mark(b, *old);
+            update_edge(a, k, back, x, old);
+        } else {
+            mark(a, current());
+            update_edge(b, k - m, back, x, old);
+        }
+        p.sum = M::f(tree[a].sum, tree[b].sum);
+    }
+
+    void update(int v, int l, int r, const L &f) {
+        auto &p = tree[v];
+        if (l == 0 && r == p.size) return mark(v, f);
+        p.orient(l, r);
+        if (!p.height) {
+            update_block(v, l, r, p.dirty ? M::h(p.lazy, f) : f, p.dirty ? &p.lazy : nullptr);
+            p.dirty = false;
+            return;
+        }
+        int a = p.child[0], b = p.child[1], m = p.pivot;
+        if (l < m && m < r) {
+            auto old = p.dirty ? &p.lazy : nullptr;
+            update_edge(a, m - l, true, f, old);
+            update_edge(b, r - m, false, f, old);
+            p.dirty = false;
+        } else {
+            if (p.dirty) distribute(v);
+            if (r <= m) update(a, l, r, f);
+            else update(b, l - m, r - m, f);
+        }
+        p.sum = M::f(tree[a].sum, tree[b].sum);
+    }
+
+    template<int delta, bool nearby = false>
     int descend(int& k, int* path, int& depth, const T* value) {
         int v = root;
         while (tree[v].height) {
@@ -364,12 +504,18 @@ class PackedAVLSequence {
             if (p.rev) k = p.size - k - (delta < 0);
             p.size += delta;
             if constexpr (delta > 0) p.sum = M::f(p.sum, *value);
-            int m = p.pivot;
-            if (k < m) p.pivot += delta;
             assert(depth < path_capacity);
             path[depth++] = v;
-            v = p.child[k >= m];
-            if (k >= m) k -= m;
+            if constexpr (nearby) {
+                if (k < p.pivot) p.pivot += delta, v = p.child[0];
+                else k -= p.pivot, v = p.child[1];
+            } else {
+                prefetch(p);
+                int m = p.pivot, d = k >= m;
+                p.pivot += delta * (1 - d);
+                v = p.child[d];
+                k -= d ? m : 0;
+            }
         }
         return v;
     }
@@ -413,12 +559,28 @@ class PackedAVLSequence {
 
     void compact() {
         if ((data.size() - vacant.size()) * width <= 4ULL * size() + 8 * width) return;
-        auto a = to_vector();
+        vector<T> a;
+        a.reserve(size());
+        collect(root, a);
         tree.clear();
         data.clear();
         spare.clear();
         vacant.clear();
         root = build(a, 0, a.size());
+    }
+
+    int first = 0, last = 0, previous = 0;
+
+    bool crosses(int l, int r) const {
+        return l < last && first < r && (first < l || r < last);
+    }
+
+    template<class F>
+    void for_parts(int l, int r, F f) const {
+        assert(first < last);
+        f(first + (last - min(last, r)), last - (max(first, l) - first));
+        if (l < first) f(l, first);
+        if (last < r) f(last, r);
     }
 
 public:
@@ -441,9 +603,16 @@ public:
 
     void insert(int k, const T& value) {
         assert(0 <= k && k <= size() && size() < max_size);
+        if (k < first) ++first, ++last;
+        else if (k < last) {
+            k = first + (last - k);
+            ++last;
+        }
         if (root < 0) root = leaf();
         int path[path_capacity], depth = 0;
-        int v = descend<1>(k, path, depth, &value);
+        bool nearby = previous - k < width && k - previous < width;
+        previous = k;
+        int v = nearby ? descend<1, true>(k, path, depth, &value) : descend<1>(k, path, depth, &value);
         if (tree[v].dirty) unpack(v);
         if (tree[v].rev) k = tree[v].size - k;
         auto a = block(v).begin();
@@ -461,8 +630,16 @@ public:
 
     void erase(int k) {
         assert(0 <= k && k < size());
+        if (k < first) --first, --last;
+        else if (k < last) {
+            k = first + (last - k - 1);
+            --last;
+            if (last - first <= 1) first = last = 0;
+        }
         int path[path_capacity], depth = 0;
-        int v = descend<-1>(k, path, depth, nullptr);
+        bool nearby = previous - k < width && k - previous < width;
+        previous = k;
+        int v = nearby ? descend<-1, true>(k, path, depth, nullptr) : descend<-1>(k, path, depth, nullptr);
         auto& p = tree[v];
         if (p.size == 1) {
             release(v);
@@ -492,24 +669,52 @@ public:
     void reverse(int l, int r) {
         assert(0 <= l && l <= r && r <= size());
         if (r - l <= 1) return;
-        root = reverse_range(root, l, r);
-        compact();
+        if (first == last && !tree[root].height) {
+            reverse_range(root, l, r);
+            return;
+        }
+        if (r - l == size()) {
+            tree[root].rev ^= true;
+            if (first != last) {
+                int old = first;
+                first = r - last;
+                last = r - old;
+            }
+            return;
+        }
+        if (first != last) {
+            if (first == l && last == r) {
+                first = last = 0;
+                return;
+            }
+            root = reverse_range(root, first, last);
+            compact();
+        }
+        first = l;
+        last = r;
     }
 
     void apply(int l, int r, const L& f) {
         assert(0 <= l && l <= r && r <= size());
-        if (l < r) update(root, l, r, f);
+        if (l == r) return;
+        if (!crosses(l, r)) return update(root, l, r, f);
+        for_parts(l, r, [&](int i, int j) { update(root, i, j, f); });
     }
 
     T fold(int l, int r) const {
         assert(0 <= l && l <= r && r <= size());
-        return l == r ? M::e() : query(root, l, r);
+        if (l == r) return M::e();
+        if (!crosses(l, r)) return query(root, l, r);
+        T x = M::e();
+        for_parts(l, r, [&](int i, int j) { x = M::f(x, query(root, i, j)); });
+        return x;
     }
 
     vector<T> to_vector() {
         vector<T> a;
         a.reserve(size());
         if (root >= 0) collect(root, a);
+        if (first != last) std::reverse(a.begin() + first, a.begin() + last);
         return a;
     }
 };
