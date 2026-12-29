@@ -24,7 +24,7 @@ struct BruteResult {
     ll sum;
 };
 
-BruteResult brute_less(const vector<int> &a, const vector<ll> &w, int l, int r, int x, bool equal) {
+inline BruteResult brute_less(const vector<int> &a, const vector<ll> &w, int l, int r, int x, bool equal) {
     BruteResult res{0, 0};
     for (int i = l; i < r; ++i) {
         if (a[i] < x || (equal && a[i] == x)) {
@@ -35,7 +35,7 @@ BruteResult brute_less(const vector<int> &a, const vector<ll> &w, int l, int r, 
     return res;
 }
 
-BruteResult brute_equal(const vector<int> &a, const vector<ll> &w, int l, int r, int x) {
+inline BruteResult brute_equal(const vector<int> &a, const vector<ll> &w, int l, int r, int x) {
     BruteResult res{0, 0};
     for (int i = l; i < r; ++i) {
         if (a[i] == x) {
@@ -46,7 +46,7 @@ BruteResult brute_equal(const vector<int> &a, const vector<ll> &w, int l, int r,
     return res;
 }
 
-BruteResult brute_range(const vector<int> &a, const vector<ll> &w, int l, int r, int lower, int upper) {
+inline BruteResult brute_range(const vector<int> &a, const vector<ll> &w, int l, int r, int lower, int upper) {
     BruteResult res{0, 0};
     for (int i = l; i < r; ++i) {
         if (lower <= a[i] && a[i] < upper) {
@@ -57,7 +57,7 @@ BruteResult brute_range(const vector<int> &a, const vector<ll> &w, int l, int r,
     return res;
 }
 
-ll brute_sum_k_smallest(const vector<int> &a, const vector<ll> &w, int l, int r, int k) {
+inline ll brute_sum_k_smallest(const vector<int> &a, const vector<ll> &w, int l, int r, int k) {
     vector<int> ord(r - l);
     for (int i = l; i < r; ++i) ord[i - l] = i;
     sort(ord.begin(), ord.end(), [&](int i, int j) {
@@ -69,7 +69,7 @@ ll brute_sum_k_smallest(const vector<int> &a, const vector<ll> &w, int l, int r,
     return res;
 }
 
-void check_cursor(const DynamicWeightedWaveletMatrix<int, ll> &wm,
+inline void check_cursor(const DynamicWeightedWaveletMatrix<int, ll> &wm,
                   const vector<int> &a, const vector<ll> &w, int l, int r) {
     auto root = wm.range_cursor(l, r);
     ll total = 0;
@@ -106,7 +106,7 @@ void check_cursor(const DynamicWeightedWaveletMatrix<int, ll> &wm,
     }
 }
 
-void check_range(const DynamicWeightedWaveletMatrix<int, ll> &wm,
+inline void check_range(const DynamicWeightedWaveletMatrix<int, ll> &wm,
                  const vector<int> &a, const vector<ll> &w, int l, int r, int lower, int upper) {
     auto expected = brute_range(a, w, l, r, lower, upper);
     auto actual = wm.range_count_sum(l, r, lower, upper);
@@ -115,7 +115,7 @@ void check_range(const DynamicWeightedWaveletMatrix<int, ll> &wm,
     assert(wm.range_sum(l, r, lower, upper) == expected.sum);
 }
 
-void check_queries(const DynamicWeightedWaveletMatrix<int, ll> &wm,
+inline void check_queries(const DynamicWeightedWaveletMatrix<int, ll> &wm,
                    const vector<int> &a, const vector<ll> &w, mt19937 &rng) {
     int n = (int)a.size();
     int l = rng() % (n + 1);
@@ -166,7 +166,7 @@ void check_queries(const DynamicWeightedWaveletMatrix<int, ll> &wm,
     assert(got_index.count == index_less.count && got_index.sum == index_less.sum);
 }
 
-void self_check_random() {
+inline void self_check_random() {
     mt19937 rng(0);
     for (int tc = 0; tc < 200; ++tc) {
         int n = rng() % 31;
@@ -241,7 +241,7 @@ void self_check_random() {
     }
 }
 
-void self_check_generic_value() {
+inline void self_check_generic_value() {
     vector<string> values{"bb", "aa", "cc"};
     vector<ll> weights{3, -2, 5};
     DynamicWeightedWaveletMatrix<string, ll> wm(3);
@@ -268,7 +268,7 @@ void self_check_generic_value() {
     assert(cur.value() == "dd");
 }
 
-void self_check_sum_k_smallest() {
+inline void self_check_sum_k_smallest() {
     vector<int> values{2, 1, 1, 3, 1};
     vector<ll> weights{5, 10, 20, -4, 30};
     DynamicWeightedWaveletMatrix<int, ll> wm(5);
@@ -295,7 +295,7 @@ void self_check_sum_k_smallest() {
     assert(wm.sum_k_smallest(0, 5, 5) == 93);
 }
 
-void self_check_fixed_values() {
+inline void self_check_fixed_values() {
     vector<int> values{2, -3, 2, 7, 0, -3};
     vector<ll> weights{5, 10, -4, 8, 3, 20};
     DynamicWeightedWaveletMatrix<int, ll> wm(values, weights);
@@ -314,7 +314,7 @@ void self_check_fixed_values() {
     assert(!changed);
 }
 
-void self_check_integral_boundaries() {
+inline void self_check_integral_boundaries() {
     ll low = numeric_limits<ll>::min();
     ll high = numeric_limits<ll>::max();
     vector<ll> values{high, 0, low, -1};
@@ -338,7 +338,7 @@ void self_check_integral_boundaries() {
     assert(wm.kth_largest(0, 4, 0) == high);
 }
 
-void self_check_kth_boundaries() {
+inline void self_check_kth_boundaries() {
     for (int n : {1, 2, 65}) {
         vector<int> values(n, -7);
         vector<ll> weights(n, -100);
@@ -368,7 +368,7 @@ void self_check_kth_boundaries() {
     }
 }
 
-void self_check_range_boundaries() {
+inline void self_check_range_boundaries() {
     const vector<int> candidates{-3, -1, 0, 2, 5, 7, 9, 12};
     for (int n : {0, 1, 2, 7, 8, 9, 31, 32, 33, 63, 64, 65}) {
         for (bool dynamic : {false, true}) {
@@ -416,7 +416,7 @@ void self_check_range_boundaries() {
     }
 }
 
-void self_check_empty_ranges() {
+inline void self_check_empty_ranges() {
     const vector<int> values{1, 5, 10};
     const vector<ll> weights{10, -20, 30};
     DynamicWeightedWaveletMatrix<int, ll> wm(values, weights);
@@ -427,7 +427,7 @@ void self_check_empty_ranges() {
     check_range(wm, values, weights, 0, 3, 5, 10);
 }
 
-void self_check_rebuild() {
+inline void self_check_rebuild() {
     mt19937 rng(49991);
     DynamicWeightedWaveletMatrix<int, ll> wm;
     for (int n : {1, 0, 65, 1023, 1024, 1025, 4097, 127, 2, 0}) {
@@ -479,7 +479,148 @@ void self_check_rebuild() {
     }
 }
 
+inline void self_check_pages() {
+    mt19937 rng(97283);
+    for (int n : {63, 64, 65, 255, 256, 257, 511, 512, 513, 2053}) {
+        for (bool fixed : {true, false}) {
+            vector<int> v(n), other(n);
+            vector<ll> w(n);
+            DynamicWeightedWaveletMatrix<int, ll> wm(n);
+            for (int i = 0; i < n; ++i) {
+                v[i] = (i * 143) % n;
+                other[i] = i % 7 == 0 ? -1 : -v[i] - 1;
+                if (!fixed) wm.add_value_candidate(i, other[i]);
+            }
+            wm.build(v, w);
+            for (int step = 0; step < 300; ++step) {
+                int i = rng() % n;
+                if (!fixed) {
+                    bool ok = wm.set_value(i, other[i]);
+                    assert(ok);
+                    swap(v[i], other[i]);
+                }
+                if (step >= 30) {
+                    ll d = int(rng() % 41) - 20;
+                    if (step & 1) {
+                        wm.add_weight(i, d);
+                        w[i] += d;
+                    } else {
+                        wm.set_weight(i, d);
+                        w[i] = d;
+                    }
+                }
+                int l = rng() % n, r = rng() % n;
+                if (l > r) swap(l, r);
+                if (step % 7 == 0) l = 0, r = n - 1;
+                ++r;
+                int x = v[rng() % n];
+                int y = v[rng() % n];
+                if (x > y) swap(x, y);
+                check_range(wm, v, w, l, r, x, y + 1);
+                auto expected = brute_equal(v, w, l, r, x);
+                auto c = wm.count_sum_equal(l, r, x);
+                assert(c.count == expected.count && c.sum == expected.sum);
+                int k = rng() % (r - l + 1);
+                assert(wm.sum_k_smallest(l, r, k) == brute_sum_k_smallest(v, w, l, r, k));
+                if (step % 80 == 0) {
+                    auto copy = wm;
+                    copy.add_weight(i, 123);
+                    assert(copy.get_weight(i) == w[i] + 123 && wm.get_weight(i) == w[i]);
+                    assert(copy.sum_less(0, n, n) == wm.sum_less(0, n, n) + 123);
+                    check_cursor(wm, v, w, l, r);
+                }
+            }
+        }
+    }
+}
+
+inline void self_check_buckets() {
+    ll lo = numeric_limits<ll>::lowest(), hi = numeric_limits<ll>::max();
+    for (int len : {31, 32, 33, 127, 128, 129}) {
+        int n = 2 * len;
+        vector<ll> v(n), w(n);
+        for (int i = 0; i < len; ++i) {
+            v[2 * i] = lo + 2 * i;
+            v[2 * i + 1] = hi - 2 * i;
+            w[2 * i] = -i - 1;
+            w[2 * i + 1] = i * i;
+        }
+        DynamicWeightedWaveletMatrix<ll, ll> wm(v, w, {{0, hi}});
+        for (int step = 0; step < 2; ++step) {
+            for (int i = 0; i <= 2 * len; ++i) {
+                ll a = lo + i, b = hi - i;
+                int count = 0, leq = 0;
+                ll sum = 0;
+                for (int j = 0; j < n; ++j) {
+                    leq += v[j] <= b;
+                    if (a <= v[j] && v[j] < b) {
+                        ++count;
+                        sum += w[j];
+                    }
+                }
+                auto res = wm.range_count_sum(0, n, a, b);
+                assert(res.count == count && res.sum == sum);
+                assert(wm.count_less_equal(0, n, b) == leq);
+            }
+            auto ordered = v;
+            sort(ordered.begin(), ordered.end());
+            for (int i = 0; i < n; ++i) {
+                assert(wm.kth_smallest(0, n, i) == ordered[i]);
+                assert(wm.kth_largest(0, n, i) == ordered[n - 1 - i]);
+            }
+            bool ok = wm.set_value(0, hi);
+            assert(ok);
+            v[0] = hi;
+        }
+    }
+}
+
+inline void self_check_minimum() {
+    ll low = numeric_limits<ll>::min(), high = numeric_limits<ll>::max();
+    for (int n : {1, 256}) {
+        vector<int> v(n);
+        vector<ll> w(n);
+        for (int i = 0; i < n; ++i) v[i] = i;
+        DynamicWeightedWaveletMatrix<int, ll> wm(v, w, {{0, -1}});
+        wm.set_weight(0, low);
+        bool ok = wm.set_value(0, -1);
+        assert(ok && wm.sum_equal(0, n, -1) == low);
+        wm.set_weight(0, high);
+        assert(wm.sum_less(0, n, 0) == high);
+        ok = wm.set(0, 0, low);
+        assert(ok && wm.sum_k_smallest(0, n, 1) == low);
+        assert(wm.range_cursor(0, n).sum() == low);
+    }
+}
+
+inline void self_check_custom() {
+    struct Weight {
+        int x = 0;
+        Weight operator+(const Weight &b) const { return {x + b.x}; }
+        Weight operator-(const Weight &b) const { return {x - b.x}; }
+        Weight &operator+=(const Weight &b) { x += b.x; return *this; }
+    };
+    DynamicWeightedWaveletMatrix<bool, Weight> wm({true, false}, {{4}, {-7}}, {{0, false}});
+    assert(wm.get_value(0) && !wm.get_value(1));
+    bool ok = wm.set_value(0, false);
+    assert(ok && wm.sum_equal(0, 2, false).x == -3);
+    auto children = wm.split(wm.range_cursor(0, 2));
+    assert(!children.low.value() && children.high.empty());
+    assert(wm.sum_k_smallest(0, 2, 1).x == 4);
+#if defined(__SIZEOF_INT128__)
+    __int128_t x = __int128_t(1) << 90;
+    DynamicWeightedWaveletMatrix<__int128_t, __int128_t> wide({x, 2 * x}, {x, -x}, {{0, 3 * x}});
+    ok = wide.set(0, 3 * x, 4 * x);
+    assert(ok && wide.sum_less(0, 2, 3 * x) == -x);
+    assert(wide.kth_largest(0, 2, 0) == 3 * x);
+#endif
+}
+
 int main() {
+    self_check_custom();
+    self_check_minimum();
+    self_check_buckets();
+    self_check_pages();
     self_check_rebuild();
     self_check_empty_ranges();
     self_check_range_boundaries();
