@@ -18,7 +18,8 @@ using ll = long long;
 #include "../util/basic/fastio.cpp"
 #include "../geometry/convex/convex_hull.cpp"
 
-vector<IntPoint> brute_hull(vector<IntPoint> points) {
+#if defined(__SIZEOF_INT128__)
+inline vector<IntPoint> brute_hull(vector<IntPoint> points) {
     using Wide = __int128;
     sort(points.begin(), points.end());
     points.erase(unique(points.begin(), points.end()), points.end());
@@ -46,7 +47,7 @@ vector<IntPoint> brute_hull(vector<IntPoint> points) {
     return hull;
 }
 
-int brute_contains(const vector<IntPoint> &hull, IntPoint p) {
+inline int brute_contains(const vector<IntPoint> &hull, IntPoint p) {
     if (hull.empty()) return 0;
     if (hull.size() == 1) return hull[0] == p ? 1 : 0;
     bool boundary = false;
@@ -61,7 +62,7 @@ int brute_contains(const vector<IntPoint> &hull, IntPoint p) {
     return boundary ? 1 : hull.size() == 2 ? 0 : 2;
 }
 
-vector<IntPoint> brute_boundary(vector<IntPoint> points) {
+inline vector<IntPoint> brute_boundary(vector<IntPoint> points) {
     sort(points.begin(), points.end());
     points.erase(unique(points.begin(), points.end()), points.end());
     if (points.size() <= 2) return points;
@@ -84,7 +85,7 @@ vector<IntPoint> brute_boundary(vector<IntPoint> points) {
     return boundary;
 }
 
-void self_check() {
+inline void self_check() {
     mt19937 query_rng(282);
     auto check = [&](const vector<IntPoint> &points) {
         const auto original = points;
@@ -197,6 +198,32 @@ void self_check() {
                 assert(ids[i] == find(ps.begin(), ps.end(), expected[i]) - ps.begin());
         }
     }
+    for (ll h : {1LL, 1LL << 30, limit}) {
+        vector<IntPoint> layer = {{-9, 0}, {9, 0}};
+        for (int x = -5; x <= 5; ++x) {
+            layer.emplace_back(x, h);
+            layer.emplace_back(x, -h);
+        }
+        for (int i = 0; i < 24; ++i) {
+            rotate(layer.begin(), layer.begin() + 1, layer.end());
+            check(layer);
+        }
+        layer[7] = layer[2];
+        layer[16] = layer[21];
+        reverse(layer.begin(), layer.end());
+        check(layer);
+    }
+    for (int n : {5, 6, 7, 23, 24, 25}) {
+        for (int i = 0; i < n; ++i) {
+            vector<IntPoint> v;
+            for (int j = 0; j < n; ++j) v.emplace_back(j, j * j);
+            v[i] = v.back();
+            shuffle(v.begin(), v.end(), rng);
+            check(v);
+            for (auto &p : v) p.y *= -1;
+            check(v);
+        }
+    }
     const vector<ll> coords{-limit, -limit + 1, INT_MIN, -2000000000, -1, 0, 1,
                             2000000000, INT_MAX, limit - 1, limit};
     for (int tc = 0; tc < 1000; ++tc) {
@@ -209,6 +236,77 @@ void self_check() {
     }
 }
 
+#endif
+
+template<bool Keep>
+inline void check_order(const vector<IntPoint> &points, const vector<IntPoint> &expected) {
+    auto hull = convex_hull<Keep>(points);
+    auto ids = convex_hull_indices<Keep>(points);
+    assert(hull == expected && ids.size() == hull.size());
+    for (size_t i = 0; i < ids.size(); ++i) {
+        assert(ids[i] >= 0 && ids[i] < int(points.size()));
+        assert(find(points.begin(), points.end(), expected[i]) - points.begin() == ids[i]);
+    }
+}
+
+inline void check_strips() {
+    mt19937 rng(4815);
+    const ll r = 1000000000000000000LL;
+    vector<IntPoint> thin{{-r, -r}, {r - 1, r - 2}, {r, r - 1}, {-r + 1, -r + 1}};
+    check_order<false>(thin, thin);
+    check_order<true>(thin, thin);
+    for (auto p : thin) assert(contains_convex(thin, p) == 1);
+    assert(contains_convex(thin, {r, r}) == 0);
+
+    for (int n : {23, 24, 25, 255, 256, 257, 777, 2048}) {
+        vector<IntPoint> line, parabola;
+        for (int i = 0; i <= n; ++i) {
+            line.emplace_back(i, n - i);
+            parabola.emplace_back(i, i * i);
+        }
+        for (auto v : {line, parabola}) {
+            bool straight = v == line;
+            auto expected = straight ? vector<IntPoint>{v[0], v.back()} : v;
+            vector<IntPoint> in = v;
+            for (int j = 0; j < 4; ++j) {
+                in.push_back(v[0]);
+                in.push_back(v[n / 2]);
+                in.push_back(v[n]);
+            }
+            sort(in.begin(), in.end());
+            for (int k = 0; k < 3; ++k) {
+                check_order<false>(in, expected);
+                check_order<true>(in, v);
+                if (k == 0) reverse(in.begin(), in.end());
+                else shuffle(in.begin(), in.end(), rng);
+            }
+        }
+        vector<IntPoint> boundary, corners{{0, 0}, {n, 0}, {n, n}, {0, n}};
+        for (int i = 0; i < n; ++i) boundary.emplace_back(i, 0);
+        for (int i = 0; i < n; ++i) boundary.emplace_back(n, i);
+        for (int i = n; i > 0; --i) boundary.emplace_back(i, n);
+        for (int i = n; i > 0; --i) boundary.emplace_back(0, i);
+        vector<IntPoint> in = boundary;
+        for (int i = 0; i < n; ++i) {
+            in.push_back({i, i});
+            in.push_back(boundary[i]);
+        }
+        shuffle(in.begin(), in.end(), rng);
+        check_order<true>(in, boundary);
+        check_order<false>(in, corners);
+        vector<IntPoint> triangle{{0, 0}, {n, 0}, {n, n}};
+        vector<IntPoint> diag{{0, 0}, {n, 0}};
+        for (int i = n; i > 0; --i) diag.emplace_back(i, i);
+        in = diag;
+        shuffle(in.begin(), in.end(), rng);
+        check_order<true>(in, diag);
+        check_order<false>(in, triangle);
+    }
+}
+
 int main() {
+#if defined(__SIZEOF_INT128__)
     self_check();
+#endif
+    check_strips();
 }
