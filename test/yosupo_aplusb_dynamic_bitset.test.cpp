@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <limits>
 #include <numeric>
 #include <random>
 #include <vector>
@@ -17,50 +18,56 @@ using namespace std;
 #include "../datastructure/bitset/dynamic_bitset.cpp"
 #include "bitset_shift_xor_self_check.cpp"
 
-vector<int> to_vec(const DynamicBitset &bs) {
+inline vector<int> to_vec(const DynamicBitset &bs) {
     vector<int> res(bs.size());
     for (int i = 0; i < bs.size(); ++i) res[i] = bs.test(i);
     return res;
 }
 
-int brute_find_first(const vector<int> &a) {
+inline int brute_find_first(const vector<int> &a) {
     for (int i = 0; i < (int)a.size(); ++i) if (a[i]) return i;
     return -1;
 }
 
-int brute_find_last(const vector<int> &a) {
+inline int brute_find_last(const vector<int> &a) {
     for (int i = (int)a.size() - 1; i >= 0; --i) if (a[i]) return i;
     return -1;
 }
 
-int brute_find_next(const vector<int> &a, int k) {
+inline int brute_find_next(const vector<int> &a, int k) {
     for (int i = k + 1; i < (int)a.size(); ++i) if (a[i]) return i;
     return -1;
 }
 
-int brute_find_prev(const vector<int> &a, int k) {
+inline int brute_find_prev(const vector<int> &a, int k) {
     for (int i = k - 1; i >= 0; --i) if (a[i]) return i;
     return -1;
 }
 
-vector<int> shifted_left(const vector<int> &a, int s) {
+inline vector<int> shifted_left(const vector<int> &a, int s) {
     vector<int> res(a.size());
     if (s >= (int)a.size()) return res;
     for (int i = 0; i + s < (int)a.size(); ++i) res[i + s] = a[i];
     return res;
 }
 
-vector<int> shifted_right(const vector<int> &a, int s) {
+inline vector<int> shifted_right(const vector<int> &a, int s) {
     vector<int> res(a.size());
     if (s >= (int)a.size()) return res;
     for (int i = s; i < (int)a.size(); ++i) res[i - s] = a[i];
     return res;
 }
 
-void verify_state(const DynamicBitset &bs, const vector<int> &a) {
+inline void verify_state(const DynamicBitset &bs, const vector<int> &a) {
     assert(bs.size() == (int)a.size());
     assert(bs.empty() == a.empty());
     assert(to_vec(bs) == a);
+    for (int i = 0; i < bs.size(); i += 64) {
+        unsigned long long expected = 0;
+        for (int j = i; j < min(i + 64, bs.size()); ++j)
+            if (a[j]) expected |= 1ULL << (j - i);
+        assert(bs.word(i / 64) == expected);
+    }
 
     int cnt = 0;
     for (int x : a) cnt += x;
@@ -76,7 +83,7 @@ void verify_state(const DynamicBitset &bs, const vector<int> &a) {
     }
 }
 
-void deterministic_check() {
+inline void deterministic_check() {
     vector<int> sizes = {0, 1, 2, 63, 64, 65, 127, 128, 129};
     for (int n : sizes) {
         DynamicBitset zero(n), one(n, true);
@@ -95,15 +102,16 @@ void deterministic_check() {
         for (int &x : flip_base) x ^= 1;
         verify_state(flipped, flip_base);
 
-        vector<int> shifts = {0, 1, 2, 31, 32, 63, 64, 65, max(0, n - 1), n, n + 1, n + 7};
+        vector<int> shifts = {numeric_limits<int>::min(), -1, 0, 1, 2, 31, 32, 63, 64, 65,
+                              max(0, n - 1), n, n + 1, n + 7, numeric_limits<int>::max()};
         for (int s : shifts) {
             DynamicBitset left = bs;
             left <<= s;
-            verify_state(left, shifted_left(base, s));
+            verify_state(left, shifted_left(base, max(0, s)));
 
             DynamicBitset right = bs;
             right >>= s;
-            verify_state(right, shifted_right(base, s));
+            verify_state(right, shifted_right(base, max(0, s)));
             verify_state(bs << s, to_vec(left));
             verify_state(bs >> s, to_vec(right));
             verify_state(DynamicBitset(bs) << s, to_vec(left));
@@ -135,7 +143,7 @@ void deterministic_check() {
     }
 }
 
-void xor_from_word_check() {
+inline void xor_from_word_check() {
     for (int n : {0, 1, 64, 65, 511, 512, 513, 577}) {
         DynamicBitset left(n), right(n);
         for (int i = 0; i < n; ++i) {
@@ -155,7 +163,7 @@ void xor_from_word_check() {
     }
 }
 
-void random_check() {
+inline void random_check() {
     mt19937 rng(0);
     for (int tc = 0; tc < 400; ++tc) {
         int n = rng() % 260;
@@ -229,7 +237,7 @@ void random_check() {
     }
 }
 
-void check_shift_or(DynamicBitset &bs, vector<int> &a, int s, bool left) {
+inline void check_shift_or(DynamicBitset &bs, vector<int> &a, int s, bool left) {
     DynamicBitset expected = bs;
     if (left) expected |= expected << s;
     else expected |= expected >> s;
@@ -246,7 +254,7 @@ void check_shift_or(DynamicBitset &bs, vector<int> &a, int s, bool left) {
     assert(bs.count() == accumulate(a.begin(), a.end(), 0));
 }
 
-void shift_or_check() {
+inline void shift_or_check() {
     for (int n = 0; n <= 10; ++n) {
         for (int mask = 0; mask < (1 << n); ++mask) {
             for (int s = -1; s <= n + 1; ++s) {
@@ -303,7 +311,7 @@ void shift_or_check() {
     }
 }
 
-void check_wide_shift() {
+inline void check_wide_shift() {
     mt19937_64 rng(7361);
     for (int words : {15, 16, 17, 23, 24, 25, 31, 32, 33, 63, 64, 65,
                       127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138}) {
@@ -312,7 +320,7 @@ void check_wide_shift() {
             DynamicBitset bits(n);
             for (int i = 0; i < n; ++i) bits.assign(i, rng() & 1);
             for (int block : {0, 1, 3, 8}) {
-                for (int rem = 1; rem < 64; ++rem) {
+                for (int rem = 0; rem < 64; ++rem) {
                     int s = 64 * block + rem;
                     for (bool left : {false, true}) {
                         DynamicBitset shifted = bits, joined = bits, parity = bits;
@@ -335,6 +343,10 @@ void check_wide_shift() {
                             assert(parity.test(i) == (value != bits.test(i)));
                         }
                         assert(shifted.count() == count);
+                        if (pad) {
+                            assert(!(joined.word(words - 1) >> (64 - pad)));
+                            assert(!(parity.word(words - 1) >> (64 - pad)));
+                        }
                     }
                 }
             }
@@ -342,7 +354,27 @@ void check_wide_shift() {
     }
 }
 
+inline void check_assign() {
+    for (int n : {1, 31, 63, 64, 65, 128, 129, 511, 512, 513}) {
+        for (int fill = 0; fill <= 1; ++fill) {
+            DynamicBitset bs(n, fill);
+            vector<int> ref(n, fill);
+            for (int pass = 0; pass < 6; ++pass) {
+                for (int k = 0; k < n; ++k) {
+                    int i = (pass & 1) ? n - 1 - k : k;
+                    bool bit = pass < 2 ? fill : pass < 4 ? (i & 1) : pass == 5;
+                    bs.assign(i, bit);
+                    ref[i] = bit;
+                    assert(bs.test(i) == bit);
+                }
+                verify_state(bs, ref);
+            }
+        }
+    }
+}
+
 int main() {
+    check_assign();
     check_wide_shift();
     static_assert(dynamic_bitset_detail::word_count(0) == 0);
     static_assert(dynamic_bitset_detail::word_count(63) == 1);

@@ -222,7 +222,6 @@ void random_check() {
 void count_kernels_check() {
 #if FIRIEXP_HAS_X86_SIMD
     bool avx2 = FIRIEXP_SIMD_HAS_AVX2() && FIRIEXP_SIMD_HAS_POPCNT();
-    bool avx512 = avx2 && FIRIEXP_SIMD_HAS_AVX512F() && FIRIEXP_SIMD_HAS_AVX512VPOPCNTDQ();
     mt19937_64 rng(164);
     for (int n = 0; n <= 257; ++n) {
         for (int offset = 0; offset < 4; ++offset) {
@@ -235,7 +234,6 @@ void count_kernels_check() {
                 }
                 const auto *p = n ? data.data() + offset : nullptr;
                 if (avx2) assert(bitset_count_detail::count_avx2(p, n) == expected);
-                if (avx512) assert(bitset_count_detail::count_avx512(p, n) == expected);
             }
         }
     }

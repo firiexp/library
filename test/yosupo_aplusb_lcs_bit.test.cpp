@@ -91,11 +91,6 @@ void self_check() {
                 lcs_bit_detail::update_avx2(actual.data(), p.data(), size);
                 assert(actual == expected);
             }
-            if (lcs_bit_detail::backend() == 2) {
-                actual = dp;
-                lcs_bit_detail::update_avx512(actual.data(), p.data(), size);
-                assert(actual == expected);
-            }
 #endif
         }
     }

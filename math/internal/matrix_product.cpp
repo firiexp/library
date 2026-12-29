@@ -67,8 +67,7 @@ struct ModularMatrixProduct {
                     x[r] = &a[row][0];
                     z[r] = &c[row][j];
                 }
-                if constexpr (W == 16) ModularMatrixBlock<Mod>::block16(x, panel.data(), z, rows, cols, p, mod);
-                else ModularMatrixBlock<Mod>::block8(x, panel.data(), z, rows, cols, p, mod);
+                ModularMatrixBlock<Mod>::block8(x, panel.data(), z, rows, cols, p, mod);
             }
         }
     }
@@ -176,8 +175,6 @@ struct ModularMatrixProduct {
         assert(mod);
         if (!n || !p || !m || mod == 1) return;
 #if FIRIEXP_HAS_X86_SIMD
-        if (mod <= (1u << 31) && n >= 8 && p >= 8 && m >= 9 && FIRIEXP_SIMD_HAS_AVX512F())
-            return packed<16, T>(a, b, c, n, p, m, mod);
         if (mod <= (1u << 31) && n >= 4 && p >= 8 && m >= 3 && FIRIEXP_SIMD_HAS_AVX2())
             return packed<8, T>(a, b, c, n, p, m, mod);
 #endif

@@ -2,9 +2,6 @@
 #define FIRIEXP_LIBRARY_DATASTRUCTURE_WAVELET_MATRIX_WEIGHTED_WAVELET_MATRIX_CPP
 
 #include "wavelet_matrix_common.cpp"
-#if FIRIEXP_HAS_X86_SIMD
-#include <immintrin.h>
-#endif
 
 template <class T, class U>
 struct WeightedWaveletMatrix {
@@ -102,29 +99,6 @@ private:
         else return lower_bound(a, b, x) - vals.begin();
     }
 
-#if FIRIEXP_HAS_X86_SIMD
-    __attribute__((target("avx512f,avx512vl,popcnt")))
-    int scatter(const int *v, const long long *w, int shift, Key *row,
-                int *next, long long *out, int &z, int &o) const {
-        auto bitmask = _mm256_set1_epi32(1 << shift);
-        int i = 0;
-        for (; i <= n - 8; i += 8) {
-            auto x = _mm256_loadu_si256((const __m256i *)(v + i));
-            auto y = _mm512_loadu_si512(w + i);
-            auto m = _mm256_test_epi32_mask(x, bitmask);
-            row[i >> 6] |= Key(m) << (i & 63);
-            _mm256_mask_compressstoreu_epi32(next + z, ~m, x);
-            _mm256_mask_compressstoreu_epi32(next + o, m, x);
-            _mm512_mask_compressstoreu_epi64(out + z, ~m, y);
-            _mm512_mask_compressstoreu_epi64(out + o, m, y);
-            int k = __builtin_popcount(m);
-            o += k;
-            z += 8 - k;
-        }
-        return i;
-    }
-#endif
-
     void build_indexed(vector<int> cur, const vector<U> &w) {
         assert(cur.size() == w.size() && max(cur.size(), vals.size()) < numeric_limits<int>::max());
         assert(adjacent_find(vals.begin(), vals.end(),
@@ -170,14 +144,8 @@ private:
         vector<int> next(n);
         for (int d = 0; d < height; ++d) {
             auto row = bit.data() + d * blocks;
-            int shift = lg - d - 1, z = 0, o = mid[d], i = 0;
-#if FIRIEXP_HAS_X86_SIMD
-            if constexpr (is_same_v<U, long long>) {
-                if (FIRIEXP_SIMD_HAS_AVX512F() && FIRIEXP_SIMD_HAS_AVX512VL() && FIRIEXP_SIMD_HAS_POPCNT())
-                    i = scatter(cur.data(), cur_w.data(), shift, row, next.data(), out.data(), z, o);
-            }
-#endif
-            for (; i < n; ++i) {
+            int shift = lg - d - 1, z = 0, o = mid[d];
+            for (int i = 0; i < n; ++i) {
                 int b = cur[i] >> shift & 1;
                 row[i >> 6] |= Key(b) << (i & 63);
                 int j = b ? o : z;

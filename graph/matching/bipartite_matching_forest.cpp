@@ -1,162 +1,122 @@
 #ifndef FIRIEXP_LIBRARY_GRAPH_MATCHING_BIPARTITE_MATCHING_FOREST_CPP
 #define FIRIEXP_LIBRARY_GRAPH_MATCHING_BIPARTITE_MATCHING_FOREST_CPP
 
-#include "hopcroft_karp.cpp"
+#include "../internal/bipartite_augment.cpp"
 
 inline vector<int> bipartite_matching_forest(int l, int r, const vector<pair<int, int>>& edges) {
+    assert(l >= 0 && r >= 0 && edges.size() <= (~0U >> 1));
+#if defined(LOCAL) && !defined(NDEBUG)
+    for (auto [a, b] : edges) assert(0 <= a && a < l && 0 <= b && b < r);
+#endif
     vector<int> left(l, -1), right(r, -1);
     if (edges.empty()) return left;
-    vector<int> start(l + 1);
-    for (auto [a, b] : edges) ++start[a + 1];
-    bool paths = *max_element(start.begin(), start.end()) <= 2;
-    bool transposed = !paths && l >= r / 2 && find(start.begin(), start.end(), 1) != start.end();
-    vector<int> to(edges.size()), order, degree, other;
-    auto build = [&] {
-        for (int i = 0; i < l; ++i) start[i + 1] += start[i];
-        order = start;
-    };
-    if (transposed) {
-        swap(left, right);
+    const bool flip = l < r;
+    if (flip) {
         swap(l, r);
-        degree = move(start);
-        degree.erase(degree.begin());
-        other.resize(r);
-        start.assign(l + 1, 0);
-        for (auto [a, b] : edges) ++start[b + 1];
-        build();
-        for (auto [a, b] : edges) {
-            to[order[b]++] = a;
-            other[a] ^= b;
-        }
+        swap(left, right);
+    }
+    const bool dense = edges.size() >= 4ULL * r;
+    vector<pair<int, int>> state;
+    vector<int> start(size_t(r) + 1);
+    if (dense) {
+        for (auto [a, b] : edges) ++start[flip ? a : b];
     } else {
-        build();
-        for (auto [a, b] : edges) to[order[a]++] = b;
+        state.resize(l);
+        for (auto [a, b] : edges) {
+            if (flip) swap(a, b);
+            auto& [degree, other] = state[a];
+            ++degree;
+            other ^= b;
+            ++start[b];
+        }
     }
+    int bound = 0, offset = 0;
+    for (int& end : start) {
+        bound += end != 0;
+        offset += end;
+        end = offset;
+    }
+    vector<int> to(edges.size());
+    for (auto it = edges.rbegin(); it != edges.rend(); ++it) {
+        auto [a, b] = *it;
+        if (flip) swap(a, b);
+        to[--start[b]] = a;
+    }
+    vector<int> order;
     int count = 0;
-    if (!transposed) {
-        int active = 0;
-        for (int a = 0; a < l; ++a) {
-            if (start[a] == start[a + 1]) continue;
-            ++active;
-            for (int i = start[a]; i < start[a + 1]; ++i) {
-                int b = to[i];
-                if (right[b] != -1) continue;
-                left[a] = b;
-                right[b] = a;
-                ++count;
-                break;
+    if (dense) {
+        order.resize(r);
+        auto [size, done] = graph_detail::greedy_matching(start, to, right, left, order);
+        if (done) return flip ? std::move(right) : std::move(left);
+        count = size;
+    } else {
+        int active = 0, top = -1;
+        for (int i = 0; i < l; ++i) {
+            int degree = state[i].first;
+            active += degree > 0;
+            if (degree == 1) {
+                left[i] = top;
+                top = i;
             }
         }
-        if (count == active || count == r) return left;
-    }
-    if (transposed || paths) {
-        if (paths) {
-            fill(left.begin(), left.end(), -1);
-            fill(right.begin(), right.end(), -1);
-            count = 0;
-            degree.resize(r);
-            other.resize(r);
-            for (auto [a, b] : edges) {
-                ++degree[b];
-                other[b] ^= a;
-            }
-        }
-        vector<int> leaves;
-        leaves.reserve(r);
-        for (int b = 0; b < r; ++b) if (degree[b] == 1) leaves.push_back(b);
-        int next = l;
+        int next = r;
         while (true) {
             int x, y;
-            if (!leaves.empty()) {
-                y = leaves.back();
-                leaves.pop_back();
-                if (degree[y] != 1) continue;
-                x = other[y];
+            if (top >= 0) {
+                x = top;
+                top = left[x];
+                left[x] = -1;
+                auto [degree, other] = state[x];
+                if (degree != 1) continue;
+                y = other;
             } else {
-                while (next && left[next - 1] != -1) --next;
+                while (next > 0 && right[next - 1] >= 0) --next;
                 if (!next) break;
-                x = --next;
-                y = -1;
-                for (int i = start[x]; i < start[x + 1]; ++i) {
-                    int v = to[i];
-                    if (right[v] == -1 && (y == -1 || degree[v] < degree[y])) y = v;
+                y = --next;
+                x = -1;
+                for (int i = start[y]; i < start[y + 1]; ++i) {
+                    int u = to[i];
+                    int d = state[u].first;
+                    if (d > 0 && (x < 0 || d < state[x].first)) x = u;
                 }
-                if (y == -1) continue;
+                if (x < 0) continue;
             }
+            ++count;
             left[x] = y;
             right[y] = x;
-            ++count;
-            for (int i = start[x]; i < start[x + 1]; ++i) {
-                int v = to[i];
-                other[v] ^= x;
-                if (--degree[v] == 1 && right[v] == -1) leaves.push_back(v);
-            }
-        }
-    }
-    if (count == l || count == r) return transposed ? move(right) : move(left);
-    int roots = 0;
-    for (int i = 0; i < l; ++i) {
-        if (left[i] == -1 && start[i] < start[i + 1]) order[roots++] = i;
-    }
-    if (!roots) return transposed ? move(right) : move(left);
-    vector<int> root = move(degree), prev = move(other), cursor(l);
-    root.resize(l);
-    prev.resize(l);
-    for (long long round = 1; roots && count < r; ++round) {
-        if (round * round > max(l, r)) {
-            HopcroftKarp hk(l, r);
-            for (auto [a, b] : edges) {
-                if (transposed) swap(a, b);
-                hk.add_edge(a, b);
-            }
-            hk.match_left = move(left);
-            hk.match_right = move(right);
-            hk.max_matching();
-            return transposed ? move(hk.match_right) : move(hk.match_left);
-        }
-        fill(root.begin(), root.end(), -1);
-        order.resize(roots);
-        for (int i = 0; i < roots; ++i) {
-            int x = order[i];
-            root[x] = x;
-            prev[x] = -1;
-            cursor[x] = start[x];
-        }
-        int before = count;
-        for (size_t head = 0; head < order.size(); ++head) {
-            int x = order[head];
-            if (left[root[x]] != -1) continue;
-            for (int i = cursor[x]; i < start[x + 1]; ++i) {
-                int y = to[i], z = right[y];
-                if (z == -1) {
-                    while (x != -1) {
-                        right[y] = x;
-                        swap(left[x], y);
-                        x = prev[x];
-                    }
-                    ++count;
-                    break;
-                }
-                if (root[z] != -1) continue;
-                root[z] = root[x];
-                prev[z] = x;
-                cursor[z] = start[z];
-                order.push_back(z);
-                if (start[x + 1] - start[x] >= 8 && i + 1 < start[x + 1]) {
-                    cursor[x] = i + 1;
-                    order.push_back(x);
-                    break;
+            state[x].first = 0;
+            for (int i = start[y]; i < start[y + 1]; ++i) {
+                int u = to[i];
+                auto& [degree, other] = state[u];
+                other ^= y;
+                if (--degree == 1) {
+                    left[u] = top;
+                    top = u;
                 }
             }
         }
-        if (before == count) break;
-        int remaining = 0;
-        for (int i = 0; i < roots; ++i) {
-            if (left[order[i]] == -1) order[remaining++] = order[i];
-        }
-        roots = remaining;
+        bound = min(bound, active);
+        if (count == bound) return flip ? std::move(right) : std::move(left);
     }
-    return transposed ? move(right) : move(left);
+    order.resize(r);
+    for (int round = 0; round < 3; ++round) {
+        int gain = graph_detail::augment_forest(start, to, right, left, order, state);
+        count += gain;
+        if (!gain || count == bound) return flip ? std::move(right) : std::move(left);
+    }
+    vector<pair<int, int>>().swap(state);
+    vector<int> pos(size_t(l) + 1), adj(edges.size());
+    for (auto [u, v] : edges) ++pos[flip ? v : u];
+    for (int i = 0; i < l; ++i) pos[i + 1] += pos[i];
+    for (auto [u, v] : edges) {
+        if (flip) swap(u, v);
+        adj[--pos[u]] = v;
+    }
+    order.resize(l);
+    vector<int> dist(l);
+    graph_detail::BipartiteAugment search{l, r, pos, adj, left, right, dist, order};
+    search.run(start, to, count, bound);
+    return flip ? std::move(right) : std::move(left);
 }
 
 /**

@@ -4,7 +4,7 @@
 using namespace std;
 #include "../graph/dynamic/offlinedynamicconnectivity.cpp"
 
-void check(int n, const vector<vector<int>> &count, const UndoableUnionFind &uf) {
+inline void check(int n, const vector<vector<int>> &count, const UndoableUnionFind &uf) {
     vector<int> component(n, -1);
     for (int s = 0; s < n; ++s) {
         if (component[s] != -1) continue;
@@ -26,7 +26,7 @@ void check(int n, const vector<vector<int>> &count, const UndoableUnionFind &uf)
     }
 }
 
-void check_history() {
+inline void check_history() {
     {
         UndoableUnionFind a(8);
         a.unite(1, 2);
@@ -103,7 +103,7 @@ void check_history() {
     assert(uf.get_state() == 0 && uf.count() == n);
 }
 
-void check_open_edges() {
+inline void check_open_edges() {
     graph_detail::EdgeTimeline timeline(33);
     vector<pair<int, int>> edges;
     mt19937 rng(165);
@@ -141,8 +141,54 @@ void check_open_edges() {
     }
 }
 
+inline void check_rebuild() {
+    constexpr int q = 41, n = 4096;
+    OfflineDynamicConnectivity dc(n, q);
+    for (int i = 0; i < n; ++i) {
+        dc.insert(0, 0, i);
+        dc.insert(0, i, 0);
+        dc.erase(0, i, 0);
+    }
+    dc.build();
+    auto kept = OfflineDynamicConnectivity::EdgeRange{};
+    dc.dfs([&](int k, const auto &edges) {
+        if (k == 2) kept = edges;
+    }, [](int, const auto &) {}, [](int) {});
+    vector<int> order(n);
+    iota(order.begin(), order.end(), 0);
+    mt19937 rng(304);
+    shuffle(order.begin(), order.end(), rng);
+    for (int v : order) {
+        dc.erase(1, v, 0);
+        dc.insert(1, v, 1);
+        dc.erase(1, 1, v);
+    }
+    int index = 0;
+    for (auto it = kept.begin(); it != kept.end();) {
+        assert(it->first == 0 && it->second == index);
+        auto prev = it++;
+        assert(*prev == make_pair(0, index));
+        ++index;
+    }
+    assert(index == n);
+    dc.build();
+    dc.run([&](int t) { assert(dc.uf.count() == (t == 0 ? 1 : n)); });
+    for (int v : order) dc.insert(3, v, n - 1);
+    dc.build();
+    dc.run([&](int t) { assert(dc.uf.count() == (t == 1 || t == 2 ? n : 1)); });
+    for (int v : order) dc.erase(q, n - 1, v);
+    dc.insert(q, 11, 14);
+    dc.build();
+    dc.run([&](int t, const auto &uf) {
+        assert(uf.get_state() == (t == 1 || t == 2 ? 0 : n));
+        assert(uf.count() == (t == 1 || t == 2 ? n : 1));
+    });
+    assert(dc.uf.get_state() == 0 && dc.uf.count() == n);
+}
+
 int main() {
     check_open_edges();
+    check_rebuild();
     check_history();
     UndoableUnionFind uf(4);
     uf.unite(0, 1);

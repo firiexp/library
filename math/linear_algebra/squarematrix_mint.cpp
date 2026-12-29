@@ -13,8 +13,7 @@ struct SquareMatrixMint {
 
 private:
     static constexpr unsigned mod = mint::get_mod();
-    static constexpr size_t block = !FIRIEXP_HAS_X86_SIMD || mod > (1u << 31) || SIZE < 8
-        ? 1 : SIZE == 8 ? 8 : 16;
+    static constexpr size_t block = !FIRIEXP_HAS_X86_SIMD || mod > (1u << 31) || SIZE < 8 ? 1 : 8;
 
 public:
     class PreparedMul {
@@ -86,8 +85,7 @@ private:
                 size_t cols = min(W, n - j);
                 for (size_t r = 0; r < rows; ++r) z[r] = A[i + r].data() + j;
                 const uint *y = b.data.data() + j * b.dim;
-                if constexpr (W == 16) Block::block16(x, y, z, rows, cols, n, mod);
-                else Block::block8(x, y, z, rows, cols, n, mod);
+                Block::block8(x, y, z, rows, cols, n, mod);
             }
         }
     }
@@ -100,8 +98,7 @@ private:
             size_t cols = min(W, n - j);
             T *z = v.data() + j;
             const uint *y = b.data.data() + j * b.dim;
-            if constexpr (W == 16) Block::template block16<1>(&x, y, &z, 1, cols, n, mod);
-            else Block::template block8<1>(&x, y, &z, 1, cols, n, mod);
+            Block::template block8<1>(&x, y, &z, 1, cols, n, mod);
         }
         fill(v.begin() + n, v.end(), T());
         return v;
@@ -155,7 +152,6 @@ private:
 
     void product(const PreparedMul &b, MatrixMulScratch &s, size_t n) {
 #if FIRIEXP_HAS_X86_SIMD
-        if constexpr (block == 16) if (b.width == 16) return packed<16>(b, s, n);
         if constexpr (block >= 8) if (b.width == 8) return packed<8>(b, s, n);
 #endif
         for (size_t i = 0; i < n; ++i) scalar_row(A[i], b, s.row, n);
@@ -187,7 +183,6 @@ public:
         assert(n <= SIZE);
         b.dim = n;
 #if FIRIEXP_HAS_X86_SIMD
-        if constexpr (block == 16) if (n >= 9 && FIRIEXP_SIMD_HAS_AVX512F()) return pack<16>(b, n);
         if constexpr (block >= 8) if (n >= 8 && FIRIEXP_SIMD_HAS_AVX2()) return pack<8>(b, n);
 #endif
         b.width = 1;
@@ -247,8 +242,6 @@ private:
     ar &mul_vec_assign_prepared_impl(ar &x, const PreparedMul &prepared, size_t n, VecMulScratch &scratch) const {
         assert(n <= prepared.dim && prepared.dim <= SIZE);
 #if FIRIEXP_HAS_X86_SIMD
-        if constexpr (block == 16)
-            if (prepared.width == 16) return packed_vec<16>(x, prepared, scratch.source[0], n);
         if constexpr (block >= 8)
             if (prepared.width == 8) return packed_vec<8>(x, prepared, scratch.source[0], n);
 #endif

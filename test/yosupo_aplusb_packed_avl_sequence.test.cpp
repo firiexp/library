@@ -14,7 +14,47 @@ struct Affine {
     static L h(L a, L b) { return {a[0] * b[0], a[1] * b[0] + b[1]}; }
 };
 
+struct RangeMin {
+    using T = int;
+    using L = int;
+    static T e() { return INT_MAX; }
+    static T f(T a, T b) { return min(a, b); }
+    static T g(T, L x) { return x; }
+    static L h(L, L y) { return y; }
+};
+
+inline void check_assignment() {
+    vector<int> a(4096);
+    iota(a.begin(), a.end(), 0);
+    PackedAVLSequence<RangeMin> seq(a);
+    const auto& view = seq;
+    mt19937 rng(4219);
+    for (int i = 0; i < 18000; ++i) {
+        int n = a.size();
+        int l = rng() % n, r = l + 1 + rng() % (n - l);
+        if (i % 11 == 0) l = 0, r = n;
+        if (i % 6 == 0) {
+            seq.apply(l, r, -i);
+            fill(a.begin() + l, a.begin() + r, -i);
+        } else if (i % 6 <= 3) {
+            seq.reverse(l, r);
+            reverse(a.begin() + l, a.begin() + r);
+        } else if (i % 6 == 4) {
+            seq.insert(l, i);
+            a.insert(a.begin() + l, i);
+        } else {
+            seq.erase(r - 1);
+            a.erase(a.begin() + r - 1);
+        }
+        int x = rng() % a.size(), y = x + 1 + rng() % (a.size() - x);
+        assert(view.fold(x, y) == *min_element(a.begin() + x, a.begin() + y));
+        assert(view.fold(x, x) == INT_MAX);
+    }
+    assert(seq.to_vector() == a);
+}
+
 int main() {
+    check_assignment();
     mt19937_64 rng(12345);
     using T = Affine::T;
     for (int n : {0, 1, 2, 63, 64, 65, 127, 128, 129, 1000, 4097}) {
@@ -61,6 +101,35 @@ int main() {
         assert(tr.fold(0, 0) == Affine::e());
         tr.insert(0, {3, 1});
         assert((tr.fold(0, 1) == T{3, 1}));
+    }
+
+    for (int n : {64, 65, 128, 129, 256}) {
+        vector<T> a(n);
+        for (auto& x : a) x = {rng(), 1};
+        PackedAVLSequence<Affine> seq(a);
+        const auto& view = seq;
+        for (int i = 0; i < 24; ++i) {
+            seq.apply(0, n, {3, 7});
+            for (auto& x : a) x = Affine::g(x, {3, 7});
+            seq.reverse(0, n);
+            reverse(a.begin(), a.end());
+            int k = i % 3 == 0 ? 0 : i % 3 == 1 ? n : n / 2;
+            T value{rng(), 1};
+            seq.insert(k, value);
+            a.insert(a.begin() + k, value);
+            seq.reverse(1, n);
+            reverse(a.begin() + 1, a.begin() + n);
+            seq.erase(n - k);
+            a.erase(a.begin() + n - k);
+            for (int l = 0; l < n; ++l) {
+                T sum = Affine::e();
+                for (int r = l; r < n; ++r) {
+                    sum = Affine::f(sum, a[r]);
+                    assert(view.fold(l, r + 1) == sum);
+                }
+            }
+        }
+        assert(seq.to_vector() == a);
     }
 
     PackedAVLSequence<Affine> tr;

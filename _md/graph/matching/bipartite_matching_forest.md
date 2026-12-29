@@ -7,7 +7,7 @@ documentation_of: //graph/matching/bipartite_matching_forest.cpp
 二部グラフの辺をまとめて受け取り、最大マッチングを 1 つ求める。
 
 ## できること
-左頂点数を $L$、右頂点数を $R$、辺数を $M$、$V = L + R$ とする。
+左頂点数を $L$、右頂点数を $R$、辺数を $M$、$V = L + R$ とする。$L, R, M$ はそれぞれ `int` に収まる必要がある。
 
 - `vector<int> bipartite_matching_forest(int l, int r, const vector<pair<int, int>>& edges)`
   各左頂点にマッチする右頂点の番号を長さ $L$ の配列で返す（未マッチは `-1`）。
@@ -23,5 +23,6 @@ auto match = bipartite_matching_forest(3, 2, edges);  // {1, 0, -1}
 ```
 
 ## 実装上の補足
-貪欲法と次数 1 頂点の処理で初期マッチングを作った後、未マッチの左頂点を根とする交互木を同時に伸ばして増加路を探す。
-反復回数が $\sqrt{\max(L, R)}$ を超える場合は、そこまでのマッチングを [Hopcroft-Karp法](hopcroft_karp.cpp.html) に引き継いで最悪計算量を保証する。
+頂点数が少ない側から隣接表を作る。辺数が $4\min(L,R)$ 未満なら次数 1 の頂点を優先し、それ以外では長さ 3 までの増加路を使って初期マッチングを作る。
+未マッチの頂点を根とする交互木を多始点 BFS で同時に伸ばす。
+3 回の探索で最大と判定できなければ、逆向きの隣接表も作り、[Hopcroft-Karp法](hopcroft_karp.cpp.html) と共通の処理で増加路を探す。

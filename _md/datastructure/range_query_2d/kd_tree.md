@@ -8,6 +8,7 @@ documentation_of: //datastructure/range_query_2d/kd_tree.cpp
 
 ## できること
 点の個数を $N$、列挙する点の個数を $K$ とする。
+座標の型 `Coord` は `long long`。半径の二乗を指定する型 `Distance` は `__SIZEOF_INT128__` が定義されていれば `__int128_t`、それ以外では `long long` となる。
 
 - `KDTree<T> tree(points)`
   `KDTree<T>::Point{x, y, w}` の配列から構築する。時間は平均 $O(N \log N)$、領域 $O(N)$
@@ -18,7 +19,7 @@ documentation_of: //datastructure/range_query_2d/kd_tree.cpp
 - `void enumerate_rectangle(Coord l, Coord d, Coord r, Coord u, F&& f) const`
   半開長方形 $[l, r) \times [d, u)$ 内の点について、入力順の添字を `f` に渡す。列挙順は未規定。`f` の処理を除き $O(\sqrt{N}+K)$（`f` の呼び出しは $K$ 回）
 - `T sum(Coord l, Coord d, Coord r, Coord u) const`
-  半開長方形 $[l, r) \times [d, u)$ 内の点の重みの和を返す。$O(\sqrt{N})$
+  半開長方形 $[l, r) \times [d, u)$ 内の点の重みの和を返す。整数の重みを使う場合は和が `T` に収まる必要がある。$O(\sqrt{N})$
 
 ## 使い方
 重みの型 `T` は `T{}` が加算の単位元となり、`+=` で和を求められるようにする。
@@ -34,5 +35,9 @@ tree.enumerate_rectangle(0, 0, 4, 5, [&](int id) { ids.push_back(id); });
 矩形内の点の重みの和 `weight` は12となり、`ids` には0と1が順不同で入る。
 
 ## 実装上の補足
-$x$ 軸と $y$ 軸を交互に使って点集合を分割し、葉には複数の点をまとめて持たせる。
-同じ座標の点だけからなる集合は分割しない。
+分割する領域の縦横比に応じて、2段ごとに $x$ 軸と $y$ 軸を使う順序を決める。
+
+AVX2 が使えるときは、次の処理を並列化する。
+
+- `sum` と `enumerate_rectangle` は、重みが 64 ビット整数なら最大4個の部分木をまとめて調べる。両軸とも座標の最大値と最小値の差が $2^{32}-2$ 以下なら、最小値からの差を 32 ビットで保持し、最大8個をまとめて調べる。
+- `nearest(x, y)` は、すべての点 $(p, q)$ が $\max(|p-x|, |q-y|) < 2^{31}$ を満たすとき、32点の葉で4点ずつ距離を比べる。

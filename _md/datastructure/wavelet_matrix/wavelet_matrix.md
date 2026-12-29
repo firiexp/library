@@ -85,4 +85,4 @@ auto answer = a.empty() ? b.value() : a.value();
 ## 実装上の補足
 - 圧縮後の添字を上位から 2 ビットずつ 4 通りに分けて格納し、`split` は 1 ビットずつ進む。短い配列では接頭辞ビット列による `kth_smallest` の高速経路を使う。
 - `top_k_freq` は上位 `k` 個の候補をヒープで保持しながら枝刈り探索する。
-- GCC・Clang の x86-64 環境では実行時に CPU 機能を判定し、対応していれば構築に AVX2/AVX-512、検索に POPCNT/BMI2 を使う。
+- GCC・Clang の x86-64 環境では実行時に CPU 機能を判定し、対応していれば構築に AVX2、検索に POPCNT/BMI2 を使う。

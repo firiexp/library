@@ -9,7 +9,10 @@ documentation_of: //graph/dynamic/offlinedynamicconnectivity.cpp
 
 ## できること
 頂点数を $N$、時刻数を $Q$、辺の生存区間数を $K$ とする。
+多重辺は同じ端点間の本数が 0 本から 1 本になるたびに区間を 1 つ数える。
 各生存区間を時間セグメント木で表し、全節点に登録する辺の延べ本数を $E$ とする。$E=O(K\log Q)$ である。
+$Q \le 2^{30}$ とし、$K$ と $E$ は符号なし 32 ビット整数に収まる必要がある。
+同時に存在する端点の組数と各組の辺の本数は `int` に収まる必要がある。
 
 - `OfflineDynamicConnectivity dc(n, q)`
   頂点数 `n`、時刻数 `q` で初期化する。$O(N+\log Q)$
@@ -26,7 +29,8 @@ documentation_of: //graph/dynamic/offlinedynamicconnectivity.cpp
 
 ## 使い方
 連結判定には `insert` と `erase` で操作を登録し、`build()` の後に `run` で各時刻の連結状態を調べる。
-時刻は `0 <= t < q` とし、操作を時刻順に登録する。
+頂点番号は `0 <= u, v < n` とし、操作を時刻順に登録する。
+時刻は `0 <= t <= q` とし、葉での処理は `0 <= t < q` で行う。
 削除しなかった辺は時刻 `q` の直前まで有効となる。
 `run` のコールバックでは `uf` の状態を変更しない。`run` が終わると `uf` は呼び出し前の状態に戻る。
 
@@ -47,4 +51,5 @@ dc.run([&](int t, UndoableUnionFind &uf) {
 
 ## 実装上の補足
 `dfs` の `edges` は range-for と `size()` を使える読み取り専用の `EdgeRange` で、次の `build()` まで有効。
+各節点では、削除した辺を生存区間が終わった順に列挙し、残った辺を端点の辞書順に列挙する。
 コールバックでは `edges` を `const auto&` で受け取り、DFS 中に登録内容を変更しない。

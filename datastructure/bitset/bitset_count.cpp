@@ -19,21 +19,30 @@ inline Word load_word(const Word *src, const Word *other, int i) {
     return src[i];
 }
 
+inline int ones(Word x) {
+#if defined(__GNUC__) || defined(__clang__)
+    return __builtin_popcountll(x);
+#else
+    int n = 0;
+    for (; x; x &= x - 1) ++n;
+    return n;
+#endif
+}
+
 template<Operation Op = Operation::Identity>
-__attribute__((always_inline)) inline int count_scalar(const Word *src, int m, const Word *other = nullptr) {
+#if defined(__GNUC__) || defined(__clang__)
+__attribute__((always_inline))
+#endif
+inline int count_scalar(const Word *src, int m, const Word *other = nullptr) {
     int result = 0;
-    int i = 0;
-    for (; i + 4 <= m; i += 4) {
-        result += __builtin_popcountll(load_word<Op>(src, other, i))
-                + __builtin_popcountll(load_word<Op>(src, other, i + 1))
-                + __builtin_popcountll(load_word<Op>(src, other, i + 2))
-                + __builtin_popcountll(load_word<Op>(src, other, i + 3));
-    }
-    for (; i < m; ++i) result += __builtin_popcountll(load_word<Op>(src, other, i));
+#if defined(__GNUC__) || defined(__clang__)
+#pragma GCC unroll 4
+#endif
+    for (int i = 0; i < m; ++i) result += ones(load_word<Op>(src, other, i));
     return result;
 }
 
-#if FIRIEXP_HAS_X86_SIMD
+#if FIRIEXP_HAS_X86_SIMD && (defined(__GNUC__) || defined(__clang__))
 template<Operation Op = Operation::Identity>
 __attribute__((target("popcnt"))) inline int count_popcnt(const Word *src, int m, const Word *other = nullptr) {
     return count_scalar<Op>(src, m, other);
@@ -78,42 +87,11 @@ __attribute__((target("avx2,popcnt"))) inline int count_avx2(const Word *src, in
     return result;
 }
 
-template<Operation Op>
-__attribute__((target("avx512f,avx512vpopcntdq"))) inline __m512i count_block_avx512(const Word *src, const Word *other, int i) {
-    __m512i x = _mm512_loadu_si512(src + i);
-    if constexpr (Op == Operation::And) x = _mm512_and_si512(x, _mm512_loadu_si512(other + i));
-    if constexpr (Op == Operation::Xor) x = _mm512_xor_si512(x, _mm512_loadu_si512(other + i));
-    return _mm512_popcnt_epi64(x);
-}
-
-template<Operation Op = Operation::Identity>
-__attribute__((target("avx512f,avx512vpopcntdq,popcnt"))) inline int count_avx512(const Word *src, int m, const Word *other = nullptr) {
-    __m512i sum0 = _mm512_setzero_si512(), sum1 = sum0, sum2 = sum0, sum3 = sum0;
-    int i = 0;
-    for (; i + 32 <= m; i += 32) {
-        sum0 = _mm512_add_epi64(sum0, count_block_avx512<Op>(src, other, i));
-        sum1 = _mm512_add_epi64(sum1, count_block_avx512<Op>(src, other, i + 8));
-        sum2 = _mm512_add_epi64(sum2, count_block_avx512<Op>(src, other, i + 16));
-        sum3 = _mm512_add_epi64(sum3, count_block_avx512<Op>(src, other, i + 24));
-    }
-    __m512i sum = _mm512_add_epi64(_mm512_add_epi64(sum0, sum1), _mm512_add_epi64(sum2, sum3));
-    for (; i + 8 <= m; i += 8) {
-        sum = _mm512_add_epi64(sum, count_block_avx512<Op>(src, other, i));
-    }
-    alignas(64) Word lanes[8];
-    _mm512_storeu_si512(lanes, sum);
-    int result = 0;
-    for (Word lane : lanes) result += lane;
-    for (; i < m; ++i) result += __builtin_popcountll(load_word<Op>(src, other, i));
-    return result;
-}
-
-enum class Backend { Scalar, Popcnt, Avx2, Avx512 };
+enum class Backend { Scalar, Popcnt, Avx2 };
 
 inline Backend count_backend() {
     static const Backend backend = [] {
         if (!FIRIEXP_SIMD_HAS_POPCNT()) return Backend::Scalar;
-        if (FIRIEXP_SIMD_HAS_AVX512F() && FIRIEXP_SIMD_HAS_AVX512VPOPCNTDQ()) return Backend::Avx512;
         return FIRIEXP_SIMD_HAS_AVX2() ? Backend::Avx2 : Backend::Popcnt;
     }();
     return backend;
@@ -122,7 +100,6 @@ inline Backend count_backend() {
 template<Operation Op = Operation::Identity>
 __attribute__((noinline)) inline int count_dispatched(const Word *src, int m, const Word *other = nullptr) {
     Backend backend = count_backend();
-    if (backend == Backend::Avx512 && m >= popcnt_threshold_words) return count_avx512<Op>(src, m, other);
     if (backend == Backend::Avx2 && m >= count_threshold_words) return count_avx2<Op>(src, m, other);
     if (backend != Backend::Scalar) return count_popcnt<Op>(src, m, other);
     return count_scalar<Op>(src, m, other);

@@ -4,24 +4,42 @@
 using namespace std;
 #include "../graph/matching/bipartite_matching_forest.cpp"
 
-void check(int l, int r, const vector<pair<int, int>>& edges) {
+inline void check(int l, int r, const vector<pair<int, int>>& edges) {
     auto match = bipartite_matching_forest(l, r, edges);
     assert(int(match.size()) == l);
-    HopcroftKarp hk(l, r);
-    vector<bool> valid(l), used(r);
+    vector<vector<int>> adj(l);
+    vector<bool> valid(l);
+    vector<int> reverse(r, -1);
     for (auto [a, b] : edges) {
-        hk.add_edge(a, b);
+        adj[a].push_back(b);
         if (match[a] == b) valid[a] = true;
     }
     int size = 0;
     for (int i = 0; i < l; ++i) {
         if (match[i] == -1) continue;
-        assert(valid[i] && !used[match[i]]);
-        used[match[i]] = true;
+        assert(valid[i] && reverse[match[i]] == -1);
+        reverse[match[i]] = i;
         ++size;
     }
-    int expected = hk.max_matching();
-    assert(size == expected);
+    vector<int> queue;
+    vector<bool> seen(l), cover(r);
+    for (int i = 0; i < l; ++i) {
+        if (match[i] >= 0) continue;
+        seen[i] = true;
+        queue.push_back(i);
+    }
+    for (size_t i = 0; i < queue.size(); ++i) {
+        for (int v : adj[queue[i]]) {
+            cover[v] = true;
+            int u = reverse[v];
+            assert(u >= 0);
+            if (seen[u]) continue;
+            seen[u] = true;
+            queue.push_back(u);
+        }
+    }
+    assert(l - int(queue.size()) + count(cover.begin(), cover.end(), true) == size);
+    for (auto [a, b] : edges) assert(!seen[a] || cover[b]);
 }
 
 int main() {
@@ -45,6 +63,13 @@ int main() {
         check(2 * k, 2 * k, edges);
     }
     mt19937 rng(63781);
+    for (int m : {4095, 4096, 4097}) {
+        vector<pair<int, int>> edges;
+        for (int i = 0; i < m; ++i) edges.emplace_back(rng() % 1024, rng() % 1047);
+        check(1024, 1047, edges);
+        for (auto& e : edges) swap(e.first, e.second);
+        check(1047, 1024, edges);
+    }
     for (int t = 0; t < 2000; ++t) {
         int l = 1 + rng() % 80, r = 1 + rng() % 80, m = rng() % 400;
         vector<pair<int, int>> edges;

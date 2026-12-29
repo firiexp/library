@@ -47,6 +47,7 @@
 - interface は小さく再利用可能に保ち、問題固有ロジックを library に入れない。
 - 利用側の記述量を重視する。成功が保証される問題では返り値をそのまま使える API を優先し、失敗を空配列や番兵値で自然に表せるならそれを使う。`optional` を一律には採用しない。
 - 入出力は原則 `util/basic/fastio.cpp` の `Scanner` / `Printer` を使う。
+- x86-64 向け SIMD 最適化は AVX2 / POPCNT / BMI2 までとし、AVX-512 系（`avx512*` / `_mm512_*`）は使わない。必ず実行時判定とスカラーフォールバック（`util/internal/simd.cpp`・`FIRIEXP_DISABLE_SIMD`）を備え、非 SIMD 環境での過度な退行や提出サイズ肥大化を避ける。
 - `assert` の条件式は無効時には評価されないため、必要な更新処理を入れない。
 - test 名は `<judge>_<problem>.test.cpp` または `yosupo_<task>.test.cpp` を基本とする。
 - test の先頭付近に `#define PROBLEM "<url>"` または `#define STANDALONE` を1つ置く。自己テストは STANDALONE とし、A+B の入出力を付けない。

@@ -8,7 +8,7 @@ using namespace std;
 #include "../datastructure/bitset/dynamic_bitset.cpp"
 #include "../math/gf2/solve_linear_system_mod2.cpp"
 
-int scalar_rank(const vector<DynamicBitset>& a, int m) {
+inline int scalar_rank(const vector<DynamicBitset>& a, int m) {
     int n = (int)a.size(), rank = 0;
     vector<vector<int>> rows(n, vector<int>(m));
     for (int i = 0; i < n; ++i) for (int j = 0; j < m; ++j) rows[i][j] = a[i].test(j);
@@ -24,7 +24,7 @@ int scalar_rank(const vector<DynamicBitset>& a, int m) {
     return rank;
 }
 
-bool satisfies(const vector<DynamicBitset>& a, const DynamicBitset& b, const DynamicBitset& x) {
+inline bool satisfies(const vector<DynamicBitset>& a, const DynamicBitset& b, const DynamicBitset& x) {
     for (int i = 0; i < (int)a.size(); ++i) {
         bool value = false;
         for (int j = 0; j < x.size(); ++j) value ^= a[i].test(j) && x.test(j);
@@ -33,7 +33,7 @@ bool satisfies(const vector<DynamicBitset>& a, const DynamicBitset& b, const Dyn
     return true;
 }
 
-void check(const vector<DynamicBitset>& a, const DynamicBitset& b, int m) {
+inline void check(const vector<DynamicBitset>& a, const DynamicBitset& b, int m) {
     auto original_a = a;
     auto original_b = b;
     auto solution = a.empty() ? solve_linear_system_mod2(a, b, m) : solve_linear_system_mod2(a, b);
@@ -82,6 +82,47 @@ void check(const vector<DynamicBitset>& a, const DynamicBitset& b, int m) {
     }
 }
 
+inline void check_basis(int n, int rank, int free_count, mt19937 &rng) {
+    int m = rank + free_count;
+    vector<int> pivot, other;
+    for (int j = 0; j < m; ++j) {
+        if (int(pivot.size()) == rank || (j >= rank / 2 && j % 3 == 1 && int(other.size()) < free_count))
+            other.push_back(j);
+        else pivot.push_back(j);
+    }
+    vector<DynamicBitset> a(n, DynamicBitset(m)), basis(free_count, DynamicBitset(m));
+    DynamicBitset b(n), answer(m);
+    for (int i = 0; i < free_count; ++i) basis[i].set(other[i]);
+    for (int i = 0; i < rank; ++i) {
+        a[i].set(pivot[i]);
+        if (rng() & 1) {
+            b.set(i);
+            answer.set(pivot[i]);
+        }
+        for (int j = 0; j < free_count; ++j) if (other[j] > pivot[i] && (rng() & 1)) {
+            a[i].set(other[j]);
+            basis[j].set(pivot[i]);
+        }
+    }
+    for (int it = 0; it < 4 * n; ++it) {
+        int i = rng() % n, j = rng() % n;
+        if (i == j) continue;
+        a[i] ^= a[j];
+        if (b.test(j)) b.flip(i);
+        swap(a[i], a[j]);
+        if (b.test(i) != b.test(j)) {
+            b.flip(i);
+            b.flip(j);
+        }
+    }
+    auto solution = solve_linear_system_mod2(a, b);
+    assert(solution && solution->rank == rank && int(solution->basis.size()) == free_count);
+    assert((solution->particular ^ answer).none());
+    for (int i = 0; i < free_count; ++i) assert((solution->basis[i] ^ basis[i]).none());
+    auto single = solve_linear_system_mod2(a, b, -1, false);
+    assert(single && single->rank == rank && single->basis.empty() && (single->particular ^ answer).none());
+}
+
 int main() {
     auto empty = solve_linear_system_mod2({}, {});
     assert(empty && empty->rank == 0 && empty->particular.empty() && empty->basis.empty());
@@ -117,6 +158,9 @@ int main() {
         }
     }
     mt19937 rng(132);
+    for (int n : {63, 64, 511, 512, 1023, 1024, 1025, 2048}) {
+        for (int f : {0, 1, 31, 32, 33, 64, 65, 257}) check_basis(n, min(n, 513), f, rng);
+    }
     for (int m : {0, 1, 7, 8, 63, 64, 65, 127, 128, 129}) {
         check({}, {}, m);
         for (int tc = 0; tc < 30; ++tc) {

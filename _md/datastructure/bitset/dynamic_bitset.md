@@ -5,7 +5,7 @@ documentation_of: //datastructure/bitset/dynamic_bitset.cpp
 
 ## 説明
 可変長の bitset。
-`uint64_t` 単位で持ち、集合演算、shift、立っている bit の走査を扱う。
+64 ビット単位で持ち、集合演算、shift、立っている bit の走査を扱う。
 
 ## できること
 $N$ は bitset の長さとする。
@@ -16,10 +16,18 @@ $N$ は bitset の長さとする。
   長さを返す。$O(1)$
 - `bool empty() const`
   長さが 0 のときだけ `true` を返す。$O(1)$
+- `unsigned long long word(int i) const`
+  $0 \le i < \lceil N/64 \rceil$ とする。位置 $64i$ を最下位ビットとする 64 ビットの整数を返す。末尾で長さが足りない部分は 0 で埋める。$O(1)$
 - `bool test(int k) const`
   `k` bit 目を返す。$O(1)$
-- `void set(int k)`, `void reset(int k)`, `void flip(int k)`, `void assign(int k, bool x)`
-  `k` bit 目を更新する。$O(1)$
+- `void set(int k)`
+  `k` bit 目を 1 にする。$O(1)$
+- `void reset(int k)`
+  `k` bit 目を 0 にする。$O(1)$
+- `void flip(int k)`
+  `k` bit 目を反転する。$O(1)$
+- `void assign(int k, bool x)`
+  `k` bit 目に `x` を代入する。$O(1)$
 - `void set()`, `void reset()`, `void flip()`
   全体を更新する。$O(\lceil N/64 \rceil)$
 - `void set(int l, int r)`, `void reset(int l, int r)`, `void flip(int l, int r)`
@@ -69,6 +77,7 @@ dp.set(0);
 for (int w : {3, 4}) dp.or_shift_left(w);
 bool ok = dp.test(7);         // true
 int first = dp.find_next(0);  // 3
+auto bits = dp.word(0);       // 153
 ```
 
 ## 実装上の補足

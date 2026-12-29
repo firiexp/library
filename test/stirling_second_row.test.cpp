@@ -6,6 +6,7 @@ using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
 #include "../math/combinatorics/stirling_second_row.cpp"
+#include "../math/combinatorics/factorial.cpp"
 
 int main() {
     const int limit = 180;
@@ -36,4 +37,25 @@ int main() {
         }
     }
     assert(stirling_second_row(4, 6) == vector<mint>({0, 1, 7, 6, 1, 0, 0}));
+    vector<mint> row(2100);
+    row[0] = 1;
+    constexpr ll period = 998244352;
+    for (int n = 1; n <= 2080; ++n) {
+        for (int j = n; j > 0; --j) row[j] = row[j] * j + row[j - 1];
+        row[0] = 0;
+        if (n <= 180 && n != 64 && n != 65) continue;
+        if (n % 64 > 34) continue;
+        int k = n - rng() % 12;
+        if (n % 4 == 1) k = n;
+        auto actual = stirling_second_row(period * 300000001 + n, k);
+        assert(actual == vector<mint>(row.begin(), row.begin() + k + 1));
+    }
+    for (int m : {1, 2, 3, 4, 64, 65, 127, 513, 1025, 2061, 4119, 8193, 16385, 65791}) {
+        auto actual = stirling_second_row(period * 9000000000LL, m);
+        mint fact = 1;
+        for (int j = 1; j <= m; ++j) {
+            fact *= j;
+            assert(actual[j] * fact == (j & 1 ? mint(1) : mint(-1)));
+        }
+    }
 }

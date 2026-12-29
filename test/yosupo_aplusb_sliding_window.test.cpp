@@ -6,7 +6,7 @@ using namespace std;
 #include "../datastructure/static_range/slidingwindow.cpp"
 
 template<class T>
-void check() {
+inline void check() {
     mt19937 rng(59);
     vector<T> values(400);
     for (int i = 0; i < int(values.size()); ++i) values[i] = T(rng() % 17);
@@ -47,7 +47,7 @@ void check() {
     }
 }
 
-void check_streaming_dp() {
+inline void check_streaming_dp() {
     mt19937 rng(529);
     vector<int> cost(200);
     for (int& x : cost) x = int(rng() % 19) - 9;
@@ -70,7 +70,7 @@ void check_streaming_dp() {
     }
 }
 
-void check_sparse_fifo() {
+inline void check_sparse_fifo() {
     using P = pair<long long, int>;
     monotonic_queue<P> q;
     assert(q.empty());
@@ -91,7 +91,7 @@ void check_sparse_fifo() {
 }
 
 template<class F>
-void check_stream(F compare) {
+inline void check_stream(F compare) {
     using P = pair<long long, int>;
     monotonic_queue<P, F> q(compare);
     deque<pair<int, P>> live;
@@ -133,7 +133,7 @@ struct Score {
     bool operator<(const Score& other) const { return key < other.key; }
 };
 
-void check_score() {
+inline void check_score() {
     const vector<Score> scores{Score(8), Score(3), Score(3)};
     auto original = scores;
     sliding_window<Score, less<Score>> sw(original, {});
@@ -150,7 +150,85 @@ void check_score() {
     assert(q.front().first == 2 && q.front().second.key == 3);
 }
 
+inline void check_window_updates() {
+    mt19937 rng(892);
+    for (int t = 0; t < 30; ++t) {
+        vector<int> v(3000);
+        for (int i = 0; i < int(v.size()); ++i)
+            v[i] = t % 3 == 0 ? i % 47 : t % 3 == 1 ? int(rng() % 3) : int(rng() % 1000000);
+        sliding_window sw(v, less<int>());
+        monotonic_queue<int> q;
+        while (sw.r < int(v.size()) || sw.l != sw.r) {
+            if (sw.l == sw.r || (sw.r < int(v.size()) && rng() % 8 < 5)) {
+                q.push(sw.r, v[sw.r]);
+                sw.slideR();
+            } else if (rng() % 4 > 0) {
+                q.pop();
+                sw.slideL();
+            } else {
+                int end = min(sw.r, sw.l + int(rng() % 257));
+                q.pop_until(end);
+                while (sw.l < end) sw.slideL();
+            }
+            assert(q.empty() == (sw.l == sw.r));
+            int best = sw.l;
+            for (int i = sw.l + 1; i < sw.r; ++i)
+                if (v[best] >= v[i]) best = i;
+            if (q.empty()) {
+                assert(sw.get_index() == 0 && sw.value() == 0);
+            } else {
+                assert(sw.get_index() == best && sw.value() == v[best]);
+                assert(q.front() == make_pair(best, v[best]));
+            }
+        }
+    }
+    sliding_window strings(vector<string>{"a", "c", "a"}, less<string>());
+    assert(strings.value().empty());
+    for (int i = 0; i < 3; ++i) strings.slideR();
+    assert(strings.get_index() == 2 && strings.value() == "a");
+    strings.reset();
+    strings.slideR();
+    assert(strings.get_index() == 0 && strings.value() == "a");
+    strings.set({});
+    assert(strings.get_index() == 0 && strings.value().empty());
+}
+
+struct Item {
+    unique_ptr<int> key;
+    explicit Item(int x) : key(make_unique<int>(x)) {}
+    Item(Item&&) = default;
+    Item& operator=(Item&&) = delete;
+    bool operator<(const Item& other) const { return *key < *other.key; }
+};
+
+inline void check_lifetime() {
+    monotonic_queue<Item> items;
+    for (int i = 0; i < 10000; ++i) {
+        items.push(Item(i % 37));
+        if (i >= 67) items.pop();
+        int x = max(0, i - 66);
+        for (int j = x + 1; j <= i; ++j)
+            if (j % 37 <= x % 37) x = j;
+        assert(items.front().first == x && *items.front().second.key == x % 37);
+    }
+    auto cmp = [](const auto& x, const auto& y) { return *x < *y; };
+    monotonic_queue<shared_ptr<int>, decltype(cmp)> q(cmp);
+    auto ref = make_shared<int>(5);
+    q.push(INT_MIN, ref);
+    q.push(make_shared<int>(6));
+    q.push(INT_MAX, make_shared<int>(8));
+    assert(ref.use_count() == 2);
+    q.pop();
+    assert(ref.use_count() == 1 && q.front().first == INT_MIN + 1);
+    q.pop_until(INT_MAX);
+    assert(q.front().first == INT_MAX);
+    q.pop();
+    assert(q.empty());
+}
+
 int main() {
+    check_window_updates();
+    check_lifetime();
     check<unsigned char>();
     check<signed char>();
     check<short>();
