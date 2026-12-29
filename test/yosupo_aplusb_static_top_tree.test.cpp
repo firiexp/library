@@ -34,7 +34,7 @@ struct AffineSum {
 
 using Edges = vector<pair<int, int>>;
 
-void check(const Edges &edges, int root, mt19937 &rng) {
+inline void check(const Edges &edges, int root, mt19937 &rng) {
     int n = edges.size() + 1;
     vector<vector<int>> graph(n);
     for (auto [v, u] : edges) {
@@ -67,7 +67,7 @@ void check(const Edges &edges, int root, mt19937 &rng) {
     }
 }
 
-void check_nested_branches() {
+inline void check_nested_branches() {
     Edges edges;
     int n = 1, root = 0;
     while (n < 20000) {
@@ -88,12 +88,59 @@ void check_nested_branches() {
     AffineSum::calls = 0;
     StaticTopTree<AffineSum> tree(hld, vector<AffineSum::Value>(n, {1, 1}));
     assert(AffineSum::calls <= 3 * n);
-    int bits = 32 - __builtin_clz((unsigned)n);
+    int bits = 0;
+    for (int i = n; i; i >>= 1) ++bits;
     for (int v = 0; v < n; ++v) {
         AffineSum::calls = 0;
         tree.set(v, {2, 1});
         assert(tree.all_query().a == (unsigned)(n + v + 1));
         assert(AffineSum::calls <= 8 * bits);
+    }
+}
+
+struct MoveOnlySum {
+    using Value = unique_ptr<int>;
+    using Path = Value;
+    using Point = Value;
+    static Path vertex(const Value &x) { return make_unique<int>(*x); }
+    static Path add_vertex(const Point &a, const Value &x) { return make_unique<int>(*a + *x); }
+    static Point add_edge(const Path &x) { return vertex(x); }
+    static Point rake(const Point &a, const Point &b) { return add_vertex(a, b); }
+    static Path compress(const Path &a, const Path &b) { return add_vertex(a, b); }
+};
+
+inline void check_powers() {
+    for (int k : {1, 4, 7, 12, 15}) {
+        for (int n = (1 << k) - 1; n <= (1 << k) + 1; ++n) {
+            for (int shape = 0; shape < 3; ++shape) {
+                HeavyLightDecomposition hld(n);
+                for (int i = 1; i < n; ++i) {
+                    int p = shape == 0 ? 0 : shape == 1 ? i - 1 : (i - 1) / 3;
+                    hld.add_edge(i, p);
+                }
+                hld.build();
+                AffineSum::calls = 0;
+                StaticTopTree<AffineSum> tree(hld, vector<AffineSum::Value>(n, {1, 1}));
+                assert(AffineSum::calls <= 3 * n);
+                auto copy = tree;
+                for (int v : {0, n - 1, n / 2}) {
+                    AffineSum::calls = 0;
+                    copy.set(v, {2, 1});
+                    assert(copy.all_query().a == unsigned(n + 1));
+                    assert(AffineSum::calls <= 8 * (k + 1));
+                    copy.set(v, {1, 1});
+                }
+                assert(tree.all_query().a == unsigned(n));
+                if (k > 7) continue;
+                vector<MoveOnlySum::Value> values;
+                for (int i = 0; i < n; ++i) values.push_back(make_unique<int>(1));
+                StaticTopTree<MoveOnlySum> other(hld, std::move(values));
+                for (int i = 0; i < n; ++i) {
+                    other.set(i, make_unique<int>(2));
+                    assert(*other.all_query() == n + i + 1);
+                }
+            }
+        }
     }
 }
 
@@ -117,4 +164,5 @@ int main() {
         }
     }
     check_nested_branches();
+    check_powers();
 }
