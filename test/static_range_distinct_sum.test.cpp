@@ -10,7 +10,7 @@ using ull = unsigned long long;
 #include "../datastructure/wavelet_matrix/weighted_wavelet_matrix.cpp"
 
 template<class U, class T, class F>
-void check(const vector<T> &a, F weight) {
+inline void check(const vector<T> &a, F weight) {
     int calls = 0;
     const StaticRangeDistinctSum<T, U> distinct(a, [&](const T &value) {
         ++calls;
@@ -41,10 +41,11 @@ struct UncopyableKey {
     int value;
     UncopyableKey() = default;
     UncopyableKey(const UncopyableKey &) = delete;
+    UncopyableKey &operator=(const UncopyableKey &) = default;
     bool operator<(const UncopyableKey &x) const { return value < x.value; }
 };
 
-void check_boundary(int n, int kinds, mt19937 &rng) {
+inline void check_boundary(int n, int kinds, mt19937 &rng) {
     vector<int> id(n);
     for (int i = 0; i < n; ++i) id[i] = i < kinds ? i : int(rng() % kinds);
     shuffle(id.begin(), id.end(), rng);
@@ -76,10 +77,12 @@ int main() {
               [](const Key &x) { return x.value; });
     check<ll>(vector<bool>{false, true, true, false}, [](bool b) { return b ? 3 : -10; });
     check<ll>(vector<ll>{LLONG_MIN, 0, LLONG_MAX, LLONG_MIN}, [](ll x) { return x % 13; });
+#ifdef __SIZEOF_INT128__
     check<ll>(vector<__int128_t>{-(__int128_t(1) << 100), 0, 1, -(__int128_t(1) << 100)},
               [](__int128_t x) { return ll(x % 7); });
     check<ll>(vector<__uint128_t>{0, ~__uint128_t(0), 1, 1, ~__uint128_t(0)},
               [](__uint128_t x) { return ll(x % 11); });
+#endif
     vector<UncopyableKey> keys(64);
     for (int i = 0; i < 64; ++i) keys[i].value = i % 3;
     const StaticRangeDistinctSum<UncopyableKey, ll> locked(keys, [](const auto &x) { return x.value; });
