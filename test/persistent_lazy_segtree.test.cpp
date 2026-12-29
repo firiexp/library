@@ -33,14 +33,14 @@ struct CharacterMap {
 };
 
 template<class M, class Operation>
-void exercise(vector<typename M::T> initial, Operation operation, mt19937 &rng) {
+inline void exercise(vector<typename M::T> initial, Operation operation, mt19937 &rng) {
     using T = typename M::T;
     int n = initial.size(), height = 0;
     while ((1 << height) < n) ++height;
     PersistentLazySegmentTree<M> seg(initial);
     assert(seg.versions() == 1 && seg.latest_version() == 0);
     assert(seg.node.size() == (n ? 2 * (size_t)n - 1 : 0));
-    auto allocated = [&] { return seg.node.size() + seg.pending_count; };
+    auto allocated = [&] { return seg.node.size() + seg.pending.count; };
     vector<vector<T>> model{initial};
     auto check = [&](int t, int l, int r) {
         T expected = M::e();
@@ -107,15 +107,15 @@ void exercise(vector<typename M::T> initial, Operation operation, mt19937 &rng) 
     }
 }
 
-void shared_copy_check() {
+inline void shared_copy_check() {
     vector<AffineSum::T> values(17, {1, 1});
     PersistentLazySegmentTree<AffineSum> seg(values);
     int a = seg.apply(0, 0, 1, {2, 3});
     auto unchanged = [&](int dst, int src, int l, int r) {
         size_t before = seg.node.size();
-        int version = seg.versions(), ops = seg.pending_count;
+        int version = seg.versions(), ops = seg.pending.count;
         int result = seg.copy_range(dst, src, l, r);
-        assert(result == version && seg.pending_count == ops);
+        assert(result == version && seg.pending.count == ops);
         assert(seg.versions() == version + 1);
         assert(seg.node.size() == before && seg.root[version] == seg.root[dst]);
     };
@@ -128,10 +128,10 @@ void shared_copy_check() {
     unchanged(b, c, 2, 6);
     unchanged(c, b, 2, 6);
     size_t before = seg.node.size();
-    int ops = seg.pending_count;
+    int ops = seg.pending.count;
     int d = seg.apply(0, 0, 17, {2, 1});
     int e = seg.apply(0, 0, 17, {3, 2});
-    assert(seg.node.size() == before && seg.pending_count == ops + 2);
+    assert(seg.node.size() == before && seg.pending.count == ops + 2);
     assert(seg.root[d] != seg.root[e]);
     int f = seg.copy_range(d, e, 3, 14);
     for (int k = 0; k < 17; ++k) {
@@ -141,7 +141,7 @@ void shared_copy_check() {
     }
 }
 
-void full_range_check() {
+inline void full_range_check() {
     using M = AffineSum;
     vector<M::T> values(19, {1, 1}), expected{{1, 1}};
     PersistentLazySegmentTree<M> seg(values);
@@ -151,13 +151,13 @@ void full_range_check() {
         expected.push_back(M::g(expected.back(), op));
         assert(seg.get(i % 19) == expected.back());
     }
-    assert(seg.node.size() == 37 && seg.pending_count == 5000);
+    assert(seg.node.size() == 37 && seg.pending.count == 5000);
     for (int t : {1, 2047, 2048, 2049, 4096, 5000}) {
         int u = seg.copy_range(5000, t, 3, 16);
         int v = seg.set(u, 4, {3, 1});
         int w = seg.apply(v, 2, 10, {5, 7});
         size_t before = seg.node.size();
-        int ops = seg.pending_count;
+        int ops = seg.pending.count;
         for (int k = 0; k < 19; ++k) {
             auto x = expected[3 <= k && k < 16 ? t : 5000];
             assert(seg.get(u, k) == x);
@@ -168,7 +168,7 @@ void full_range_check() {
             assert(seg.search_right(w, 0, short_enough) == k);
             assert(seg.search_left(w, 19, short_enough) == 19 - k);
         }
-        assert(seg.pending_count == ops && seg.node.size() == before);
+        assert(seg.pending.count == ops && seg.node.size() == before);
     }
 }
 
@@ -182,7 +182,7 @@ struct AssignMax {
     static L h(L a, L b) { return b == l() ? a : b; }
 };
 
-void size_constructor_check() {
+inline void size_constructor_check() {
     PersistentLazySegmentTree<AssignMax> empty(0);
     int e = empty.apply(0, 0, 4);
     assert(empty.all_query(e) == 0 && empty.get(0) == 0);
@@ -198,9 +198,17 @@ void size_constructor_check() {
     auto at_most_four = [](int value) { return value <= 4; };
     assert(seg.search_right(0, at_most_four) == n - 2);
     assert(seg.search_left(n, at_most_four) == n);
+    int d = seg.apply(a, 256, n - 257, 6);
+    int u = seg.copy_range(d, b, n / 3, n - 2);
+    assert(seg.search_right(d, 0, at_most_four) == 256);
+    assert(seg.search_left(d, n, at_most_four) == n - 257);
+    assert(seg.get(u, n / 3) == 0 && seg.get(u, n / 3 - 1) == 6);
+    assert(seg.search_right(u, n / 3, at_most_four) == n - 3);
+    assert(seg.get(u, n - 2) == 4 && seg.get(u, n - 1) == 4 && seg.all_query(u) == 9);
+    assert(seg.get(d, n - 258) == 6 && seg.get(d, n - 257) == 4 && seg.all_query(0) == 0);
 }
 
-void reserve_check() {
+inline void reserve_check() {
     vector<AffineSum::T> values{{2, 1}, {3, 1}, {5, 1}};
     PersistentLazySegmentTree<AffineSum> seg(values, 12);
     assert(seg.node.size() == 5 && seg.node.capacity() >= 12);
@@ -214,7 +222,7 @@ void reserve_check() {
     assert(seg.all_query(b)[0] == 13 && seg.all_query(c)[0] == 63);
 }
 
-void search_descent_check() {
+inline void search_descent_check() {
     constexpr int n = 1024;
     PersistentLazySegmentTree<AffineSum> tree(vector<AffineSum::T>(n, {1, 1}));
     int t = tree.apply(0, n, {1, 2});
@@ -231,7 +239,98 @@ void search_descent_check() {
     assert(tree.all_query(0)[0] == n);
 }
 
+inline void boundary_check() {
+    using M = CharacterMap;
+    mt19937 rng(781563);
+    for (int n : {127, 128, 129, 255, 257, 4095, 4096, 4097, 65535, 65536, 65537}) {
+        string init(n, 'a');
+        for (char &c : init) c += rng() % 4;
+        vector<string> v;
+        for (char c : init) v.push_back(string(1, c));
+        int height = 0;
+        while ((1 << height) < n) ++height;
+        PersistentLazySegmentTree<M> tr(v);
+        vector<string> model{init};
+        auto check = [&](int t, int a, int b) {
+            auto sizes = [&]() { return make_tuple(tr.node.size(), tr.pending.count, tr.spans.count, tr.versions()); };
+            auto before = sizes();
+            const auto &view = tr;
+            assert(view.all_query(t) == model[t]);
+            assert(view.query(t, a, b) == model[t].substr(a, b - a));
+            if (a < n) assert(view.get(t, a) == model[t].substr(a, 1));
+            if (b > 0) assert(view.get(t, b - 1) == model[t].substr(b - 1, 1));
+            auto prefix = [&](const string &x) {
+                return (int)x.size() <= b - a && model[t].compare(a, x.size(), x) == 0;
+            };
+            auto suffix = [&](const string &x) {
+                return (int)x.size() <= b - a && model[t].compare(b - x.size(), x.size(), x) == 0;
+            };
+            assert(view.search_right(t, a, prefix) == b);
+            assert(view.search_left(t, b, suffix) == a);
+            assert(sizes() == before);
+        };
+        int cut = n / 3;
+        M::L flip = {2, 3, 0, 1};
+        int t = tr.apply(0, 0, cut, flip);
+        model.push_back(M::g(init.substr(0, cut), flip) + init.substr(cut));
+        check(t, cut - 1, cut + 1);
+        auto before = tr.node.size();
+        int unchanged = tr.copy_range(t, 0, cut, n);
+        assert(tr.root[unchanged] == tr.root[t] && tr.node.size() == before);
+        model.push_back(model[t]);
+        if (128 <= n && n <= 65536) assert(tr.node.size() == 2 * (size_t)n && tr.spans.count == 1);
+        for (int i = 0; i < 100; ++i) {
+            int dst = i % 4 == 0 ? t : rng() % model.size(), src = rng() % model.size();
+            string next = model[dst];
+            int l = i % 6 == 0 ? 0 : rng() % (n + 1), r = i % 7 == 0 ? n : rng() % (n + 1);
+            if (l > r) swap(l, r);
+            if (i % 5 == 0) {
+                int k = i % 10 ? rng() % n : cut;
+                next[k] = 'a' + rng() % 4;
+                tr.set(dst, k, string(1, next[k]));
+            } else if (i % 2 == 0) {
+                next.replace(l, r - l, model[src], l, r - l);
+                tr.copy_range(dst, src, l, r);
+            } else {
+                M::L op;
+                for (int &x : op) x = rng() % 4;
+                next.replace(l, r - l, M::g(next.substr(l, r - l), op));
+                tr.apply(dst, l, r, op);
+            }
+            model.push_back(std::move(next));
+            assert(tr.versions() == (int)model.size());
+            assert(tr.node.size() <= 2 * (size_t)n - 1 + 2 * height * (model.size() - 1));
+            check(tr.latest_version(), l, r);
+            check(src, l / 2, n - (n - r) / 2);
+            check(dst, l, l);
+        }
+        for (int i = 0; i < tr.versions(); ++i) check(i, cut - 1, cut + 2);
+    }
+}
+
+inline void span_page_check() {
+    int n = 257, q = 4600;
+    PersistentLazySegmentTree<AffineSum> tr(vector<AffineSum::T>(n, {1, 1}));
+    auto cut = [&](int v) { return 1 + (v * 131 % (n - 1)); };
+    for (int v = 1; v <= q; ++v) tr.apply(0, 0, cut(v), {0, v});
+    assert(tr.spans.count == q && tr.pending.count == 0);
+    auto snapshot = tr;
+    for (int v = q; v >= 1; --v) {
+        int k = cut(v), sum = v * k + n - k;
+        int t = tr.set(v, k - 1, {7, 1});
+        assert(tr.all_query(t)[0] == sum - v + 7);
+        assert(tr.get(t, k - 1)[0] == 7);
+        assert(tr.get(v, k - 1)[0] == v && tr.get(v, k)[0] == 1);
+        assert(tr.query(v, 0, n)[0] == sum);
+        assert(snapshot.query(v, k - 1, k + 1)[0] == v + 1);
+        assert(snapshot.all_query(v)[0] == sum);
+    }
+    assert(snapshot.spans.count == q && snapshot.pending.count == 0);
+}
+
 int main() {
+    span_page_check();
+    boundary_check();
     search_descent_check();
     reserve_check();
     size_constructor_check();

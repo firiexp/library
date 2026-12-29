@@ -18,7 +18,7 @@ struct CharacterAffine {
 };
 
 template<class M, class F>
-void check_search(const PersistentLazySegmentTree<M> &seg, int t,
+inline void check_search(const PersistentLazySegmentTree<M> &seg, int t,
                   const vector<typename M::T> &values, int end, F cond) {
     int left = end, right = end;
     auto acc = M::e();
@@ -36,11 +36,14 @@ void check_search(const PersistentLazySegmentTree<M> &seg, int t,
     assert(seg.node.size() == nodes && seg.node.capacity() == capacity && seg.root == roots);
 }
 
-void character_check() {
+inline void character_check() {
     using M = CharacterAffine;
     for (unsigned seed : {258u, 2026u, 998244353u}) {
         mt19937 rng(seed);
-        for (int n = 0; n <= 44; ++n) {
+        vector<int> sizes(45);
+        iota(sizes.begin(), sizes.end(), 0);
+        sizes.insert(sizes.end(), {127, 128, 129, 255, 256, 257});
+        for (int n : sizes) {
             vector<string> initial(n);
             for (auto &v : initial) v = string(1, 'a' + rng() % 5);
             PersistentLazySegmentTree<M> seg(initial);
@@ -110,7 +113,7 @@ struct NonnegativeSum {
     static L h(L a, L b) { ++calls; return {a.mul * b.mul, a.add * b.mul + b.add}; }
 };
 
-void sum_check() {
+inline void sum_check() {
     using M = NonnegativeSum;
     int n = 100003;
     PersistentLazySegmentTree<M> seg(vector<M::T>(n, {1, 1}));
