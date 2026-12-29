@@ -32,20 +32,23 @@ struct XorBasis {
 
     bool add(T x) {
         if (rank == B) return false;
-#if FIRIEXP_HAS_X86_SIMD
-        if constexpr (B == 32 || B == 64) {
-            if (FIRIEXP_SIMD_HAS_AVX512F()) return add_vector(static_cast<U>(x));
-        }
-#endif
         U y = reduce_scalar(static_cast<U>(x));
         if (!y) return false;
         int p = highest(y);
         U bit = U(1) << p;
         if (pivots > bit) {
-            constexpr int step = B % 8 ? 1 : 8;
-            for (int i = (p + 1) / step * step; i < B; i += step)
-                for (int j = i; j < i + step; ++j)
-                    basis[j] ^= (U(0) - ((basis[j] >> p) & 1)) & y;
+#if FIRIEXP_HAS_X86_SIMD
+            if constexpr (B == 32 || B == 64) {
+                if (FIRIEXP_SIMD_HAS_AVX2()) {
+                    clear_pivot(p, bit, y);
+                    pivots |= bit;
+                    ++rank;
+                    return true;
+                }
+            }
+#endif
+            for (int i = p + 1; i < B; ++i)
+                basis[i] ^= (U(0) - ((basis[i] >> p) & 1)) & y;
         }
         basis[p] = y;
         pivots |= bit;
@@ -71,9 +74,12 @@ struct XorBasis {
         if (rank == B) return static_cast<T>(k);
         if (!k) return T(0);
 #if FIRIEXP_HAS_X86_SIMD
-        if constexpr (B == 32 || B == 64) {
-            if (FIRIEXP_SIMD_HAS_BMI2() && FIRIEXP_SIMD_HAS_AVX512F())
-                return static_cast<T>(select(deposit(k, pivots)));
+        if constexpr (B <= 64) {
+            if (FIRIEXP_SIMD_HAS_BMI2()) {
+                U value = 0;
+                for (U mask = deposit(k, pivots); mask; mask &= mask - 1) value ^= basis[lowest(mask)];
+                return static_cast<T>(value);
+            }
         }
 #endif
         U value = 0;
@@ -133,53 +139,30 @@ struct XorBasis {
 
 private:
 #if FIRIEXP_HAS_X86_SIMD && (defined(__GNUC__) || defined(__clang__))
-    __attribute__((target("avx512f")))
-    bool add_vector(U x) {
-        U y = (x & pivots) ? x ^ select(x) : x;
-        if (!y) return false;
-        int p = highest(y);
-        U bit = U(1) << p;
-        if (pivots < bit) basis[p] = y;
-        else clear_pivot(bit, y);
-        pivots |= bit;
-        ++rank;
-        return true;
-    }
-
-    __attribute__((target("avx512f")))
-    void clear_pivot(U bit, U y) {
-        constexpr int lanes = 64 / sizeof(U);
-        for (int i = 0; i < B; i += lanes) {
-            auto x = _mm512_loadu_si512(basis.data() + i);
-            if constexpr (B == 32) {
-                auto m = _mm512_test_epi32_mask(x, _mm512_set1_epi32(bit)) | (bit >> i);
-                x = _mm512_mask_xor_epi32(x, m, x, _mm512_set1_epi32(y));
-            } else if constexpr (B == 64) {
-                auto m = _mm512_test_epi64_mask(x, _mm512_set1_epi64(bit)) | (bit >> i);
-                x = _mm512_mask_xor_epi64(x, m, x, _mm512_set1_epi64(y));
-            }
-            _mm512_storeu_si512(basis.data() + i, x);
-        }
-    }
-
-    __attribute__((target("avx512f")))
-    U select(U mask) const {
-        constexpr int lanes = 64 / sizeof(U);
-        __m512i a = _mm512_setzero_si512(), b = a;
+    __attribute__((target("avx2")))
+    void clear_pivot(int p, U bit, U y) {
+        constexpr int lanes = 32 / sizeof(U);
+        int start = (p + 1) / lanes * lanes;
         if constexpr (B == 32) {
-            a = _mm512_maskz_loadu_epi32(mask, basis.data());
-            b = _mm512_maskz_loadu_epi32(mask >> 16, basis.data() + 16);
+            __m256i vbit = _mm256_set1_epi32(int(bit));
+            __m256i vy = _mm256_set1_epi32(int(y));
+            for (int i = start; i < B; i += lanes) {
+                __m256i x = _mm256_loadu_si256((const __m256i*)(basis.data() + i));
+                __m256i m = _mm256_cmpeq_epi32(_mm256_and_si256(x, vbit), vbit);
+                x = _mm256_xor_si256(x, _mm256_and_si256(m, vy));
+                _mm256_storeu_si256((__m256i*)(basis.data() + i), x);
+            }
         } else if constexpr (B == 64) {
-            for (int i = 0; i < 64; i += 16) {
-                a = _mm512_xor_si512(a, _mm512_maskz_loadu_epi64(mask >> i, basis.data() + i));
-                b = _mm512_xor_si512(b, _mm512_maskz_loadu_epi64(mask >> (i + 8), basis.data() + i + 8));
+            __m256i vbit = _mm256_set1_epi64x(static_cast<long long>(bit));
+            __m256i vy = _mm256_set1_epi64x(static_cast<long long>(y));
+            for (int i = start; i < B; i += lanes) {
+                __m256i x = _mm256_loadu_si256((const __m256i*)(basis.data() + i));
+                __m256i m = _mm256_cmpeq_epi64(_mm256_and_si256(x, vbit), vbit);
+                x = _mm256_xor_si256(x, _mm256_and_si256(m, vy));
+                _mm256_storeu_si256((__m256i*)(basis.data() + i), x);
             }
         }
-        alignas(64) U parts[lanes];
-        _mm512_store_si512(parts, _mm512_xor_si512(a, b));
-        U result = 0;
-        for (U x : parts) result ^= x;
-        return result;
+        basis[p] = y;
     }
 
     __attribute__((target("bmi2")))
@@ -232,12 +215,6 @@ private:
 
     U reduce_unsigned(U x) const {
         if (rank == B) return 0;
-        if (!(x & pivots)) return x;
-#if FIRIEXP_HAS_X86_SIMD
-        if constexpr (B == 32 || B == 64) {
-            if (FIRIEXP_SIMD_HAS_AVX512F()) return x ^ select(x);
-        }
-#endif
         return reduce_scalar(x);
     }
 };

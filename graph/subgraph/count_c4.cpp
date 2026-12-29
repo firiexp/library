@@ -40,21 +40,25 @@ inline int common_fast(const Word *a, const Word *b, int len) {
     return count;
 }
 
-__attribute__((target("avx512f")))
+__attribute__((target("avx2")))
 inline unsigned sum_fast(const Word *a, const int *val, int len) {
-    __m512i s0 = _mm512_setzero_si512(), s1 = s0, s2 = s0, s3 = s0;
+    const __m256i bits = _mm256_setr_epi32(1, 2, 4, 8, 16, 32, 64, 128);
+    __m256i s0 = _mm256_setzero_si256(), s1 = s0;
     for (int i = 0; i < len; ++i, val += 64) {
         Word x = a[i];
-        s0 = _mm512_mask_add_epi32(s0, x, s0, _mm512_loadu_si512(val));
-        s1 = _mm512_mask_add_epi32(s1, x >> 16, s1, _mm512_loadu_si512(val + 16));
-        s2 = _mm512_mask_add_epi32(s2, x >> 32, s2, _mm512_loadu_si512(val + 32));
-        s3 = _mm512_mask_add_epi32(s3, x >> 48, s3, _mm512_loadu_si512(val + 48));
+        if (!x) continue;
+        for (int k = 0; k < 64; k += 16, x >>= 16) {
+            __m256i m0 = _mm256_cmpeq_epi32(_mm256_and_si256(_mm256_set1_epi32(int(x)), bits), bits);
+            __m256i m1 = _mm256_cmpeq_epi32(_mm256_and_si256(_mm256_set1_epi32(int(x >> 8)), bits), bits);
+            s0 = _mm256_add_epi32(s0, _mm256_and_si256(m0, _mm256_loadu_si256((const __m256i *)(val + k))));
+            s1 = _mm256_add_epi32(s1, _mm256_and_si256(m1, _mm256_loadu_si256((const __m256i *)(val + k + 8))));
+        }
     }
-    alignas(64) unsigned lanes[16];
-    _mm512_store_si512(lanes, _mm512_add_epi32(_mm512_add_epi32(s0, s1), _mm512_add_epi32(s2, s3)));
-    unsigned total = 0;
-    for (unsigned x : lanes) total += x;
-    return total;
+    __m256i s = _mm256_add_epi32(s0, s1);
+    __m128i h = _mm_add_epi32(_mm256_castsi256_si128(s), _mm256_extracti128_si256(s, 1));
+    h = _mm_add_epi32(h, _mm_shuffle_epi32(h, 0x4e));
+    h = _mm_add_epi32(h, _mm_shuffle_epi32(h, 0xb1));
+    return unsigned(_mm_cvtsi128_si32(h));
 }
 #endif
 
@@ -81,7 +85,7 @@ inline long long dense(int n, const vector<pair<int, int>>& edges, long long *an
     auto dot = sum_table;
 #if FIRIEXP_HAS_X86_SIMD
     if (FIRIEXP_SIMD_HAS_POPCNT()) intersect = common_fast;
-    if (FIRIEXP_SIMD_HAS_AVX512F()) dot = sum_fast;
+    if (FIRIEXP_SIMD_HAS_AVX2()) dot = sum_fast;
 #endif
     if (!ans) {
         unsigned long long total = 0;
