@@ -17,7 +17,47 @@ struct SumAdd {
     static L l() { return 0; }
 };
 
+inline void check_rebuild() {
+    vector<pair<int, int>> edges;
+    for (int i = 1; i <= 5; ++i) edges.emplace_back(i, 0);
+    HeavyLightDecomposition forest(10, edges, {0, 6, 7, 8, 9});
+    assert(forest.jump(2, 5, 2) == 5 && forest.jump(2, 5, 3) == -1);
+    assert(forest.jump(2, 5, INT_MIN) == -1 && forest.jump(1, 1, -1) == -1);
+    forest.add_edge(6, 4);
+    forest.add_edge(7, 6);
+    auto copy = forest;
+    edges.emplace_back(6, 4);
+    edges.emplace_back(7, 6);
+    vector<int> roots{8, 9, 7};
+    copy.build(roots);
+    forest.add_edge(8, 1);
+    forest.add_edge(9, 8);
+    forest.build(9);
+    HeavyLightDecomposition expected(10, edges, roots);
+    assert(copy.id == expected.id && copy.tree_id == expected.tree_id);
+    assert(copy.par == expected.par && copy.id_inv == expected.id_inv);
+    assert(copy.jump(1, 8, 0) == -1 && copy.component_root(3) == 7);
+    assert(forest.component_root(0) == 9 && forest.component_root(7) == 9);
+    assert(forest.jump(9, 7, 4) == 4 && forest.jump(9, 7, 6) == 7);
+    assert(forest.jump(9, 7, 7) == -1 && forest.jump(9, 7, INT_MAX) == -1);
+    forest.build(0);
+    assert(forest.jump(9, 7, 6) == 7 && forest.jump(9, 7, 7) == -1);
+    assert(forest.head(1) == 0 && forest.head(4) == 4);
+    assert(forest.chain.size() == 10 && forest.id_inv[0] == 0);
+    for (int v = 0; v < 10; ++v) assert(forest.tree_id[v] == 0);
+    HeavyLightDecomposition isolated(1000);
+    vector<int> single(1000);
+    iota(single.rbegin(), single.rend(), 0);
+    isolated.build(single);
+    for (int v = 0; v < 1000; ++v) {
+        assert(isolated.component_root(v) == v && isolated.head(v) == v);
+        assert(isolated.id[v] == 999 - v && isolated.parent(v) == -1);
+        assert(isolated.jump(v, v, 0) == v && isolated.jump(v, v, 1) == -1);
+    }
+}
+
 inline void self_check() {
+    check_rebuild();
     HeavyLightDecomposition empty(0);
     empty.build({});
     HeavyLightDecomposition tree(3);
@@ -140,5 +180,18 @@ int main() {
     assert(intervals.empty());
     hld.rerooted_subtree(0, 2, collect, true);
     assert(intervals.size() == 1 && intervals[0] == make_pair(3, 4));
+    HeavyLightDecomposition forest(10, {{1, 2}, {2, 3}, {3, 4}, {2, 5}, {1, 6}, {6, 7}, {7, 8}}, {0, 1, 9});
+    auto check = [&](int v, int root, bool edge, [[maybe_unused]] const vector<pair<int, int>> &expected) {
+        intervals.clear();
+        forest.rerooted_subtree(v, root, collect, edge);
+        assert(intervals == expected);
+    };
+    check(2, 5, false, {{1, 5}, {6, 9}});
+    check(2, 5, true, {{2, 5}, {6, 9}});
+    check(1, 4, false, {{1, 2}, {6, 9}});
+    check(6, 8, true, {{2, 7}});
+    check(1, 8, true, {{2, 6}});
+    check(6, 4, false, {{6, 9}});
+    check(1, 1, true, {{2, 9}});
     self_check();
 }

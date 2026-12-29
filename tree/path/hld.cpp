@@ -1,94 +1,131 @@
 #ifndef FIRIEXP_LIBRARY_TREE_PATH_HLD_CPP
 #define FIRIEXP_LIBRARY_TREE_PATH_HLD_CPP
 
-#include "../../graph/internal/csr.cpp"
-
 class HeavyLightDecomposition {
-    struct Adjacency : graph_detail::CSR<graph_detail::CSRKind::directed> {
-        using CSR::CSR;
+public:
+    struct Chain { int first, up; };
+
+private:
+    struct Adjacency {
+        vector<unsigned> data;
+        size_t offset = 0;
         struct Row {
-            vector<int>::const_iterator first, last;
+            vector<unsigned>::const_iterator first, last;
             auto begin() const { return first; }
             auto end() const { return last; }
         };
         Row operator[](int v) const {
-            return {elist.begin() + start[v], elist.begin() + start[v + 1]};
+            auto p = data.begin() + offset;
+            return {p + data[v], p + data[v + 1]};
         }
     };
 
     vector<int> component_roots;
-    vector<pair<int, int>> pending;
+    int queued = 0;
+    unsigned distance_limit = 0;
     bool built = false;
 
-    void build_adjacency() {
-        if (!G.start.empty() && pending.empty()) return;
-        if (G.elist.empty()) {
-            graph_detail::CSR<graph_detail::CSRKind::undirected> graph(n, pending);
-            G.start.swap(graph.start);
-            G.elist.swap(graph.elist);
-        } else {
-            vector<pair<int, int>> all;
-            all.reserve(G.elist.size() + 2 * pending.size());
-            for (int v = 0; v < n; ++v) {
-                for (int u : G[v]) all.emplace_back(v, u);
-            }
-            for (auto [u, v] : pending) {
-                all.emplace_back(u, v);
-                all.emplace_back(v, u);
-            }
-            G = Adjacency(n, all);
+    bool valid(int v) const { return built && 0 <= v && v < n; }
+
+    template<class Edge>
+    void append(const vector<Edge> &edges, size_t count) {
+        size_t off = size_t(n) + 1;
+        vector<unsigned> s(off + (G.data.size() - G.offset) + 2 * count);
+        if (G.offset) for (int v = 0; v < n; ++v) s[v] = G.data[v + 1] - G.data[v];
+        for (size_t i = 0; i < count; ++i) {
+            auto [u, v] = edges[i];
+            assert(0 <= u && u < n && 0 <= v && v < n && u != v);
+            ++s[u];
+            ++s[v];
         }
-        vector<pair<int, int>>().swap(pending);
+        for (int i = 0; i < n; ++i) s[i + 1] += s[i];
+        auto *p = s.data() + off;
+        for (size_t i = count; i; ) {
+            auto [u, v] = edges[--i];
+            p[--s[u]] = v;
+            p[--s[v]] = u;
+        }
+        if (G.offset) for (int v = 0; v < n; ++v) {
+            for (unsigned j = G.data[v + 1]; j > G.data[v]; ) p[--s[v]] = G.data[off + --j];
+        }
+        G.data.swap(s);
+        G.offset = off;
     }
 
-    void decompose(int root, int c, int &pos, vector<int> &order) {
-        auto &child_begin = id, &child_end = tree_id;
-        order.clear();
-        order.push_back(root);
-        par[root] = -1;
-        dep[root] = 0;
-        for (int i = 0; i < (int)order.size(); ++i) {
-            int v = order[i];
-            child_begin[v] = order.size();
+    void decompose(int root, int c, int &pos) {
+        auto *order = chain.data() + pos;
+        order[0] = {root, -1};
+        int end = 1, last = 1, depth = 0;
+        for (int i = 0; i < end; ++i) {
+            auto [v, parent] = order[i];
+            if (i == last) {
+                ++depth;
+                last = end;
+            }
+            dep[v] = depth;
+            par[v] = parent;
+            order[i].up = end;
             for (int u : G[v]) {
-                if (u == par[v]) continue;
-                par[u] = v;
-                dep[u] = dep[v] + 1;
-                order.push_back(u);
+                if (u == parent) continue;
+                assert(end < n - pos);
+                order[end++] = {u, v};
             }
         }
-        int end = order.size();
+        distance_limit = max(distance_limit, min(unsigned(n - 1), 2u * depth));
+        if (end == depth + 1) {
+            for (int i = 0; i < end; ++i) {
+                int v = order[i].first;
+                order[i].up = i ? -2 : -1;
+                id[v] = pos;
+                id_inv[pos++] = v;
+                sub_size[v] = end - i;
+                if (c) tree_id[v] = c;
+            }
+            return;
+        }
         for (int i = end - 1; i >= 0; --i) {
-            int v = order[i], sum = 1, best = 0, heavy = -1;
-            for (int j = child_begin[v]; j < end; ++j) {
-                int size = sub_size[order[j]];
+            auto [v, l] = order[i];
+            int sum = 1, best = 0, heavy = -1;
+            for (int j = l; j < end; ++j) {
+                int size = order[j].up;
                 sum += size;
                 if (size > best) {
                     best = size;
                     heavy = j;
                 }
             }
-            sub_size[v] = sum;
-            if (heavy != -1) swap(order[heavy], order[child_begin[v]]);
-            child_end[v] = end;
-            end = child_begin[v];
+            sub_size[v] = order[i].up = sum;
+            if (heavy != -1) {
+                swap(order[heavy], order[l]);
+                order[l].first = ~order[l].first;
+            }
+            id[v] = l == end ? -1 : end - 1;
+            end = l;
         }
         int stack = n;
         id_inv[--stack] = root;
         while (stack < n) {
             int v = id_inv[stack++];
-            Chain path{pos, par[v] < 0 ? -1 : id[par[v]]};
+            int up = par[v] < 0 ? -1 : id[par[v]];
             while (true) {
-                int l = child_begin[v], r = child_end[v];
+                int i = id[v];
                 id[v] = pos;
-                chain[pos] = path;
+                chain[pos].up = up;
+                up = -2;
                 id_inv[pos++] = v;
-                tree_id[v] = c;
-                if (l == r) break;
-                while (--r > l) id_inv[--stack] = order[r];
-                v = order[l];
+                if (c) tree_id[v] = c;
+                if (i < 0) break;
+                while (order[i].first >= 0) id_inv[--stack] = order[i--].first;
+                v = ~order[i].first;
             }
         }
+    }
+
+    int project(int a, int b, int ab, int v) const {
+        assert(valid(v) && tree_id[ab] == tree_id[v]);
+        if (!is_ancestor(ab, v)) return ab;
+        int x = lca(a, v);
+        return x == ab ? lca(b, v) : x;
     }
 
     int ascend(int a, int k) const {
@@ -100,10 +137,6 @@ class HeavyLightDecomposition {
     }
 
 public:
-    struct Chain {
-        int first, up;
-    };
-
     int n;
     Adjacency G;
     vector<Chain> chain;
@@ -118,8 +151,7 @@ public:
         : HeavyLightDecomposition(n, edges, vector<int>{root}) {}
 
     HeavyLightDecomposition(int n, const vector<pair<int, int>> &edges, vector<int> roots) : HeavyLightDecomposition(n) {
-        for ([[maybe_unused]] auto [u, v] : edges) assert(0 <= u && u < n && 0 <= v && v < n);
-        pending = edges;
+        append(edges, edges.size());
         build(std::move(roots));
     }
 
@@ -127,20 +159,21 @@ public:
         : HeavyLightDecomposition(g, vector<int>{root}) {}
 
     HeavyLightDecomposition(const vector<vector<int>> &g, vector<int> roots) : HeavyLightDecomposition(g.size()) {
-        G.start.resize(n + 1);
-        G.elist.reserve(2ULL * n);
+        G.offset = size_t(n) + 1;
+        G.data.reserve(G.offset + 2ULL * n);
+        G.data.resize(G.offset);
         for (int v = 0; v < n; ++v) {
             for ([[maybe_unused]] int u : g[v]) assert(0 <= u && u < n);
-            G.elist.insert(G.elist.end(), g[v].begin(), g[v].end());
-            G.start[v + 1] = G.elist.size();
+            G.data.insert(G.data.end(), g[v].begin(), g[v].end());
+            G.data[v + 1] = G.data.size() - G.offset;
         }
         build(std::move(roots));
     }
 
     void add_edge(int u, int v) {
         assert(0 <= u && u < n && 0 <= v && v < n);
-        if (pending.empty()) pending.reserve(n - 1);
-        pending.emplace_back(u, v);
+        assert(u != v && queued < n - 1);
+        chain[queued++] = {u, v};
         built = false;
     }
 
@@ -160,34 +193,41 @@ public:
     void build(vector<int> roots) {
         built = true;
         if (n == 0) return;
-        build_adjacency();
+        if (!G.offset || queued) append(chain, queued);
+        queued = 0;
+        distance_limit = 0;
         int c = 0, pos = 0;
-        vector<int> order;
-        order.reserve(n);
+        if (component_roots.size() > 1) tree_id.assign(n, 0);
         component_roots = std::move(roots);
         for (int root : component_roots) {
-            assert(0 <= root && root < n);
-            decompose(root, c++, pos, order);
+            assert(0 <= root && root < n && pos < n);
+            decompose(root, c++, pos);
+        }
+        assert(pos == n);
+        Chain path{};
+        for (int i = 0; i < n; ++i) {
+            if (chain[i].up != -2) path = {i, chain[i].up};
+            chain[i] = path;
         }
     }
 
     int head(int v) const {
-        assert(built && 0 <= v && v < n);
+        assert(valid(v));
         return id_inv[chain[id[v]].first];
     }
 
     int component_root(int v) const {
-        assert(built && 0 <= v && v < n);
+        assert(valid(v));
         return component_roots[tree_id[v]];
     }
 
     bool is_ancestor(int u, int v) const {
-        assert(built && 0 <= u && u < n && 0 <= v && v < n);
+        assert(valid(u) && valid(v));
         return id[u] <= id[v] && id[v] < id[u] + sub_size[u];
     }
 
     int lca(int u, int v) const {
-        assert(built && 0 <= u && u < n && 0 <= v && v < n);
+        assert(valid(u) && valid(v) && tree_id[u] == tree_id[v]);
         int a = id[u], b = id[v];
         while (true) {
             if (a > b) swap(a, b);
@@ -197,24 +237,24 @@ public:
     }
 
     int parent(int v) const {
-        assert(built && 0 <= v && v < n);
+        assert(valid(v));
         return par[v];
     }
 
     int edge_index(int v) const {
-        assert(built && 0 <= v && v < n);
+        assert(valid(v));
         return par[v] == -1 ? -1 : id[v];
     }
 
     int edge_index(int u, int v) const {
-        assert(built && 0 <= u && u < n && 0 <= v && v < n);
+        assert(valid(u) && valid(v));
         if (par[u] == v) return id[u];
         if (par[v] == u) return id[v];
         return -1;
     }
 
     int ancestor(int v, int k) const {
-        assert(built && 0 <= v && v < n);
+        assert(valid(v));
         if (k < 0 || k > dep[v]) return -1;
         return ascend(id[v], k);
     }
@@ -225,8 +265,9 @@ public:
     }
 
     int jump(int u, int v, int k) const {
-        assert(built && 0 <= u && u < n && 0 <= v && v < n);
-        if (k < 0 || tree_id[u] != tree_id[v]) return -1;
+        assert(valid(u) && valid(v));
+        if (unsigned(k) > distance_limit || (component_roots.size() > 1 && tree_id[u] != tree_id[v])) return -1;
+        if (!k) return u;
         int a = id[u], b = id[v], down = 0;
         while (chain[a].first != chain[b].first) {
             if (a > b) {
@@ -246,60 +287,55 @@ public:
     }
 
     pair<int, int> path_intersection(int a, int b, int c, int d) const {
-        assert(built && 0 <= a && a < n && 0 <= b && b < n && 0 <= c && c < n && 0 <= d && d < n);
+        assert(valid(a) && valid(b) && valid(c) && valid(d));
         if (tree_id[a] != tree_id[b] || tree_id[a] != tree_id[c] ||
             tree_id[a] != tree_id[d]) return {-1, -1};
         int ab = lca(a, b);
-        auto project = [&](int v) {
-            int x = lca(a, v), y = lca(b, v), answer = ab;
-            if (dep[x] > dep[answer]) answer = x;
-            if (dep[y] > dep[answer]) answer = y;
-            return answer;
-        };
-        int x = project(c), y = project(d);
+        int x = project(a, b, ab, c), y = project(a, b, ab, d);
         if (x == y) {
             if (!is_ancestor(x, c) && !is_ancestor(x, d)) return {-1, -1};
             if (!is_ancestor(lca(c, d), x)) return {-1, -1};
         }
-        auto rank = [&](int v) { return is_ancestor(v, a) ? -dep[v] : dep[v]; };
+        auto rank = [&](int v) { return is_ancestor(v, a) ? -id[v] : id[v]; };
         if (rank(x) > rank(y)) swap(x, y);
         return {x, y};
     }
 
     pair<int, int> subtree(int v, bool edge = false) const {
-        assert(built && 0 <= v && v < n);
+        assert(valid(v));
         return {id[v] + edge, id[v] + sub_size[v]};
     }
 
     int rerooted_lca(int u, int v, int root) const {
-        int answer = lca(u, v);
-        int a = lca(u, root), b = lca(v, root);
-        if (dep[a] > dep[answer]) answer = a;
-        if (dep[b] > dep[answer]) answer = b;
-        return answer;
+        return project(u, v, lca(u, v), root);
     }
 
     template<typename F>
     void rerooted_subtree(int v, int root, const F& f, bool edge = false) const {
-        if (!is_ancestor(v, root)) {
-            auto [l, r] = subtree(v, edge);
-            if (l < r) f(l, r);
+        assert(valid(v) && valid(root) && tree_id[v] == tree_id[root]);
+        int a = id[v], b = id[root];
+        if (unsigned(b - a) >= unsigned(sub_size[v])) {
+            int r = a + sub_size[v];
+            if (a + edge < r) f(a + edge, r);
             return;
         }
-        auto [begin, end] = subtree(component_root(v), edge);
-        if (v == root) {
+        auto [begin, end] = component_roots.size() == 1
+            ? pair<int, int>{edge, n} : subtree(component_root(root), edge);
+        if (a == b) {
             if (begin < end) f(begin, end);
             return;
         }
-        int child = ancestor(root, dep[root] - dep[v] - 1);
-        auto [cl, cr] = subtree(child);
+        int i = b;
+        while (chain[i].up > a) i = chain[i].up;
+        int cl = chain[i].up == a ? chain[i].first : a + 1;
+        int cr = b + 1 == end ? end : cl + sub_size[id_inv[cl]];
         if (begin < cl) f(begin, cl);
         if (cr < end) f(cr, end);
     }
 
     template<typename F>
     void path(int u, int v, const F &f, bool edge = false) const {
-        assert(built && 0 <= u && u < n && 0 <= v && v < n);
+        assert(valid(u) && valid(v) && tree_id[u] == tree_id[v]);
         int a = id[u], b = id[v];
         while (true) {
             if (a > b) swap(a, b);
@@ -312,18 +348,21 @@ public:
 
     template<typename F>
     void path_ordered(int u, int v, const F &f, bool edge = false) const {
-        assert(built && 0 <= u && u < n && 0 <= v && v < n);
-        struct Interval { int l, r; };
-        Interval pending[numeric_limits<unsigned>::digits];
+        assert(valid(u) && valid(v) && tree_id[u] == tree_id[v]);
+        int pending[numeric_limits<unsigned>::digits];
         int size = 0;
         int a = id[u], b = id[v];
-        while (chain[a].first != chain[b].first) {
+        auto x = chain[a], y = chain[b];
+        while (x.first != y.first) {
             if (a > b) {
-                f(chain[a].first, a + 1, true);
-                a = chain[a].up;
+                int l = x.first, r = a + 1;
+                a = x.up;
+                x = chain[a];
+                f(l, r, true);
             } else {
-                pending[size++] = {chain[b].first, b + 1};
-                b = chain[b].up;
+                pending[size++] = b;
+                b = y.up;
+                y = chain[b];
             }
         }
         if (a <= b) {
@@ -332,8 +371,8 @@ public:
             f(b + edge, a + 1, true);
         }
         while (size) {
-            auto [l, r] = pending[--size];
-            f(l, r, false);
+            int i = pending[--size];
+            f(chain[i].first, i + 1, false);
         }
     }
 

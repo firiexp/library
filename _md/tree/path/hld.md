@@ -17,7 +17,7 @@ documentation_of: //tree/path/hld.cpp
 - `HeavyLightDecomposition hld(g, root = 0)`, `HeavyLightDecomposition hld(g, roots)`
   隣接リスト `const vector<vector<int>>& g` から木を作り、指定した根で前処理する。$O(N)$
 - `void add_edge(int u, int v)`
-  木辺を張る。償却 $O(1)$
+  異なる連結成分の頂点 `u` と `v` を辺で結ぶ。追加した辺は次の `build` で反映される。$O(1)$
 - `void build(int root = 0)`
   頂点 `root` を根として木を前処理する。時間・領域 $O(N)$
 - `void build(vector<int> roots)`, `void build(initializer_list<int> roots)`
@@ -122,7 +122,9 @@ if (x != -1) {
 辺クエリや非可換パス集約などの連携例は[HL分解とセグメント木の連携レシピ](../../guides/hld_recipes.html)を参照。
 
 ## 実装上の補足
+構築中は `chain` の領域に追加した辺を記録し、隣接リストの構築後に同じ領域を幅優先探索のキューに使う。
 幅優先探索で各頂点の子を連続して並べ、部分木の頂点数が最大の子を先頭に移す。
+最大の子が複数あれば、隣接リストで最初に現れる子を選ぶ。
 先頭の子へ進む辺を重い辺とし、重い辺をたどってできるパスごとに連続した `id` を割り当てる。
 このとき、`id_inv` の先頭から頂点を書き込み、末尾からは訪問を待つ頂点をスタックに積む。
 
