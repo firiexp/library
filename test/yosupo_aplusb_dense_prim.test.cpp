@@ -5,7 +5,7 @@ using namespace std;
 #include "../graph/spanning_tree/dense_prim.cpp"
 
 template<class T>
-void check(const vector<vector<T>> &a, optional<decay_t<T>> absent = nullopt) {
+inline void check(const vector<vector<T>> &a, optional<decay_t<T>> absent = nullopt) {
     int n = a.size();
     vector<KruskalEdge<T>> edges;
     for (int i = 0; i < n; ++i) {
@@ -13,7 +13,7 @@ void check(const vector<vector<T>> &a, optional<decay_t<T>> absent = nullopt) {
             if (!absent || a[i][j] != *absent) edges.emplace_back(i, j, a[i][j]);
         }
     }
-    auto expected = kruskal(n, move(edges));
+    auto expected = kruskal(n, std::move(edges));
     auto verify = [&](const PrimResult<T> &result) {
         assert(result.exists == expected.exists && result.cost == expected.cost);
         if (!result.exists) {
