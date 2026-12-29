@@ -93,8 +93,8 @@ struct Range {
 };
 
 template<bool Right, class M, class F, class Eval>
-int boundary(const vector<typename M::T> &seg, unsigned sz, int n, int pos,
-             F &cond, int height, Eval eval) {
+inline int boundary(const vector<typename M::T> &seg, unsigned sz, int n, int pos,
+                    F &cond, int height, Eval eval) {
     if (pos == (Right ? n : 0)) return pos;
     constexpr unsigned child = Right ? 0 : 1;
     unsigned at = sz + pos;
@@ -115,13 +115,13 @@ int boundary(const vector<typename M::T> &seg, unsigned sz, int n, int pos,
                 i = 2 * i + child;
                 next = product(i);
                 if (cond(next)) {
-                    value = move(next);
+                    value = std::move(next);
                     i ^= 1;
                 }
             }
             return i - sz + child;
         }
-        value = move(next);
+        value = std::move(next);
     } while (side.length);
     return Right ? n : 0;
 }

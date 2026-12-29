@@ -114,34 +114,23 @@ public:
         assert(n >= 0);
     }
 
-    HeavyLightDecomposition(int n, const vector<pair<int, int>> &edges, int root = 0) : HeavyLightDecomposition(n) {
-        for (auto [u, v] : edges) assert(0 <= u && u < n && 0 <= v && v < n);
-        pending = edges;
-        build(root);
-    }
+    HeavyLightDecomposition(int n, const vector<pair<int, int>> &edges, int root = 0)
+        : HeavyLightDecomposition(n, edges, vector<int>{root}) {}
 
     HeavyLightDecomposition(int n, const vector<pair<int, int>> &edges, vector<int> roots) : HeavyLightDecomposition(n) {
-        for (auto [u, v] : edges) assert(0 <= u && u < n && 0 <= v && v < n);
+        for ([[maybe_unused]] auto [u, v] : edges) assert(0 <= u && u < n && 0 <= v && v < n);
         pending = edges;
         build(std::move(roots));
     }
 
-    explicit HeavyLightDecomposition(const vector<vector<int>> &g, int root = 0) : HeavyLightDecomposition(g.size()) {
-        G.start.resize(n + 1);
-        G.elist.reserve(2ULL * n);
-        for (int v = 0; v < n; ++v) {
-            for (int u : g[v]) assert(0 <= u && u < n);
-            G.elist.insert(G.elist.end(), g[v].begin(), g[v].end());
-            G.start[v + 1] = G.elist.size();
-        }
-        build(root);
-    }
+    explicit HeavyLightDecomposition(const vector<vector<int>> &g, int root = 0)
+        : HeavyLightDecomposition(g, vector<int>{root}) {}
 
     HeavyLightDecomposition(const vector<vector<int>> &g, vector<int> roots) : HeavyLightDecomposition(g.size()) {
         G.start.resize(n + 1);
         G.elist.reserve(2ULL * n);
         for (int v = 0; v < n; ++v) {
-            for (int u : g[v]) assert(0 <= u && u < n);
+            for ([[maybe_unused]] int u : g[v]) assert(0 <= u && u < n);
             G.elist.insert(G.elist.end(), g[v].begin(), g[v].end());
             G.start[v + 1] = G.elist.size();
         }
@@ -163,6 +152,11 @@ public:
         build(vector<int>{root});
     }
 
+    void build(initializer_list<int> roots) {
+        if (roots.size() <= 1) build(roots.size() ? *roots.begin() : 0);
+        else build(vector<int>(roots));
+    }
+
     void build(vector<int> roots) {
         built = true;
         if (n == 0) return;
@@ -170,7 +164,7 @@ public:
         int c = 0, pos = 0;
         vector<int> order;
         order.reserve(n);
-        component_roots = move(roots);
+        component_roots = std::move(roots);
         for (int root : component_roots) {
             assert(0 <= root && root < n);
             decompose(root, c++, pos, order);

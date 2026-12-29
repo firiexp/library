@@ -17,7 +17,18 @@ struct SumAdd {
     static L l() { return 0; }
 };
 
-void self_check() {
+inline void self_check() {
+    HeavyLightDecomposition empty(0);
+    empty.build({});
+    HeavyLightDecomposition tree(3);
+    tree.add_edge(0, 1);
+    tree.add_edge(1, 2);
+    tree.build({2});
+    assert(tree.parent(2) == -1 && tree.component_root(0) == 2);
+    tree.build({});
+    assert(tree.parent(0) == -1 && tree.component_root(2) == 0);
+    tree.build({1});
+    assert(tree.parent(0) == 1 && tree.parent(2) == 1);
     mt19937 rng(155);
     for (int tc = 0; tc < 350; ++tc) {
         int n = 1 + rng() % 28;

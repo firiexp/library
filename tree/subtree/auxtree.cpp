@@ -71,7 +71,7 @@ public:
             int u = vertices.front(), v = vertices.back();
             if (u == v) {
                 vertices.resize(1);
-                return {u, move(vertices), {-1}};
+                return {u, std::move(vertices), {-1}};
             }
             if (tree.id[u] > tree.id[v]) swap(u, v);
             int w = tree.lca(u, v);

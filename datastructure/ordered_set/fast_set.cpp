@@ -5,7 +5,8 @@ class FastSet {
     using Word = unsigned long long;
     static_assert(numeric_limits<Word>::digits == 64);
     static constexpr int levels = (numeric_limits<int>::digits + 5) / 6;
-    int n, height = 0;
+    [[maybe_unused]] int n;
+    int height = 0;
     unsigned start[levels + 1] = {};
     vector<Word> words;
 

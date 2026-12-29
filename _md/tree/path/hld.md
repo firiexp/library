@@ -18,8 +18,10 @@ documentation_of: //tree/path/hld.cpp
   隣接リスト `const vector<vector<int>>& g` から木を作り、指定した根で前処理する。$O(N)$
 - `void add_edge(int u, int v)`
   木辺を張る。償却 $O(1)$
-- `void build(int root = 0)`, `void build(vector<int> roots)`
-  前処理をする。森では各成分の根を `roots` に1つずつ指定する。時間・領域 $O(N)$
+- `void build(int root = 0)`
+  頂点 `root` を根として木を前処理する。時間・領域 $O(N)$
+- `void build(vector<int> roots)`, `void build(initializer_list<int> roots)`
+  各連結成分の根を `roots` に1つずつ指定して森を前処理する。`build({v})` は `build(v)` と同じで、`build({})` は `build(0)` と同じ。時間・領域 $O(N)$
 - `int head(int v) const`
   `v` を含む重いパスの先頭の頂点を返す。$O(1)$
 - `int component_root(int v) const`

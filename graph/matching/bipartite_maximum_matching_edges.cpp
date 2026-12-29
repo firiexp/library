@@ -56,7 +56,7 @@ inline pair<int, vector<int>> bipartite_maximum_matching_edges(
             result[id] = 1;
         }
     }
-    return {size, move(result)};
+    return {size, std::move(result)};
 }
 
 #endif
