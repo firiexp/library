@@ -108,7 +108,6 @@ void check_kernels() {
 #if FIRIEXP_HAS_X86_SIMD
     bool avx2 = FIRIEXP_SIMD_HAS_AVX2();
     bool popcnt = FIRIEXP_SIMD_HAS_POPCNT();
-    bool avx512 = avx2 && popcnt && FIRIEXP_SIMD_HAS_AVX512F() && FIRIEXP_SIMD_HAS_AVX512VPOPCNTDQ();
     mt19937_64 rng(205);
     for (int n = 0; n <= 257; ++n) {
         for (int offset = 0; offset < 4; ++offset) {
@@ -133,10 +132,8 @@ void check_kernels() {
                 assert(bitset_count_detail::count_scalar<Op::And>(p, n, q) == expected);
                 assert(bitset_count_detail::count_scalar<Op::Xor>(p, n, q) == distance);
                 if (avx2 && popcnt) assert(bitset_count_detail::count_avx2<Op::Xor>(p, n, q) == distance);
-                if (avx512) assert(bitset_count_detail::count_avx512<Op::Xor>(p, n, q) == distance);
                 if (avx2) assert(bitset_count_detail::intersects_avx2(p, q, n) == (expected != 0));
                 if (avx2 && popcnt) assert(bitset_count_detail::count_avx2<bitset_count_detail::Operation::And>(p, n, q) == expected);
-                if (avx512) assert(bitset_count_detail::count_avx512<bitset_count_detail::Operation::And>(p, n, q) == expected);
             }
         }
     }

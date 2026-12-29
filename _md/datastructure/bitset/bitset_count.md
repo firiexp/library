@@ -10,7 +10,6 @@ documentation_of: //datastructure/bitset/bitset_count.cpp
 ## 実装上の補足
 1 ワードを $64$ bit とする。ワード数が $8$ 以上で POPCNT を使える場合、次の順で集計方法を選ぶ。
 
-- AVX-512F と AVX-512 VPOPCNTDQ が使える場合は $8$ ワードずつ数える。
 - AVX2 が使え、ワード数が $128$ 以上なら、各バイトの bit 数を表引きで求める。
 - それ以外は POPCNT で数える。
 

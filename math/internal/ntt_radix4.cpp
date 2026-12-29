@@ -14,15 +14,10 @@ template<> struct NttWord<1> { using V = unsigned long long; };
 template<int W>
 struct NttWord {
     typedef unsigned V __attribute__((vector_size(4 * W), aligned(1), may_alias));
-    typedef unsigned long long A __attribute__((vector_size(32)));
-    typedef unsigned long long B __attribute__((vector_size(64)));
-    using D = conditional_t<W == 8, A, B>;
+    typedef unsigned long long D __attribute__((vector_size(32)));
 
-    [[gnu::target("avx2")]] static void mul(A &z, const A &x, const A &y) {
-        z = A(_mm256_mul_epu32(__m256i(x), __m256i(y)));
-    }
-    [[gnu::target("avx512f")]] static void mul(B &z, const B &x, const B &y) {
-        z = B(_mm512_maskz_mul_epu32(255, __m512i(x), __m512i(y)));
+    [[gnu::target("avx2")]] static void mul(D &z, const D &x, const D &y) {
+        z = D(_mm256_mul_epu32(__m256i(x), __m256i(y)));
     }
     [[gnu::target("avx2")]] static void cap(V &a, const V &b) {
         a = V(_mm256_min_epu32(__m256i(a), __m256i(b)));
@@ -97,16 +92,12 @@ private:
 
     template<bool I>
     [[gnu::target("avx2")]] static void simd8(Mint *p, int n) { Kernel<8, I>::run(p, n); }
-
-    template<bool I>
-    [[gnu::target("avx512f")]] static void simd16(Mint *p, int n) { Kernel<16, I>::run(p, n); }
 #endif
 
     template<bool I>
     static void run(Mint *p, int n) {
 #if FIRIEXP_NTT_SIMD
         if constexpr (M < (1U << 30) && max_base >= 6 && packed<Mint>(0)) {
-            if (n >= 64 && FIRIEXP_SIMD_HAS_AVX512F()) return simd16<I>(p, n);
             if (n >= 64 && FIRIEXP_SIMD_HAS_AVX2()) return simd8<I>(p, n);
         }
 #endif
@@ -149,7 +140,6 @@ struct NttPlan<M, G, Mint>::Kernel {
         V v;
         FIRIEXP_NTT_FN X cut(unsigned m = 2 * M) const {
             if constexpr (W == 1) return *this;
-            else if constexpr (W == 16) return {v < v - m ? v : v - m};
             else {
                 X x{v};
                 Word::cap(x.v, v - m);
@@ -167,8 +157,7 @@ struct NttPlan<M, G, Mint>::Kernel {
             Word::mul(a, D(v), D(y));
             Word::mul(b, D(v) >> 32, same ? D(y) : D(y) >> 32);
             X z;
-            if constexpr (W == 8) Word::blend(z.v, a, b);
-            else z.v = V((a >> 32) | (b & 0xffffffff00000000ULL));
+            Word::blend(z.v, a, b);
             return z;
         }
         FIRIEXP_NTT_FN X operator*(Factor b) const {

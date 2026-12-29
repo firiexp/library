@@ -158,37 +158,6 @@ private:
         }
         return i;
     }
-
-    __attribute__((target("avx512f,popcnt")))
-    int scatter(const int *v, int shift, Block *row, int *next, int *pos) const {
-        auto high = _mm512_set1_epi32(1 << shift);
-        auto low = _mm512_set1_epi32((1 << shift) >> 1);
-        int i = 0;
-        for (; i <= n - 64; i += 64) {
-            auto &b = row[i >> 6];
-            copy_n(pos, 4, b.before);
-            Key h = 0, l = 0;
-            for (int j = 0; j < 64; j += 16) {
-                auto x = _mm512_loadu_si512(v + i + j);
-                auto hi = _mm512_test_epi32_mask(x, high);
-                auto lo = _mm512_test_epi32_mask(x, low);
-                h |= Key(hi) << j;
-                l |= Key(lo) << j;
-                __mmask16 a0 = ~(hi | lo), a1 = ~hi & lo, a2 = hi & ~lo, a3 = hi & lo;
-                _mm512_mask_compressstoreu_epi32(next + pos[0], a0, x);
-                _mm512_mask_compressstoreu_epi32(next + pos[1], a1, x);
-                _mm512_mask_compressstoreu_epi32(next + pos[2], a2, x);
-                _mm512_mask_compressstoreu_epi32(next + pos[3], a3, x);
-                pos[0] += __builtin_popcount(a0);
-                pos[1] += __builtin_popcount(a1);
-                pos[2] += __builtin_popcount(a2);
-                pos[3] += __builtin_popcount(a3);
-            }
-            b.high = h;
-            b.low = l;
-        }
-        return i;
-    }
 #endif
 
     void histogram(const vector<int> &cur, int freq[][4]) {
@@ -252,9 +221,7 @@ public:
             auto row = bit.data() + d / 2 * blocks;
             int i = 0, shift = lg - 1 - d;
 #if FIRIEXP_HAS_X86_SIMD
-            if (FIRIEXP_SIMD_HAS_AVX512F() && FIRIEXP_SIMD_HAS_POPCNT())
-                i = scatter(cur.data(), shift, row, nxt.data(), pos);
-            else if (FIRIEXP_SIMD_HAS_AVX2() && FIRIEXP_SIMD_HAS_POPCNT())
+            if (FIRIEXP_SIMD_HAS_AVX2() && FIRIEXP_SIMD_HAS_POPCNT())
                 i = scatter8(cur.data(), shift, row, nxt.data(), pos);
 #endif
             for (int j = i >> 6; j < blocks; ++j) {

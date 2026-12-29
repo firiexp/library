@@ -144,46 +144,6 @@ struct ModularMatrixBlock {
         }
     }
 
-    using Wide = U64 __attribute__((vector_size(64)));
-    using Words = int __attribute__((vector_size(64)));
-
-    __attribute__((target("avx512f")))
-    static Wide mul(Words x, Words y) {
-#if defined(__clang__)
-        return (Wide)__builtin_ia32_pmuludq512(x, y);
-#else
-        using Signed = long long __attribute__((vector_size(64)));
-        return (Wide)__builtin_ia32_pmuludq512_mask(x, y, Signed{}, (unsigned char)-1);
-#endif
-    }
-
-    template<size_t R = 8, class T>
-    __attribute__((target("avx512f")))
-    static void block16(const T *const *a, const unsigned *panel, T *const *c, size_t rows,
-                        size_t cols, size_t p, unsigned m) {
-        if constexpr (Mod) m = Mod;
-        size_t batch = (1ULL << 63) / (U64(m) * m);
-        U64 sub = U64(m) * m * batch;
-        Wide acc[R][2]{};
-        size_t k = 0;
-        while (k < p) {
-            size_t end = p - k < batch ? p : k + batch;
-            for (; k < end; ++k) {
-                Wide y;
-                __builtin_memcpy(&y, panel + 16 * k, 64);
-#pragma GCC unroll 8
-                for (size_t r = 0; r < R; ++r) {
-                    Words x = Words{} + int(a[r][k].value());
-                    acc[r][0] += mul(x, (Words)y);
-                    acc[r][1] += mul(x, (Words)(y >> 32));
-                }
-            }
-            if (k == p) break;
-            reduce(acc, sub, make_index_sequence<2 * R>{});
-        }
-        write(c, acc, rows, cols, m);
-    }
-
     template<size_t R = 4, class T>
     __attribute__((target("avx2")))
     static void block8(const T *const *a, const unsigned *panel, T *const *c, size_t rows,

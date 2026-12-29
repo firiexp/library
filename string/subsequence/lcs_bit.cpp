@@ -46,31 +46,8 @@ __attribute__((target("avx2"))) inline void update_avx2(Word *dp, const Word *p,
     update_scalar_tail(dp + j, p + j, size - j, borrow);
 }
 
-__attribute__((target("avx2,avx512f"))) inline void update_avx512(Word *dp, const Word *p, int size) {
-    const __m512i one = _mm512_set1_epi64(1);
-    Word borrow = 0;
-    int j = 0;
-    for (; j + 8 <= size; j += 8) {
-        __m512i d = _mm512_loadu_si512(dp + j);
-        __m512i match = _mm512_loadu_si512(p + j);
-        __m512i x = _mm512_or_si512(d, match);
-        __m512i y = _mm512_andnot_si512(d, match);
-        unsigned g = _mm512_cmp_epu64_mask(d, y, _MM_CMPINT_LT);
-        unsigned prop = _mm512_cmp_epu64_mask(d, y, _MM_CMPINT_EQ);
-        unsigned incoming = (prop + (g << 1) + borrow) ^ prop;
-        borrow = incoming >> 8;
-        __m512i z = _mm512_sub_epi64(d, y);
-        z = _mm512_mask_sub_epi64(z, incoming, z, one);
-        _mm512_storeu_si512(dp + j, _mm512_and_si512(z, x));
-    }
-    update_scalar_tail(dp + j, p + j, size - j, borrow);
-}
-
 inline int backend() {
-    static const int result = [] {
-        if (!FIRIEXP_SIMD_HAS_AVX2()) return 0;
-        return FIRIEXP_SIMD_HAS_AVX512F() ? 2 : 1;
-    }();
+    static const int result = FIRIEXP_SIMD_HAS_AVX2() ? 1 : 0;
     return result;
 }
 #endif
@@ -118,8 +95,7 @@ struct Rows {
         };
 #if FIRIEXP_HAS_X86_SIMD
         if (words >= 8 && backend()) {
-            if (backend() == 2) apply(update_avx512);
-            else apply(update_avx2);
+            apply(update_avx2);
             return;
         }
 #endif
