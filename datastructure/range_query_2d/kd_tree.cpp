@@ -41,7 +41,7 @@ public:
         weights.resize(count);
 #if FIRIEXP_HAS_X86_SIMD
         if constexpr (grouped) {
-            if (FIRIEXP_SIMD_HAS_AVX512F()) {
+            if (FIRIEXP_SIMD_HAS_AVX2()) {
                 const auto& a = nodes[0];
                 constexpr U limit = std::numeric_limits<unsigned>::max();
                 if (gap(a.xmin, a.xmax) < limit && gap(a.ymin, a.ymax) < limit) {
@@ -174,13 +174,21 @@ private:
 
     template<class V>
     struct Block {
-        alignas(64) alignas(V) V a[bucket]{};
+        alignas(32) alignas(V) V a[bucket]{};
     };
 
     std::vector<int> ids;
     std::vector<Block<Coord>> xs, ys;
     std::vector<Block<T>> weights;
     std::vector<Node> nodes;
+
+    static int encode32(unsigned u) {
+        return int(u ^ 0x80000000U);
+    }
+
+    static U decode32(int v) {
+        return unsigned(v) ^ 0x80000000U;
+    }
 
     template<class V>
     void store(const std::vector<Point>& input, std::vector<Block<V>>& ax, std::vector<Block<V>>& ay) {
@@ -190,8 +198,8 @@ private:
             const auto& p = input[ids[i]];
             int k = i / bucket, j = i % bucket;
             if constexpr (sizeof(V) == 4) {
-                ax[k].a[j] = p.x - nodes[0].xmin;
-                ay[k].a[j] = p.y - nodes[0].ymin;
+                ax[k].a[j] = encode32(unsigned(U(p.x) - U(nodes[0].xmin)));
+                ay[k].a[j] = encode32(unsigned(U(p.y) - U(nodes[0].ymin)));
             } else {
                 ax[k].a[j] = p.x;
                 ay[k].a[j] = p.y;
@@ -202,24 +210,27 @@ private:
 
     std::pair<Coord, Coord> point(int k, int j) const {
 #if FIRIEXP_HAS_X86_SIMD
-        if (!offset_x.empty()) return {nodes[0].xmin + offset_x[k].a[j], nodes[0].ymin + offset_y[k].a[j]};
+        if (!offset_x.empty()) {
+            return {Coord(U(nodes[0].xmin) + decode32(offset_x[k].a[j])),
+                    Coord(U(nodes[0].ymin) + decode32(offset_y[k].a[j]))};
+        }
 #endif
         return {xs[k].a[j], ys[k].a[j]};
     }
 
 #if FIRIEXP_HAS_X86_SIMD && (defined(__GNUC__) || defined(__clang__))
     template<class V>
-    struct alignas(64) Group {
-        static constexpr int lanes = 64 / sizeof(V);
-        static constexpr int depth = lanes == 16 ? 4 : 3;
+    struct alignas(32) Group {
+        static constexpr int lanes = 32 / sizeof(V);
+        static constexpr int depth = lanes == 8 ? 3 : 2;
         V xmin[lanes], ymin[lanes], xmax[lanes], ymax[lanes];
         U total[lanes];
         int child[lanes], end[lanes];
     };
 
     std::vector<Group<Coord>> groups;
-    std::vector<Group<unsigned>> compact_groups;
-    std::vector<Block<unsigned>> offset_x, offset_y;
+    std::vector<Group<int>> compact_groups;
+    std::vector<Block<int>> offset_x, offset_y;
 
     template<class V>
     int pack(std::vector<Group<V>>& rows, int i) {
@@ -243,45 +254,50 @@ private:
         auto& g = rows[q];
         assert(next < Group<V>::lanes);
         int k = next++;
-        Coord x = sizeof(V) == 4 ? nodes[0].xmin : 0;
-        Coord y = sizeof(V) == 4 ? nodes[0].ymin : 0;
-        g.xmin[k] = node.xmin - x;
-        g.xmax[k] = node.xmax - x;
-        g.ymin[k] = node.ymin - y;
-        g.ymax[k] = node.ymax - y;
+        if constexpr (sizeof(V) == 4) {
+            U x = nodes[0].xmin, y = nodes[0].ymin;
+            g.xmin[k] = encode32(unsigned(U(node.xmin) - x));
+            g.xmax[k] = encode32(unsigned(U(node.xmax) - x));
+            g.ymin[k] = encode32(unsigned(U(node.ymin) - y));
+            g.ymax[k] = encode32(unsigned(U(node.ymax) - y));
+        } else {
+            g.xmin[k] = node.xmin;
+            g.xmax[k] = node.xmax;
+            g.ymin[k] = node.ymin;
+            g.ymax[k] = node.ymax;
+        }
         g.total[k] = node.total;
         g.child[k] = sub;
         g.end[k] = (node.last - 1) / bucket + 1;
     }
 
     template<class V>
-    __attribute__((target("avx512f")))
-    static __m512i load(const V* v) {
-        if constexpr (sizeof(V) == 4)
-            return _mm512_maskz_cvtepu32_epi64(255, _mm256_load_si256((const __m256i*)v));
-        else return _mm512_load_si512(v);
+    __attribute__((target("avx2")))
+    static __m256i load4(const V* v) {
+        if constexpr (sizeof(V) == 4) return _mm256_cvtepi32_epi64(_mm_load_si128((const __m128i*)v));
+        else return _mm256_load_si256((const __m256i*)v);
     }
 
     template<class V>
-    __attribute__((target("avx512f")))
+    __attribute__((target("avx2")))
     void nearest_block(Coord x, Coord y, int k, int& best, U& distance, const V* ax, const V* ay) const {
-        auto px = _mm512_set1_epi64(x), py = _mm512_set1_epi64(y);
-        auto bound = _mm512_set1_epi64(distance);
+        auto px = _mm256_set1_epi64x(x), py = _mm256_set1_epi64x(y);
+        auto bound = _mm256_set1_epi64x(distance);
         auto low = bound;
-        auto index = _mm512_setzero_si512();
-        for (int j = 0; j < bucket; j += 8) {
-            auto dx = _mm512_sub_epi64(px, load(ax + j));
-            auto dy = _mm512_sub_epi64(py, load(ay + j));
-            auto v = _mm512_add_epi64(_mm512_maskz_mul_epi32(255, dx, dx), _mm512_maskz_mul_epi32(255, dy, dy));
-            auto mask = _mm512_cmplt_epu64_mask(v, low);
-            index = _mm512_mask_mov_epi64(index, mask, _mm512_set1_epi64(j));
-            low = _mm512_mask_mov_epi64(low, mask, v);
+        auto index = _mm256_setzero_si256();
+        for (int j = 0; j < bucket; j += 4) {
+            auto dx = _mm256_sub_epi64(px, load4(ax + j));
+            auto dy = _mm256_sub_epi64(py, load4(ay + j));
+            auto v = _mm256_add_epi64(_mm256_mul_epi32(dx, dx), _mm256_mul_epi32(dy, dy));
+            auto mask = _mm256_cmpgt_epi64(low, v);
+            index = _mm256_blendv_epi8(index, _mm256_set1_epi64x(j), mask);
+            low = _mm256_blendv_epi8(low, v, mask);
         }
-        if (_mm512_cmplt_epu64_mask(low, bound)) {
-            alignas(64) U buf[8], offset[8];
-            _mm512_store_si512(buf, low);
-            _mm512_store_si512(offset, index);
-            for (int j = 0; j < 8; ++j) {
+        if (_mm256_movemask_pd(_mm256_castsi256_pd(_mm256_cmpgt_epi64(bound, low)))) {
+            alignas(32) U buf[4], offset[4];
+            _mm256_store_si256((__m256i*)buf, low);
+            _mm256_store_si256((__m256i*)offset, index);
+            for (int j = 0; j < 4; ++j) {
                 if (buf[j] < distance) {
                     best = ids[k * bucket + offset[j] + j];
                     distance = buf[j];
@@ -291,67 +307,80 @@ private:
     }
 
     template<class V>
-    __attribute__((target("avx512f")))
-    static __mmask16 inside_mask(const V* data, __m512i base, __m512i len) {
-        auto x = _mm512_load_si512(data);
-        if constexpr (sizeof(V) == 4) return _mm512_cmplt_epu32_mask(_mm512_sub_epi32(x, base), len);
-        else return _mm512_cmplt_epu64_mask(_mm512_sub_epi64(x, base), len);
+    __attribute__((target("avx2")))
+    static __m256i below(__m256i a, __m256i b) {
+        if constexpr (sizeof(V) == 4) return _mm256_cmpgt_epi32(b, a);
+        else return _mm256_cmpgt_epi64(b, a);
     }
 
     template<class V>
-    __attribute__((target("avx512f")))
-    static int below(__m512i a, __m512i b) {
-        if constexpr (sizeof(V) == 4) return _mm512_cmplt_epu32_mask(a, b);
-        else return _mm512_cmplt_epi64_mask(a, b);
+    __attribute__((target("avx2")))
+    static __m256i inside_vec(const V* data, __m256i lo, __m256i hi) {
+        auto x = _mm256_load_si256((const __m256i*)data);
+        return _mm256_andnot_si256(below<V>(x, lo), below<V>(x, hi));
+    }
+
+    template<class V>
+    __attribute__((target("avx2")))
+    static int movemask(__m256i m) {
+        if constexpr (sizeof(V) == 4) return _mm256_movemask_ps(_mm256_castsi256_ps(m));
+        else return _mm256_movemask_pd(_mm256_castsi256_pd(m));
     }
 
     template<int lanes, class P>
-    __attribute__((target("avx512f")))
-    static __m512i add(__m512i acc, __mmask16 m, const P* data) {
-        acc = _mm512_mask_add_epi64(acc, m, acc, _mm512_load_si512(data));
-        if constexpr (lanes == 16)
-            acc = _mm512_mask_add_epi64(acc, m >> 8, acc, _mm512_load_si512(data + 8));
+    __attribute__((target("avx2")))
+    static __m256i add(__m256i acc, __m256i m, const P* data) {
+        if constexpr (lanes == 8) {
+            auto m0 = _mm256_cvtepi32_epi64(_mm256_castsi256_si128(m));
+            auto m1 = _mm256_cvtepi32_epi64(_mm256_extracti128_si256(m, 1));
+            acc = _mm256_add_epi64(acc, _mm256_and_si256(m0, _mm256_load_si256((const __m256i*)data)));
+            acc = _mm256_add_epi64(acc, _mm256_and_si256(m1, _mm256_load_si256((const __m256i*)(data + 4))));
+        } else {
+            acc = _mm256_add_epi64(acc, _mm256_and_si256(m, _mm256_load_si256((const __m256i*)data)));
+        }
         return acc;
     }
 
     template<class V, class F = std::nullptr_t>
-    __attribute__((target("avx512f")))
+    __attribute__((target("avx2")))
     T query_simd(Coord l, Coord d, Coord r, Coord u, const std::vector<Group<V>>& rows,
                  const std::vector<Block<V>>& ax, const std::vector<Block<V>>& ay, F&& f = nullptr) const {
         constexpr int lanes = Group<V>::lanes;
         constexpr bool aggregate = std::is_same_v<F, std::nullptr_t>;
-        __m512i total = _mm512_setzero_si512();
-        __m512i left = _mm512_set1_epi64(l), bottom = _mm512_set1_epi64(d);
-        __m512i w = _mm512_set1_epi64(U(r) - l), h = _mm512_set1_epi64(U(u) - d);
-        __m512i right = _mm512_set1_epi64(r), top = _mm512_set1_epi64(u);
-        if constexpr (lanes == 16) {
+        __m256i total = _mm256_setzero_si256();
+        __m256i left = _mm256_set1_epi64x(l), bottom = _mm256_set1_epi64x(d);
+        __m256i right = _mm256_set1_epi64x(r), top = _mm256_set1_epi64x(u);
+        if constexpr (lanes == 8) {
             const auto& n = nodes[0];
-            auto offset = [](Coord v, Coord low, Coord high) -> unsigned {
-                if (v <= low) return 0;
-                return v <= high ? U(v) - low : U(high) - low + 1;
+            auto offset = [](Coord v, Coord low, Coord high) -> int {
+                if (v <= low) return encode32(0);
+                return encode32(unsigned(v <= high ? U(v) - U(low) : U(high) - U(low) + 1));
             };
-            unsigned x = offset(l, n.xmin, n.xmax), y = offset(d, n.ymin, n.ymax);
-            left = _mm512_set1_epi32(x);
-            bottom = _mm512_set1_epi32(y);
-            right = _mm512_set1_epi32(offset(r, n.xmin, n.xmax));
-            top = _mm512_set1_epi32(offset(u, n.ymin, n.ymax));
-            w = _mm512_sub_epi32(right, left);
-            h = _mm512_sub_epi32(top, bottom);
+            left = _mm256_set1_epi32(offset(l, n.xmin, n.xmax));
+            bottom = _mm256_set1_epi32(offset(d, n.ymin, n.ymax));
+            right = _mm256_set1_epi32(offset(r, n.xmin, n.xmax));
+            top = _mm256_set1_epi32(offset(u, n.ymin, n.ymax));
         }
-        constexpr int capacity = 1 + (lanes - 1) * (std::numeric_limits<int>::digits / Group<V>::depth);
+        constexpr int capacity = 1 + (lanes - 1) * (std::numeric_limits<int>::digits / Group<V>::depth + 1);
         int stack[capacity], size = 1;
         stack[0] = 0;
         while (size) {
             const auto& g = rows[stack[--size]];
-            auto x0 = _mm512_load_si512(g.xmin), y0 = _mm512_load_si512(g.ymin);
-            auto x1 = _mm512_load_si512(g.xmax), y1 = _mm512_load_si512(g.ymax);
-            int hit = below<V>(x0, right) & ~below<V>(x1, left) & below<V>(y0, top) & ~below<V>(y1, bottom);
-            int all_x = below<V>(x1, right) & ~below<V>(x0, left);
-            int all_y = below<V>(y1, top) & ~below<V>(y0, bottom);
-            int partial = hit;
+            auto x0 = _mm256_load_si256((const __m256i*)g.xmin), y0 = _mm256_load_si256((const __m256i*)g.ymin);
+            auto x1 = _mm256_load_si256((const __m256i*)g.xmax), y1 = _mm256_load_si256((const __m256i*)g.ymax);
+            auto hit_x = _mm256_andnot_si256(below<V>(x1, left), below<V>(x0, right));
+            auto hit_y = _mm256_andnot_si256(below<V>(y1, bottom), below<V>(y0, top));
+            auto hit_v = _mm256_and_si256(hit_x, hit_y);
+            auto all_x_v = _mm256_andnot_si256(below<V>(x0, left), below<V>(x1, right));
+            auto all_y_v = _mm256_andnot_si256(below<V>(y0, bottom), below<V>(y1, top));
+            auto all_v = _mm256_and_si256(all_x_v, all_y_v);
+            int all_x = movemask<V>(all_x_v), all_y = movemask<V>(all_y_v);
+            int partial;
             if constexpr (aggregate) {
-                total = add<lanes>(total, all_x & all_y, g.total);
-                partial &= ~(all_x & all_y);
+                total = add<lanes>(total, all_v, g.total);
+                partial = movemask<V>(_mm256_andnot_si256(all_v, hit_v));
+            } else {
+                partial = movemask<V>(hit_v);
             }
             while (partial) {
                 int k = __builtin_ctz(partial);
@@ -375,18 +404,18 @@ private:
                     [[maybe_unused]] const T* data = weights[id].a;
                     if (x || y) {
                         const auto* a = x ? ay[id].a : ax[id].a;
-                        auto base = x ? bottom : left, len = x ? h : w;
+                        auto lo = x ? bottom : left, hi = x ? top : right;
                         for (int j = 0; j < bucket; j += lanes) {
-                            auto inside = inside_mask(a + j, base, len);
+                            auto inside = inside_vec(a + j, lo, hi);
                             if constexpr (aggregate) total = add<lanes>(total, inside, data + j);
-                            else selected |= unsigned(inside) << j;
+                            else selected |= unsigned(movemask<V>(inside)) << j;
                         }
                     } else {
                         for (int j = 0; j < bucket; j += lanes) {
-                            auto inside = inside_mask(ax[id].a + j, left, w) &
-                                          inside_mask(ay[id].a + j, bottom, h);
+                            auto inside = _mm256_and_si256(inside_vec(ax[id].a + j, left, right),
+                                                           inside_vec(ay[id].a + j, bottom, top));
                             if constexpr (aggregate) total = add<lanes>(total, inside, data + j);
-                            else selected |= unsigned(inside) << j;
+                            else selected |= unsigned(movemask<V>(inside)) << j;
                         }
                     }
                     if constexpr (!aggregate) {
@@ -400,11 +429,9 @@ private:
             }
         }
         if constexpr (!aggregate) return T{};
-        alignas(64) U buf[8];
-        _mm512_store_si512(buf, total);
-        U result = 0;
-        for (U v : buf) result += v;
-        return weight(result);
+        alignas(32) U buf[4];
+        _mm256_store_si256((__m256i*)buf, total);
+        return weight(buf[0] + buf[1] + buf[2] + buf[3]);
     }
 #endif
 
@@ -505,9 +532,10 @@ private:
             int k = node.first / bucket;
 #if FIRIEXP_HAS_X86_SIMD
             if constexpr (std::is_same_v<D, U>) {
-                if (len == bucket && FIRIEXP_SIMD_HAS_AVX512F()) {
+                if (len == bucket && FIRIEXP_SIMD_HAS_AVX2()) {
                     if (!offset_x.empty()) {
-                        return nearest_block(x - nodes[0].xmin, y - nodes[0].ymin, k, best, distance,
+                        return nearest_block((x - nodes[0].xmin) - (1LL << 31),
+                                             (y - nodes[0].ymin) - (1LL << 31), k, best, distance,
                                              offset_x[k].a, offset_y[k].a);
                     }
                     return nearest_block(x, y, k, best, distance, xs[k].a, ys[k].a);
