@@ -7,7 +7,7 @@ using namespace std;
 #include "../datastructure/range_statistics/static_range_distinct.cpp"
 
 template<class T>
-void check(const vector<T>& a, const vector<pair<int, int>>& queries) {
+inline void check(const vector<T>& a, const vector<pair<int, int>>& queries) {
     StaticRangeDistinct<T> online(a);
     vector<int> expected;
     for (auto [l, r] : queries) {
@@ -63,5 +63,38 @@ int main() {
         queries.emplace_back(0, n);
         shuffle(queries.begin(), queries.end(), rng);
         check(a, queries);
+    }
+
+    for (int d : {31, 32, 33, 63, 64, 65, 127, 128}) {
+        vector<bool> a(3 * d);
+        for (int i = 0; i < 3 * d; ++i) a[i] = i % d == 0;
+        vector<pair<int, int>> q;
+        for (int r = 0; r <= 3 * d; ++r) {
+            for (int k : {0, 1, 2, d - 1, d, d + 1, 2 * d}) q.emplace_back(max(0, r - k), r);
+        }
+        check(a, q);
+        a[1] = a[2 * d] = true;
+        check(a, q);
+    }
+    int n = (1 << 18) + 529;
+    for (int period : {2, 257, 65536}) {
+        vector<long long> a(n);
+        for (int i = 0; i < n - 1; ++i) a[i] = LLONG_MIN + (i % period);
+        a.back() = LLONG_MIN + period;
+        vector<pair<int, int>> q;
+        for (int i = 0; i < n; ++i) {
+            q.emplace_back(i, n - 1);
+            q.emplace_back(i, i + rng() % (n - i + 1));
+        }
+        q.emplace_back(0, n);
+        shuffle(q.begin(), q.end(), rng);
+        auto result = offline_range_distinct(a, q);
+        assert(result.size() == q.size());
+        for (int i = 0; i < int(q.size()); ++i) {
+            auto [l, r] = q[i];
+            int extra = r == n;
+            assert(result[i] == extra + min(period, r - l - extra));
+        }
+        offline_range_distinct(a, 0, []() { abort(); return pair<int, int>(); }, [](int) { abort(); });
     }
 }
