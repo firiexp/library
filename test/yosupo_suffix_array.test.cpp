@@ -10,7 +10,6 @@
 #include <cmath>
 #include <cassert>
 
-static const int MOD = 1000000007;
 using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
@@ -25,7 +24,7 @@ int main() {
     string s;
     cin >> s;
     auto ans = suffix_array(s);
-    for (int i = 0; i < ans.size(); ++i) {
+    for (int i = 0; size_t(i) < ans.size(); ++i) {
         if(i) printf(" ");
         printf("%d", ans[i]);
     }

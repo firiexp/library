@@ -10,7 +10,6 @@
 #include <cmath>
 #include <optional>
 
-static const int MOD = 1000000007;
 using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;

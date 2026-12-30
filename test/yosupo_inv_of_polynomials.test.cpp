@@ -15,7 +15,7 @@ int main() {
     in.read(n, m);
     poly f(n), g(m);
     in.read(f.v, g.v);
-    auto inverse = poly_inv_mod(move(f), move(g));
+    auto inverse = poly_inv_mod(std::move(f), std::move(g));
     if (inverse) {
         out.puts(inverse->size());
         out.puts(inverse->v);

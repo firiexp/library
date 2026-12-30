@@ -27,8 +27,8 @@ int main() {
         sc.read(x);
         value = x;
     }
-    LinearSystemDecomposition system(move(a), w);
-    auto x = system.solve(move(b));
+    LinearSystemDecomposition system(std::move(a), w);
+    auto x = system.solve(std::move(b));
     if (!x) {
         pr.puts(-1);
         return 0;
