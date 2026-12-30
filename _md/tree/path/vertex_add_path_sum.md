@@ -7,7 +7,7 @@ documentation_of: //tree/path/vertex_add_path_sum.cpp
 木の頂点に値を加算し、2頂点を結ぶパス上の値の総和を求める。
 
 ## できること
-頂点数を $N$ とする。$N$ は `int` に収まる必要がある。頂点番号は 0-indexed とする。
+頂点数を $N$ とする。頂点番号は 0-indexed とする。
 
 - `VertexAddPathSum<T> tree(edges, values, root = 0)`
   無向木の辺リスト `edges`（`vector<pair<int, int>>`）と頂点ごとの初期値 `values`（`vector<T>`）から構築する。根の候補を頂点番号 `root` で指定できる。辺の並びによっては別の頂点を根にするが、パス和は変わらない。時間・領域は $O(N)$

@@ -8,7 +8,7 @@ documentation_of: //geometry/convex/minkowski_sum.cpp
 
 ## できること
 - `vector<IntPoint> minkowski_sum(const vector<IntPoint>& a, const vector<IntPoint>& b)`
-  和の凸包の頂点を辞書順最小の点から反時計回りに返す。重複点と辺上の中間点は除く。どちらかが空なら空配列を返す。最悪 $O(|A|+|B|)$ 時間、返却領域 $O(|A|+|B|)$、出力を除く追加領域 $O(1)$
+  和の凸包の頂点を辞書順最小の点から反時計回りに返す。重複点と辺上の中間点は除く。どちらかが空なら空配列を返す。時間 $O(|A|+|B|)$、追加領域 $O(1)$
 
 ## 使い方
 各凸包の頂点を反時計回りに並べて渡す。始点は任意で、重複点、辺上の中間点、末尾の閉点は含めない。

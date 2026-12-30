@@ -7,7 +7,7 @@ documentation_of: //graph/spanning_tree/kruskal.cpp
 重み付き無向グラフの最小全域木を求める。
 
 ## できること
-頂点数を $N$、辺数を $M$、逆アッカーマン関数を $\alpha$ とする。$N, M$ は `int` に収まる必要がある。
+頂点数を $N$、辺数を $M$、逆アッカーマン関数を $\alpha$ とする。
 辺の重みとその総和の型を `T` とする。`T` が整数型なら、返す最小全域木の重みの総和が `T` に収まる必要がある。
 
 - `KruskalEdge<T>(int from, int to, T cost, int idx = -1)`
