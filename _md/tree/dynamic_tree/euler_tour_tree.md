@@ -8,14 +8,15 @@ documentation_of: //tree/dynamic_tree/euler_tour_tree.cpp
 部分木は辺 `(v, p)` の `p` を親としたときの `v` 側とする。
 
 ## できること
-頂点数を $N$ とする。辺の追加・削除と、親を指定した部分木操作の計算量は、辺のハッシュ値が一様に分布するときの期待値である。
+頂点数 $N$ は $3N-2$ が `int` に収まる範囲とする。
+`cut` と親を指定した部分木操作の計算量は、辺のハッシュ値が一様に分布するときの期待値である。
 
 - `EulerTourTree tree(values)`
   `vector<long long>` の初期頂点値から、辺のない森を作る。$O(N)$
 - `bool link(u, v)`
-  異なる連結成分の頂点 `u, v` を辺で結ぶ。同じ連結成分なら追加せず `false` を返す。償却 $O(\log N)$
+  異なる連結成分の頂点 `u, v` を辺で結んで `true` を返す。同じ連結成分なら追加せず `false` を返す。償却 $O(\log N)$
 - `bool cut(u, v)`
-  辺 `(u, v)` を削除する。辺がなければ `false` を返す。償却 $O(\log N)$
+  辺 `(u, v)` を削除して `true` を返す。辺がなければ `false` を返す。償却 $O(\log N)$
 - `void subtree_add(v, p, x)`
   `p` を親とした `v` の部分木の各頂点に `x` を足す。償却 $O(\log N)$
 - `long long subtree_sum(v, p)`
@@ -23,9 +24,9 @@ documentation_of: //tree/dynamic_tree/euler_tour_tree.cpp
 - `SubtreeInfo subtree_info(v, p)`
   同じ部分木の頂点数 `int size` と頂点値の和 `long long sum` をまとめて返す。償却 $O(\log N)$
 - `void vertex_add(v, x)`
-  頂点 `v` に `x` を足す。償却 $O(\log N)$
-- `long long get(v)`
-  頂点 `v` の値を返す。償却 $O(\log N)$
+  頂点 `v` に `x` を足す。$O(\log N)$
+- `long long get(v) const`
+  頂点 `v` の値を返す。$O(\log N)$
 - `bool connected(u, v)`
   頂点 `u, v` が同じ連結成分かを返す。償却 $O(\log N)$
 
@@ -47,5 +48,6 @@ tree.link(w, z);
 ```
 
 ## 実装上の補足
-オイラーツアーを非再帰の splay 木で管理する。クエリでも内部の splay 木の形が変わる。
-和と遅延加算は符号なし整数で保持し、値を返すときに符号を戻す。削除した辺の往路と復路のノードを再利用するため、領域は操作数によらず $O(N)$。
+初期の辺は循環リストにまとめて追加し、最初の削除または部分木操作の時点で葉パック付きの AVL 木へ移行する。
+各頂点と往復の辺を巡回列に記録して区間和で部分木を集計し、和と遅延加算は符号なし整数で保持する。
+削除した辺やノードを再利用するため、使用領域は操作数によらず $O(N)$。

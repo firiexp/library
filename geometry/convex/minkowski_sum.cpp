@@ -5,44 +5,56 @@
 
 inline vector<IntPoint> minkowski_sum(const vector<IntPoint> &a, const vector<IntPoint> &b) {
     if (a.empty() || b.empty()) return {};
-    int n = a.size(), m = b.size();
-    int p = min_element(a.begin(), a.end()) - a.begin();
-    int q = min_element(b.begin(), b.end()) - b.begin();
+    if (a.size() == 1 && b.size() == 1) return {a[0] + b[0]};
+    auto extreme = [](const vector<IntPoint> &p, bool maximum) {
+        auto before = [&](const IntPoint &x, const IntPoint &y) { return maximum ? y < x : x < y; };
+        bool up = before(p[0], p[1]);
+        if (up && before(p[0], p.back())) return p.data();
+        auto l = p.data() + 1, r = p.data() + p.size() - 1;
+        while (l < r) {
+            auto m = l + (r - l) / 2;
+            bool later = up ? before(m[0], p[0]) && before(m[0], m[1])
+                            : before(p[0], m[0]) || before(m[0], m[1]);
+            if (later) r = m;
+            else l = m + 1;
+        }
+        return l;
+    };
     vector<IntPoint> result;
-    result.reserve(n + m);
-    if (n == 1 || m == 1) {
-        for (int k = 0; k < max(n, m); ++k) {
-            const auto &u = a[(p + k) % n];
-            const auto &v = b[(q + k) % m];
-            result.emplace_back(u.x + v.x, u.y + v.y);
+    assert(a.size() <= result.max_size() - b.size());
+    result.reserve(a.size() + b.size());
+    auto merge = [&](const IntPoint *p, const IntPoint *q, const IntPoint *stop_a, const IntPoint *stop_b) {
+        auto end_a = a.data() + a.size(), end_b = b.data() + b.size();
+        while (p != stop_a && q != stop_b) {
+            result.emplace_back(p->x + q->x, p->y + q->y);
+            auto u = p + 1 == end_a ? a.data() : p + 1;
+            auto v = q + 1 == end_b ? b.data() : q + 1;
+            auto x = *u - *p, y = *v - *q;
+            auto d = convex_hull_detail::det(x.x, x.y, y.x, y.y);
+            if (d > 0) p = u;
+            else if (d < 0) q = v;
+            else {
+                p = u;
+                q = v;
+            }
         }
-        return result;
-    }
-    for (int i = 0, j = 0; i < n || j < m;) {
-        result.emplace_back(a[p].x + b[q].x, a[p].y + b[q].y);
-        int next_p = (p + 1) % n, next_q = (q + 1) % m;
-        int order;
-        if (i == n) order = 1;
-        else if (j == m) order = -1;
-        else {
-            __int128 ax = static_cast<__int128>(a[next_p].x) - a[p].x;
-            __int128 ay = static_cast<__int128>(a[next_p].y) - a[p].y;
-            __int128 bx = static_cast<__int128>(b[next_q].x) - b[q].x;
-            __int128 by = static_cast<__int128>(b[next_q].y) - b[q].y;
-            bool half_a = ax < 0 || (ax == 0 && ay < 0);
-            bool half_b = bx < 0 || (bx == 0 && by < 0);
-            __int128 turn = ax * by - ay * bx;
-            order = half_a != half_b ? (half_a ? 1 : -1) : turn > 0 ? -1 : turn < 0 ? 1 : 0;
+        while (p != stop_a) {
+            result.push_back(*p + *q);
+            if (++p == end_a) p = a.data();
         }
-        if (order <= 0) {
-            p = next_p;
-            ++i;
+        while (q != stop_b) {
+            result.push_back(*p + *q);
+            if (++q == end_b) q = b.data();
         }
-        if (order >= 0) {
-            q = next_q;
-            ++j;
-        }
-    }
+    };
+    auto endpoints = [&](const vector<IntPoint> &p) {
+        if (p.size() < 32) return minmax_element(p.data(), p.data() + p.size());
+        return pair{extreme(p, false), extreme(p, true)};
+    };
+    auto [l, r] = endpoints(a);
+    auto [u, v] = endpoints(b);
+    merge(l, u, r, v);
+    merge(r, v, l, u);
     return result;
 }
 

@@ -42,8 +42,6 @@ inline void check_compression() {
             weighted_reference.build_from_index(index, vals, w);
             assert(wm.vals == vals && weighted.vals == vals);
             assert(weighted.mid == weighted_reference.mid);
-            assert(weighted.bit == weighted_reference.bit);
-            assert(weighted.pref == weighted_reference.pref);
             assert(weighted.zero_sum == weighted_reference.zero_sum);
             assert(weighted.base_sum == weighted_reference.base_sum);
             for (int step = 0; step < 100; ++step) {
@@ -58,6 +56,8 @@ inline void check_compression() {
                 }
                 auto result = weighted.count_sum_less(l, r, x);
                 assert(result.count == count && result.sum == sum);
+                auto indexed = weighted_reference.count_sum_less(l, r, x);
+                assert(indexed.count == count && indexed.sum == sum);
                 assert(wm.count_less(l, r, x) == count);
                 assert(reference.count_less(l, r, x) == count);
                 assert(reference.freq(l, r, x) == inclusive - count);
@@ -68,6 +68,8 @@ inline void check_compression() {
                     int k = rng() % (r - l);
                     assert(wm.kth_smallest(l, r, k) == sorted[k]);
                     assert(reference.kth_smallest(l, r, k) == sorted[k]);
+                    assert(weighted.kth_smallest(l, r, k) == sorted[k]);
+                    assert(weighted_reference.kth_smallest(l, r, k) == sorted[k]);
                 }
             }
             assert(v == original && w == original_weights);

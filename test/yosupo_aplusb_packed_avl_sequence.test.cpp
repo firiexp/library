@@ -53,7 +53,66 @@ inline void check_assignment() {
     assert(seq.to_vector() == a);
 }
 
+inline void check_boundaries() {
+    using T = Affine::T;
+    mt19937_64 rng(328123);
+    for (int n : {2, 33, 63, 64, 65, 127, 128, 129, 255, 257, 4097}) {
+        vector<T> a(n);
+        for (auto &p : a) p = {rng(), 1};
+        PackedAVLSequence<Affine> tr(a);
+        const auto &view = tr;
+        auto check = [&](int l, int r) {
+            T sum{};
+            for (int i = l; i < r; ++i) sum[0] += a[i][0], ++sum[1];
+            assert(view.fold(l, r) == sum);
+        };
+        auto apply = [&](int l, int r) {
+            T op{rng(), rng()};
+            tr.apply(l, r, op);
+            for (int i = l; i < r; ++i) a[i][0] = a[i][0] * op[0] + op[1];
+        };
+        auto turn = [&](int l, int r) {
+            tr.reverse(l, r);
+            reverse(a.begin() + l, a.begin() + r);
+        };
+        for (int it = 0; it < 300; ++it) {
+            int l = rng() % (n / 2 + 1), r = n - rng() % (n / 2 + 1);
+            if (it % 5 == 0) l = 0;
+            if (it % 7 == 0) r = n;
+            turn(l, r);
+            apply(l / 2, (l + r) / 2);
+            check((l + r) / 2, (r + n) / 2);
+            apply((l + r) / 2, n);
+            check(l / 2, (l + r) / 2);
+            if (it % 2) turn(0, n);
+            int k = it % 3 == 0 ? l : it % 3 == 1 ? r : (l + r) / 2;
+            T x{rng(), 1};
+            tr.insert(k, x);
+            a.insert(a.begin() + k, x);
+            check(k, k + 1);
+            k = n - k;
+            tr.erase(k);
+            a.erase(a.begin() + k);
+            turn(l, r);
+            turn(l, r);
+            assert(tr.size() == n);
+            check(0, n);
+            if (it % 5 == 0) assert(tr.to_vector() == a);
+        }
+        turn(0, n);
+        turn(0, n - 1);
+        while (!a.empty()) {
+            int k = rng() % a.size();
+            tr.erase(k);
+            a.erase(a.begin() + k);
+            if (a.size() < 130 || a.size() % 127 == 0) assert(tr.to_vector() == a);
+        }
+        assert(!tr.size() && tr.fold(0, 0) == Affine::e());
+    }
+}
+
 int main() {
+    check_boundaries();
     check_assignment();
     mt19937_64 rng(12345);
     using T = Affine::T;

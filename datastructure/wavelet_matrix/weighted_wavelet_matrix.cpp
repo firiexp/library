@@ -2,6 +2,9 @@
 #define FIRIEXP_LIBRARY_DATASTRUCTURE_WAVELET_MATRIX_WEIGHTED_WAVELET_MATRIX_CPP
 
 #include "wavelet_matrix_common.cpp"
+#if FIRIEXP_HAS_X86_SIMD
+#include <immintrin.h>
+#endif
 
 template <class T, class U>
 struct WeightedWaveletMatrix {
@@ -47,8 +50,6 @@ struct WeightedWaveletMatrix {
 
     int n, lg, blocks;
     vector<int> mid;
-    vector<unsigned long long> bit;
-    vector<int> pref;
     vector<U> zero_sum;
     vector<U> base_sum;
     vector<T> vals;
@@ -58,8 +59,20 @@ struct WeightedWaveletMatrix {
 
 private:
     using Key = unsigned long long;
+
+    struct Block {
+        Key hi, lo;
+        int before[4];
+    };
+
+    struct Row {
+        int pos[4];
+        size_t base, second;
+    };
+
+    vector<Block> bit;
+    vector<Row> rows;
     vector<int> start, tail;
-    vector<size_t> offset;
     vector<U> weights;
     int height = 0;
     int shift_ = 0;
@@ -71,7 +84,8 @@ private:
             if (m < 2) return;
             Key base = vals[0], span = Key(vals.back()) - base;
             shift_ = 0;
-            while ((span >> shift_) > vals.size() / 4 + 8) ++shift_;
+            if (span == vals.size() - 1) return;
+            while ((span >> shift_) > vals.size() / 8 + 8) ++shift_;
             start.resize((span >> shift_) + 2);
             int j = 0;
             for (int i = 0; i < m; ++i) {
@@ -86,13 +100,19 @@ private:
     int bound(const T &x) const {
         auto a = vals.begin(), b = vals.end();
         if constexpr (is_integral_v<T> && sizeof(T) <= 8) {
-            if (!start.empty()) {
+            if (vals.size() >= 2) {
                 if (x < vals[0]) return 0;
                 Key i = (Key(x) - Key(vals[0])) >> shift_;
+                if (start.empty()) return i >= vals.size() ? vals.size() : i + Upper;
                 if (i >= start.size() - 1) return vals.size();
                 if (!shift_) return start[i + Upper];
                 b = a + start[i + 1];
                 a += start[i];
+                if (b - a <= 32) {
+                    int k = a - vals.begin();
+                    for (; a != b; ++a) k += Upper ? !(x < *a) : *a < x;
+                    return k;
+                }
             }
         }
         if constexpr (Upper) return upper_bound(a, b, x) - vals.begin();
@@ -108,67 +128,107 @@ private:
         int m = vals.size();
         lg = n > 0;
         while (n && (1LL << lg) < m) ++lg;
-        blocks = (n >> 6) + bool(n & 63);
+        blocks = (n >> 6) + 1;
         mid.resize(lg);
         height = lg;
         vector<int> freq(m);
+        int first[32]{};
         for (int x : cur) {
             assert(0 <= x && x < m);
             ++freq[x];
         }
+        int scan_limit = 24;
+#if FIRIEXP_HAS_X86_SIMD
+        if constexpr (is_integral_v<U> && sizeof(U) == 8)
+            if (n >= 4096 && FIRIEXP_SIMD_HAS_AVX2()) scan_limit = 576;
+#endif
         for (int d = lg - 1; d >= 0; --d) {
             mid[d] = 0;
             int most = 0;
             for (int i = 0; i < m; i += 2) {
                 mid[d] += freq[i];
+                if (!(i & 2)) first[d] += freq[i];
                 freq[i / 2] = freq[i] + (i + 1 < m ? freq[i + 1] : 0);
                 most = max(most, freq[i / 2]);
             }
-            if (lg - d >= 3 && most <= 24) height = d;
+            if (!(d & 1) && lg - d >= 3 && most <= scan_limit) height = d;
             m = (m + 1) / 2;
         }
         vector<int>().swap(freq);
         mid.resize(height);
-        bit.assign(height * blocks + 1, 0);
-        pref.assign(height * (blocks + 1), 0);
-        base_sum.assign(n + 1, U());
-        for (int i = 0; i < n; ++i) base_sum[i + 1] = base_sum[i] + w[i];
-        offset.resize(height);
+        int levels = (height + 1) / 2;
+        bit.assign(size_t(levels) * blocks, {});
+        base_sum.resize(n + 1);
+        rows.resize(levels);
         size_t len = 0;
-        for (int d = 0; d < height; ++d) {
-            offset[d] = len;
+        for (int d = 0; d < height; d += 2) {
+            Row &z = rows[d / 2];
+            z.base = len;
             len += size_t(d + 1 == lg ? n : mid[d]) + 1;
+            z.second = d + 1 < height ? len : z.base;
+            if (d + 1 < height) len += size_t(d + 2 == lg ? n : mid[d + 1]) + 1;
         }
         zero_sum.assign(len, U());
-        vector<U> cur_w = w, out(n);
-        vector<int> next(n);
-        for (int d = 0; d < height; ++d) {
-            auto row = bit.data() + d * blocks;
-            int shift = lg - d - 1, z = 0, o = mid[d];
-            for (int i = 0; i < n; ++i) {
-                int b = cur[i] >> shift & 1;
-                row[i >> 6] |= Key(b) << (i & 63);
-                int j = b ? o : z;
-                next[j] = cur[i];
-                out[j] = cur_w[i];
-                o += b;
-                z += 1 - b;
+        weights.resize(n);
+        const U *cur_w = w.data();
+        tail.resize(n);
+        for (int d = 0; d < height; d += 2) {
+            U *out = ((levels - d / 2) & 1) ? weights.data() : base_sum.data();
+            auto row = bit.data() + (d / 2) * blocks;
+            Row &z = rows[d / 2];
+            int shift = lg - d - 1;
+            z.pos[0] = 0;
+            z.pos[2] = shift ? first[d + 1] : mid[d];
+            z.pos[1] = shift ? mid[d + 1] : n;
+            z.pos[3] = z.pos[1] + (mid[d] - z.pos[2]);
+            auto s = zero_sum.data() + z.base;
+            int zeros = 0, pos[4];
+            copy_n(z.pos, 4, pos);
+            for (int block = 0; block < blocks; ++block) {
+                auto &b = row[block];
+                copy_n(pos, 4, b.before);
+                Key h = 0, l = 0;
+                int begin = block << 6;
+                for (int i = begin, end = begin + min(64, n - begin); i < end; ++i) {
+                    int c = (unsigned(cur[i]) << 1 >> shift) & 3;
+                    h |= Key(c >> 1) << (i & 63);
+                    l |= Key(c & 1) << (i & 63);
+                    int j = pos[c]++;
+                    tail[j] = cur[i];
+                    out[j] = cur_w[i];
+                    s[zeros] = cur_w[i];
+                    zeros += c < 2;
+                }
+                b.hi = h;
+                b.lo = l;
             }
-            auto cnt = pref.data() + d * (blocks + 1);
-            for (int j = 0; j < blocks; ++j) cnt[j + 1] = cnt[j] + wavelet_matrix_detail::popcount(row[j]);
-            auto s = zero_sum.data() + offset[d];
-            int k = shift ? z : n;
-            for (int j = 0; j < k; ++j) s[j + 1] = s[j] + out[j];
-            cur.swap(next);
-            cur_w.swap(out);
+            U total{};
+            for (int i = 0; i < zeros; ++i) {
+                U value = s[i];
+                s[i] = total;
+                total = total + value;
+            }
+            s[zeros] = total;
+            assert(zeros == mid[d]);
+            if (d + 1 < height) {
+                auto t = zero_sum.data() + z.second;
+                int k = d + 2 == lg ? n : mid[d + 1];
+                for (int i = 0; i < k; ++i) t[i + 1] = t[i] + out[i];
+            } else if (d + 1 == lg) {
+                for (int i = zeros; i < n; ++i) s[i + 1] = s[i] + out[i];
+            }
+            cur.swap(tail);
+            cur_w = out;
         }
         if (height < lg) {
             tail.swap(cur);
-            weights.swap(cur_w);
+            if (!levels) weights = w;
         } else {
-            tail.clear();
-            weights.clear();
+            vector<int>().swap(tail);
+            vector<U>().swap(weights);
         }
+        base_sum[0] = U{};
+        for (int i = 0; i < n; ++i) base_sum[i + 1] = base_sum[i] + w[i];
     }
 
 public:
@@ -184,46 +244,114 @@ public:
     }
 
 private:
-    template<bool Sum, bool Equal, auto Rank>
+#if FIRIEXP_HAS_X86_SIMD
+    template<bool Sum, bool Equal>
+    __attribute__((target("avx2")))
+    CountSum scan8(int l, int r, int x, int shift) const {
+        auto key = _mm256_set1_epi32(x);
+        auto sum = _mm256_setzero_si256(), count = sum;
+        int i = l;
+        for (; i <= r - 8; i += 8) {
+            auto v = _mm256_loadu_si256((const __m256i *)(tail.data() + i));
+            if constexpr (Equal) v = _mm256_srl_epi32(v, _mm_cvtsi32_si128(shift));
+            auto mask = Equal ? _mm256_cmpeq_epi32(v, key) : _mm256_cmpgt_epi32(key, v);
+            count = _mm256_sub_epi32(count, mask);
+            if constexpr (Sum) {
+                auto a = _mm256_cvtepi32_epi64(_mm256_castsi256_si128(mask));
+                auto b = _mm256_cvtepi32_epi64(_mm256_extracti128_si256(mask, 1));
+                auto p = weights.data() + i;
+                sum = _mm256_add_epi64(sum, _mm256_and_si256(a, _mm256_loadu_si256((const __m256i *)p)));
+                sum = _mm256_add_epi64(sum, _mm256_and_si256(b, _mm256_loadu_si256((const __m256i *)(p + 4))));
+            }
+        }
+        alignas(32) int counters[8];
+        _mm256_store_si256((__m256i *)counters, count);
+        auto pair_sum = _mm_add_epi64(_mm256_castsi256_si128(sum), _mm256_extracti128_si256(sum, 1));
+        auto total = _mm_add_epi64(pair_sum, _mm_srli_si128(pair_sum, 8));
+        CountSum res{0, U(_mm_cvtsi128_si64(total))};
+        for (int c : counters) res.count += c;
+        return res;
+    }
+#endif
+
+    template<bool Sum, bool Equal>
+    CountSum scan(int l, int r, int x, int shift = 0) const {
+        CountSum res{};
+#if FIRIEXP_HAS_X86_SIMD
+        if constexpr (is_integral_v<U> && sizeof(U) == 8) {
+            if (r - l >= 8 && FIRIEXP_SIMD_HAS_AVX2()) {
+                res = scan8<Sum, Equal>(l, r, x, shift);
+                l = r - ((r - l) & 7);
+            }
+        }
+#endif
+        for (; l < r; ++l) {
+            bool take = Equal ? tail[l] >> shift == x : tail[l] < x;
+            res.count += take;
+            if constexpr (Sum) {
+                if constexpr (is_integral_v<U>) res.sum += weights[l] & -U(take);
+                else res.sum += take ? weights[l] : U{};
+            }
+        }
+        return res;
+    }
+
+    template<bool Sum, bool Equal>
 #if defined(__GNUC__) || defined(__clang__)
     __attribute__((always_inline))
 #endif
     CountSum query_impl(int l, int r, int x) const {
         CountSum ans{0, U()};
         auto row = bit.data();
-        auto cnt = pref.data();
         const U *from[32], *to[32];
-        int end = height;
+        int k = 0, end = height;
 #if defined(__GNUC__) || defined(__clang__)
-        if constexpr (!Equal) end = min(height, lg - __builtin_ctz(x));
+        if constexpr (!Equal) end = min(height, lg - __builtin_ctz(unsigned(x)));
 #endif
-        int k = 0;
-        for (int d = 0; d < end; ++d) {
-            int l1, r1;
-            Rank(row, cnt, l, r, l1, r1);
-            int a = l - l1, b = r - r1;
-            int h = -(x >> (lg - d - 1) & 1);
+        for (int d = 0; d < end; d += 2) {
+            const Row &z = rows[d / 2];
+            unsigned c = (unsigned(x) << 1 >> (lg - d - 1)) & 3;
+            int h = -int(c >> 1), low = -int(c & 1);
+            const Block &left = row[l >> 6], &right = row[r >> 6];
+            Key ml = (1ULL << (l & 63)) - 1, mr = (1ULL << (r & 63)) - 1;
+            int i = left.before[c] + wavelet_matrix_detail::count_bits(
+                    ml & ~(left.hi ^ h) & ~(left.lo ^ low));
+            int j = right.before[c] + wavelet_matrix_detail::count_bits(
+                    mr & ~(right.hi ^ h) & ~(right.lo ^ low));
             if constexpr (!Equal) {
-                ans.count += (b - a) & h;
+                int a = left.before[0] + (left.before[1] - z.pos[1])
+                        + wavelet_matrix_detail::count_bits(ml & ~left.hi);
+                int b = right.before[0] + (right.before[1] - z.pos[1])
+                        + wavelet_matrix_detail::count_bits(mr & ~right.hi);
+                int al = (h ? l - a : a) - (i - z.pos[c]);
+                int bl = (h ? r - b : b) - (j - z.pos[c]);
+                ans.count += ((b - a) & h) + ((bl - al) & low);
                 if constexpr (Sum) {
-                    auto s = zero_sum.data() + offset[d];
+                    auto s = zero_sum.data() + z.base;
                     from[k] = s + a;
                     to[k] = s + b;
-                    k -= h;
+                    k += c >> 1;
+                    auto t = zero_sum.data() + z.second + z.pos[c & 2];
+                    from[k] = t + (al & low);
+                    to[k] = t + (bl & low);
+#if defined(__GNUC__) || defined(__clang__)
+                    __builtin_prefetch(s + (a & h));
+                    __builtin_prefetch(s + (b & h));
+                    __builtin_prefetch(from[k]);
+                    __builtin_prefetch(to[k]);
+#endif
+                    k += c & 1;
                 }
             }
-            l = (a & ~h) | ((mid[d] + l1) & h);
-            r = (b & ~h) | ((mid[d] + r1) & h);
+            l = i;
+            r = j;
             if (l == r) break;
             row += blocks;
-            cnt += blocks + 1;
         }
         if (lg > height && end == height) {
-            for (int i = l; i < r; ++i) {
-                bool take = Equal ? tail[i] == x : tail[i] < x;
-                ans.count += take;
-                if constexpr (Sum) ans.sum += take ? weights[i] : U();
-            }
+            auto part = scan<Sum, Equal>(l, r, x);
+            ans.count += part.count;
+            if constexpr (Sum) ans.sum += part.sum;
         } else if constexpr (Equal) {
             ans.count = r - l;
             if constexpr (Sum) {
@@ -240,7 +368,7 @@ private:
     template<bool Sum, bool Equal>
     __attribute__((target("popcnt,bmi2")))
     CountSum query_bmi2(int l, int r, int x) const {
-        return query_impl<Sum, Equal, wavelet_matrix_detail::rank1_pair_bmi2>(l, r, x);
+        return query_impl<Sum, Equal>(l, r, x);
     }
 #endif
 
@@ -250,12 +378,12 @@ private:
         if (l >= r) return {0, U()};
         if constexpr (!Equal) {
             if (x <= 0) return {0, U()};
-            if (x >= (int)vals.size()) return {r - l, Sum ? base_sum[r] - base_sum[l] : U()};
+            if (x >= (int)vals.size()) return {r - l, Sum ? U(base_sum[r] - base_sum[l]) : U()};
         }
 #if FIRIEXP_HAS_X86_SIMD
         if (FIRIEXP_SIMD_HAS_POPCNT() && FIRIEXP_SIMD_HAS_BMI2()) return query_bmi2<Sum, Equal>(l, r, x);
 #endif
-        return query_impl<Sum, Equal, wavelet_matrix_detail::rank1_pair<false, true>>(l, r, x);
+        return query_impl<Sum, Equal>(l, r, x);
     }
 
     template<bool Sum>
@@ -269,7 +397,7 @@ private:
 public:
     Cursor range_cursor(int l, int r) const {
         assert(0 <= l && l <= r && r <= n);
-        return Cursor(this, 0, l, r, 0, {r - l, n ? base_sum[r] - base_sum[l] : U()});
+        return Cursor(this, 0, l, r, 0, {r - l, n ? U(base_sum[r] - base_sum[l]) : U()});
     }
 
 #if defined(__GNUC__) || defined(__clang__)
@@ -280,23 +408,43 @@ public:
         int d = cur.depth_, x = cur.value_index_ << 1;
         int l = cur.l_, r = cur.r_, a = l, b = r;
         CountSum low{};
-        if (d < height) {
-            int i, j;
-            wavelet_matrix_detail::rank1_pair<true, true>(bit.data() + d * blocks,
-                pref.data() + d * (blocks + 1), l, r, i, j);
-            a -= i;
-            b -= j;
-            auto s = zero_sum.data() + offset[d];
-            low = {b - a, s[b] - s[a]};
-            l = mid[d] + i;
-            r = mid[d] + j;
-        } else {
-            for (int i = l; i < r; ++i) if (tail[i] >> (lg - d - 1) == x) {
-                ++low.count;
-                low.sum += weights[i];
+        if (cur.empty()) {
+            l = r = a = b = 0;
+        } else if (d < height) {
+            const Row &z = rows[d >> 1];
+            auto row = bit.data() + (d >> 1) * blocks;
+            auto &left = row[l >> 6], &right = row[r >> 6];
+            Key ml = (1ULL << (l & 63)) - 1, mr = (1ULL << (r & 63)) - 1;
+            auto s = zero_sum.data();
+            if (!(d & 1)) {
+                int i = left.before[0] + (left.before[1] - z.pos[1])
+                        + wavelet_matrix_detail::popcount(ml & ~left.hi);
+                int j = right.before[0] + (right.before[1] - z.pos[1])
+                        + wavelet_matrix_detail::popcount(mr & ~right.hi);
+                s += z.base;
+                low = {j - i, U(s[j] - s[i])};
+                if (d + 1 == lg) {
+                    a = i;
+                    b = j;
+                    l += mid[d] - i;
+                    r += mid[d] - j;
+                }
+            } else {
+                int c = x & 2;
+                Key h = -Key(c >> 1);
+                ml &= ~(h ^ left.hi);
+                mr &= ~(h ^ right.hi);
+                a = left.before[c] + wavelet_matrix_detail::popcount(ml & ~left.lo);
+                b = right.before[c] + wavelet_matrix_detail::popcount(mr & ~right.lo);
+                l = left.before[c + 1] + wavelet_matrix_detail::popcount(ml & left.lo);
+                r = right.before[c + 1] + wavelet_matrix_detail::popcount(mr & right.lo);
+                s += z.second;
+                low = {b - a, U(s[b] - s[a])};
             }
+        } else {
+            low = scan<true, true>(l, r, x, lg - d - 1);
         }
-        CountSum high{cur.count() - low.count, cur.sum() - low.sum};
+        CountSum high{cur.count() - low.count, U(cur.sum() - low.sum)};
         return {Cursor(this, d + 1, a, b, x, low), Cursor(this, d + 1, l, r, x | 1, high)};
     }
 
@@ -382,7 +530,7 @@ public:
         if (l >= r || !(lower < upper)) return {0, U()};
         auto hi = count_sum_less(l, r, upper);
         auto lo = count_sum_less(l, r, lower);
-        return {hi.count - lo.count, hi.sum - lo.sum};
+        return {hi.count - lo.count, U(hi.sum - lo.sum)};
     }
 
     bool prev_value(int l, int r, const T &upper, T &res) const {

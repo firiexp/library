@@ -9,9 +9,10 @@ using uint = unsigned;
 #include "../math/modular/modint_base.cpp"
 #include "../math/modular/modint_arbitrary.cpp"
 #include "../math/linear_algebra/characteristic_polynomial.cpp"
+#include "../math/linear_algebra/characteristic_polynomial.cpp"
 
 template<class T>
-vector<T> determinant_polynomial(const vector<vector<T>>& a) {
+inline vector<T> determinant_polynomial(const vector<vector<T>>& a) {
     int n = (int)a.size();
     vector<int> perm(n);
     iota(perm.begin(), perm.end(), 0);
@@ -35,7 +36,7 @@ vector<T> determinant_polynomial(const vector<vector<T>>& a) {
 }
 
 template<class T>
-void check(const vector<vector<T>>& a) {
+inline void check(const vector<vector<T>>& a) {
     auto original = a;
     auto p = characteristic_polynomial(a);
     assert(a == original);
@@ -49,7 +50,7 @@ void check(const vector<vector<T>>& a) {
 }
 
 template<unsigned Mod>
-void check_field() {
+inline void check_field() {
     using T = modint<Mod>;
     check<T>({});
     check<T>({{1, 2}, {3, 4}});
@@ -77,6 +78,11 @@ void check_field() {
             check(a);
         }
     }
+    for (int n : {7, 8}) {
+        vector<vector<T>> a(n, vector<T>(n));
+        for (auto &row : a) for (auto &x : row) x = rng();
+        check(a);
+    }
     vector<vector<T>> triangle(30, vector<T>(30));
     vector<T> expected = {T(1)};
     for (int i = 0; i < 30; ++i) {
@@ -94,7 +100,47 @@ void check_field() {
     assert(characteristic_polynomial(triangle) == expected);
 }
 
-void check_large_mod() {
+template<class T>
+inline void check_companion() {
+    mt19937 rng(1296);
+    for (int n : {1, 6, 7, 8, 9, 15, 16, 17, 31, 32, 33, 63, 80, 127}) {
+        for (int tc = 0; tc < 5; ++tc) {
+            vector<vector<T>> a(n, vector<T>(n));
+            vector<T> p{1};
+            for (int i = 0; i < n; ) {
+                int k = tc == 0 ? n : min(n - i, 1 + int(rng() % 9));
+                vector<T> f(k + 1, T(1)), product(i + k + 1);
+                for (int j = 0; j < k; ++j) {
+                    f[j] = tc == 4 ? T(0) : T(rng());
+                    if (j + 1 < k) a[i + j + 1][i + j] = 1;
+                    a[i + j][i + k - 1] = -f[j];
+                    for (int h = 0; h < i; ++h) a[h][i + j] = rng();
+                }
+                for (int u = 0; u <= i; ++u) for (int v = 0; v <= k; ++v) product[u + v] += p[u] * f[v];
+                p = std::move(product);
+                i += k;
+            }
+            assert(characteristic_polynomial(a) == p);
+            for (int i = 0; i < n; ++i) for (int j = 0; j < i; ++j) swap(a[i][j], a[j][i]);
+            assert(characteristic_polynomial(a) == p);
+            for (int i = 0; i < n * 8; ++i) {
+                int u = rng() % n, v = rng() % n;
+                if (u == v) continue;
+                if (i % 3) {
+                    T c = rng();
+                    for (int j = 0; j < n; ++j) a[u][j] += c * a[v][j];
+                    for (int j = 0; j < n; ++j) a[j][v] -= c * a[j][u];
+                } else {
+                    swap(a[u], a[v]);
+                    for (auto &row : a) swap(row[u], row[v]);
+                }
+            }
+            assert(characteristic_polynomial(a) == p);
+        }
+    }
+}
+
+inline void check_large_mod() {
     constexpr unsigned mod = 2147483647;
     using T = modint<mod>;
     dynamic_mint::set_mod(mod);
@@ -117,6 +163,12 @@ void check_large_mod() {
 
 int main() {
     check_large_mod();
+    check_companion<modint<2>>();
+    check_companion<modint<3>>();
+    check_companion<modint<5>>();
+    check_companion<modint<998244353>>();
+    check_companion<modint<2147483647>>();
+    check_companion<dynamic_mint>();
     check_field<2>();
     check_field<3>();
     check_field<5>();

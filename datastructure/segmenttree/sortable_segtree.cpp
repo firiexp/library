@@ -38,10 +38,10 @@ private:
             id = free_head;
             free_head = nodes[id].left;
             --free_count;
-            nodes[id] = move(node);
+            nodes[id] = std::move(node);
         } else {
             id = nodes.size();
-            nodes.push_back(move(node));
+            nodes.push_back(std::move(node));
         }
         ++allocations;
         return id;
@@ -253,13 +253,13 @@ public:
         assert(key >= 0 && uint64_t(key) < upper);
         Node leaf{0, 0, 1, unsigned(key), 0, value, value};
         if (nodes[roots[position]].count == 1) {
-            nodes[roots[position]] = move(leaf);
+            nodes[roots[position]] = std::move(leaf);
             outer.set(position, value);
             return;
         }
         int first = roots[position] ? position : starts.prev(position);
         int end = isolate(first, position, position + 1);
-        nodes[roots[position]] = move(leaf);
+        nodes[roots[position]] = std::move(leaf);
         descending[position] = false;
         refresh(first, end);
     }

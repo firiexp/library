@@ -8,14 +8,14 @@ documentation_of: //datastructure/wavelet_matrix/dynamic_weighted_wavelet_matrix
 
 ## できること
 $N$ は配列長、$M$ は初期値を含む候補の登録数、$\sigma$ は候補値の種類数とする。
-各位置の相異なる候補値が一つだけの場合を「値固定」と呼ぶ。
+各位置で候補値が一つに限られる場合を「値固定」と呼ぶ。
 
 - `DynamicWeightedWaveletMatrix<T, U> wm(n)`
   長さ `n` の構築前オブジェクトを作る。$O(1)$
 - `DynamicWeightedWaveletMatrix<T, U> wm(v, w)`
   値を `v` に固定し、`w` を初期重みとして構築する。$O(N \log N)$
 - `DynamicWeightedWaveletMatrix<T, U> wm(v, w, vector<pair<int, T>> candidates)`
-  初期値 `v`・初期重み `w` に加え、`candidates` に指定した `(位置, 値)` を更新候補として構築する。$O(M \log M)$
+  初期値 `v` と初期重み `w` で構築する。`candidates` の `(位置, 値)` を更新候補に加える。$O(M \log M)$
 - `void init(int size)`
   値・重み・登録候補を消去し、長さ `size` の構築前の状態に戻す。初回は $O(1)$、再初期化時は既存要素の破棄に線形
 - `void reserve_candidates(int capacity)`
@@ -53,7 +53,7 @@ $N$ は配列長、$M$ は初期値を含む候補の登録数、$\sigma$ は候
 - `Cursor::value()`
   空でない葉の値を返す。$O(1)$
 - `CountSum count_sum_less_index(int l, int r, int xi) const`
-  区間 $[l, r)$ で値の圧縮添字が `xi` 未満の要素数と重み和を返す。 $O(\log \sigma \log M)$
+  区間 $[l, r)$ で値の圧縮添字が `xi` 未満の要素数と重み和を返す。$O(\log \sigma \log M)$
 - `count_sum_less(l, r, x)`
   区間 $[l, r)$ のうち `x` 未満の要素数と重み和を返す。$O(\log \sigma \log M)$
 - `count_sum_less_equal(l, r, x)`
@@ -91,7 +91,7 @@ $N$ は配列長、$M$ は初期値を含む候補の登録数、$\sigma$ は候
 
 ## 使い方
 要素数と重み和を返す `CountSum` は、個数 `count` と重み和 `sum` を持つ。
-`T` は値の型、`U` は重みとその総和の型とする。`U()` が加算の単位元となり、加減算できる型を使う。
+`T` は値の型、`U` は重みとその総和の型とする。`U()` が加算の単位元となり、加減算できる型を使う。集計途中の和も `U` で表せる必要がある。
 入力を先読みし、値変更で現れる `(位置, 値)` を `add_value_candidate` で登録してから `build` する。
 クエリにだけ現れる境界値は登録不要。
 
@@ -116,7 +116,10 @@ auto maximum = cur.value();
 更新を行うと、それ以前に作った `Cursor` は無効になる。
 
 ## 実装上の補足
-- Fenwick 木の区間集計は、左右の prefix 経路が合流したところで走査を止める
-- 各位置の候補を連続したスロットへ展開し、各位置につき一つのスロットだけを有効にする
-- 値変更は旧スロットの無効化と新スロットの有効化で処理する
-- `kth_smallest` と `kth_largest` は重複を出現個数で数え、重みには依存しない
+各位置の候補を連続したスロットに並べ、現在の値に対応するスロットだけを有効にする。
+値を変更すると、元のスロットが無効になり、新しいスロットが有効になる。
+
+- 値を変更できる場合、各段で64スロットずつをまとめ、有効なスロットの個数を Fenwick 木で管理する。区間の両端で64個に満たない部分はビット列から数える。
+- 各段の重み和を管理する Fenwick 木は、その段で集計する区間の最大長に合わせて分割する。区間和を求めるときは、左右の端点からたどる経路が合流したところで走査を止める。
+- `is_integral_v<U>` が真で初期重みがすべてゼロなら、各段の重み和を記録する配列を256要素単位で更新時に確保する。配列全体が256要素に満たない場合は構築時に確保する。
+- `kth_smallest` と `kth_largest` は同じ値が複数あればその個数分を数える。重みは順位に影響しない。

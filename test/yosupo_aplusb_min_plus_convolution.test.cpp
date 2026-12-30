@@ -4,6 +4,7 @@
 #include <cassert>
 #include <limits>
 #include <random>
+#include <utility>
 #include <vector>
 using namespace std;
 
@@ -11,19 +12,30 @@ using namespace std;
 #include "../math/convolution/min_plus_convolution.cpp"
 using ll = long long;
 
-bool convex(const vector<ll> &a) {
+inline bool convex(const vector<ll> &a) {
+    auto delta = [](ll x, ll y) {
+        using U = unsigned long long;
+        return pair<bool, U>{x >= y, U(x) - U(y)};
+    };
     for (int i = 2; i < (int)a.size(); ++i)
-        if (a[i] - a[i - 1] < a[i - 1] - a[i - 2]) return false;
+        if (delta(a[i], a[i - 1]) < delta(a[i - 1], a[i - 2])) return false;
     return true;
 }
 
-void check(const vector<ll> &a, const vector<ll> &b) {
+inline void check(const vector<ll> &a, const vector<ll> &b) {
     auto original_a = a, original_b = b;
     vector<ll> expected;
     if (!a.empty() && !b.empty()) expected.assign(a.size() + b.size() - 1, numeric_limits<ll>::max());
-    for (int i = 0; i < (int)a.size(); ++i) for (int j = 0; j < (int)b.size(); ++j)
-        expected[i + j] = min(expected[i + j], a[i] + b[j]);
-    auto check_result = [&](const MinPlusArgmin<ll> &res) {
+    vector<int> first(expected.size(), -1), last(expected.size());
+    for (int i = 0; i < (int)a.size(); ++i) for (int j = 0; j < (int)b.size(); ++j) {
+        int k = i + j;
+        ll v = a[i] + b[j];
+        if (first[k] < 0 || v < expected[k]) first[k] = i;
+        if (v <= expected[k]) last[k] = i;
+        expected[k] = min(expected[k], v);
+    }
+    auto check_result = [&](const MinPlusArgmin<ll> &res, const vector<int> &index) {
+        assert(res.argmin == index);
         assert(res.value == expected && res.argmin.size() == expected.size());
         for (int k = 0; k < (int)expected.size(); ++k) {
             int i = res.argmin[k], j = k - i;
@@ -33,18 +45,24 @@ void check(const vector<ll> &a, const vector<ll> &b) {
     };
     if (convex(b)) {
         assert(min_plus_convolution_arbitrary_convex(a, b) == expected);
-        check_result(min_plus_argmin_arbitrary_convex(a, b));
+        check_result(min_plus_argmin_arbitrary_convex(a, b), first);
     }
     if (convex(a)) {
         assert(min_plus_convolution_convex_arbitrary(a, b) == expected);
-        check_result(min_plus_argmin_convex_arbitrary(a, b));
+        check_result(min_plus_argmin_convex_arbitrary(a, b), last);
     }
     if (convex(a) && convex(b)) {
         assert(min_plus_convolution_convex_convex(a, b) == expected);
-        check_result(min_plus_argmin_convex_convex(a, b));
+        check_result(min_plus_argmin_convex_convex(a, b), first);
     }
     assert(a == original_a && b == original_b);
 }
+
+struct Cost {
+    ll value;
+    Cost operator+(Cost other) const { return {value + other.value}; }
+    bool operator<(Cost other) const { return value < other.value; }
+};
 
 int main() {
     vector<vector<ll>> arrays;
@@ -95,5 +113,45 @@ int main() {
             a[n / 2] = -1000000;
             check(a, b);
         }
+    }
+    for (int n : {127, 128, 129, 2047, 2048, 2049, 4097}) {
+        vector<ll> a(n), b(n + 1);
+        for (ll &x : a) x = int(rng() % 101) - 50;
+        for (int j = 0; j <= n; ++j) b[j] = (j - n / 3) * (j - n / 3);
+        check(a, b);
+        for (ll &x : a) x *= 100000000;
+        check(b, a);
+        if (n == 4097) {
+            for (int i = 0; i < n; ++i) a[i] = b[i] + (i & 1) * 2;
+            check(a, b);
+        }
+    }
+    for (int m : {7, 8, 9, 10, 11, 127, 128}) {
+        vector<ll> a(4099), b(m);
+        for (int i = 0; i < int(a.size()); ++i) a[i] = 4 * i + (i % 3 == 0);
+        for (int j = 0; j < m; ++j) b[j] = j * (j - 1) / 2 - 4 * j;
+        check(a, b);
+        check(b, a);
+        reverse(a.begin(), a.end());
+        reverse(b.begin(), b.end());
+        check(a, b);
+        check(b, a);
+    }
+    ll lo = numeric_limits<ll>::min(), hi = numeric_limits<ll>::max();
+    vector<ll> edge{hi, lo, lo, lo, lo, lo, lo, hi};
+    check(edge, vector<ll>(133));
+    check(vector<ll>(133), edge);
+    swap(edge[0], edge[1]);
+    check(edge, vector<ll>(134));
+    vector<Cost> a(8193), b(5001);
+    for (Cost &x : a) x.value = (rng() % 64 == 0 ? -10 : 1);
+    for (int j = 0; j < 5001; ++j) b[j].value = j * 3;
+    auto res = min_plus_argmin_arbitrary_convex(a, b);
+    for (int k = 0; k < 13193; ++k) {
+        int r = min(k, 8192), l = max({0, k - 5000, r - 3});
+        int w = l;
+        for (int i = l + 1; i <= r; ++i)
+            if (a[i].value - 3 * i < a[w].value - 3 * w) w = i;
+        assert(res.argmin[k] == w && res.value[k].value == a[w].value + b[k - w].value);
     }
 }

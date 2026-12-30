@@ -7,10 +7,10 @@ documentation_of: //tree/subtree/static_top_tree.cpp
 根と辺を固定した木で、1頂点の値を変更した後の木全体の DP を求める。
 
 ## できること
-頂点数を $N$ とし、`TreeDP` の各演算は $O(1)$ とする。
+頂点数を $N \ge 1$ とし、`TreeDP` の各演算は $O(1)$ とする。
 
 - `StaticTopTree<TreeDP> tree(hld, values)`
-  根付き木を HL 分解した `HeavyLightDecomposition hld` と、頂点番号順の初期値 `values` から構築する。時間・領域ともに $O(N)$
+  1本の根付き木を HL 分解した `HeavyLightDecomposition hld` と、頂点番号順に並べた $N$ 個の初期値 `values` から構築する。時間・領域ともに $O(N)$
 - `void set(int v, Value x)`
   頂点 `v` の値を `x` に更新する。$O(\log N)$
 - `const Path &all_query() const`
@@ -57,3 +57,8 @@ auto before = tree.all_query().best;  // 10 (0 -> 1 -> 4)
 tree.set(2, 11);
 auto after = tree.all_query().best;   // 13 (0 -> 2)
 ```
+
+## 実装上の補足
+パスの結合結果と枝の結合結果を別々の配列に持ち、子のパスを枝に変換する `add_edge` は必要なときに呼ぶ。
+HL 分解のパス数を $K$ とすると `Path` を $2N-K$ 個、`Point` を高々 $K-1$ 個保存するため、$2N-K$ は `int` に収まる必要がある。
+各頂点や枝の重みに応じたバランス木で結合順を決めることで、更新時の高さを $O(\log N)$ に抑えている。

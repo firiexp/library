@@ -5,7 +5,7 @@ using namespace std;
 #include "../util/basic/fastio.cpp"
 #include "../tree/path/hld.cpp"
 
-vector<int> parents(const vector<vector<int>> &g, int root) {
+inline vector<int> parents(const vector<vector<int>> &g, int root) {
     vector<int> p(g.size(), -1), q{root};
     p[root] = root;
     for (int i = 0; i < (int)q.size(); ++i) {
@@ -17,7 +17,7 @@ vector<int> parents(const vector<vector<int>> &g, int root) {
     return p;
 }
 
-void check_tree(const vector<vector<int>> &g, vector<int> roots) {
+inline void check_tree(const vector<vector<int>> &g, vector<int> roots) {
     int n = g.size();
     HeavyLightDecomposition hld(g, roots);
     const auto &ordered = hld;
@@ -152,7 +152,35 @@ void check_tree(const vector<vector<int>> &g, vector<int> roots) {
     }
 }
 
-void self_check() {
+inline void check_binary() {
+    constexpr int n = (1 << 17) - 1;
+    HeavyLightDecomposition hld(n);
+    for (int i = 1; i < n; ++i) hld.add_edge((i - 1) / 2, i);
+    hld.build();
+    for (int a : {0, 3 * (1 << 15) - 2}) {
+        for (bool rev : {false, true}) for (bool edge : {false, true}) {
+            int u = a, v = n - 1;
+            if (rev) swap(u, v);
+            vector<int> expected, actual;
+            for (int i = u; i; i = (i - 1) / 2) expected.push_back(i);
+            if (!edge) expected.push_back(0);
+            int mid = expected.size();
+            for (int i = v; i; i = (i - 1) / 2) expected.push_back(i);
+            reverse(expected.begin() + mid, expected.end());
+            int calls = 0;
+            hld.path_ordered(u, v, [&](int l, int r, bool back) {
+                ++calls;
+                assert(0 <= l && l < r && r <= n);
+                for (int i = 0; i < r - l; ++i)
+                    actual.push_back(hld.id_inv[back ? r - 1 - i : l + i]);
+            }, edge);
+            assert(calls >= 16 && actual == expected);
+        }
+    }
+}
+
+inline void self_check() {
+    check_binary();
     check_tree({}, {});
     check_tree({{}}, {0});
     check_tree({{1}, {0}, {3, 4}, {2}, {2}, {}}, {1, 3, 5});

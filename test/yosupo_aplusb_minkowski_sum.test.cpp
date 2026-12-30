@@ -8,7 +8,15 @@ using ll = long long;
 #include "../geometry/convex/convex_hull.cpp"
 #include "../geometry/convex/minkowski_sum.cpp"
 
-vector<IntPoint> brute_hull(vector<IntPoint> points) {
+#ifdef __SIZEOF_INT128__
+using Wide = __int128;
+inline constexpr ll test_bound = 1000000000000000000LL;
+#else
+using Wide = long long;
+inline constexpr ll test_bound = 1000000;
+#endif
+
+inline vector<IntPoint> brute_hull(vector<IntPoint> points) {
     sort(points.begin(), points.end());
     points.erase(unique(points.begin(), points.end()), points.end());
     if (points.size() <= 2) return points;
@@ -18,9 +26,9 @@ vector<IntPoint> brute_hull(vector<IntPoint> points) {
         result.push_back(p);
         IntPoint q = p == points[0] ? points[1] : points[0];
         for (IntPoint r : points) {
-            __int128 x = (__int128)q.x - p.x, y = (__int128)q.y - p.y;
-            __int128 u = (__int128)r.x - p.x, v = (__int128)r.y - p.y;
-            __int128 turn = x * v - y * u;
+            Wide x = (Wide)q.x - p.x, y = (Wide)q.y - p.y;
+            Wide u = (Wide)r.x - p.x, v = (Wide)r.y - p.y;
+            Wide turn = x * v - y * u;
             if (turn < 0 || (turn == 0 && u * u + v * v > x * x + y * y)) q = r;
         }
         p = q;
@@ -28,7 +36,7 @@ vector<IntPoint> brute_hull(vector<IntPoint> points) {
     return result;
 }
 
-void check(vector<IntPoint> a, vector<IntPoint> b) {
+inline void check(vector<IntPoint> a, vector<IntPoint> b) {
     auto original_a = a, original_b = b;
     vector<IntPoint> sums;
     for (auto p : a) for (auto q : b) sums.emplace_back(p.x + q.x, p.y + q.y);
@@ -38,7 +46,7 @@ void check(vector<IntPoint> a, vector<IntPoint> b) {
     assert(minkowski_sum(b, a) == expected);
 }
 
-vector<IntPoint> large_polygon(int k, int offset) {
+inline vector<IntPoint> large_polygon(int k, int offset) {
     vector<IntPoint> result;
     ll x = 0, y = 0;
     for (int quadrant = 0; quadrant < 4; ++quadrant) {
@@ -66,8 +74,24 @@ int main() {
         hulls.push_back(convex_hull(points));
     }
     for (const auto &a : hulls) for (const auto &b : hulls) check(a, b);
+    for (int k : {1, 2, 7, 8, 9, 15}) {
+        auto p = large_polygon(k, 1);
+        for (int i = 0; i < 4 * k; ++i) {
+            check(p, {{1, 2}});
+            check(p, {{3, 4}, {3, -1}});
+            check(p, {{4, 0}, {1, 1}, {0, 0}});
+            rotate(p.begin(), p.begin() + 1, p.end());
+        }
+    }
+    {
+        constexpr ll h = 1000000000000000000LL;
+        vector<IntPoint> a{{-h, -h}, {h, h - 1}}, b{{h - 1, h - 2}, {-h, -h}};
+        vector<IntPoint> expected{{-2 * h, -2 * h}, {-1, -2}, {2 * h - 1, 2 * h - 3}, {0, -1}};
+        assert(minkowski_sum(a, b) == expected);
+        assert(minkowski_sum(b, a) == expected);
+    }
     mt19937_64 rng(137);
-    const ll limit = 1000000000000000000LL;
+    const ll limit = test_bound;
     const vector<ll> coords{-limit, -limit + 1, -1, 0, 1, limit - 1, limit};
     for (int tc = 0; tc < 4000; ++tc) {
         vector<IntPoint> a(rng() % 12), b(rng() % 12);
@@ -86,5 +110,5 @@ int main() {
     assert(sum.size() == a.size() + b.size());
     assert(sum[0] == *min_element(sum.begin(), sum.end()));
     for (int i = 0; i < (int)sum.size(); ++i)
-        assert(cross_i128(sum[i], sum[(i + 1) % sum.size()], sum[(i + 2) % sum.size()]) > 0);
+        assert(cross_ll(sum[i], sum[(i + 1) % sum.size()], sum[(i + 2) % sum.size()]) > 0);
 }

@@ -14,7 +14,7 @@ title: 木のパス・LCA・UnionFind の選び方
 | [`SchieberVishkinLCA`](../tree/path/schieber_vishkin.cpp.html) | `lca` | $O(N)$ | $O(1)$ | ビット演算による定数時間 LCA |
 | [`JumpOnTree`](../tree/path/jump_on_tree.cpp.html) | `lca`, `dist`, `ancestor`, `jump` | $O(N)$〜$O(N\log N)$ | $O(\log N)$ | `jump(u, v, k)` や $k$ 番目祖先が主目的 |
 | [`HeavyLightDecomposition`](../tree/path/hld.cpp.html) | パス/部分木分解、`lca`, `dist`, `jump`, `rerooted_*`, `path_intersection` | $O(N)$ | $O(\log N)$ | セグ木・BIT と組む汎用木クエリ（[連携レシピ](hld_recipes.html)） |
-| [`VertexAddPathSum`](../tree/path/vertex_add_path_sum.cpp.html) | 頂点加算・パス和 | $O(N)$ | $O(\log N)$ | パス和＋1 点加算だけの最速専用版（HLD+BIT より速い） |
+| [`VertexAddPathSum`](../tree/path/vertex_add_path_sum.cpp.html) | 頂点加算・パス和 | $O(N)$ | $O(\log N)$ | 1点加算とパス和だけを扱う場合 |
 | [`SubtreeRanges`](../tree/subtree/subtree_ranges.cpp.html) | 部分木を連続区間 `[l, r)` に変換 | $O(N)$ | $O(1)$ | 部分木クエリだけなら HLD より軽量 |
 | [`AuxTree`](../tree/subtree/auxtree.cpp.html) | 補助木（Virtual Tree）構築、`lca`, `dist` | $O(N)$ | $O(K\log K)$ / $O(K)$ | クエリごとに指定頂点集合だけで木 DP する |
 | [`DSUonTree`](../tree/subtree/dsu_on_tree.cpp.html) | 全頂点の部分木オフライン集計 | $O(N)$ | 合計 $O(N\log N)$ | 部分木ごとの種類数・頻度などオフライン集計 |
@@ -30,7 +30,7 @@ title: 木のパス・LCA・UnionFind の選び方
 |---|---|---|---|
 | [`LinkCutTree`](../tree/dynamic_tree/link_cut_tree.cpp.html) | 可 | パス集約（非可換可）・`lca`・`dist`・`jump`・パス二分探索 | 償却 $O(\log N)$ |
 | [`LazyLinkCutTree`](../tree/dynamic_tree/lazy_link_cut_tree.cpp.html) | 可 | パス区間作用＋パス集約・`lca`・`dist`・`jump` | 償却 $O(\log N)$ |
-| [`EulerTourTree`](../tree/dynamic_tree/euler_tour_tree.cpp.html) | 可 | 連結成分/部分木への加算・和 | 償却 $O(\log N)$ |
+| [`EulerTourTree`](../tree/dynamic_tree/euler_tour_tree.cpp.html) | 可 | 連結成分・部分木への加算、頂点数と和の取得 | 期待償却 $O(\log N)$（辺のハッシュ値が一様に分布するとき） |
 
 ## UnionFind（素集合データ構造）
 

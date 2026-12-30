@@ -121,7 +121,7 @@ private:
         T val = data[offset];
         int len = bound(n - v.key);
         for (int i = 1; i < len; ++i) val = M::f(val, data[offset + i]);
-        v.val = move(val);
+        v.val = std::move(val);
     }
 
     template<bool Add>
@@ -137,7 +137,12 @@ private:
         if (v.contains(k)) {
             update_leaf<Add>(v, k, x);
         } else {
-            long long bit = 1LL << (63 - __builtin_clzll(k ^ v.key));
+#if defined(__GNUC__) || defined(__clang__)
+            long long bit = 1LL << (__builtin_clzll(1) - __builtin_clzll(k ^ v.key));
+#else
+            long long bit = 1;
+            for (long long d = k ^ v.key; d > 1; d >>= 1) bit <<= 1;
+#endif
             long long mid = (k | v.key) & -bit;
             int l = *link, r = node.size();
             if (k < mid) swap(l, r);
@@ -176,7 +181,7 @@ private:
             if (v.single() && (Right ? v.key < a : a <= v.key)) return end;
             T next = Right ? M::f(acc, v.val) : M::f(v.val, acc);
             if (cond(next)) {
-                acc = move(next);
+                acc = std::move(next);
                 return end;
             }
             if (v.single()) return v.key + (Right ? 0 : 1);

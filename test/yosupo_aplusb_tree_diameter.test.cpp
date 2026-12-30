@@ -7,12 +7,12 @@ using namespace std;
 
 using Tree = vector<vector<int>>;
 
-void add_edge(Tree &g, int u, int v) {
+inline void add_edge(Tree &g, int u, int v) {
     g[u].push_back(v);
     g[v].push_back(u);
 }
 
-void check(const Tree &g) {
+inline void check(const Tree &g) {
     auto [length, ends] = tree_diameter(g);
     auto [path_length, path] = tree_diameter_path(g);
     assert(diameter(g) == length && path_length == length);
@@ -68,6 +68,14 @@ int main() {
     assert(arm_length == 4 && arm_path.size() == 5 && arm_path[2] == 0);
     assert(arm_path[0] == arm_path[1] + 10000 && arm_path[4] == arm_path[3] + 10000);
     assert(arm_path[1] != arm_path[3]);
+    Tree branched(19);
+    for (int v = 0; v < 9; ++v) {
+        add_edge(branched, v, v + 1);
+        add_edge(branched, v, v + 10);
+    }
+    check(branched);
+    for (auto &row : branched) reverse(row.begin(), row.end());
+    check(branched);
     mt19937 rng(689);
     for (int trial = 0; trial < 500; ++trial) {
         int n = 1 + rng() % 20;

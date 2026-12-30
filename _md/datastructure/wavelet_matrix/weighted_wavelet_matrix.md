@@ -7,7 +7,7 @@ documentation_of: //datastructure/wavelet_matrix/weighted_wavelet_matrix.cpp
 静的配列の区間内で、値の順位、指定した値域に含まれる要素数と重み和を求める。
 
 ## できること
-配列長を $N$、座標圧縮に使う値の個数を $\sigma$ とする。`T` は値の型、`U` は重みとその和の型。
+配列長を $N$、座標圧縮に使う異なる値の個数を $\sigma$ とする。`T` は値の型、`U` は重みとその和の型。
 
 - `WeightedWaveletMatrix<T, U> wm(v, w)`
   同じ長さの値配列 `v` と重み配列 `w` から構築する。時間 $O(N \log N)$、領域 $O(N \log \sigma)$
@@ -61,8 +61,9 @@ documentation_of: //datastructure/wavelet_matrix/weighted_wavelet_matrix.cpp
 ## 使い方
 重みの累積和とクエリの計算途中の和や差は `U` に収まる必要がある。
 `build_from_index` では `sorted_vals` を重複のない昇順に並べ、`idx` は `w` と同じ長さにする。位置 `i` の値は `sorted_vals[idx[i]]` となる。
+圧縮後の添字が分かっていれば、`count_sum_less_index` と `count_less_index` で値の二分探索を省ける。
 要素数と重み和をまとめて返す API の返り値 `CountSum` は、`count` と `sum` を持つ。
-生成元を再構築・代入・移動・破棄すると、取得済みの `Cursor` は無効になる。
+`Cursor` は `split` のたびに圧縮後の添字を上位から1ビットずつ確定する。生成元を再構築・代入・移動・破棄すると、取得済みの `Cursor` は無効になる。
 
 ## 例
 ```cpp
@@ -99,5 +100,5 @@ auto kth = a.empty() ? b.value() : a.value();
 ```
 
 ## 実装上の補足
-値は内部で座標圧縮して扱い、`count_sum_less_index` と `count_less_index` は二分探索を省ける。
-末端の組の要素数が十分小さいときは下位段の表を省いて直接走査する。$K$ 区間を `Cursor` で同時にたどると $O(K \log \sigma)$。
+値の上限を指定するクエリでは、圧縮後の添字を上位から2ビットずつ調べる。残る候補が少ないときは下位の表を省き、候補を直接走査する。
+$K$ 区間を `Cursor` で同時にたどると $O(K \log \sigma)$。

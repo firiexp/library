@@ -7,7 +7,7 @@ using namespace std;
 #include "../string/trie/trie.cpp"
 
 template<int W, class F>
-void check(const MappedTrie<W, F>& trie, const vector<pair<string, int>>& entries) {
+inline void check(const MappedTrie<W, F>& trie, const vector<pair<string, int>>& entries) {
     const auto& const_trie = trie;
     static_assert(is_same_v<decltype(const_trie.idxs(0)), vector<int>>);
     assert(const_trie.idxs(-1).empty());
@@ -48,17 +48,58 @@ void check(const MappedTrie<W, F>& trie, const vector<pair<string, int>>& entrie
 }
 
 template<int W>
-void check_alphabet_boundary() {
+inline void check_alphabet_boundary() {
     Trie<W, '\0'> trie;
     check(trie, {});
-    string high(1, char(W - 1));
+    string high(1, char(min(W, 256) - 1));
     vector<pair<string, int>> entries{{high, 9}, {"", 6}, {string(1, '\0'), 3},
         {high + high, 4}, {high, 2}, {high, 9}};
     for (const auto& [word, id] : entries) trie.add(word, id);
     check(trie, entries);
+    auto old = trie;
+    for (int i = 0; i < min(W, 256); ++i) {
+        string word = high + string(1, char((min(W, 256) - 1) - i));
+        int child = trie.add(word, -i);
+        assert(child == trie.find(trie.find(high), word.back()));
+        entries.emplace_back(word, -i);
+    }
+    check(trie, entries);
+    assert(old.v.size() == size_t(W == 1 ? 3 : 4));
+    assert(old.id(old.find(high)) == 9);
 }
 
-void self_check() {
+inline void check_mapping() {
+    auto f = [](char c) { return (c & 31) * 10000000; };
+    MappedTrie<1000000000, decltype(f)> trie(f);
+    int a = trie.add("a", -1);
+    int z = trie.add("Z", INT_MIN);
+    int b = trie.add("Ab", 8);
+    int c = trie.add("aC", 9);
+    int root = trie.add("", 21);
+    int ab = trie.add("AB", INT_MAX);
+    assert(a == 1 && z == 2 && b == 3 && c == 4 && root == 0 && ab == b);
+    assert(trie.find("A") == a && trie.find(a, 'Z') == -1 && trie.find("z") == z);
+    assert(trie.idxs(a) == vector<int>{-1} && trie.id(z) == INT_MIN);
+    assert((trie.idxs(trie.find("ab")) == vector<int>{8, INT_MAX}));
+    assert(trie.idxs(INT_MIN).empty() && trie.id(INT_MIN) == -1);
+    auto info = trie.prefix_intervals();
+    assert((info.order == vector<int>{21, -1, 8, INT_MAX, 9, INT_MIN}));
+    assert((info.range == vector<pair<int, int>>{{0, 6}, {1, 5}, {5, 6}, {2, 4}, {4, 5}}));
+}
+
+inline void check_binary() {
+    Trie<2, '0'> trie;
+    vector<pair<string, int>> entries;
+    for (string word : {"0", "1", "01", "010", "00", "11", "001", "10", "011", "101", "100", "", "11"}) {
+        int id = -int(word.size());
+        int node = trie.add(word, id);
+        entries.emplace_back(word, id);
+        assert(node == trie.find(word));
+        check(trie, entries);
+    }
+}
+
+inline void self_check() {
     Trie<3, 'a'> fixed;
     vector<pair<string, int>> fixed_entries{{"", 5}, {"", 5}, {"ab", 7}, {"ab", 2}, {"ab", 7}};
     for (const auto& [word, id] : fixed_entries) fixed.add(word, id);
@@ -91,11 +132,20 @@ void self_check() {
         check(trie, entries);
         assert(snapshot.order == old_order && snapshot.range == old_range);
     }
+    check_binary();
+    check_mapping();
+    check_alphabet_boundary<1>();
+    check_alphabet_boundary<2>();
+    check_alphabet_boundary<4>();
+    check_alphabet_boundary<31>();
     check_alphabet_boundary<32>();
     check_alphabet_boundary<33>();
     check_alphabet_boundary<63>();
     check_alphabet_boundary<64>();
     check_alphabet_boundary<65>();
+    check_alphabet_boundary<255>();
+    check_alphabet_boundary<256>();
+    check_alphabet_boundary<257>();
     Trie<256, '\0'> bytes;
     vector<pair<string, int>> entries = {{"", 4}, {string(1, '\0'), 3}, {string(1, char(255)), 3}};
     for (const auto& [word, id] : entries) bytes.add(word, id);

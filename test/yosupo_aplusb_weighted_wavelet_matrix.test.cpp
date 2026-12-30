@@ -282,9 +282,19 @@ inline void check_integral_widths() {
     assert(wm.count_less(0, 5, (signed char)1) == 4);
     assert(wm.sum_less_equal(0, 5, (signed char)0) == 29);
     check_kth(wm, values, weights, 0, 5, {0, 1, 2, 3, 4});
+    WeightedWaveletMatrix<int, unsigned char> small({3, 0, 2, 1}, {128, 64, 31, 32});
+    auto cur = small.range_cursor(0, 4);
+    auto parts = small.split(cur);
+    assert(cur.sum() == 255 && parts.low.sum() == 96 && parts.high.sum() == 159);
+    assert(small.split(parts.low).high.sum() == 32);
+    assert(small.count_sum_less(0, 4, 4).sum == 255);
+    assert(small.range_count_sum(0, 4, 1, 3).sum == 63);
+    assert(small.kth_smallest_with_sum(0, 4, 2).sum == 127);
+    assert(small.weighted_kth(0, 4, 254) == 3);
 }
 
 inline void check_kth_all_ranges() {
+#ifdef __SIZEOF_INT128__
     for (const vector<int> &values : {vector<int>{-2, 3, 3, -2, 0, 3}, vector<int>(5, -7)}) {
         vector<__int128_t> weights{3, -5, 0, 7, -11, 19};
         weights.resize(values.size());
@@ -298,6 +308,7 @@ inline void check_kth_all_ranges() {
             }
         }
     }
+#endif
     WeightedWaveletMatrix<int, ll> wm({3, 1, 3, 2}, {10, -2, 7, 5});
     auto selected = wm.kth_smallest_with_sum(0, 4, 2);
     assert(selected.value == 3 && selected.sum == 13);
@@ -381,7 +392,98 @@ inline void check_sparse_indices() {
     }
 }
 
+inline void check_buckets() {
+    for (int len : {1, 2, 31, 32, 33, 64}) {
+        ll lo = numeric_limits<ll>::lowest(), hi = numeric_limits<ll>::max();
+        vector<ll> v, w;
+        for (int i = 0; i < len; ++i) {
+            v.push_back(lo + 2 * i);
+            v.push_back(hi - 2 * i);
+            w.push_back(-i - 1);
+            w.push_back(i * i);
+        }
+        WeightedWaveletMatrix<ll, ll> wm(v, w);
+        int n = v.size();
+        auto check = [&](ll x) {
+            for (int l : {0, 1, n}) {
+                auto a = brute_less(v, w, l, n, x, false);
+                auto b = brute_less(v, w, l, n, x, true);
+                auto less = wm.count_sum_less(l, n, x);
+                auto leq = wm.count_sum_less_equal(l, n, x);
+                auto eq = wm.count_sum_equal(l, n, x);
+                assert(less.count == a.count && less.sum == a.sum);
+                assert(leq.count == b.count && leq.sum == b.sum);
+                assert(eq.count == b.count - a.count && eq.sum == b.sum - a.sum);
+            }
+        };
+        for (int i = 0; i <= 2 * len; ++i) {
+            check(lo + i);
+            check(hi - i);
+        }
+        check(0);
+    }
+}
+
+inline void check_blocks() {
+    mt19937 rng(2912);
+    WeightedWaveletMatrix<ll, ll> wm;
+    for (int n : {4095, 4096, 4097, 8192, 576, 64}) {
+        for (int kinds : {3, 5, 16, 17, 127, 513, n}) {
+            vector<ll> v(n), w(n);
+            for (int i = 0; i < n; ++i) {
+                v[i] = i % kinds - kinds / 2;
+                w[i] = (ll(rng() % 21) - 10) * (1LL << 35);
+            }
+            shuffle(v.begin(), v.end(), rng);
+            wm.build(v, w);
+            for (int t = 0; t < 50; ++t) {
+                int l = t % 4 == 0 ? 0 : t % 4 == 1 ? 63 : rng() % n;
+                int r = t % 3 == 0 ? n : min(n, l + 1 + int(rng() % 257));
+                ll x = v[rng() % n];
+                auto a = brute_less(v, w, l, r, x, false);
+                auto b = brute_less(v, w, l, r, x, true);
+                auto lo = wm.count_sum_less(l, r, x);
+                auto hi = wm.count_sum_less_equal(l, r, x);
+                auto same = wm.count_sum_equal(l, r, x);
+                assert(lo.count == a.count && lo.sum == a.sum);
+                assert(hi.count == b.count && hi.sum == b.sum);
+                assert(same.count == b.count - a.count && same.sum == b.sum - a.sum);
+                check_kth(wm, v, w, l, r, {0, (r - l) / 2, r - l - 1});
+                check_two_ranges(wm, v, w, l, r, n - r, n - l, rng() % (2 * (r - l)));
+            }
+        }
+    }
+}
+
+inline void check_rebuild() {
+    WeightedWaveletMatrix<ll, ll> wm;
+    mt19937 rng(1026);
+    for (int n : {4097, 15, 25, 0, 1, 9, 24, 97, 385, 1025, 4096, 8193, 7}) {
+        vector<ll> v(n);
+        for (int i = 0; i < n; ++i) v[i] = 3LL * i - n;
+        shuffle(v.begin(), v.end(), rng);
+        wm.build(v, v);
+        for (int l : {0, n / 3, n}) {
+            ll sum = 0;
+            for (int r = l; r <= n; ++r) {
+                assert(wm.range_cursor(l, r).sum() == sum);
+                assert(wm.sum_k_smallest(l, r, r - l) == sum);
+                if (r < n) sum += v[r];
+            }
+            for (ll x : {-n, 0, n, 2 * n}) {
+                auto expected = brute_less(v, v, l, n, x, true);
+                auto actual = wm.count_sum_less_equal(l, n, x);
+                assert(actual.count == expected.count && actual.sum == expected.sum);
+            }
+            if (l < n) check_kth(wm, v, v, l, n, {0, (n - l) / 2, n - l - 1});
+        }
+    }
+}
+
 int main() {
+    check_rebuild();
+    check_buckets();
+    check_blocks();
     check_sparse_indices();
     check_weighted_kth();
     WeightedWaveletMatrix<ll, ll> empty;

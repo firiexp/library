@@ -17,9 +17,11 @@ documentation_of: //tree/path/hld.cpp
 - `HeavyLightDecomposition hld(g, root = 0)`, `HeavyLightDecomposition hld(g, roots)`
   隣接リスト `const vector<vector<int>>& g` から木を作り、指定した根で前処理する。$O(N)$
 - `void add_edge(int u, int v)`
-  木辺を張る。償却 $O(1)$
-- `void build(int root = 0)`, `void build(vector<int> roots)`
-  前処理をする。森では各成分の根を `roots` に1つずつ指定する。時間・領域 $O(N)$
+  異なる連結成分の頂点 `u` と `v` を辺で結ぶ。追加した辺は次の `build` で反映される。$O(1)$
+- `void build(int root = 0)`
+  頂点 `root` を根として木を前処理する。時間・領域 $O(N)$
+- `void build(vector<int> roots)`, `void build(initializer_list<int> roots)`
+  各連結成分の根を `roots` に1つずつ指定して森を前処理する。`build({v})` は `build(v)` と同じで、`build({})` は `build(0)` と同じ。時間・領域 $O(N)$
 - `int head(int v) const`
   `v` を含む重いパスの先頭の頂点を返す。$O(1)$
 - `int component_root(int v) const`
@@ -120,10 +122,6 @@ if (x != -1) {
 辺クエリや非可換パス集約などの連携例は[HL分解とセグメント木の連携レシピ](../../guides/hld_recipes.html)を参照。
 
 ## 実装上の補足
-幅優先探索で各頂点の子を連続して並べ、部分木の頂点数が最大の子を先頭に移す。
-先頭の子へ進む辺を重い辺とし、重い辺をたどってできるパスごとに連続した `id` を割り当てる。
-このとき、`id_inv` の先頭から頂点を書き込み、末尾からは訪問を待つ頂点をスタックに積む。
-
-位置 `i = id[v]` に対し、`chain[i].first` は `head(v)` の位置、`chain[i].up` はその親の位置を表す。親がなければ `up` は `-1`。
-パスを分解するときは、`up` をたどって1つ上の重いパスに移る。
-`path_ordered` は後半の区間を固定長配列に積むため動的確保を行わない。
+幅優先探索とスタックによる反復処理で重い辺を決め、重いパスごとに連続した `id` を割り当てる。最大部分木を持つ子が複数あれば、隣接リストで最初に現れる子を選ぶ。
+各位置から重いパスの先頭とその親へのリンクを `chain` に保持してパスを分解する。
+`path_ordered` は後半の区間を固定長配列に積むため、クエリ時の動的確保を行わない。
