@@ -7,7 +7,7 @@ using namespace std;
 
 struct Weight {
     long long value;
-    Weight(long long value = 0) : value(value) {}
+    explicit Weight(long long value = 0) : value(value) {}
     Weight &operator+=(Weight other) {
         value += other.value;
         return *this;
@@ -15,7 +15,7 @@ struct Weight {
     Weight operator-(Weight other) const { return Weight(value - other.value); }
 };
 
-void boundary_check() {
+inline void boundary_check() {
     for (int n : {0, 1, 2, 3, 7, 8, 9, 15, 16, 17, 31, 32, 33, 63, 64, 65}) {
         for (int mode = 0; mode < 3; ++mode) {
             FenwickTree2D<Weight> fw;
@@ -46,7 +46,7 @@ void boundary_check() {
     }
 }
 
-void check(vector<pair<int, int>> points, mt19937 &rng) {
+inline void check(vector<pair<int, int>> points, mt19937 &rng) {
     FenwickTree2D<long long> fw;
     map<pair<int, int>, long long> values;
     for (auto [x, y] : points) {
@@ -86,7 +86,7 @@ void check(vector<pair<int, int>> points, mt19937 &rng) {
     }
 }
 
-void weighted_check() {
+inline void weighted_check() {
     mt19937 rng(328);
     for (int tc = 0; tc < 240; ++tc) {
         int n = tc % 60;
@@ -102,7 +102,7 @@ void weighted_check() {
             incremental.add_point(x, y);
             if (i < int(initial.size())) {
                 weights[i] = int(rng() % 21) - 10;
-                initial[i] = weights[i];
+                initial[i] = Weight(weights[i]);
             }
         }
         bulk.build(initial);
@@ -136,7 +136,7 @@ void weighted_check() {
     }
 }
 
-void wide_coordinate_check() {
+inline void wide_coordinate_check() {
     constexpr long long b = 1000000000000000000LL;
     const vector<long long> edges{LLONG_MIN, LLONG_MIN + 1, -b, -b + 1, 0, b - 1, b, LLONG_MAX - 1, LLONG_MAX};
     for (int initial_count : {0, 2, int(2 * edges.size() * edges.size())}) {
@@ -174,7 +174,7 @@ void wide_coordinate_check() {
 }
 
 template<class Coord>
-void clustered_check() {
+inline void clustered_check() {
     mt19937_64 rng(654);
     auto coord = [&]() -> Coord {
         switch (rng() % 5) {
@@ -218,7 +218,81 @@ void clustered_check() {
     }
 }
 
+template<class Coord>
+inline void rank_paths() {
+    mt19937 rng(734572);
+    for (int n : {127, 128, 129, 1023, 1024, 1025, 2016, 2048, 2145}) {
+        for (int shape = 0; shape < 7; ++shape) {
+            FenwickTree2D<Weight, Coord> fw;
+            vector<pair<Coord, Coord>> p;
+            vector<Weight> w(n * 3 / 4);
+            for (int i = 0; i < n; ++i) {
+                int x = i - n / 2, y = x;
+                if (shape == 1) y = -x;
+                if (shape == 2) x = i / 32 - 32, y = i % 32 - 16;
+                if (shape == 3) x = i % 33, y = i % 65;
+                if (shape == 4) y = i % 7;
+                if (shape == 5) x = i % 7;
+                if (shape == 6) x = (i / 3) % 67, y = (i / 3) % 31;
+                p.emplace_back(x, y);
+            }
+            if (shape >= 3) shuffle(p.begin(), p.end(), rng);
+            for (auto &v : w) v = Weight(int(rng() % 2001) - 1000);
+            for (int i = 0; i < n; ++i) {
+                int id = fw.add_point(p[i].first, p[i].second);
+                assert(id == i);
+            }
+            fw.build(w);
+            assert(fw.points == p);
+            w.resize(n);
+            auto test = [&](const auto &tree) {
+                for (int it = 0; it < 90; ++it) {
+                    auto [l, d] = p[rng() % n];
+                    auto [r, u] = p[rng() % n];
+                    if (r < l) swap(l, r);
+                    if (u < d) swap(u, d);
+                    long long prefix = 0, area = 0;
+                    for (int i = 0; i < n; ++i) {
+                        auto [x, y] = p[i];
+                        if (x < r && y < u) {
+                            prefix += w[i].value;
+                            if (l <= x && d <= y) area += w[i].value;
+                        }
+                    }
+                    assert(tree.sum(r, u).value == prefix);
+                    assert(tree.sum(l, d, r, u).value == area);
+                }
+            };
+            test(fw);
+            for (int i = 0; i < n; ++i) {
+                fw.add(p[i].first, p[i].second, Weight(i));
+                w[i] += Weight(i);
+            }
+            fw.prepare_updates();
+            auto copy = fw;
+            test(copy);
+            for (int i = 0; i < n; ++i) {
+                copy.add(i, Weight(-2 * i));
+                w[i] += Weight(-2 * i);
+            }
+            test(copy);
+        }
+    }
+}
+
+struct Coordinate {
+    int v;
+    Coordinate(int x) : v(x) {}
+    bool operator<(Coordinate b) const { return v < b.v; }
+    bool operator<=(Coordinate b) const { return v <= b.v; }
+    bool operator==(Coordinate b) const { return v == b.v; }
+    bool operator!=(Coordinate b) const { return v != b.v; }
+};
+
 int main() {
+    rank_paths<Coordinate>();
+    rank_paths<int>();
+    rank_paths<short>();
     wide_coordinate_check();
     clustered_check<long long>();
     clustered_check<unsigned long long>();

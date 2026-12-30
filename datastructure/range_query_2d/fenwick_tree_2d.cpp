@@ -1,151 +1,226 @@
 #ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_RANGE_QUERY_2D_FENWICK_TREE_2D_CPP
 #define FIRIEXP_LIBRARY_DATASTRUCTURE_RANGE_QUERY_2D_FENWICK_TREE_2D_CPP
 
+#include "../../util/internal/simd.cpp"
+
 using std::vector;
+
+#if FIRIEXP_HAS_X86_SIMD
+#define FIRIEXP_FEN2_FN __attribute__((always_inline))
+#else
+#define FIRIEXP_FEN2_FN
+#endif
 
 template<class T, class Coord = int>
 struct FenwickTree2D {
     vector<std::pair<Coord, Coord>> points;
 
     int add_point(Coord x, Coord y) {
-        assert(!built);
+        assert(!built && points.size() < std::size_t(std::numeric_limits<int>::max()));
         points.push_back({x, y});
         return (int)points.size() - 1;
     }
 
 private:
     using U = unsigned long long;
+    static_assert(std::numeric_limits<unsigned>::digits >= 32);
 
-    template<class Key>
-    static constexpr bool indexed = std::is_integral_v<Key> && sizeof(Key) <= sizeof(U);
+    inline static constexpr bool indexed = std::is_integral_v<Coord> && std::numeric_limits<Coord>::is_bounded &&
+                                           sizeof(Coord) <= sizeof(U) && std::numeric_limits<unsigned char>::digits == 8;
 
-    template<class Key>
     struct Index {
-        std::size_t base = 0, bucket = 0;
-        int size = 0, shift = 0;
-        std::conditional_t<indexed<Key>, Key, int> low{}, high{};
+        vector<Coord> keys;
+        vector<int> bucket;
+        int shift = 0;
+
+        void build() {
+            if constexpr (indexed) {
+                U low = keys.front(), span = U(keys.back()) - low;
+                if (span == keys.size() - 1) return;
+                if (span >= 4ULL * keys.size()) {
+                    while ((span >> shift) >= keys.size()) ++shift;
+                }
+                bucket.resize((span >> shift) + 2);
+                for (Coord x : keys) ++bucket[((U(x) - low) >> shift) + 1];
+                for (std::size_t i = 1; i < bucket.size(); ++i) bucket[i] += bucket[i - 1];
+            }
+        }
+
+        int rank(Coord x) const {
+            int l = 0, r = keys.size();
+            if (!r || !(keys.front() < x)) return 0;
+            if (keys.back() < x) return r;
+            if constexpr (indexed) {
+                U k = U(x) - U(keys.front());
+                if (!shift) return bucket.empty() ? int(k) : bucket[k];
+                k >>= shift;
+                l = bucket[k];
+                r = bucket[k + 1];
+            }
+            int len = r - l;
+            if (!len) return l;
+            while (len > 1) {
+                int half = len / 2;
+                l += keys[l + half - 1] < x ? half : 0;
+                len -= half;
+            }
+            return l + (keys[l] < x);
+        }
     };
 
-    using Row = Index<int>;
+    struct Row {
+        std::size_t base;
+        unsigned first;
+        unsigned size : std::numeric_limits<int>::digits, linear : 1;
+    };
 
-    template<class X>
+    struct Block {
+        int before[2];
+        unsigned bits[2];
+
+        FIRIEXP_FEN2_FN int rank(int side, int i) const {
+            unsigned mask = bits[side] & ((1U << (i & 31)) - 1);
+            mask -= (mask >> 1) & 0x55555555U;
+            mask = (mask & 0x33333333U) + ((mask >> 2) & 0x33333333U);
+            return before[side] + (((mask + (mask >> 4)) & 0x0f0f0f0fU) * 0x01010101U >> 24 & 255);
+        }
+    };
+
     struct Entry {
-        X first;
-        Coord second;
+        Coord first, second;
         T w;
     };
 
     vector<Row> rows;
-    vector<Coord> coords;
-    Index<Coord> x_index, y_index;
-    vector<int> keys;
-    vector<int> bucket_start, updates;
+    Index xs, ys;
+    vector<Block> blocks;
+    int width = 0, top = 0;
+    vector<int> updates;
     vector<T> bit;
-    vector<int> path;
-    vector<std::size_t> large_offsets;
+    vector<std::size_t> path;
     std::size_t update_capacity = 0;
-    bool built = false;
+    bool built = false, transposed = false;
 
-    template<class Key>
-    void build_index(Index<Key>& row, const vector<Key>& v) {
-        if constexpr (indexed<Key>) {
-            int n = row.size;
-            auto first = v.begin() + row.base;
-            row.low = *first;
-            row.high = first[n - 1];
-            if (n == 1) return;
-            if (bucket_start.empty()) {
-                bucket_start.reserve(keys.size() + coords.size() + rows.size() + 1);
+    bool use_y() const {
+        constexpr int k = 128;
+        if (points.size() < k) return false;
+        vector<Coord> v;
+        v.reserve(k);
+        auto size = [&](bool y) {
+            v.clear();
+            for (int i = 0; i < k; ++i) {
+                const auto &p = points[i * (points.size() / k)];
+                v.push_back(y ? p.second : p.first);
             }
-            row.bucket = bucket_start.size();
-            U span = U(row.high) - U(row.low);
-            while ((span >> row.shift) >= U(n)) ++row.shift;
-            std::size_t groups = (span >> row.shift) + 1;
-            bucket_start.resize(bucket_start.size() + groups + 1);
-            int* offsets = bucket_start.data() + row.bucket;
-            for (int i = 0; i < n; ++i) ++offsets[((U(first[i]) - U(row.low)) >> row.shift) + 1];
-            for (std::size_t i = 1; i <= groups; ++i) offsets[i] += offsets[i - 1];
-        }
-    }
-
-    template<class Key>
-    int rank(const Index<Key>& row, const vector<Key>& v, Key x) const {
-        int l = 0, r = row.size;
-        if (!r) return 0;
-        auto first = v.begin() + row.base;
-        if constexpr (indexed<Key>) {
-            if (x <= row.low) return 0;
-            if (row.high < x) return r;
-            auto bucket = row.bucket + ((U(x) - U(row.low)) >> row.shift);
-            l = bucket_start[bucket];
-            r = bucket_start[bucket + 1];
-        }
-        return (int)(std::lower_bound(first + l, first + r, x) - first);
-    }
-
-    int x_rank(Coord x) const { return rank(x_index, coords, x); }
-    int y_rank(Coord y) const { return rank(y_index, coords, y); }
-    int rank(int id, int y) const { return rank(rows[id], keys, y); }
-
-    template<bool Weighted, bool ByPair, class P>
-    static int merge_unique(vector<P>& a, const vector<P>& b, int i, int p, int j, int q, int* alias = nullptr) {
-        auto less = [](const P& x, const P& y) {
-            if constexpr (ByPair) {
-                if (x.first != y.first) return x.first < y.first;
-            }
-            return x.second < y.second;
+            std::sort(v.begin(), v.end());
+            return std::unique(v.begin(), v.end()) - v.begin();
         };
-        int h = i;
-        while (i < p && j < q) {
-            if (less(b[i], b[j])) a[h] = b[i++];
-            else if (less(b[j], b[i])) a[h] = b[j++];
-            else {
-                a[h] = b[i++];
-                if constexpr (Weighted) a[h].w += b[j].w;
-                if constexpr (!ByPair) alias[b[j].first] = -1 - a[h].first;
-                ++j;
+        int x = size(false);
+        return size(true) < x;
+    }
+
+    template<bool ByPair, class P>
+    int merge_unique(vector<P>& a, const vector<P>& b, int l, int p, int m, int q) {
+        auto less = [](const P& x, const P& y) {
+            return ByPair && x.first != y.first ? x.first < y.first : x.second < y.second;
+        };
+        int h = l, i = l, j = m;
+        while (true) {
+            if (!ByPair && !((h - l) & 31)) blocks.push_back({{i - l, j - m}, {}});
+            if (i == p && j == q) return h;
+            bool left = j == q || (i < p && !less(b[j], b[i]));
+            bool right = i == p || (j < q && !less(b[i], b[j]));
+            a[h] = left ? b[i] : b[j];
+            if constexpr (std::is_same_v<P, Entry>) {
+                if (left && right) a[h].w += b[j].w;
             }
+            if constexpr (!ByPair) {
+                blocks.back().bits[0] |= unsigned(left) << ((h - l) & 31);
+                blocks.back().bits[1] |= unsigned(right) << ((h - l) & 31);
+            }
+            i += left;
+            j += right;
             ++h;
         }
-        while (i < p) a[h++] = b[i++];
-        while (j < q) a[h++] = b[j++];
-        return h;
     }
 
-    template<bool Weighted, class P>
-    static int sort_points(int l, int r, vector<P>& a, vector<P>& b) {
+    template<class P>
+    int sort_points(int l, int r, vector<P>& a, vector<P>& b) {
         if (r - l == 1) return r;
-        int m = l + (r - l) / 2;
-        int p = sort_points<Weighted>(l, m, b, a);
-        int q = sort_points<Weighted>(m, r, b, a);
-        return merge_unique<Weighted, true>(a, b, l, p, m, q);
+        int mid = l + (r - l) / 2;
+        int p = sort_points(l, mid, b, a);
+        int q = sort_points(mid, r, b, a);
+        return merge_unique<true>(a, b, l, p, mid, q);
     }
 
-    template<bool Weighted, class P>
-    int merge_rows(int l, int r, vector<P>& a, vector<P>& b, const int* start, int* alias) {
+    template<class P>
+    int order(vector<P>& a, vector<P>& b) {
+        if (!indexed || a.size() < 1024) return sort_points(0, int(a.size()), a, b);
+        if constexpr (indexed) {
+            for (int k = 0; k < 2 * int(sizeof(Coord)); ++k) {
+                auto digit = [&](const P& p) {
+                    U x = k < int(sizeof(Coord)) ? p.second : p.first;
+                    return ((x - U(std::numeric_limits<Coord>::lowest())) >> (8 * (k % sizeof(Coord)))) & 255;
+                };
+                int pos[257]{};
+                for (const auto &p : a) ++pos[digit(p) + 1];
+                if (pos[digit(a[0]) + 1] == int(a.size())) continue;
+                for (int i = 1; i < 256; ++i) pos[i] += pos[i - 1];
+                for (const auto &p : a) b[pos[digit(p)]++] = p;
+                a.swap(b);
+            }
+        }
+        int count = 0;
+        for (const auto &p : a) {
+            if (count && a[count - 1].first == p.first && a[count - 1].second == p.second) {
+                if constexpr (std::is_same_v<P, Entry>) a[count - 1].w += p.w;
+            } else a[count++] = p;
+        }
+        return count;
+    }
+
+    template<class P>
+    int merge_rows(int l, int r, vector<P>& a, vector<P>& b, const int* start) {
         int h = start[r];
         if (r - l > 1) {
             int d = 1;
             while (d < (r - l) - d) d *= 2;
             int m = l + d;
-            int p = merge_rows<Weighted>(l, m, b, a, start, alias);
-            int q = merge_rows<Weighted>(m, r, b, a, start, alias);
-            h = merge_unique<Weighted, false>(a, b, start[l], p, start[m], q, alias);
-        }
-        if (l == (r & (r - 1))) {
-            auto base = keys.size();
-            for (int i = start[l]; i < h; ++i) {
-                keys.push_back(a[i].first);
-                if constexpr (Weighted) bit.push_back(a[i].w);
-            }
-            if constexpr (Weighted) {
-                for (int k = 0; k < h - start[l]; ++k) {
-                    int j = k | (k + 1);
-                    if (j < h - start[l]) bit[base + j] += bit[base + k];
+            int p = merge_rows(l, m, b, a, start);
+            int q = merge_rows(m, r, b, a, start);
+            auto &row = rows[m];
+            int x = start[l], y = start[m];
+            if (b[p - 1].second < b[y].second || b[q - 1].second < b[x].second) {
+                row.linear = true;
+                int offset = b[p - 1].second < b[y].second ? 0 : q - y;
+                row.first = offset;
+                std::copy(b.begin() + x, b.begin() + p, a.begin() + x + offset);
+                std::copy(b.begin() + y, b.begin() + q, a.begin() + (offset ? x : p));
+                h = p + (q - y);
+            } else {
+                assert(blocks.size() < ~0U);
+                row.first = blocks.size();
+                h = merge_unique<false>(a, b, x, p, y, q);
+                if (h == p && h - x == q - y) {
+                    blocks.resize(row.first);
+                    row.linear = true;
+                    row.first = ~0U;
                 }
             }
+        }
+        if (l == (r & (r - 1))) {
+            auto base = update_capacity;
             rows[r].base = base;
-            rows[r].size = h - start[l];
+            int count = h - start[l];
+            rows[r].size = count;
+            update_capacity += count;
+            if constexpr (std::is_same_v<P, Entry>) {
+                for (int i = start[l]; i < h; ++i) bit.push_back(a[i].w);
+                for (int k = 0; k < count; ++k) {
+                    int j = k | (k + 1);
+                    if (j < count) bit[base + j] += bit[base + k];
+                }
+            }
         }
         return h;
     }
@@ -154,7 +229,7 @@ private:
     void build_impl(const vector<T>& w) {
         assert(!built && w.size() <= points.size());
         built = true;
-        using Point = std::conditional_t<Weighted, Entry<Coord>, std::pair<Coord, Coord>>;
+        using Point = std::conditional_t<Weighted, Entry, std::pair<Coord, Coord>>;
         vector<Point> a;
         if constexpr (Weighted) {
             a.reserve(points.size());
@@ -163,70 +238,133 @@ private:
                 a.push_back({x, y, i < (int)w.size() ? w[i] : T(0)});
             }
         } else a = points;
-        if (a.empty()) {
-            rows.resize(1);
-            return;
-        }
+        if (a.empty()) return;
+        transposed = use_y();
+        if (transposed) for (auto &point : a) std::swap(point.first, point.second);
         auto b = a;
-        int n = sort_points<Weighted>(0, (int)a.size(), a, b);
-        using Ranked = std::conditional_t<Weighted, Entry<int>, std::pair<int, Coord>>;
-        vector<Ranked> order, tmp;
-        if constexpr (std::is_same_v<Point, Ranked>) {
-            b.clear();
-            order.swap(b);
-        }
-        vector<int> work(2 * std::size_t(n) + 1);
-        int* start = work.data();
-        int* alias = start + n + 1;
-        int m = 0;
-        order.reserve(n);
-        coords.reserve(2 * std::size_t(n));
+        int n = order(a, b);
+        vector<int> start;
+        start.reserve(std::size_t(n) + 1);
+        xs.keys.reserve(n);
         for (int i = 0; i < n; ++i) {
-            if (coords.empty() || coords.back() != a[i].first) {
-                start[m++] = i;
-                coords.push_back(a[i].first);
+            if (xs.keys.empty() || xs.keys.back() != a[i].first) {
+                start.push_back(i);
+                xs.keys.push_back(a[i].first);
             }
-            if constexpr (Weighted) order.push_back({i, a[i].second, a[i].w});
-            else order.emplace_back(i, a[i].second);
         }
-        start[m] = n;
-        if constexpr (std::is_same_v<Point, Ranked>) tmp.swap(a);
-        vector<Point>().swap(a);
+        width = start.size();
+        start.push_back(n);
+        rows.resize(start.size());
+        top = 1;
+        int height = 1;
+        while (top <= width / 2) top *= 2, ++height;
+        std::size_t capacity = 0;
+        for (std::size_t i = 1; i < rows.size(); ++i) capacity += start[i] - start[i & (i - 1)];
+        if constexpr (Weighted) bit.reserve(capacity);
+        blocks.reserve(width + U(n) * height / 32);
+        std::copy_n(a.begin(), n, b.begin());
+        int size = merge_rows(0, width, a, b, start.data());
         vector<Point>().swap(b);
-        tmp = order;
-        rows.resize(std::size_t(m) + 1);
-        for (std::size_t i = 1; i < rows.size(); ++i) update_capacity += start[i] - start[i & (i - 1)];
-        keys.reserve(update_capacity);
-        if constexpr (Weighted) bit.reserve(update_capacity);
-        int size = merge_rows<Weighted>(0, m, order, tmp, start, alias);
-        for (int i = 0; i < size; ++i) {
-            alias[order[i].first] = i;
-            coords.push_back(order[i].second);
-        }
-        for (int i = 0; i < n; ++i) if (alias[i] < 0) alias[i] = alias[-1 - alias[i]];
-        for (int& k : keys) k = alias[k];
-        x_index.size = m;
-        y_index.base = m;
-        y_index.size = size;
-        build_index(x_index, coords);
-        build_index(y_index, coords);
-        for (int i = 0; i < m; ++i) build_index(rows[i + 1], keys);
-        if constexpr (!Weighted) bit.resize(keys.size(), T(0));
-        update_capacity += n;
+        ys.keys.reserve(size);
+        for (int i = 0; i < size; ++i) ys.keys.push_back(a[i].second);
+        vector<Point>().swap(a);
+        xs.build();
+        ys.build();
+        if constexpr (!Weighted) bit.resize(update_capacity, T(0));
+        update_capacity = capacity + n;
     }
 
     void increment(const Row& row, int i, const T& w) {
         T* p = bit.data() + row.base;
-        for (; i < row.size; i |= i + 1) p[i] += w;
+        for (; i < int(row.size); i |= i + 1) p[i] += w;
     }
 
-    T range(int i, int l, int r) const {
+    T range(int i, int d, int u) const {
         auto base = rows[i].base;
-        int d = rank(i, l), u = rank(i, r);
-        T pos = 0, neg = 0;
+        T pos(0), neg(0);
         for (; u > d; u -= u & -u) pos += bit[base + u - 1];
         for (; d > u; d -= d & -d) neg += bit[base + d - 1];
         return pos - neg;
+    }
+
+    FIRIEXP_FEN2_FN int project(int i, int side, int y) const {
+        const auto &row = rows[i];
+        if (!row.linear) return blocks[row.first + (y >> 5)].rank(side, y);
+        if (row.first == ~0U) return y;
+        int k = std::clamp(y - int(row.first), 0, int(row.size));
+        return side ? y - k : k;
+    }
+
+    FIRIEXP_FEN2_FN void visit(int x, int y, T w) {
+        for (int step = top; step; step >>= 1) {
+            int i = (unsigned(x) & (-2U * step)) + step;
+            if (i > width) continue;
+            int side = x >= i;
+            if (i < width) {
+                int k = project(i, side, y);
+                assert(project(i, side, y + 1) == k + 1);
+                y = k;
+            }
+            if (!side) increment(rows[i], y, w);
+        }
+    }
+
+    template<bool Full>
+    FIRIEXP_FEN2_FN T prefix(int x, int d, int u, int step) const {
+        T result(0);
+        if (!(x & (2U * step - 1))) return result;
+        for (; step && d != u; step >>= 1) {
+            int i = (unsigned(x) & (-2U * step)) + step;
+            if (i == x && i == width) {
+                result += range(i, d, u);
+                break;
+            }
+            if (i >= width) continue;
+            int l = Full ? 0 : project(i, 0, d), r = project(i, 0, u);
+            if (x > i) {
+                if constexpr (!Full) d = project(i, 1, d);
+                u = project(i, 1, u);
+            }
+            if (x < i) d = l, u = r;
+            else {
+                result += range(i, l, r);
+                if (x == i) break;
+            }
+        }
+        return result;
+    }
+
+    template<bool Full>
+    FIRIEXP_FEN2_FN T rectangle(int a, int b, int d, int u) const {
+        int step = top;
+        if constexpr (Full) return prefix<true>(b, 0, u, step);
+        while (!((a ^ b) & step)) {
+            int i = (unsigned(a) & (-2U * step)) + step;
+            if (i < width) {
+                d = project(i, a >= i, d);
+                u = project(i, a >= i, u);
+                if (d == u) return T(0);
+            }
+            step >>= 1;
+        }
+        return prefix<false>(b, d, u, step) - prefix<false>(a, d, u, step);
+    }
+
+#if FIRIEXP_HAS_X86_SIMD
+    __attribute__((target("popcnt")))
+    void visit_fast(int x, int y, T w) { visit(x, y, w); }
+
+    template<bool Full>
+    __attribute__((target("popcnt")))
+    T query_fast(int a, int b, int d, int u) const { return rectangle<Full>(a, b, d, u); }
+#endif
+
+    template<bool Full>
+    T query(int a, int b, int d, int u) const {
+#if FIRIEXP_HAS_X86_SIMD
+        if (FIRIEXP_SIMD_HAS_POPCNT()) return query_fast<Full>(a, b, d, u);
+#endif
+        return rectangle<Full>(a, b, d, u);
     }
 
 public:
@@ -239,36 +377,33 @@ public:
 
     void prepare_updates() {
         assert(built && path.empty());
-        vector<int> head(y_index.size, -1);
+        vector<int> head(ys.keys.size());
         path.resize(points.size());
         for (int id = 0; id < (int)points.size(); ++id) {
-            int yi = y_rank(points[id].second);
+            int yi = ys.rank(transposed ? points[id].first : points[id].second);
             path[id] = head[yi];
-            head[yi] = id;
+            head[yi] = id + 1;
         }
-        vector<int> cursor(rows.size(), -1), last(rows.size(), -1);
+        struct Cursor { int id = -1, y = -1, k = -1; };
+        vector<Cursor> cursor(rows.size());
         updates.reserve(update_capacity);
-        for (int yi = 0; yi < y_index.size; ++yi) {
-            for (int id = head[yi], next; id >= 0; id = next) {
-                next = path[id];
-                int row = x_rank(points[id].first) + 1;
-                if (last[row] >= 0 && points[last[row]].second == coords[y_index.base + yi]) {
-                    path[id] = path[last[row]];
+        for (int yi = 0; yi < int(ys.keys.size()); ++yi) {
+            for (int j = head[yi]; j; ) {
+                int id = j - 1;
+                j = path[id];
+                int row = xs.rank(transposed ? points[id].second : points[id].first) + 1;
+                int &last = cursor[row].id;
+                if (last >= 0 && (transposed ? points[last].first : points[last].second) == ys.keys[yi]) {
+                    path[id] = path[last];
                     continue;
                 }
-                last[row] = id;
-                if (updates.size() <= std::numeric_limits<int>::max()) {
-                    path[id] = (int)updates.size();
-                } else {
-                    path[id] = -1 - (int)large_offsets.size();
-                    large_offsets.push_back(updates.size());
-                }
+                last = id;
+                path[id] = updates.size();
                 updates.push_back(row);
                 for (unsigned i = row; i < rows.size(); i += i & -i) {
-                    int& k = cursor[i];
-                    if (k < 0 || keys[rows[i].base + k] != yi) ++k;
-                    assert(k < rows[i].size && keys[rows[i].base + k] == yi);
-                    updates.push_back(k);
+                    auto &c = cursor[i];
+                    if (c.y != yi) c.y = yi, ++c.k;
+                    updates.push_back(c.k);
                 }
             }
         }
@@ -276,46 +411,42 @@ public:
 
     void add(int id, T w) {
         assert(0 <= id && id < (int)path.size());
-        int p = path[id];
-        std::size_t offset = p < 0 ? large_offsets[-1 - p] : p;
+        auto offset = path[id];
         int row = updates[offset++];
         for (unsigned i = row; i < rows.size(); i += i & -i) increment(rows[i], updates[offset++], w);
     }
 
     void add(Coord x, Coord y, T w) {
         assert(built);
-        int xi = x_rank(x);
-        assert(xi < x_index.size && coords[xi] == x);
-        int yi = y_rank(y);
-        assert(yi < y_index.size && coords[y_index.base + yi] == y);
-        for (unsigned i = unsigned(xi) + 1; i < rows.size(); i += i & -i) {
-            int k = rank(i, yi);
-            assert(k < rows[i].size && keys[rows[i].base + k] == yi);
-            increment(rows[i], k, w);
-        }
+        if (transposed) std::swap(x, y);
+        int xi = xs.rank(x);
+        assert(xi < width && xs.keys[xi] == x);
+        int yi = ys.rank(y);
+        assert(yi < int(ys.keys.size()) && ys.keys[yi] == y);
+#if FIRIEXP_HAS_X86_SIMD
+        if (FIRIEXP_SIMD_HAS_POPCNT()) return visit_fast(xi, yi, w);
+#endif
+        visit(xi, yi, w);
     }
 
     T sum(Coord x, Coord y) const {
         assert(built);
-        T ans = 0;
-        int yi = y_rank(y);
-        for (int i = x_rank(x); i > 0; i -= i & -i) {
-            for (int j = rank(i, yi); j > 0; j -= j & -j) ans += bit[rows[i].base + j - 1];
-        }
-        return ans;
+        if (transposed) std::swap(x, y);
+        return query<true>(0, xs.rank(x), 0, ys.rank(y));
     }
 
     T sum(Coord l, Coord d, Coord r, Coord u) const {
         assert(built && l <= r && d <= u);
         if (l == r || d == u) return T(0);
-        int a = x_rank(l), b = x_rank(r);
-        T pos = 0, neg = 0;
-        int di = y_rank(d), ui = y_rank(u);
-        for (; b > a; b -= b & -b) pos += range(b, di, ui);
-        for (; a > b; a -= a & -a) neg += range(a, di, ui);
-        return pos - neg;
+        if (transposed) std::swap(l, d), std::swap(r, u);
+        int a = xs.rank(l), b = xs.rank(r);
+        int di = ys.rank(d), ui = ys.rank(u);
+        if (a == b || di == ui) return T(0);
+        return query<false>(a, b, di, ui);
     }
 };
+
+#undef FIRIEXP_FEN2_FN
 
 /**
  * @brief 2次元Fenwick Tree(2D BIT)
