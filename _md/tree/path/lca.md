@@ -4,10 +4,10 @@ documentation_of: //tree/path/lca.cpp
 ---
 
 ## 説明
-重みなし木の2頂点の最近共通祖先と距離を求める。
+根を指定した重みなし木で、2 頂点の最近共通祖先と距離を求める。
 
 ## できること
-頂点数を $N$ とする。Euler Tour の頂点列の長さ $2N-1$ が `int` に収まる必要がある。
+頂点数を $N$ とする。空でない木では、Euler Tour の頂点列の長さ $2N-1$ が `int` に収まる範囲で使う。
 
 - `LCA tree(n)`
   頂点数 `n` で初期化する。`add_edge` で辺を追加してから `build` を呼ぶ。$O(N)$
@@ -22,21 +22,22 @@ documentation_of: //tree/path/lca.cpp
 - `int lca(int u, int v) const`
   `u` と `v` の最近共通祖先を返す。$O(1)$
 - `int dist(int u, int v) const`
-  `u` と `v` の距離 (経路に存在する辺の個数) を返す。$O(1)$
+  `u` と `v` を結ぶパスの辺数を返す。$O(1)$
 
 ## 使い方
-隣接リストを参照する場合は呼び出し側で保持する。従来の公開メンバ `G` は廃止した。
+構築後も隣接リストを参照する場合は、呼び出し側で保持する。従来の公開メンバ `G` は廃止した。
 `eulertour` を単独で呼んだ後は、`lca` や `dist` を使う前に `build` を呼ぶ。
 
 ```cpp
 vector<vector<int>> graph = { {1}, {0, 2, 3}, {1}, {1} };
 LCA tree(graph);
 int w = tree.lca(2, 3);  // 1
-int d = tree.dist(2, 3); // 2
+int d = tree.dist(2, 3);  // 2
 ```
 
 木のパスクエリ・動的木との使い分けは[木のパス・LCA・UnionFind の選び方](../../guides/tree_and_unionfind_guide.html)を参照。
 
 ## 実装上の補足
-隣接先を CSR に格納し、DFS で親の初出位置を行きがけ順に並べる。
-最近共通祖先の検索には `StaticRangeMinimum<int>` を使う。
+隣接リストを CSR 形式で格納する。反復 DFS では `vs` の先頭から頂点列を書き込み、末尾側をスタックとして使う。
+`build` では根以外の各頂点について、親の初出位置を行きがけ順に並べる。
+この列の区間最小値を `StaticRangeMinimum<int>` で求め、対応する `vs` の頂点を返す。

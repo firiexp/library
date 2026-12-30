@@ -34,38 +34,41 @@ class LCA {
         }
         preorder.clear();
         vector<int> parents;
+        int count = 0;
         if (prepare) {
-            parents.reserve(n - 1);
+            parents.resize(n - 1);
             preorder.resize(n);
             preorder[root] = 0;
         }
-        vs.reserve(2 * size_t(n) - 1);
-        fill(id.begin(), id.end(), -1);
-        id[root] = depth[root] = 0;
-        vs.push_back(root);
-        vector<pair<int, int>> stack;
-        stack.reserve(n);
-        stack.emplace_back(root, g.start[root]);
-        while (!stack.empty()) {
-            auto& [v, next] = stack.back();
-            if (next == g.start[v + 1]) {
-                stack.pop_back();
-                if (!stack.empty()) vs.push_back(stack.back().first);
+        vs.resize(2 * size_t(n) - 1);
+        int last = vs.size(), head = 0, top = last;
+        vs[--top] = root;
+        int level = 0;
+        while (top < last) {
+            int v = vs[top++];
+            if (v < 0) {
+                --level;
+                vs[head++] = -1 - v;
                 continue;
             }
-            int u = g.elist[next++];
-            assert(0 <= u && u < n);
-            if (id[u] != -1) continue;
-            if (prepare) {
-                parents.push_back(id[v]);
-                preorder[u] = parents.size();
+            int p = head ? vs[head - 1] : -1;
+            if (prepare && head) {
+                parents[count++] = id[p];
+                preorder[v] = count;
             }
-            id[u] = vs.size();
-            depth[u] = depth[v] + 1;
-            vs.push_back(u);
-            stack.emplace_back(u, g.start[u]);
+            id[v] = head;
+            depth[v] = level++;
+            vs[head++] = v;
+            for (int j = g.start[v + 1]; j > g.start[v];) {
+                int u = g.elist[--j];
+                assert(0 <= u && u < n);
+                if (u == p) continue;
+                assert(top - head >= 2);
+                vs[--top] = -1 - v;
+                vs[--top] = u;
+            }
         }
-        assert(vs.size() == 2 * size_t(n) - 1);
+        assert(head == last);
         if (prepare) table.build(std::move(parents));
     }
 
@@ -103,8 +106,8 @@ public:
         if (u == v) return u;
         assert(!preorder.empty());
         int a = preorder[u], b = preorder[v];
-        if (a > b) swap(a, b);
-        return vs[table.query(a, b)];
+        int left = min(a, b);
+        return vs[table.query(left, left + abs(a - b))];
     }
 
     int dist(int u, int v) const {
