@@ -9,6 +9,7 @@ inline constexpr int MOD = 998244353;
 
 #include "../fps/core/fft.cpp"
 #include "../fps/core/ntt.cpp"
+#include "../math/convolution/bounded_convolution.cpp"
 
 template<class P>
 inline void check_quotients() {
@@ -38,24 +39,29 @@ inline void check_quotients() {
 }
 
 inline void check_garner() {
-    namespace A = ArbitraryConvolution;
-    constexpr unsigned mod = 1U << 31;
+    namespace D = ArbitraryConvolution::mod_detail;
 #ifdef __SIZEOF_INT128__
+    constexpr unsigned mod = 1U << 31;
     using Wide = unsigned __int128;
-    constexpr int base = min({A::NTT1::max_base, A::NTT2::max_base, A::NTT3::max_base});
+    constexpr int base = min({D::A::max_base, D::B::max_base, D::C::max_base});
     constexpr Wide bound = (Wide(1) << (base - 1)) * (mod - 1) * (mod - 1);
-    constexpr Wide product = Wide(A::NTT1::MODV) * A::NTT2::MODV * A::NTT3::MODV;
+    constexpr Wide product = Wide(D::p) * D::q * D::r;
     static_assert(bound < product);
-    const Wide values[] = {0, 1, numeric_limits<ull>::max(), bound, product - 1};
+    const Wide values[] = {0, 1, D::p - 1, D::p, D::p * D::q - 1, D::p * D::q,
+                           numeric_limits<ull>::max(), bound, product - 1};
 #else
     using Wide = ull;
     const Wide values[] = {0, 1, numeric_limits<ull>::max()};
 #endif
     for (Wide x : values) {
-        unsigned a = x % A::NTT1::MODV, b = x % A::NTT2::MODV, c = x % A::NTT3::MODV;
-        assert(A::internal::combine_mod<mod>(a, b, c) == x % mod);
-        assert(A::internal::combine_mod<1>(a, b, c) == 0);
-        if (x <= numeric_limits<ull>::max()) assert(A::internal::combine_u64(a, b, c) == x);
+        ull a = x % D::p, b = x % D::q, c = x % D::r;
+        for (int n : {1, 512, 1 << 24}) {
+            D::Restore crt(n);
+            ull i = a * n % D::p, j = b * n % D::q, k = c * n % D::r;
+            assert(crt.get<3>(i, j, k) == x % MOD);
+            if (x < D::p * D::q) assert(crt.get<2>(i, j) == x % MOD);
+            if (x < D::p) assert(crt.get<1>(i) == x % MOD);
+        }
     }
 }
 
@@ -137,9 +143,12 @@ int main() {
     mt19937 transform_rng(696);
     check_transform(ntt, transform_rng);
     check_blocks(transform_rng);
-    check_transform(ArbitraryConvolution::internal::ntt1(), transform_rng);
-    check_transform(ArbitraryConvolution::internal::ntt2(), transform_rng);
-    check_transform(ArbitraryConvolution::internal::ntt3(), transform_rng);
+    check_transform(ArbitraryConvolution::mod_detail::A{}, transform_rng);
+    check_transform(ArbitraryConvolution::mod_detail::B{}, transform_rng);
+    check_transform(ArbitraryConvolution::mod_detail::C{}, transform_rng);
+    check_transform(ArbitraryConvolution::NTT<167772161, 3>(), transform_rng);
+    check_transform(ArbitraryConvolution::NTT<469762049, 3>(), transform_rng);
+    check_transform(ArbitraryConvolution::NTT<754974721, 11>(), transform_rng);
     check_transform(BoundedConvolution::internal::ntt2(), transform_rng);
     check_transform(ArbitraryConvolution::NTT<3, 2>(), transform_rng);
     check_transform(ArbitraryConvolution::NTT<17, 3>(), transform_rng);

@@ -5,27 +5,23 @@ using namespace std;
 using ll = long long;
 using uint = unsigned int;
 using ull = unsigned long long;
-constexpr int MOD = 1000000007;
+inline constexpr int MOD = 1000000007;
 
 #include "../util/basic/fastio.cpp"
 #include "../fps/core/fft.cpp"
 
 using mint = ArbitraryModPoly::mint;
 
-vector<uint> naive(const vector<uint> &a, const vector<uint> &b) {
+inline vector<uint> naive(const vector<uint> &a, const vector<uint> &b) {
     if (a.empty() || b.empty()) return {};
     vector<uint> result(a.size() + b.size() - 1);
-    for (size_t k = 0; k < result.size(); ++k) {
-        __uint128_t sum = 0;
-        for (size_t i = 0; i < a.size(); ++i) {
-            if (i <= k && k - i < b.size()) sum += (__uint128_t)a[i] * b[k - i];
-        }
-        result[k] = sum % MOD;
-    }
+    for (size_t i = 0; i < a.size(); ++i)
+        for (size_t j = 0; j < b.size(); ++j)
+            result[i + j] = (result[i + j] + ull(a[i]) * b[j]) % MOD;
     return result;
 }
 
-void check(const vector<uint> &a, const vector<uint> &b) {
+inline void check(const vector<uint> &a, const vector<uint> &b) {
     auto expected = naive(a, b);
     assert(ArbitraryConvolution::convolution_mod(a, b) == expected);
     assert(ArbitraryConvolution::convolution_mod(b, a) == expected);
@@ -43,7 +39,7 @@ void check(const vector<uint> &a, const vector<uint> &b) {
     assert(q.v == original_q);
 }
 
-void self_check() {
+inline void self_check() {
     mt19937 rng(216);
     auto random_vector = [&](int n) {
         vector<uint> values(n);
@@ -52,7 +48,7 @@ void self_check() {
     };
     for (int n = 0; n <= 20; ++n)
         for (int m = 0; m <= 20; ++m) check(random_vector(n), random_vector(m));
-    for (int n : {1, 2, 127, 128, 129, 255, 256, 257, 511, 512, 513}) {
+    for (int n : {1, 2, 47, 48, 49, 63, 64, 65, 127, 128, 129, 255, 256, 257, 511, 512, 513}) {
         auto a = random_vector(n);
         auto expected = naive(a, a);
         ArbitraryModPoly p{vector<mint>(a.begin(), a.end())};
@@ -60,12 +56,28 @@ void self_check() {
         assert(p.size() == int(expected.size()));
         for (int i = 0; i < p.size(); ++i) assert(p[i].val == expected[i]);
         assert(ArbitraryConvolution::convolution_mod(a, a) == expected);
-        for (int m : {0, 1, 2, 127, 128, 129}) check(a, random_vector(m));
+        for (int m : {0, 1, 2, 47, 48, 49, 63, 64, 65, 127, 128, 129}) check(a, random_vector(m));
     }
     for (int total : {255, 256, 257, 511, 512, 513, 1023, 1024, 1025}) {
         int n = total / 2, m = total - n + 1;
         check(random_vector(n), random_vector(m));
         check(vector<uint>(n, MOD - 1), vector<uint>(m, MOD - 1));
+    }
+    for (int m : {129, 257}) {
+        for (int dx : {1, 1000000}) {
+            ull limit = 167772161ULL * (dx == 1 ? 1 : 469762049);
+            for (uint dy = (limit - 1) / m / dx; dy <= (limit - 1) / m / dx + 1; ++dy) {
+                vector<uint> a(1733, MOD - 1), b(m, MOD - 37);
+                a[31] -= dx;
+                b[3] -= dy;
+                check(a, b);
+                reverse(b.begin(), b.end());
+                check(a, b);
+            }
+        }
+        check(random_vector(16385), random_vector(m));
+        check(vector<uint>(m, MOD - 1), random_vector(2049));
+        check(random_vector(2049), vector<uint>(m, 0));
     }
     check(vector<uint>(513, 0), vector<uint>(128, UINT_MAX));
     check(vector<uint>(129, UINT_MAX), vector<uint>(129, UINT_MAX));
@@ -76,7 +88,7 @@ void self_check() {
     assert(empty.size() == 0);
 }
 
-void check_series(ArbitraryModPoly f, int deg) {
+inline void check_series(ArbitraryModPoly f, int deg) {
     int n = f.size();
     auto prefix = f.v;
     prefix.resize(deg);
@@ -140,7 +152,7 @@ void check_series(ArbitraryModPoly f, int deg) {
     if (deg == n) assert(f.exp().v == exponential);
 }
 
-void check_division(const ArbitraryModPoly &f, const ArbitraryModPoly &g) {
+inline void check_division(const ArbitraryModPoly &f, const ArbitraryModPoly &g) {
     auto a = f.v, b = g.v;
     while (!a.empty() && a.back() == mint(0)) a.pop_back();
     while (!b.empty() && b.back() == mint(0)) b.pop_back();
@@ -155,7 +167,7 @@ void check_division(const ArbitraryModPoly &f, const ArbitraryModPoly &g) {
     assert(f.mod(g).v == a);
 }
 
-void check_large_power() {
+inline void check_large_power() {
     mt19937 rng(364);
     for (int n : {128, 129, 257}) {
         vector<uint> a(n);
@@ -179,7 +191,7 @@ void check_large_power() {
     }
 }
 
-void check_fps() {
+inline void check_fps() {
     mt19937 rng(537);
     for (int n : {127, 128, 129, 1025}) {
         ArbitraryModPoly f(n);

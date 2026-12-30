@@ -10,7 +10,7 @@ documentation_of: //fps/core/fft.cpp
 $N$ を入力の係数列の最大長、$D$ を `deg` で指定する項数とする。以下の `mint` は `ArbitraryModPoly::mint` を表す。`deg = -1`（既定）では入力の係数列の長さを使い、`deg = 0` では空の係数列を返す。
 
 - `vector<unsigned int> ArbitraryConvolution::convolution_mod(const vector<unsigned int>& a, const vector<unsigned int>& b)`
-  各係数を $[0, \mathrm{MOD})$ の剰余で渡すと、`MOD` 上の畳み込みを返す。どちらかが空なら空配列を返す。$O(N\log N)$
+  畳み込みの各係数を `MOD` で割った余りを返す。どちらかが空なら空配列を返す。$O(N\log N)$
 - `ArbitraryModPoly(int n)` / `ArbitraryModPoly(vector<mint> vv)` / `ArbitraryModPoly{c0, c1, ...}`
   長さ `n` の零多項式、係数列 `vv`（`vv[i]` が $x^i$ の係数）、または初期化子リストから多項式を作る。$O(N)$
 - `begin()`, `end()`
@@ -60,7 +60,7 @@ ArbitraryModPoly f(vector<ArbitraryModPoly::mint>{1, -1, -1});
 auto g = f.inv(6);  // {1, 1, 2, 3, 5, 8}
 ```
 
-整数値を保った畳み込みには `math/convolution/integer_convolution.cpp` を使う。
+整数値を保った畳み込みも使うには `math/convolution/integer_convolution.cpp` を別に読み込む。
 
 ### 商の求め方
 多項式の商は `f / g`（商と剰余を同時に取るなら `f.divmod(g)`）、形式的冪級数の商の下位 $d$ 項は `(f.pre(d) * g.inv(d)).pre(d)` で求める。後者では `g` の定数項が `MOD` と互いに素である必要がある。
@@ -72,6 +72,9 @@ ArbitraryModPoly h = (f.pre(4) * g.inv(4)).pre(4);  // {1, 1, 2, 2}
 ```
 
 ## 実装上の補足
-3 つの素数 $167772161, 469762049, 754974721$ で NTT を行い、Garner 法で係数を復元する。NTT を使う積では出力長を $2^{24}$ 以下とする。
+積を求める $2$ つの係数列の長さを $n, m$ とする。出力長 $n + m - 1$ は `int` に収まる範囲とし、$\min(n, m) > 128$ なら $2^{24}$ 以下とする。
+
+短い係数列の積は直接求める。長い係数列では $167772161, 469762049, 754974721$ のうち必要な素数だけを使って NTT を行い、Garner 法で係数を復元する。各列の最小値を引いて素数の個数を減らせる場合は、引いた分を区間和から補う。長い方の列を分割するときは、短い方の変換結果を再利用する。
+
 `inv` と `exp` は短い係数列では直接漸化式、長い係数列では巡回畳み込みと順変換の再利用で求める（NTT 使用時は $D \le 2^{24}$）。
 `pow` は先頭の零項をずらした後、係数と逆数が可逆なら $\log$・$\exp$（短入力は漸化式）を使い、そうでない場合や積が少ない場合は二分累乗を使う（二分累乗で NTT を使う場合は $D \le 2^{23}$）。
