@@ -1,7 +1,6 @@
 #ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_RANGE_QUERY_2D_STATIC_RECTANGLE_SUM_CPP
 #define FIRIEXP_LIBRARY_DATASTRUCTURE_RANGE_QUERY_2D_STATIC_RECTANGLE_SUM_CPP
 
-#include "../segmenttree/binaryindexedtree.cpp"
 #include "../wavelet_matrix/wavelet_matrix_common.cpp"
 
 template<class T, class Coord = int>
@@ -23,39 +22,52 @@ struct StaticRectangleSum {
     }
 
     void add_query(Coord l, Coord d, Coord r, Coord u) {
+        assert(!(r < l) && !(u < d));
         queries.push_back({l, d, r, u});
     }
 
     vector<T> solve() const {
+        assert(points.size() + 2ULL * queries.size() <= ~0U / 2);
         int n = points.size(), q = queries.size();
-        vector<T> ans(q, 0);
-        if (!n || !q) return ans;
-        auto x = ranks(&Point::x, &Query::l, &Query::r);
+        auto empty = [&] { return vector<T>(q); };
+        if (!n || !q) return empty();
         auto y = ranks(&Point::y, &Query::d, &Query::u);
-        vector<int> head(x.size + 1, -1), next(n + 2 * q);
-        auto add = [&](int k, int id) {
-            next[id] = head[k];
-            head[k] = id;
-        };
-        for (int i = 0; i < n; ++i) add(x.point[i], i);
-        for (int i = 0; i < q; ++i) {
-            if (x.lo[i] == x.hi[i] || y.lo[i] == y.hi[i]) continue;
-            add(x.lo[i], n + i);
-            add(x.hi[i], n + q + i);
+        vector<int> events;
+        {
+            auto x = ranks(&Point::x, &Query::l, &Query::r);
+            auto visit = [&](auto add) {
+                for (int i = 0; i < n; ++i) add(x.point[i], -1 - i);
+                for (int i = 0; i < q; ++i) {
+                    auto [l, r] = x.range[i];
+                    if (l == r || y.range[i].l == y.range[i].r) continue;
+                    if (l) add(l, i);
+                    add(r, i);
+                }
+            };
+            vector<int> end(x.size + 1);
+            visit([&](int pos, int) { ++end[pos]; });
+            int total = 0;
+            for (int &i : end) i = total += i;
+            if (total == n) return empty();
+            events.resize(total);
+            visit([&](int pos, int i) { events[--end[pos]] = i; });
         }
 
-        BIT<T> bit(y.size);
-        for (int first : head) {
-            for (int id = first; id != -1; id = next[id]) {
-                if (id < n) {
-                    bit.add(y.point[id], points[id].w);
-                } else if (id < n + q) {
-                    int i = id - n;
-                    ans[i] = bit.sum(y.lo[i], y.hi[i]);
-                } else {
-                    int i = id - n - q;
-                    ans[i] = bit.sum(y.lo[i], y.hi[i]) - ans[i];
+        vector<T> ans = empty(), bit(y.size + 1);
+        for (int i : events) {
+            if (i < 0) {
+                int p = -1 - i;
+                for (size_t j = y.point[p] + 1; j < bit.size(); j += j & -j) bit[j] += points[p].w;
+            } else {
+                auto [l, r] = y.range[i];
+                T lo{}, hi{};
+                while (l != r) {
+                    lo += bit[l];
+                    hi += bit[r];
+                    l &= l - 1;
+                    r &= r - 1;
                 }
+                ans[i] = (hi - lo) - ans[i];
             }
         }
         return ans;
@@ -63,56 +75,79 @@ struct StaticRectangleSum {
 
 private:
     struct Axis {
-        vector<int> point, lo, hi;
+        struct Range { int l, r; };
+        vector<int> point;
+        vector<Range> range;
         int size;
     };
 
     Axis ranks(Coord Point::*key, Coord Query::*lo, Coord Query::*hi) const {
-        vector<Coord> coords, values;
-        coords.reserve(points.size());
-        for (const auto& p : points) coords.push_back(p.*key);
-        Axis a;
-        a.point.resize(points.size());
-        wavelet_matrix_detail::compress_values(coords, a.point, values);
-        a.size = values.size();
+        if (points.size() > 2ULL * queries.size()) return compress<true>(key, lo, hi);
+        return compress<false>(key, lo, hi);
+    }
 
+    template<bool edges>
+    Axis compress(Coord Point::*key, Coord Query::*lo, Coord Query::*hi) const {
+        vector<Coord> coords, values;
+        if constexpr (edges) {
+            coords.reserve(2 * queries.size());
+            for (const auto &q : queries) {
+                coords.push_back(q.*lo);
+                coords.push_back(q.*hi);
+            }
+        } else {
+            coords.reserve(points.size());
+            for (const auto &p : points) coords.push_back(p.*key);
+        }
+        Axis a;
+        wavelet_matrix_detail::compress_values(coords, a.point, values);
+        vector<Coord>().swap(coords);
+        a.size = values.size();
+        a.range.reserve(queries.size());
         auto assign = [&](auto rank) {
-            a.lo.reserve(queries.size());
-            a.hi.reserve(queries.size());
-            for (const auto& query : queries) {
-                a.lo.push_back(rank(query.*lo));
-                a.hi.push_back(rank(query.*hi));
+            if constexpr (edges) {
+                for (size_t i = 0; i < a.point.size(); i += 2)
+                    a.range.push_back({a.point[i] + 1, a.point[i + 1] + 1});
+                a.point.resize(points.size());
+                for (size_t i = 0; i < points.size(); ++i) a.point[i] = rank(points[i].*key);
+                ++a.size;
+            } else {
+                for (const auto &q : queries) a.range.push_back({rank(q.*lo), rank(q.*hi)});
             }
         };
-        if constexpr (is_integral_v<Coord> && sizeof(Coord) <= 8) {
+        auto locate = [&](const Coord& x, int l, int len) {
+            auto before = [&](const Coord &y) { return edges ? !(x < y) : y < x; };
+            for (; len > 1; len -= len / 2) {
+                int half = len / 2;
+                if (before(values[l + half - 1])) l += half;
+            }
+            return l + int(before(values[l]));
+        };
+        if constexpr (is_integral_v<Coord> && sizeof(Coord) <= sizeof(unsigned long long)) {
             using U = unsigned long long;
             U width = U(values.back()) - U(values.front());
             int shift = 0;
             while ((width >> shift) > 2 * values.size()) ++shift;
             auto bucket = [&](Coord x) {
-                return int((U(x) - U(values.front())) >> shift);
+                return size_t((U(x) - U(values.front())) >> shift);
             };
             vector<int> begin((width >> shift) + 2);
             for (Coord v : values) ++begin[bucket(v) + 1];
-            for (int i = 1; i < (int)begin.size(); ++i) begin[i] += begin[i - 1];
+            for (size_t i = 1; i < begin.size(); ++i) begin[i] += begin[i - 1];
             assign([&](Coord x) {
-                if (x <= values.front()) return 0;
-                if (values.back() < x) return a.size;
-                int b = bucket(x);
-                int l = begin[b], r = begin[b + 1];
-                if (!shift) return l;
-                if (r == l + 1) return l + (values[l] < x);
-                return int(lower_bound(values.begin() + l, values.begin() + r, x) - values.begin());
+                if (U(x) - U(values.front()) > width) return x < values.front() ? 0 : a.size;
+                size_t b = bucket(x);
+                int l = begin[b];
+                int r = begin[b + 1];
+                if (r - l > 16 && U(values[r - 1]) - U(values[l]) == U(r - l - 1)) {
+                    if (x < values[l]) return l;
+                    if (values[r - 1] < x) return r;
+                    return l + int(U(x) - U(values[l])) + edges;
+                }
+                return shift ? locate(x, l, r - l) : begin[b + edges];
             });
         } else {
-            assign([&](const Coord& x) {
-                int l = 0;
-                for (int len = a.size; len > 1; len -= len / 2) {
-                    int half = len / 2;
-                    if (values[l + half - 1] < x) l += half;
-                }
-                return l + (values[l] < x);
-            });
+            assign([&](const Coord& x) { return locate(x, 0, a.size); });
         }
         return a;
     }

@@ -6,7 +6,7 @@ using namespace std;
 #include "../datastructure/range_query_2d/static_rectangle_sum.cpp"
 
 template<class Coord>
-void check(const StaticRectangleSum<long long, Coord>& solver) {
+inline void check(const StaticRectangleSum<long long, Coord>& solver) {
     auto points = solver.points;
     auto queries = solver.queries;
     vector<long long> expected(queries.size());
@@ -32,13 +32,12 @@ void check(const StaticRectangleSum<long long, Coord>& solver) {
 }
 
 struct Weight {
-    long long value;
-    Weight(long long value = 0) : value(value) {}
+    long long value = 0;
     void operator+=(Weight other) { value += other.value; }
-    Weight operator-(Weight other) const { return value - other.value; }
+    Weight operator-(Weight other) const { return {value - other.value}; }
 };
 
-void wide_coordinate_check() {
+inline void wide_coordinate_check() {
     constexpr long long b = 1000000000000000000LL;
     StaticRectangleSum<Weight, long long> solver;
     const vector<tuple<long long, long long, int>> points{
@@ -56,14 +55,14 @@ void wide_coordinate_check() {
             expected.push_back(sum);
         }
     }
-    for (auto [x, y, w] : points) solver.add_point(x, y, w);
+    for (auto [x, y, w] : points) solver.add_point(x, y, {w});
     auto sums = solver.solve();
     assert(sums.size() == expected.size());
     for (size_t i = 0; i < sums.size(); ++i) assert(sums[i].value == expected[i]);
 }
 
 template<class Coord>
-void rank_check(int n, int q) {
+inline void rank_check(int n, int q) {
     StaticRectangleSum<long long, Coord> solver;
     mt19937_64 rng(43);
     auto coord = [&]() -> Coord {
@@ -88,7 +87,76 @@ void rank_check(int n, int q) {
     check(solver);
 }
 
+struct Position {
+    int x;
+    bool operator<(Position p) const { return x < p.x; }
+};
+
+inline void sweep_check() {
+    StaticRectangleSum<Weight, Position> solver;
+    vector<long long> expected;
+    for (int i = -3; i < 130; ++i) {
+        solver.add_point({i / 8}, {i + 2}, {2 * i});
+        solver.add_point({i / 8}, {i + 2}, {3 - i});
+    }
+    for (int l = 0; l <= 18; l += 3) {
+        for (int r = l; r <= 18; r += 2) {
+            for (int d : {-3, 0, 1, 7, 31, 64, 127}) for (int u = d; u < 134; ++u) {
+                solver.add_query({l}, {d}, {r}, {u});
+                long long s = 0;
+                for (int i = -3; i < 130; ++i) {
+                    if (l <= i / 8 && i / 8 < r && d <= i + 2 && i + 2 < u) s += i + 3;
+                }
+                expected.push_back(s);
+            }
+        }
+    }
+    auto a = solver.solve();
+    assert(a.size() == expected.size());
+    for (size_t i = 0; i < a.size(); ++i) assert(a[i].value == expected[i]);
+
+    StaticRectangleSum<long long> grid;
+    for (int i = 0; i <= 65536; ++i) grid.add_point(i / 32, 2 * i, i - 300);
+    for (int i = 0; i < 16; ++i) grid.add_query(i, i, i, 999999);
+    check(grid);
+    grid.queries.clear();
+    for (int i = 0; i < 17; ++i) {
+        int k = 1 << i;
+        grid.add_query(0, k - 1, k / 32 + 1, k + 1);
+        grid.add_query(k / 32, k, 2049, 2 * k + 1);
+    }
+    check(grid);
+
+    StaticRectangleSum<long long> dense;
+    dense.add_point(INT_MIN, INT_MAX, 13);
+    dense.add_point(INT_MAX, INT_MIN, -7);
+    dense.add_query(INT_MIN, INT_MIN, INT_MAX, INT_MAX);
+    for (int i = -64; i <= 64; ++i) {
+        dense.add_point(i, -i, i + 11);
+        dense.add_query(i, -65, i + 1, 65);
+        dense.add_query(-65, -i, 65, -i + 1);
+    }
+    check(dense);
+    for (int i = -300; i <= 300; ++i) dense.add_point(i, i / 3, i - 5);
+    check(dense);
+
+    StaticRectangleSum<long long> gap;
+    gap.add_point(-100000, -100000, 1);
+    gap.add_point(100000, 100000, 2);
+    gap.add_query(-100000, -100000, 0, 0);
+    gap.add_query(-1, -1, 1, 1);
+    gap.add_query(0, 0, 100001, 100001);
+    check(gap);
+    for (int i = -8; i <= 8; ++i) gap.add_point(10000 * i, 10000 * i, i + 3);
+    check(gap);
+}
+
 int main() {
+    sweep_check();
+    for (int n : {255, 256, 257}) rank_check<int>(n, 128);
+    rank_check<signed char>(2048, 501);
+    rank_check<unsigned short>(1025, 137);
+    rank_check<int>(65537, 71);
     rank_check<long long>(18000, 43);
     rank_check<unsigned long long>(4096, 231);
     rank_check<int>(31, 9000);
