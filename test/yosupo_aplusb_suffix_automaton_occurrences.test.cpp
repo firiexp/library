@@ -6,7 +6,7 @@ using namespace std;
 #include "../string/suffix/suffix_automaton.cpp"
 
 template<int W>
-void check_distinct(const string &s, const SuffixAutomaton<W> &sam) {
+inline void check_distinct(const string &s, const SuffixAutomaton<W> &sam) {
     set<string> expected;
     for (int l = 0; l < (int)s.size(); ++l)
         for (int r = l + 1; r <= (int)s.size(); ++r)
@@ -18,12 +18,12 @@ void check_distinct(const string &s, const SuffixAutomaton<W> &sam) {
     assert(sam.count_distinct_substrings() == total);
 }
 
-void check(const string &s, const SuffixAutomaton<2> &sam) {
+inline void check(const string &s, const SuffixAutomaton<2> &sam) {
     check_distinct(s, sam);
-    auto before = sam.nodes;
+    auto before = sam;
     auto counts = sam.substring_occurrences();
     assert(counts == sam.substring_occurrences());
-    assert(counts.size() == before.size());
+    assert(counts.size() == before.nodes.size());
     assert(counts[0] == (int)s.size());
     vector<bool> visited(counts.size());
     auto check_positions = [&](string_view pattern) {
@@ -44,7 +44,7 @@ void check(const string &s, const SuffixAutomaton<2> &sam) {
     for (int l = 0; l < (int)s.size(); ++l) {
         int v = 0;
         for (int r = l; r < (int)s.size(); ++r) {
-            v = sam.nodes[v].next[s[r] - 'a'];
+            v = sam.next(v, s[r] - 'a');
             assert(v > 0);
             int expected = 0;
             for (int start = 0; start + r - l < (int)s.size(); ++start)
@@ -54,16 +54,123 @@ void check(const string &s, const SuffixAutomaton<2> &sam) {
             visited[v] = true;
         }
     }
-    for (int v = 0; v < (int)before.size(); ++v) {
+    for (int v = 0; v < (int)before.nodes.size(); ++v) {
         assert(v == 0 || visited[v]);
-        assert(sam.nodes[v].link == before[v].link);
-        assert(sam.nodes[v].len == before[v].len);
-        assert(sam.nodes[v].occ == before[v].occ);
-        assert(equal(begin(sam.nodes[v].next), end(sam.nodes[v].next), begin(before[v].next)));
+        assert(sam.nodes[v].link == before.nodes[v].link);
+        assert(sam.nodes[v].len == before.nodes[v].len);
+        assert(sam.nodes[v].original() == before.nodes[v].original());
+        for (int k = 0; k < 2; ++k) assert(sam.next(v, k) == before.next(v, k));
     }
 }
 
-void self_check() {
+template<int W, char base>
+inline void transitions(const string &s, const SuffixAutomaton<W, base> &sam) {
+    auto counts = sam.substring_occurrences();
+    for (int v = 0; v < int(sam.nodes.size()); ++v) {
+        auto &node = sam.nodes[v];
+        string w = s.substr(node.first_pos + 1 - node.len, node.len);
+        vector<int> expected(W);
+        for (int i = 0; i + node.len < int(s.size()); ++i)
+            if (s.compare(i, node.len, w) == 0) ++expected[sam.ord(s[i + node.len])];
+        for (int k = 0; k < W; ++k) {
+            int to = sam.next(v, k);
+            if (!expected[k]) assert(to == -1);
+            else {
+                assert(0 < to && to < int(counts.size()));
+                assert(counts[to] == expected[k]);
+                int r = sam.nodes[to].first_pos;
+                assert(s[r] == char(k + base) && s.compare(r - node.len, node.len, w) == 0);
+            }
+        }
+    }
+}
+
+template<int W>
+inline void boundary(mt19937 &rng) {
+    SuffixAutomaton<W, CHAR_MIN> sam;
+    string s;
+    for (int k : {W - 1, 0, W / 2, 1, W - 2, W / 2 - 1}) {
+        s += char(CHAR_MIN + k);
+        sam.add(s.back());
+        transitions(s, sam);
+    }
+    for (int i = 0; i < 320; ++i) {
+        int k = i % 4 == 0 ? 1 : int(rng() % W);
+        s += char(CHAR_MIN + k);
+        sam.add(s.back());
+    }
+    transitions(s, sam);
+    auto match = sam.longest_common_substring(s);
+    assert(match.s_l == 0 && match.t_l == 0 && match.s_r == int(s.size()) && match.t_r == match.s_r);
+}
+
+template<int W, char base>
+inline void scan_check(mt19937 &rng) {
+    for (int n : {0, 1, 23, 55, W}) {
+        string s;
+        for (int i = 0; i < n; ++i) s += char(base + (n == W ? i : int(rng() % (i % 7 ? 4 : W))));
+        SuffixAutomaton<W, base> sam(s);
+        string t;
+        while (t.size() < 128000) {
+            if (!s.empty() && rng() % 17 == 0) t += s;
+            t += char(base + int(rng() % 6));
+            if (rng() % 19 == 0) t += char(CHAR_MIN + int(rng() % 256));
+        }
+        t += s;
+        vector<int> dp(n + 1), expected(t.size() + 1);
+        for (int i = 1; i <= int(t.size()); ++i) {
+            for (int j = n; j; --j) {
+                dp[j] = t[i - 1] == s[j - 1] ? dp[j - 1] + 1 : 0;
+                expected[i] = max(expected[i], dp[j]);
+            }
+        }
+        auto check_scan = [&](const auto &text) {
+            vector<int> seen(expected.size());
+            int last = 0;
+            sam.scan(text, [&](int v, int len, int end) {
+                assert(last < end && end <= int(t.size()));
+                assert(v > 0 && v < int(sam.nodes.size()) && 0 < len && len <= end);
+                const auto &u = sam.nodes[v];
+                assert(sam.nodes[u.link].len < len && len <= u.len);
+                assert(s.compare(u.first_pos + 1 - len, len, t, end - len, len) == 0);
+                seen[end] = len;
+                last = end;
+            });
+            assert(seen == expected);
+            auto best = sam.longest_common_substring(text);
+            assert(best.t_r == max_element(expected.begin(), expected.end()) - expected.begin());
+            assert(best.t_r - best.t_l == n && best.s_l == 0 && best.s_r == n);
+        };
+        struct Range {
+            const string &text;
+            auto begin() const { return text.begin(); }
+            auto end() const { return text.end(); }
+        };
+        check_scan(Range{t});
+        for (int i = 0; i < 1024; ++i) {
+            auto part = string_view(t).substr(17 * i, 17);
+            auto best = sam.longest_common_substring(part);
+            int answer = 0;
+            for (int l = 0; l < 17; ++l) {
+                int len = 0;
+                while (len < 17 - l && s.find(part.substr(l, len + 1)) != string::npos) ++len;
+                answer = max(answer, len);
+            }
+            assert(best.s_r - best.s_l == answer && best.t_r - best.t_l == answer);
+            assert(part.substr(best.t_l, answer) == s.substr(best.s_l, answer));
+        }
+        check_scan(t);
+        auto copy = sam;
+        char c = char(base + W - 1);
+        sam.add(c);
+        auto longer = sam.longest_common_substring(s + c);
+        auto original = copy.longest_common_substring(s + c);
+        assert(longer.s_r == n + 1 && longer.t_r == n + 1 && longer.s_l == 0 && longer.t_l == 0);
+        assert(original.s_r == n && original.t_r == n && original.s_l == 0 && original.t_l == 0);
+    }
+}
+
+inline void self_check() {
     for (int n = 0; n <= 10; ++n) for (int mask = 0; mask < (1 << n); ++mask) {
         string s(n, 'a');
         for (int i = 0; i < n; ++i) s[i] += (mask >> i) & 1;
@@ -87,6 +194,45 @@ void self_check() {
         }
     }
     mt19937 rng(311);
+    boundary<12>(rng);
+    boundary<13>(rng);
+    boundary<32>(rng);
+    boundary<33>(rng);
+    boundary<65>(rng);
+    boundary<256>(rng);
+    scan_check<13, 'a'>(rng);
+    scan_check<26, 'a'>(rng);
+    scan_check<256, CHAR_MIN>(rng);
+    string bytes;
+    for (int i = 0; i < 256; ++i) bytes += char(CHAR_MIN + i);
+    SuffixAutomaton<256, CHAR_MIN> full(bytes);
+    transitions(bytes, full);
+    for (int n : {65533, 65534, 65535, 65536}) {
+        SuffixAutomaton<26> chain(string(n, 'a'));
+        string text(n * 8, 'a');
+        text[2 * n] = 'b';
+        text[4 * n] = '#';
+        int seen = 0;
+        chain.scan(text, [&](int v, int len, int r) {
+            int start = r <= 2 * n ? 0 : r <= 4 * n ? 2 * n + 1 : 4 * n + 1;
+            assert(len == min(n, r - start) && v == len);
+            ++seen;
+        });
+        assert(seen == int(text.size()) - 2);
+    }
+    for (int tc = 0; tc < 100; ++tc) {
+        string text;
+        SuffixAutomaton<26> sam;
+        for (int i = 0; i < 80; ++i) {
+            text += char('a' + rng() % (tc % 2 ? 5 : 26));
+            sam.add(text.back());
+            if (i % 10 == 0) transitions(text, sam);
+        }
+        auto copy = sam;
+        sam.build(string("xyzzzy"));
+        transitions(text, copy);
+        transitions(text + "xyzzzy", sam);
+    }
     string s(100000, 'a');
     for (char &c : s) c += rng() % 26;
     SuffixAutomaton<26> large(s);

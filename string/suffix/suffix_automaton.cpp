@@ -3,15 +3,45 @@
 
 template<int W, char start = 'a'>
 struct SuffixAutomaton {
-    struct Node {
-        int link;
-        int len;
-        int occ;
-        int first_pos;
-        int next[W];
-        Node(int link = -1, int len = 0, int occ = 0): link(link), len(len), occ(occ), first_pos(len - 1) {
-            fill(next, next + W, -1);
+    static_assert(W > 0);
+private:
+    inline static constexpr bool direct = W <= 12;
+    inline static constexpr int width = direct ? W : 3;
+    inline static constexpr int alphabet = min(W, int(numeric_limits<unsigned char>::max()) + 1);
+
+    static void check([[maybe_unused]] bool ok) {
+#if defined(assert)
+        assert(ok);
+#elif defined(LOCAL)
+        if (!ok) std::abort();
+#endif
+    }
+
+    struct Direct {};
+    struct Keys {
+        inline static constexpr unsigned bits = numeric_limits<unsigned>::digits;
+        unsigned mask[(alphabet + bits - 1) / bits]{};
+
+        bool has(unsigned k) const { return mask[k / bits] >> (k % bits) & 1u; }
+        void mark(unsigned k) { mask[k / bits] |= 1u << (k % bits); }
+
+        int slot(unsigned k) const {
+            auto count = [](unsigned x) { return (x != 0) + ((x & (x - 1)) != 0); };
+            int i = count(mask[k / bits] & ((1u << (k % bits)) - 1));
+            if constexpr (alphabet > bits)
+                for (unsigned j = 0; j < k / bits; ++j) i += count(mask[j]);
+            return i;
         }
+    };
+
+public:
+    struct Node : conditional_t<direct, Direct, Keys> {
+        int link, len, first_pos, to[width];
+        Node(int link = -1, int len = 0): link(link), len(len), first_pos(len - 1) {
+            fill(to, to + width, -1);
+        }
+
+        bool original() const { return len && first_pos + 1 == len; }
     };
 
     vector<Node> nodes;
@@ -25,46 +55,79 @@ struct SuffixAutomaton {
 
     template<class T>
     explicit SuffixAutomaton(const T &s): SuffixAutomaton() {
-        reserve(s.size());
-        for (auto &&c : s) add(c);
+        build(s);
     }
 
     void reserve(int n) {
+        check(n >= 0);
         nodes.reserve(2ULL * n + 1);
+        if constexpr (!direct) rows.reserve(min(n / 4, int(8LL * n / alphabet)));
     }
 
     static int ord(char c) {
         return c - start;
     }
 
+    int next(int v, int k) const {
+        check(0 <= v && v < int(nodes.size()) && 0 <= k && k < W);
+        const auto &u = nodes[v];
+        if constexpr (direct) return u.to[k];
+        else {
+            if (k >= alphabet || !u.has(k)) return -1;
+            if (u.to[0] < -1) return rows[-2 - u.to[0]].to[k];
+            return u.to[1] < 0 ? u.to[0] : u.to[u.slot(k)];
+        }
+    }
+
     int add(char c) {
+        if (!direct && seen) {
+            seen = stride = 0;
+            go.clear();
+            column.clear();
+        }
         skip.clear();
         occurrence_begin.clear();
         int k = ord(c);
+        check(0 <= k && k < W);
+        check(nodes.size() < numeric_limits<int>::max());
         int cur = nodes.size();
-        nodes.emplace_back(0, nodes[last].len + 1, 1);
+        nodes.emplace_back(0, nodes[last].len + 1);
         int p = last;
-        while (p != -1 && nodes[p].next[k] == -1) {
-            nodes[p].next[k] = cur;
+        if constexpr (!direct) {
+            nodes[p].mark(k);
+            nodes[p].to[0] = cur;
             p = nodes[p].link;
         }
-        if (p == -1) {
-            nodes[cur].link = 0;
-        } else {
-            int q = nodes[p].next[k];
-            if (nodes[p].len + 1 == nodes[q].len) {
-                nodes[cur].link = q;
-            } else {
-                int clone = nodes.size();
-                nodes.push_back(nodes[q]);
-                nodes[clone].len = nodes[p].len + 1;
-                nodes[clone].occ = 0;
-                while (p != -1 && nodes[p].next[k] == q) {
-                    nodes[p].next[k] = clone;
-                    p = nodes[p].link;
-                }
-                nodes[q].link = nodes[cur].link = clone;
+        for (; p >= 0; p = nodes[p].link) {
+            int &to = edge(p, k);
+            if (to == -1) {
+                if constexpr (!direct) nodes[p].mark(k);
+                to = cur;
+                continue;
             }
+            int q = to, len = nodes[p].len + 1;
+            if (nodes[q].len == len) {
+                nodes[cur].link = q;
+                break;
+            }
+            check(nodes.size() < numeric_limits<int>::max());
+            int clone = nodes.size();
+            to = clone;
+            for (int u = nodes[p].link; u >= 0; u = nodes[u].link) {
+                int &e = edge(u, k);
+                if (e != q) break;
+                e = clone;
+            }
+            auto &copy = nodes.emplace_back(nodes[q]);
+            copy.len = len;
+            if constexpr (!direct) {
+                if (copy.to[0] < -1) {
+                    rows.push_back(rows[-2 - copy.to[0]]);
+                    copy.to[0] = -1 - int(rows.size());
+                }
+            }
+            nodes[q].link = nodes[cur].link = clone;
+            break;
         }
         distinct += nodes[cur].len - nodes[nodes[cur].link].len;
         last = cur;
@@ -73,35 +136,60 @@ struct SuffixAutomaton {
 
     template<class T>
     void build(const T &s) {
-        reserve(s.size());
+        if (nodes.size() == 1) reserve(s.size());
         for (auto &&c : s) add(c);
+    }
+
+    template<class T, class F>
+    void scan(const T &t, F visit) const {
+        int v = 0, length = 0, end = 0;
+        if constexpr (!direct) {
+            if (nodes.size() <= 65535 && go.empty()) prepare_scan(size_hint(t, 0));
+            if (!go.empty()) {
+                for (char c : t) {
+                    ++end;
+                    unsigned k = ord(c);
+                    if (k >= alphabet || !column[k]) {
+                        v = length = 0;
+                        continue;
+                    }
+                    auto step = go[v * stride + column[k]];
+                    v = step.to;
+                    length = min(length + 1, int(step.len));
+                    visit(v, length, end);
+                }
+                return;
+            }
+        }
+        for (char c : t) {
+            ++end;
+            unsigned k = ord(c);
+            if (k >= alphabet) {
+                v = length = 0;
+                continue;
+            }
+            int to;
+            while (v && (to = next(v, k)) < 0) {
+                v = nodes[v].link;
+                length = nodes[v].len;
+            }
+            if (!v) to = next(0, k);
+            if (to >= 0) {
+                v = to;
+                visit(v, ++length, end);
+            }
+        }
     }
 
     template<class T>
     SubstringMatch longest_common_substring(const T &t) const {
         SubstringMatch result{0, 0, 0, 0};
-        int state = 0, length = 0, index = 0;
-        for (auto c : t) {
-            int k = ord(c);
-            if (k < 0 || k >= W) {
-                state = length = 0;
-            } else {
-                while (state && nodes[state].next[k] == -1) {
-                    state = nodes[state].link;
-                    length = nodes[state].len;
-                }
-                if (nodes[state].next[k] == -1) length = 0;
-                else {
-                    state = nodes[state].next[k];
-                    ++length;
-                }
-                if (length > result.s_r - result.s_l) {
-                    int end = nodes[state].first_pos + 1;
-                    result = {end - length, end, index + 1 - length, index + 1};
-                }
+        scan(t, [&](int v, int length, int end) {
+            if (length > result.s_r - result.s_l) {
+                int r = nodes[v].first_pos + 1;
+                result = {r - length, r, end - length, end};
             }
-            ++index;
-        }
+        });
         return result;
     }
 
@@ -137,8 +225,7 @@ struct SuffixAutomaton {
     }
 
     vector<int> order_by_length() const {
-        int max_len = 0;
-        for (auto &&node : nodes) max_len = max(max_len, node.len);
+        int max_len = nodes[last].len;
         vector<int> cnt(max_len + 1);
         for (auto &&node : nodes) cnt[node.len]++;
         for (int i = 1; i <= max_len; ++i) cnt[i] += cnt[i - 1];
@@ -151,7 +238,7 @@ struct SuffixAutomaton {
 
     vector<int> substring_occurrences() const {
         vector<int> cnt(nodes.size());
-        for (int i = 0; i < (int)nodes.size(); ++i) cnt[i] = nodes[i].occ;
+        for (int i = 0; i < (int)nodes.size(); ++i) cnt[i] = nodes[i].original();
         auto ord = order_by_length();
         for (int i = (int)ord.size() - 1; i >= 1; --i) {
             int v = ord[i];
@@ -170,8 +257,9 @@ struct SuffixAutomaton {
         int v = 0;
         for (char c : pattern) {
             int k = ord(c);
-            if (k < 0 || k >= W || nodes[v].next[k] == -1) return;
-            v = nodes[v].next[k];
+            if (k < 0 || k >= W) return;
+            v = next(v, k);
+            if (v == -1) return;
         }
         if (occurrence_begin.empty()) prepare_occurrences();
         for (int i = occurrence_begin[v]; i < occurrence_end[v]; ++i)
@@ -179,7 +267,70 @@ struct SuffixAutomaton {
     }
 
 private:
+    template<class T>
+    static auto size_hint(const T &t, int) -> decltype(size_t(std::size(t))) { return size_t(std::size(t)); }
+    template<class T>
+    static size_t size_hint(const T &, long) { return 0; }
+
+    using Small = unsigned short;
+    struct Step { Small to, len; };
+    mutable vector<Step> go;
+    mutable vector<int> column;
+    mutable size_t seen = 0;
+    mutable int stride = 0;
+
+    void prepare_scan(size_t size) const {
+        constexpr size_t cap = 524288;
+        seen = min(cap, seen + min(cap, size));
+        if (seen < 4 * nodes.size()) return;
+        if (!stride) {
+            stride = 1;
+            column.assign(alphabet, 0);
+            for (int k = 0; k < alphabet; ++k)
+                if (next(0, k) >= 0) column[k] = stride++;
+        }
+        if (stride > 64 || nodes.size() * stride > seen) return;
+        int key[alphabet + 1];
+        for (int k = 0; k < alphabet; ++k) key[column[k]] = k;
+        go.resize(nodes.size() * stride);
+        for (int u : order_by_length()) {
+            auto row = go.data() + u * stride;
+            if (u) copy_n(go.data() + nodes[u].link * stride, stride, row);
+            for (int k = 1; k < stride; ++k) {
+                int to = next(u, key[k]);
+                if (to >= 0) row[k] = {Small(to), Small(nodes[u].len + 1)};
+            }
+        }
+    }
+
+    struct Row {
+        int to[alphabet];
+        Row() { fill(to, to + alphabet, -1); }
+    };
+    vector<Row> rows;
     long long distinct = 0;
+
+    int &edge(int v, int k) {
+        auto &u = nodes[v];
+        if constexpr (direct) return u.to[k];
+        else {
+            if (u.to[0] < -1) return rows[-2 - u.to[0]].to[k];
+            if (u.has(k)) return u.to[u.slot(k)];
+            if (u.to[width - 1] == -1) {
+                int i = u.slot(k);
+                for (int j = width - 1; j > i; --j) u.to[j] = u.to[j - 1];
+                u.to[i] = -1;
+                return u.to[i];
+            }
+            auto &row = rows.emplace_back().to;
+            for (int i = 0, j = 0; i < alphabet; ++i) {
+                if (u.has(i)) row[i] = u.to[j++];
+            }
+            u.to[0] = -1 - int(rows.size());
+            return row[k];
+        }
+    }
+
     struct Range {
         long long limit;
         int begin, common;
@@ -212,8 +363,8 @@ private:
             int child = -1;
             size_t pending = side.stack.size();
             if (v != last) {
-                for (int i = 0; i < W; ++i) {
-                    int to = nodes[v].next[reverse ? i : W - i - 1];
+                for (int i = 0; i < alphabet; ++i) {
+                    int to = next(v, reverse ? i : alphabet - i - 1);
                     if (to < 0) continue;
                     if (child != -1) side.stack.emplace_back(child, len + 1);
                     child = to;
@@ -259,7 +410,7 @@ private:
                 continue;
             }
             occurrence_begin[v] = occurrence_positions.size();
-            if (nodes[v].occ) occurrence_positions.push_back(nodes[v].first_pos);
+            if (nodes[v].original()) occurrence_positions.push_back(nodes[v].first_pos);
             stack.push_back(~v);
             for (int u = head[v]; u != -1; u = next[u]) stack.push_back(u);
         }
