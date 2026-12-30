@@ -6,7 +6,7 @@ using namespace std;
 #include "../util/basic/fastio.cpp"
 #include "../tree/path/jump_on_tree.cpp"
 
-void check(JumpOnTree &jt, const vector<vector<int>> &g, int root) {
+inline void check(JumpOnTree &jt, const vector<vector<int>> &g, int root) {
     jt.build(root);
     int n = jt.n;
     vector<int> parent(n, -1), depth(n), order{root};
@@ -55,7 +55,7 @@ void check(JumpOnTree &jt, const vector<vector<int>> &g, int root) {
     }
 }
 
-void check_tree(int n, const vector<pair<int, int>> &edges, const vector<int> &roots) {
+inline void check_tree(int n, const vector<pair<int, int>> &edges, const vector<int> &roots) {
     JumpOnTree jt(n);
     vector<vector<int>> g(n);
     for (auto [u, v] : edges) {
@@ -66,7 +66,7 @@ void check_tree(int n, const vector<pair<int, int>> &edges, const vector<int> &r
     for (int root : roots) check(jt, g, root);
 }
 
-void self_check() {
+inline void self_check() {
     JumpOnTree empty(0);
     empty.build();
     assert(empty.depth.empty());
@@ -88,6 +88,34 @@ void self_check() {
     vector<pair<int, int>> line;
     for (int v = 1; v <= 65; ++v) line.emplace_back(v - 1, v);
     check_tree(66, line, {0, 1, 65, 64});
+
+    for (int height : {8, 9, 32, 33, 48, 64, 65}) {
+        vector<pair<int, int>> edges;
+        for (int i = 1; i <= height; ++i) edges.emplace_back(i - 1, i);
+        for (int i = height + 1; i < height + 19; ++i) edges.emplace_back(i, height / 2);
+        check_tree(height + 19, edges, {0, height / 2, height, height + 1, 0});
+    }
+
+    int n = 200003;
+    JumpOnTree path(n);
+    for (int i = 1; i < n; ++i) path.add_edge(i - 1, i);
+    for (int root : {0, n - 1, n / 2}) {
+        path.build(root);
+        const auto saved = path;
+        for (int i = 0; i < n; ++i) {
+            int j = n - 1 - i, k = abs(i - j);
+            int x = min(i, j), y = max(i, j);
+            assert(saved.depth[i] == abs(i - root));
+            assert(saved.ancestor(i, abs(i - root)) == root);
+            assert(saved.ancestor(i, INT_MIN) == -1);
+            assert(saved.lca(i, j) == clamp(root, x, y));
+            assert(saved.dist(i, j) == k);
+            assert(saved.jump(i, j, INT_MIN) == -1);
+            assert(saved.jump(i, j, k / 2) == n / 2);
+            assert(saved.jump(i, j, k) == j);
+            assert(saved.jump(i, j, k + 1) == -1);
+        }
+    }
 
     mt19937 rng(188);
     for (int tc = 0; tc < 200; ++tc) {
