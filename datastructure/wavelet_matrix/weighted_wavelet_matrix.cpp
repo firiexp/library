@@ -378,7 +378,7 @@ private:
         if (l >= r) return {0, U()};
         if constexpr (!Equal) {
             if (x <= 0) return {0, U()};
-            if (x >= (int)vals.size()) return {r - l, Sum ? base_sum[r] - base_sum[l] : U()};
+            if (x >= (int)vals.size()) return {r - l, Sum ? U(base_sum[r] - base_sum[l]) : U()};
         }
 #if FIRIEXP_HAS_X86_SIMD
         if (FIRIEXP_SIMD_HAS_POPCNT() && FIRIEXP_SIMD_HAS_BMI2()) return query_bmi2<Sum, Equal>(l, r, x);
@@ -397,7 +397,7 @@ private:
 public:
     Cursor range_cursor(int l, int r) const {
         assert(0 <= l && l <= r && r <= n);
-        return Cursor(this, 0, l, r, 0, {r - l, n ? base_sum[r] - base_sum[l] : U()});
+        return Cursor(this, 0, l, r, 0, {r - l, n ? U(base_sum[r] - base_sum[l]) : U()});
     }
 
 #if defined(__GNUC__) || defined(__clang__)
@@ -422,7 +422,7 @@ public:
                 int j = right.before[0] + (right.before[1] - z.pos[1])
                         + wavelet_matrix_detail::popcount(mr & ~right.hi);
                 s += z.base;
-                low = {j - i, s[j] - s[i]};
+                low = {j - i, U(s[j] - s[i])};
                 if (d + 1 == lg) {
                     a = i;
                     b = j;
@@ -439,12 +439,12 @@ public:
                 l = left.before[c + 1] + wavelet_matrix_detail::popcount(ml & left.lo);
                 r = right.before[c + 1] + wavelet_matrix_detail::popcount(mr & right.lo);
                 s += z.second;
-                low = {b - a, s[b] - s[a]};
+                low = {b - a, U(s[b] - s[a])};
             }
         } else {
             low = scan<true, true>(l, r, x, lg - d - 1);
         }
-        CountSum high{cur.count() - low.count, cur.sum() - low.sum};
+        CountSum high{cur.count() - low.count, U(cur.sum() - low.sum)};
         return {Cursor(this, d + 1, a, b, x, low), Cursor(this, d + 1, l, r, x | 1, high)};
     }
 
@@ -530,7 +530,7 @@ public:
         if (l >= r || !(lower < upper)) return {0, U()};
         auto hi = count_sum_less(l, r, upper);
         auto lo = count_sum_less(l, r, lower);
-        return {hi.count - lo.count, hi.sum - lo.sum};
+        return {hi.count - lo.count, U(hi.sum - lo.sum)};
     }
 
     bool prev_value(int l, int r, const T &upper, T &res) const {

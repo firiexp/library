@@ -692,7 +692,7 @@ public:
         CountSum low{count(cur.depth_, l0, r0), weight(cur.depth_, l0, r0)};
         CountSum high{
                 cur.all_.count - low.count,
-                cur.all_.sum - low.sum
+                U(cur.all_.sum - low.sum)
         };
 
         int next_depth = cur.depth_ + 1;

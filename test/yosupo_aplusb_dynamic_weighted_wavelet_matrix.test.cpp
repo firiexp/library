@@ -315,6 +315,15 @@ inline void self_check_fixed_values() {
 }
 
 inline void self_check_integral_boundaries() {
+    DynamicWeightedWaveletMatrix<int, short> small({3, 0, 2, 1}, {16384, 4096, 8192, 4095}, {{0, 0}});
+    auto parts = small.split(small.range_cursor(0, 4));
+    assert(parts.low.sum() == 8191 && parts.high.sum() == 24576);
+    assert(small.range_count_sum(0, 4, 1, 3).sum == 12287);
+    bool moved = small.set(0, 0, 1);
+    assert(moved);
+    auto updated = small.split(small.range_cursor(0, 4));
+    assert(updated.low.sum() == 8192 && updated.high.sum() == 8192);
+    assert(small.sum_k_smallest(0, 4, 2) == 4097);
     ll low = numeric_limits<ll>::min();
     ll high = numeric_limits<ll>::max();
     vector<ll> values{high, 0, low, -1};

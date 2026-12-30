@@ -282,6 +282,15 @@ inline void check_integral_widths() {
     assert(wm.count_less(0, 5, (signed char)1) == 4);
     assert(wm.sum_less_equal(0, 5, (signed char)0) == 29);
     check_kth(wm, values, weights, 0, 5, {0, 1, 2, 3, 4});
+    WeightedWaveletMatrix<int, unsigned char> small({3, 0, 2, 1}, {128, 64, 31, 32});
+    auto cur = small.range_cursor(0, 4);
+    auto parts = small.split(cur);
+    assert(cur.sum() == 255 && parts.low.sum() == 96 && parts.high.sum() == 159);
+    assert(small.split(parts.low).high.sum() == 32);
+    assert(small.count_sum_less(0, 4, 4).sum == 255);
+    assert(small.range_count_sum(0, 4, 1, 3).sum == 63);
+    assert(small.kth_smallest_with_sum(0, 4, 2).sum == 127);
+    assert(small.weighted_kth(0, 4, 254) == 3);
 }
 
 inline void check_kth_all_ranges() {
