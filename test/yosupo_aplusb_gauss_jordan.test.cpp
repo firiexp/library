@@ -5,7 +5,7 @@ using namespace std;
 using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
-const int MOD = 3;
+inline constexpr int MOD = 3;
 #include "../util/basic/fastio.cpp"
 #include "../math/modular/modint.cpp"
 #include "../math/linear_algebra/gauss_jordan.cpp"
@@ -14,7 +14,7 @@ const int MOD = 3;
 #include "../math/linear_algebra/matrix_determinant.cpp"
 #include "../math/linear_algebra/matrix_rank.cpp"
 
-set<vector<mint>, bool (*)(const vector<mint>&, const vector<mint>&)> row_space(
+inline set<vector<mint>, bool (*)(const vector<mint>&, const vector<mint>&)> row_space(
         const vector<vector<mint>>& a, int width) {
     auto less = [](const vector<mint>& x, const vector<mint>& y) {
         for (int i = 0; i < (int)x.size(); ++i) {
@@ -36,7 +36,7 @@ set<vector<mint>, bool (*)(const vector<mint>&, const vector<mint>&)> row_space(
     return span;
 }
 
-void check(vector<vector<mint>> a, bool extended) {
+inline void check(vector<vector<mint>> a, bool extended) {
     auto original = a;
     int h = a.size(), w = a[0].size(), coefficients = w - (extended && w > 0);
     int rank = gauss_jordan(a, extended), previous = -1;
@@ -61,7 +61,7 @@ void check(vector<vector<mint>> a, bool extended) {
 }
 
 template<class T>
-void check_extended() {
+inline void check_extended() {
     vector<vector<T>> a{{1, -1, 0, -1}, {1, -2, 0, 0}, {0, 0, 0, 0}};
     int rank = gauss_jordan(a, true);
     vector<vector<T>> expected{{1, 0, 0, -2}, {0, 1, 0, -1}, {0, 0, 0, 0}};
@@ -69,7 +69,7 @@ void check_extended() {
 }
 
 template<class T>
-void compare_reduction(const vector<vector<T>>& a, mt19937& rng) {
+inline void compare_reduction(const vector<vector<T>>& a, mt19937& rng) {
     int h = a.size(), w = h ? a[0].size() : 0;
     auto b = a;
     for (int i = 0; i < h; ++i) {
@@ -107,7 +107,9 @@ void compare_reduction(const vector<vector<T>>& a, mt19937& rng) {
         assert(inverse_matrix(a) == inverse);
     }
     const LinearSystemDecomposition system(a);
-    assert(system.rank() == rank);
+    const LinearSystemDecomposition direct(a, w, false);
+    assert(system.rank() == rank && direct.rank() == rank);
+    assert(direct.basis().empty());
     for (int col : {w, w + 1}) {
         auto reduced = a;
         vector<T> rhs(h), expected(w);
@@ -122,14 +124,15 @@ void compare_reduction(const vector<vector<T>>& a, mt19937& rng) {
         bool consistent = true;
         for (int i = rank; i < h; ++i) if (ref[i][col] != T(0)) consistent = false;
         auto solved = system.solve(rhs);
+        assert(direct.solve(rhs) == solved);
         assert(bool(solved) == consistent && (!solved || *solved == expected));
     }
 }
 
 template<class T>
-void check_batches() {
+inline void check_batches() {
     mt19937 rng(813);
-    for (int h : {1, 3, 4, 5, 6, 17, 18, 19, 20, 35, 36, 37, 38}) {
+    for (int h : {1, 3, 4, 5, 6, 17, 18, 19, 20, 23, 24, 25, 35, 36, 37, 38, 65}) {
         vector<vector<T>> extreme(h, vector<T>(h));
         for (int i = 0; i < h; ++i) {
             extreme[i][i] = 1;
@@ -137,6 +140,15 @@ void check_batches() {
             extreme[i].back() = -1;
         }
         compare_reduction(extreme, rng);
+        reverse(extreme.begin(), extreme.end());
+        compare_reduction(extreme, rng);
+        vector<vector<T>> band(h, vector<T>(h));
+        for (int i = 0; i < h; ++i) {
+            if (i) band[i][i - 1] = -1;
+            if (i + 1 < h) band[i][i + 1] = 1;
+        }
+        shuffle(band.begin(), band.end(), rng);
+        compare_reduction(band, rng);
         for (int w : {h / 2, h, 2 * h}) {
             vector<vector<T>> a(h, vector<T>(w));
             for (auto& row : a) {
@@ -153,13 +165,17 @@ void check_batches() {
     }
 }
 
-void self_check() {
+inline void self_check() {
     check_batches<modint<2>>();
     check_batches<modint<65537>>();
     check_batches<modint<998244353>>();
     check_batches<modint<2147483647>>();
     check_extended<modint<2147483647>>();
     check_extended<double>();
+    const LinearSystemDecomposition<double> real({{0, 1}, {1, 2}, {2, 4}});
+    auto solved = real.solve({1, 3, 6});
+    assert(solved && *solved == vector<double>({1, 1}));
+    assert(!real.solve({1, 3, 5}));
     for (int rows : {0, 2}) {
         vector<vector<mint>> a(rows);
         assert(gauss_jordan(a) == 0);
