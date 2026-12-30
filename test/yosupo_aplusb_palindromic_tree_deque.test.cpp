@@ -52,7 +52,7 @@ struct Oracle {
     }
 };
 
-void enumerate(Oracle &o, int depth) {
+inline void enumerate(Oracle &o, int depth) {
     if (depth == 0) return;
     for (bool front : {false, true}) {
         for (char c : {'a', 'b'}) {
@@ -68,7 +68,7 @@ void enumerate(Oracle &o, int depth) {
     }
 }
 
-void all_bytes() {
+inline void all_bytes() {
     PalindromicTreeDeque tree;
     for (int step : {1, 17, 255}) {
         for (int i = 0; i < 256; ++i) {
@@ -91,8 +91,50 @@ void all_bytes() {
     }
 }
 
+inline void nested(bool front) {
+    PalindromicTreeDeque tree;
+    auto push = [&](char c) {
+        if (front) tree.push_front(c);
+        else tree.push_back(c);
+    };
+    auto pop = [&]() {
+        if (front) tree.pop_front();
+        else tree.pop_back();
+    };
+    auto check = [&](int count, int last, int first) {
+        assert(tree.distinct_count() == count);
+        assert(tree.longest_prefix() == (front ? last : first));
+        assert(tree.longest_suffix() == (front ? first : last));
+    };
+    constexpr int n = (1 << 16) - 1;
+    for (int round = 0; round < 2; ++round) {
+        for (int i = 1, p = 1; i <= n; ++i) {
+            int j = 0;
+            for (int x = i; x % 2 == 0; x /= 2) ++j;
+            push(char(17 * j));
+            if (i == 2 * p) p *= 2;
+            check(i, 2 * (i - p) + 1, i == 2 * p - 1 ? i : p - 1);
+        }
+        for (int j = 0; j < 16; ++j) {
+            push(char(17 * j));
+            check(n + 1, (1 << j) + 1, n);
+            pop();
+        }
+        auto copy = tree;
+        for (int i = n, p = (n + 1) / 2; i > 0; --i) {
+            if (i < p) p /= 2;
+            check(i, 2 * (i - p) + 1, i == 2 * p - 1 ? i : p - 1);
+            pop();
+        }
+        check(0, 0, 0);
+        assert(copy.distinct_count() == n && copy.longest_prefix() == n && copy.longest_suffix() == n);
+    }
+}
+
 int main() {
     all_bytes();
+    nested(false);
+    nested(true);
     Oracle o;
     o.check();
     enumerate(o, 7);
