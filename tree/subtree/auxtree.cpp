@@ -2,7 +2,7 @@
 #define FIRIEXP_LIBRARY_TREE_SUBTREE_AUXTREE_CPP
 
 #include "../path/lca.cpp"
-#include "../../datastructure/static_range/disjoint_sparse_table.cpp"
+#include "../../datastructure/internal/disjoint_table.cpp"
 
 struct VirtualTree {
     int root;

@@ -1,17 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_STATIC_RANGE_DISJOINT_SPARSE_TABLE_CPP
 #define FIRIEXP_LIBRARY_DATASTRUCTURE_STATIC_RANGE_DISJOINT_SPARSE_TABLE_CPP
 
-namespace static_range_detail {
-inline int top_bit(unsigned x) {
-#if defined(__GNUC__) || defined(__clang__)
-    return __builtin_clz(1u) - __builtin_clz(x);
-#else
-    int b = 0;
-    while (x >>= 1) ++b;
-    return b;
-#endif
-}
-}
+#include "../internal/disjoint_table.cpp"
 
 template<class F>
 struct DisjointSparseTable {
