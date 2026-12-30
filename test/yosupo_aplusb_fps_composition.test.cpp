@@ -8,7 +8,7 @@ using ull = unsigned long long;
 
 #include "../fps/evaluation/composition.cpp"
 
-poly direct_composition(const poly &f, const poly &g, int n) {
+inline poly direct_composition(const poly &f, const poly &g, int n) {
     poly result(n);
     for (int i = f.size() - 1; i >= 0; --i) {
         poly next(n);
@@ -16,12 +16,12 @@ poly direct_composition(const poly &f, const poly &g, int n) {
             for (int b = 0; b < min(n - a, g.size()); ++b) next[a + b] += result[a] * g[b];
         }
         if (n > 0) next[0] += f[i];
-        result = move(next);
+        result = std::move(next);
     }
     return result;
 }
 
-void check_inverse(const poly &f, int n) {
+inline void check_inverse(const poly &f, int n) {
     poly g = compositional_inverse(f, n);
     poly identity(n);
     if (n > 1) identity[1] = 1;
@@ -58,6 +58,30 @@ int main() {
         }
     }
 
+    for (int n : {3, 4, 7, 16, 31, 32, 33, 95, 128, 129, 257}) {
+        for (int order : {1, 2, 3, n / 4 + 1, n / 2, n - 1}) {
+            if (order >= n) continue;
+            poly f(19), g(n);
+            for (auto &x : f.v) x = rng();
+            g[0] = rng();
+            g[order] = 3;
+            assert(composition(f, g, n).v == direct_composition(f, g, n).v);
+            if (order + 1 < n) g[order + 1] = 5;
+            assert(composition(f, g, n).v == direct_composition(f, g, n).v);
+            for (int j = order + 1; j < n; ++j) g[j] = rng();
+            assert(composition(f, g, n).v == direct_composition(f, g, n).v);
+        }
+    }
+    for (int d = 2; d <= 4096; d *= 2) {
+        poly f(d + 1);
+        f[1] = 3;
+        f[d] = 7;
+        auto g = compositional_inverse(f, d + 1);
+        assert(g.size() == d + 1 && g[0] == mint(0));
+        assert(3 * g[1] == mint(1));
+        for (int j = 2; j < d; ++j) assert(!g[j].val);
+        assert(3 * g[d] + 7 * g[1].pow(d) == mint(0));
+    }
     for (int n : {127, 128, 129, 130, 255, 256, 257, 258, 1025, 4097}) {
         poly f(n + 3), identity(n);
         for (auto &x : f.v) x = rng();
