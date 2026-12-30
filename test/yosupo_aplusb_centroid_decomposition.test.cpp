@@ -6,7 +6,7 @@ using namespace std;
 #include "../tree/centroid/centroid_decomposition.cpp"
 #include "../tree/centroid/centroid_decomposition_query_helper.cpp"
 
-void check(const CentroidDecomposition &cd, int c, int p, vector<bool> component,
+inline void check(const CentroidDecomposition &cd, int c, int p, vector<bool> component,
            const vector<int> &depth) {
     assert(component[c] && cd.parent[c] == p);
     int n = count(component.begin(), component.end(), true);
@@ -33,7 +33,9 @@ void check(const CentroidDecomposition &cd, int c, int p, vector<bool> component
     assert(count(component.begin(), component.end(), true) == 0);
 }
 
-void check_root(CentroidDecomposition &cd, int start) {
+inline void check_root(CentroidDecomposition &cd, int start) {
+    int root = cd.build(start);
+    assert(root == cd.root && cd.G.size() == size_t(cd.n) && cd.children.size() == size_t(cd.n));
     vector<int> depth(cd.n, -1), order{start};
     depth[start] = 0;
     for (int i = 0; i < cd.n; ++i) {
@@ -43,8 +45,6 @@ void check_root(CentroidDecomposition &cd, int start) {
             order.push_back(u);
         }
     }
-    int root = cd.build(start);
-    assert(root == cd.root);
     check(cd, root, -1, vector<bool>(cd.n, true), depth);
     CentroidDecompositionQueryHelper helper(cd.n);
     int other = helper.build_from(cd.G, start);
@@ -73,6 +73,15 @@ int main() {
             for (int start : {0, n - 1, int(rng() % n)}) check_root(cd, start);
         }
     }
+    CentroidDecomposition star(5);
+    for (int v : {2, 3, 1, 4}) star.add_edge(0, v);
+    const vector<int> expected = {4, 1, 3, 2};
+    for (int r : {0, 1, 4, 0}) {
+        root = star.build(r);
+        assert(root == 0);
+        if (r == 0) assert(equal(expected.begin(), expected.end(), star.children[0].begin(), star.children[0].end()));
+    }
+
     CentroidDecomposition forest(4);
     forest.add_edge(0, 1);
     forest.add_edge(2, 3);
@@ -90,6 +99,29 @@ int main() {
         }
     }
 
+    auto old = forest;
+    forest.add_edge(0, 3);
+    check_root(forest, 3);
+    assert(forest.G[0].size() == 2 && forest.G[0].front() == 1 && forest.G[0].back() == 3);
+    assert(old.G[0].size() == 1 && old.G[0][0] == 1);
+    assert(old.children[1].empty());
+    for (int n : {49, 64, 129, 256, 511}) {
+        vector<vector<int>> g(n);
+        vector<int> id(n);
+        iota(id.begin(), id.end(), 0);
+        shuffle(id.begin(), id.end(), rng);
+        CentroidDecomposition cd(n);
+        for (int i = 1; i < n; ++i) {
+            int a = id[i], b = id[i % 3 ? i - 1 : rng() % i];
+            cd.add_edge(a, b);
+            g[a].push_back(b);
+            g[b].push_back(a);
+        }
+        check_root(cd, id[0]);
+        for (int v = 0; v < n; ++v)
+            assert(equal(g[v].begin(), g[v].end(), cd.G[v].begin(), cd.G[v].end()));
+        check_root(cd, id.back());
+    }
     int n = 200000;
     CentroidDecomposition path(n);
     for (int i = 1; i < n; ++i) path.add_edge(i - 1, i);

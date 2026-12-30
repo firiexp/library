@@ -5,7 +5,7 @@ using namespace std;
 
 #include "../tree/centroid/range_contour_add.cpp"
 
-void check(const vector<vector<int>> &g, mt19937 &rng) {
+inline void check(const vector<vector<int>> &g, mt19937 &rng) {
     int n = g.size();
     vector<vector<int>> distance(n, vector<int>(n, -1));
     for (int v = 0; v < n; ++v) {
@@ -64,8 +64,17 @@ void check(const vector<vector<int>> &g, mt19937 &rng) {
 int main() {
     RangeContourAdd empty(vector<vector<int>>{}, {});
     RangeContourAdd empty_edges(vector<pair<int, int>>{}, {});
+    vector<pair<int, int>> arms{{0, 1}, {1, 2}, {2, 3}, {3, 4}, {4, 5}, {1, 6}, {6, 7},
+                                {7, 8}, {8, 9}, {9, 10}, {0, 11}};
+    for (int i = 12; i < 21; ++i) arms.emplace_back(11, i);
+    RangeContourSum sum(arms, vector<long long>(21, 1));
+    RangeContourAdd add(arms, vector<long long>(21, 1));
+    assert(sum.query(5, 0, 9) == 20 && sum.query(5, 9, 10) == 1);
+    add.add(5, 9, 10, 42);
+    add.add(5, 0, 9, -1);
+    assert(add.get(10) == 43 && add.get(9) == 0);
     mt19937 rng(547);
-    for (int n : {1, 2, 7, 16, 31, 64}) {
+    for (int n : {1, 2, 7, 16, 31, 64, 127, 129}) {
         vector<vector<int>> path(n), star(n), binary(n);
         for (int i = 1; i < n; ++i) {
             path[i - 1].push_back(i);
@@ -78,6 +87,15 @@ int main() {
         check(path, rng);
         check(star, rng);
         check(binary, rng);
+    }
+    for (int n : {65, 99, 130}) {
+        vector<vector<int>> g(n);
+        for (int i = 1; i < n; ++i) {
+            int p = i <= n / 2 ? i - 1 : i - n / 2;
+            g[i].push_back(p);
+            g[p].push_back(i);
+        }
+        check(g, rng);
     }
     for (int arity : {2, 3, 4, 16}) {
         vector<vector<int>> g(97);
