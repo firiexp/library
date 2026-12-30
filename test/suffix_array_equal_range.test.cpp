@@ -6,7 +6,7 @@ using namespace std;
 #include "../string/suffix/suffix_array.cpp"
 
 template<class Sequence, class Pattern>
-void check(const SuffixArray<Sequence>& index, const Pattern& pattern,
+inline void check(const SuffixArray<Sequence>& index, const Pattern& pattern,
            const vector<int>& values, const vector<int>& target) {
     const auto& sa = index.array();
     int l = 0, r = 0;
@@ -25,7 +25,7 @@ void check(const SuffixArray<Sequence>& index, const Pattern& pattern,
     assert(actual == expected);
 }
 
-void check_patterns(const vector<int>& values, const vector<vector<int>>& patterns) {
+inline void check_patterns(const vector<int>& values, const vector<vector<int>>& patterns) {
     const SuffixArray sa(values);
     assert(sa.array() == suffix_array(values));
     assert(sa.size() == (int)values.size());
@@ -58,14 +58,14 @@ void check_patterns(const vector<int>& values, const vector<vector<int>>& patter
     }
 }
 
-vector<vector<int>> words(int max_length) {
+inline vector<vector<int>> words(int max_length) {
     vector<vector<int>> result(1);
     for (size_t i = 0; i < result.size(); ++i) {
         if ((int)result[i].size() == max_length) continue;
         for (int c : {0, 128, 255}) {
             auto next = result[i];
             next.push_back(c);
-            result.push_back(move(next));
+            result.push_back(std::move(next));
         }
     }
     return result;
@@ -77,7 +77,7 @@ int main() {
     original.assign("changed");
     assert(owned.equal_range("ana") == make_pair(1, 3));
     auto copied = owned;
-    const auto moved = move(copied);
+    const auto moved = std::move(copied);
     assert(moved.array() == owned.array());
     assert(moved.equal_range("ana") == owned.equal_range("ana"));
     assert(SuffixArray("banana").equal_range("ana") == make_pair(1, 3));
@@ -97,7 +97,7 @@ int main() {
         for (int last : {0, 127, 128, 129, 255}) {
             vector<int> pattern(length, 128);
             pattern.back() = last;
-            long_patterns.push_back(move(pattern));
+            long_patterns.push_back(std::move(pattern));
         }
     }
     check_patterns(runs, long_patterns);
@@ -113,7 +113,7 @@ int main() {
         for (int i = 0; i < 20; ++i) {
             vector<int> p(rng() % 75);
             for (int& x : p) x = int(rng() % 9) - 4;
-            patterns.push_back(move(p));
+            patterns.push_back(std::move(p));
         }
         check_patterns(text, patterns);
     }

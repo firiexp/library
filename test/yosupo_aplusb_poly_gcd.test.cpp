@@ -9,11 +9,11 @@ using ull = unsigned long long;
 
 using Coeffs = vector<mint>;
 
-void trim(Coeffs& f) {
+inline void trim(Coeffs& f) {
     while (!f.empty() && f.back() == mint(0)) f.pop_back();
 }
 
-Coeffs remainder(Coeffs f, const Coeffs& g) {
+inline Coeffs remainder(Coeffs f, const Coeffs& g) {
     mint scale = g.back().inv();
     while (f.size() >= g.size()) {
         int shift = f.size() - g.size();
@@ -24,11 +24,11 @@ Coeffs remainder(Coeffs f, const Coeffs& g) {
     return f;
 }
 
-Coeffs ordinary_gcd(Coeffs f, Coeffs g) {
+inline Coeffs ordinary_gcd(Coeffs f, Coeffs g) {
     while (!g.empty()) {
         Coeffs r = remainder(f, g);
-        f = move(g);
-        g = move(r);
+        f = std::move(g);
+        g = std::move(r);
     }
     if (!f.empty()) {
         mint scale = f.back().inv();
@@ -37,7 +37,7 @@ Coeffs ordinary_gcd(Coeffs f, Coeffs g) {
     return f;
 }
 
-void add_product(Coeffs& sum, const Coeffs& f, const Coeffs& g) {
+inline void add_product(Coeffs& sum, const Coeffs& f, const Coeffs& g) {
     if (f.empty() || g.empty()) return;
     sum.resize(max(sum.size(), f.size() + g.size() - 1));
     for (int i = 0; i < (int)f.size(); ++i) {
@@ -46,7 +46,7 @@ void add_product(Coeffs& sum, const Coeffs& f, const Coeffs& g) {
     trim(sum);
 }
 
-void check(Coeffs f, Coeffs g) {
+inline void check(Coeffs f, Coeffs g) {
     poly a(f), b(g);
     trim(f);
     trim(g);
@@ -90,8 +90,8 @@ int main() {
             Coeffs factor = random_poly(2 + rng() % 25), a, b;
             add_product(a, f, factor);
             add_product(b, g, factor);
-            f = move(a);
-            g = move(b);
+            f = std::move(a);
+            g = std::move(b);
         }
         f.resize(f.size() + rng() % 4);
         g.resize(g.size() + rng() % 4);
