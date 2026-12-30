@@ -1,7 +1,7 @@
 #ifndef FIRIEXP_LIBRARY_DATASTRUCTURE_RANGE_STATISTICS_STATIC_RANGE_DISTINCT_REPORT_CPP
 #define FIRIEXP_LIBRARY_DATASTRUCTURE_RANGE_STATISTICS_STATIC_RANGE_DISTINCT_REPORT_CPP
 
-#include "offline_range_distinct.cpp"
+#include "../internal/range_distinct.cpp"
 #include "../static_range/static_range_minimum.cpp"
 
 template<class Value>
@@ -16,7 +16,7 @@ public:
     explicit StaticRangeDistinctReport(const vector<Value>& values) {
         assert(values.size() <= size_t(numeric_limits<int>::max()));
         n = values.size();
-        kinds = offline_range_distinct_detail::previous(values, prev);
+        kinds = range_distinct_detail::previous(values, prev);
         if (kinds == n || kinds == 1) {
             vector<int>().swap(prev);
             return;
@@ -58,7 +58,11 @@ public:
             for (int j = 0; j < block; ++j)
                 positions |= unsigned(prev[start + j] < l) << j;
             while (positions) {
+#if defined(__GNUC__) || defined(__clang__)
                 visit(start + __builtin_ctz(positions));
+#else
+                visit(start + range_distinct_detail::popcount((positions & -positions) - 1));
+#endif
                 positions &= positions - 1;
             }
         };
