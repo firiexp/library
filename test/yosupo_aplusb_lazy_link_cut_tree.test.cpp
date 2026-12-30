@@ -75,6 +75,16 @@ struct ForestCheck {
         assert(actual == make_pair(scale, offset));
     }
 
+    void check_root(int root, int u, int v) {
+        auto a = path(root, u), b = path(root, v);
+        assert(!a.empty() && !b.empty());
+        assert(tree.get_root(u) == root);
+        assert(tree.parent(u) == (a.size() > 1 ? a[a.size() - 2] : -1));
+        size_t i = 1;
+        while (i < min(a.size(), b.size()) && a[i] == b[i]) ++i;
+        assert(tree.lca(u, v) == a[i - 1]);
+    }
+
     void check_all() {
         for (int u = 0; u < (int)values.size(); ++u) {
             auto actual = tree.get(u);
@@ -102,7 +112,8 @@ struct ForestCheck {
 
 int main() {
     LazyLinkCutTree<PathComposite> from_vec(vector<PathComposite::T>{{2, 10}, {2, 20}, {2, 30}});
-    assert(from_vec.link(0, 1) && from_vec.link(1, 2));
+    bool first = from_vec.link(0, 1), second = from_vec.link(1, 2);
+    assert(first && second);
     from_vec.evert(0);
     assert(from_vec.get_root(2) == 0 && from_vec.parent(0) == -1 && from_vec.parent(1) == 0 && from_vec.parent(2) == 1);
     assert(from_vec.lca(1, 2) == 1 && from_vec.lca(2, 0) == 0);
@@ -118,6 +129,20 @@ int main() {
     one.link(0, 0);
     one.cut(0, 0);
     one.check_all();
+
+    ForestCheck branch(4);
+    branch.link(1, 2);
+    branch.link(0, 1);
+    branch.link(3, 2);
+    for (int i = 0; i < 4; ++i) branch.set(i, i + 1);
+    int first_dist = branch.tree.dist(2, 0);
+    int second_dist = branch.tree.dist(2, 3);
+    auto end = branch.tree.get(3);
+    assert(first_dist == 2 && second_dist == 1 && end.second == 4);
+    branch.check_fold({3, 2, 1});
+    branch.apply(1, 3, {3, 2});
+    branch.check_fold({0, 1, 2, 3});
+    branch.check_all();
 
     ForestCheck chain(8);
     for (int i = 1; i < 8; ++i) {
@@ -159,6 +184,74 @@ int main() {
     deep.check_all();
 
     mt19937 rng(545);
+    for (int n : {16, 17, 31, 32, 33, 64, 129}) {
+        ForestCheck f(n);
+        vector<int> order(n);
+        iota(order.begin(), order.end(), 0);
+        shuffle(order.begin(), order.end(), rng);
+        for (int i = 1; i < n; ++i) {
+            f.link(order[i - 1], order[i]);
+            f.set(order[i], rng());
+        }
+        auto copy = f;
+        copy.check_root(order.back(), order[0], order[n / 2]);
+        f.link(order[3], order[1]);
+        copy = f;
+        copy.check_root(order[3], order[n - 1], order[5]);
+        copy.cut(order[2], order[5]);
+        copy.check_root(order[2], order.front(), order.back());
+        for (int i = 0; i < 800; ++i) {
+            int u = i < 20 ? order.front() : order[rng() % n];
+            int v = i < 20 ? order.back() : order[rng() % n];
+            if (i % 3) f.apply(u, v, {rng() % 6, rng()});
+            else f.check_fold(f.path(u, v));
+            if (i % 47 == 0) f.check_root(u, order[rng() % n], order[rng() % n]);
+            if (i % 71 == 0) {
+                int j = 1 + rng() % (n - 1);
+                int x = order[j - 1], y = order[j];
+                f.cut(x, y);
+                f.check_root(x, order.front(), x);
+                f.check_root(y, order.back(), y);
+                reverse(order.begin() + j, order.end());
+                f.link(x, order[j]);
+                f.check_root(y, order.front(), x);
+            }
+        }
+        f.check_fold(f.path(order.front(), order.back()));
+    }
+
+    {
+        constexpr int n = 50003;
+        vector<int> edges(n - 1);
+        iota(edges.begin(), edges.end(), 0);
+        shuffle(edges.begin(), edges.end(), rng);
+        vector<uint64_t> a(n);
+        LazyLinkCutTree<PathComposite> line(n, {3, 0});
+        for (int i : edges) {
+            bool linked = line.link(i + 1, i);
+            assert(linked);
+        }
+        for (int i = 0; i < 96; ++i) {
+            int l = i == 0 ? 0 : rng() % n, r = i == 0 ? n - 1 : rng() % n;
+            if (l > r) swap(l, r);
+            PathComposite::L act{rng(), rng()};
+            line.apply(l, r, act);
+            for (int j = l; j <= r; ++j) a[j] = a[j] * act.mul + 2 * act.add;
+            int u = i % 2 ? 0 : n - 1, v = n - 1 - u;
+            uint64_t scale = 1, total = 0;
+            for (int j = 0; j < n; ++j) {
+                scale *= 3;
+                total = 3 * total + a[i % 2 ? j : n - 1 - j];
+            }
+            auto result = line.fold(u, v);
+            assert(result == make_pair(scale, total));
+        }
+        for (int j = 0; j < n; ++j) {
+            auto value = line.get(j);
+            assert(value == PathComposite::T(3, a[j]));
+        }
+    }
+
     for (int trial = 0; trial < 64; ++trial) {
         int n = 1 + rng() % 20;
         ForestCheck forest(n);
@@ -193,7 +286,10 @@ int main() {
                 }
                 break;
             default:
-                if (!vertices.empty()) forest.apply(u, v, {rng() % 4, rng()});
+                if (!vertices.empty()) {
+                    forest.apply(u, v, {rng() % 4, rng()});
+                    if (!(step % 17)) forest.check_root(u, v, vertices[rng() % vertices.size()]);
+                }
             }
         }
         forest.check_all();

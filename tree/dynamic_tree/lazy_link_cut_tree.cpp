@@ -10,24 +10,53 @@ public:
 private:
     struct Node {
         int child[2] = {-1, -1};
-        int parent = -1, sz = 1;
+        int parent = -1, sz = 0;
         bool reversed = false, pending = false;
-        T value, forward, backward;
+        unsigned char visits = 0;
         L lazy = M::l();
+        T value, forward, backward;
 
         explicit Node(const T &x) : value(x), forward(x), backward(x) {}
     };
 
     vector<Node> nodes;
+    bool building = true;
+
+    int leader(int x) {
+        int &p = nodes[x].child[0];
+        return p < 0 ? x : p = leader(p);
+    }
+
+    bool join(int u, int v) {
+        int a = leader(u), b = leader(v);
+        if (a == b) {
+            nodes[a].parent = -2 - u;
+            return false;
+        }
+        int root = nodes[b].parent == -1 ? -2 - b : nodes[b].parent;
+        if (nodes[a].child[0] < nodes[b].child[0]) {
+            swap(a, b);
+            swap(u, v);
+        }
+        while (u >= 0) {
+            int p = std::exchange(nodes[u].parent, v);
+            v = u;
+            u = p;
+        }
+        nodes[b].parent = root;
+        nodes[b].child[0] += nodes[a].child[0];
+        nodes[a].child[0] = b;
+        return true;
+    }
 
     int aux_parent(int x) const {
         int p = nodes[x].parent;
-        if (p == -1 || (nodes[p].child[0] != x && nodes[p].child[1] != x)) return -1;
+        if (p < 0 || (nodes[p].child[0] != x && nodes[p].child[1] != x)) return -1;
         return p;
     }
 
     void reverse_path(int x) {
-        if (x == -1) return;
+        if (x < 0 || nodes[x].sz == 1) return;
         Node &n = nodes[x];
         swap(n.child[0], n.child[1]);
         swap(n.forward, n.backward);
@@ -38,6 +67,10 @@ private:
         if (x == -1) return;
         Node &n = nodes[x];
         n.value = M::g(n.value, act);
+        if (n.sz == 1) {
+            n.forward = n.backward = n.value;
+            return;
+        }
         n.forward = M::g(n.forward, act);
         n.backward = M::g(n.backward, act);
         n.lazy = n.pending ? M::h(n.lazy, act) : act;
@@ -61,20 +94,12 @@ private:
 
     void pull(int x) {
         Node &n = nodes[x];
-        n.sz = 1;
-        n.forward = n.backward = n.value;
-        if (n.child[0] != -1) {
-            const Node &left = nodes[n.child[0]];
-            n.sz += left.sz;
-            n.forward = M::f(left.forward, n.forward);
-            n.backward = M::f(n.backward, left.backward);
-        }
-        if (n.child[1] != -1) {
-            const Node &right = nodes[n.child[1]];
-            n.sz += right.sz;
-            n.forward = M::f(n.forward, right.forward);
-            n.backward = M::f(right.backward, n.backward);
-        }
+        int a = n.child[0], b = n.child[1];
+        n.sz = 1 + (a < 0 ? 0 : nodes[a].sz) + (b < 0 ? 0 : nodes[b].sz);
+        T f = a < 0 ? n.value : M::f(nodes[a].forward, n.value);
+        T r = b < 0 ? n.value : M::f(nodes[b].backward, n.value);
+        n.forward = b < 0 ? std::move(f) : M::f(f, nodes[b].forward);
+        n.backward = a < 0 ? std::move(r) : M::f(r, nodes[a].backward);
     }
 
     void rotate(int x, int p, int dir) {
@@ -114,19 +139,47 @@ private:
             }
             rotate(x, p, dir);
             nodes[x].parent = up;
-            if (up == -1) return;
+            if (up < 0 || (nodes[up].child[0] != top && nodes[up].child[1] != top)) return;
             Node &n = nodes[up];
-            if (n.child[0] == top) n.child[0] = x;
-            else if (n.child[1] == top) n.child[1] = x;
-            else return;
+            n.child[n.child[1] == top] = x;
             p = up;
         }
     }
 
-    int expose(int x) {
+    int balance(int &v, int count) {
+        if (!count) return -1;
+        int right = balance(v, count / 2);
+        int x = v;
+        v = nodes[x].parent;
+        int left = balance(v, count - count / 2 - 1);
+        nodes[x].child[0] = left;
+        nodes[x].child[1] = right;
+        if (left >= 0) nodes[left].parent = x;
+        if (right >= 0) nodes[right].parent = x;
+        pull(x);
+        return x;
+    }
+
+    void prepare(int x) {
         assert(0 <= x && x < (int)nodes.size());
+        if (nodes[x].sz) return;
+        building = false;
+        int k = 0;
+        for (int v = x; v >= 0 && !nodes[v].sz; v = nodes[v].parent) {
+            nodes[v].sz = 1;
+            nodes[v].child[0] = -1;
+            ++k;
+        }
+        if (k > 16) {
+            int root = balance(x, k);
+            nodes[root].parent = x;
+        }
+    }
+
+    int expose(int x) {
+        prepare(x);
         int last = -1;
-        for (int y = x; y != -1; y = nodes[y].parent) {
+        for (int y = x; y >= 0; y = nodes[y].parent) {
             splay(y);
             if (nodes[y].child[1] != last) {
                 nodes[y].child[1] = last;
@@ -139,23 +192,95 @@ private:
 
     int reroot(int v) {
         int root = expose(v);
+        nodes[root].parent = -1;
         reverse_path(root);
         return root;
     }
 
     int path(int u, int v) {
-        assert(0 <= u && u < (int)nodes.size() && 0 <= v && v < (int)nodes.size());
         int first = reroot(u);
         int last = expose(v);
-        return first == last || nodes[first].parent != -1 ? last : -1;
+        return first == last || nodes[first].parent >= 0 ? last : -1;
+    }
+
+    int rooted(int v) {
+        int top = expose(v);
+        if (nodes[top].parent == -1) return top;
+        reroot(-2 - nodes[top].parent);
+        return expose(v);
+    }
+
+    inline static constexpr int limit = 32;
+
+    int trace(int x, int *p) {
+        if (++nodes[x].visits % limit == 0) return 0;
+        int count = 0;
+        while (x >= 0) {
+            if (count == limit) return 0;
+            p[count++] = x;
+            x = nodes[x].parent;
+        }
+        return count;
+    }
+
+    template<bool update>
+    T process(int u, int v, const L *act = nullptr) {
+        prepare(u);
+        prepare(v);
+        int path_u[limit], path_v[limit];
+        int a = trace(u, path_u), b = a ? trace(v, path_v) : 0;
+        if (!b) {
+            int top = path(u, v);
+            assert(top != -1);
+            if constexpr (update) apply_action(top, *act);
+            return nodes[top].forward;
+        }
+        int height = a;
+        assert(path_u[a - 1] == path_v[b - 1]);
+        nodes[path_u[a - 1]].parent = -2 - u;
+        do {
+            push(path_u[--a]);
+            --b;
+        } while (a && b && path_u[a - 1] == path_v[b - 1]);
+        Node &mid = nodes[path_u[a]];
+        if constexpr (update) mid.value = M::g(mid.value, *act);
+        T t = mid.value;
+        for (int d : {0, 1}) {
+            int k = d ? b : a;
+            if (!k) continue;
+            const int *p = d ? path_v : path_u;
+            int side = mid.child[0] == p[k - 1];
+            for (int i = k - 1; i >= 0; --i) {
+                push(p[i]);
+                Node &n = nodes[p[i]];
+                int y = n.child[side], next = i ? p[i - 1] : -2;
+                if (y == next) continue;
+                if constexpr (update) {
+                    apply_action(y, *act);
+                    n.value = M::g(n.value, *act);
+                } else {
+                    if (y >= 0) {
+                        const T &s = side != d ? nodes[y].forward : nodes[y].backward;
+                        t = d ? M::f(t, s) : M::f(s, t);
+                    }
+                    t = d ? M::f(t, n.value) : M::f(n.value, t);
+                }
+                if (n.child[side ^ 1] != next) side = 0;
+            }
+            if constexpr (update) for (int i = 0; i < k; ++i) pull(p[i]);
+        }
+        if constexpr (update) for (int i = a; i < height; ++i) pull(path_u[i]);
+        return t;
     }
 
 public:
-    explicit LazyLinkCutTree(int n, const T &value = M::e()) : nodes(n, Node(value)) {
+    explicit LazyLinkCutTree(int n, const T &value = M::e()) {
         assert(n >= 0);
+        nodes.assign(n, Node(value));
     }
 
     explicit LazyLinkCutTree(const vector<T> &values) {
+        assert(values.size() <= size_t(numeric_limits<int>::max()));
         nodes.reserve(values.size());
         for (const auto &v : values) nodes.emplace_back(v);
     }
@@ -166,6 +291,7 @@ public:
 
     int get_root(int v) {
         v = expose(v);
+        if (nodes[v].parent < -1) return -2 - nodes[v].parent;
         while (nodes[v].child[0] != -1) {
             push(v);
             v = nodes[v].child[0];
@@ -177,9 +303,9 @@ public:
     int lca(int u, int v) {
         assert(0 <= u && u < (int)nodes.size() && 0 <= v && v < (int)nodes.size());
         if (u == v) return u;
-        int first = expose(u);
+        int first = rooted(u);
         int last = expose(v);
-        return first == last || nodes[first].parent != -1 ? last : -1;
+        return first == last || nodes[first].parent >= 0 ? last : -1;
     }
 
     bool connected(int u, int v) {
@@ -187,8 +313,7 @@ public:
     }
 
     int parent(int v) {
-        int top = expose(v);
-        if (top != v) splay(v);
+        if (rooted(v) != v) splay(v);
         if (nodes[v].child[0] == -1) return -1;
         v = nodes[v].child[0];
         push(v);
@@ -202,9 +327,10 @@ public:
 
     bool link(int u, int v) {
         assert(0 <= u && u < (int)nodes.size() && 0 <= v && v < (int)nodes.size());
+        if (building) return join(u, v);
         int root = reroot(u);
         int other = expose(v);
-        if (root == other || nodes[root].parent != -1) return false;
+        if (root == other || nodes[root].parent >= 0) return false;
         if (other != v) splay(v);
         nodes[root].parent = v;
         return true;
@@ -223,6 +349,10 @@ public:
 
     void set(int v, const T &value) {
         assert(0 <= v && v < (int)nodes.size());
+        if (!nodes[v].sz) {
+            nodes[v].value = nodes[v].forward = nodes[v].backward = value;
+            return;
+        }
         splay(v);
         nodes[v].value = value;
         pull(v);
@@ -230,20 +360,16 @@ public:
 
     T get(int v) {
         assert(0 <= v && v < (int)nodes.size());
-        splay(v);
+        if (nodes[v].sz) splay(v);
         return nodes[v].value;
     }
 
     T fold(int u, int v) {
-        int root = path(u, v);
-        assert(root != -1);
-        return nodes[root].forward;
+        return process<false>(u, v);
     }
 
     void apply(int u, int v, const L &act) {
-        int root = path(u, v);
-        assert(root != -1);
-        apply_action(root, act);
+        process<true>(u, v, std::addressof(act));
     }
 
     int dist(int u, int v) {
