@@ -7,21 +7,22 @@
 template<class T>
 class PointSetRangeFrequency {
     vector<T> values_;
-    static constexpr bool pooled = is_integral_v<T> && !is_same_v<T, bool>;
+    static constexpr bool pooled = is_integral_v<T> && !is_same_v<T, bool> && sizeof(T) <= 8;
+    static constexpr int small = 6, limit = 2048;
 
-    struct Node {
-        int child[2] = {-1, -1};
-        int size = 1;
-        uint32_t priority;
-    };
-
-    struct Frequent {
-        T key;
+    struct Dense {
         vector<uint64_t> words;
         BIT<int> sums;
-        int total = 0;
+        int total;
 
-        Frequent(T x, int n) : key(x), words(n / 64 + 1), sums(n / 64 + 1) {}
+        Dense(int n, const vector<int>& ps) : words(n / 64 + 1), total(ps.size()) {
+            vector<int> a(words.size());
+            for (int p : ps) {
+                words[p >> 6] |= uint64_t(1) << (p & 63);
+                ++a[p >> 6];
+            }
+            sums = BIT<int>(a);
+        }
 
         void add(int p, int delta) {
             words[p >> 6] ^= uint64_t(1) << (p & 63);
@@ -29,42 +30,45 @@ class PointSetRangeFrequency {
             total += delta;
         }
 
-        int rank(int p) const {
-            uint64_t mask = (uint64_t(1) << (p & 63)) - 1;
-            return sums.sum(p >> 6) + __builtin_popcountll(words[p >> 6] & mask);
+        int partial(int p) const {
+            uint64_t x = words[p >> 6] & ((uint64_t(1) << (p & 63)) - 1);
+            x -= (x >> 1) & 0x5555555555555555ULL;
+            x = (x & 0x3333333333333333ULL) + ((x >> 2) & 0x3333333333333333ULL);
+            x = (x + (x >> 4)) & 0x0f0f0f0f0f0f0f0fULL;
+            return (x * 0x0101010101010101ULL) >> 56;
+        }
+
+        int freq(int l, int r) const {
+            return sums.sum(l >> 6, r >> 6) + partial(r) - partial(l);
         }
     };
 
-    vector<Frequent> frequent_;
-    vector<Node> nodes_;
-    vector<int> roots_;
-    uint64_t seed_ = chrono::steady_clock::now().time_since_epoch().count();
-    uint64_t multiplier_ = mix(0) | 1;
+    struct Group {
+        T key;
+        int dense = -1, tree_size = 0;
+        vector<int> ps;
 
-    T key(int t) const {
-        return t >= 0 ? values_[t] : frequent_[-2 - t].key;
-    }
+        int rank(int p) const {
+            int k = 0;
+            for (int n = ps.size(); n; n >>= 1) {
+                int step = n - (n >> 1);
+                if (ps[k + step - 1] < p) k += step;
+            }
+            return k;
+        }
+    };
 
-    void collect(int t, Frequent& f) {
-        if (t == -1) return;
-        collect(nodes_[t].child[0], f);
-        collect(nodes_[t].child[1], f);
-        f.add(t, 1);
-        nodes_[t].child[0] = nodes_[t].child[1] = -1;
-        nodes_[t].size = 1;
-    }
+    vector<Dense> dense_;
+    vector<Group> groups_;
+    vector<int> free_, next_, roots_;
+    int shift_ = 63;
+    size_t threshold_ = 0, max_dense_ = 0;
+    uint64_t salt_ = (chrono::steady_clock::now().time_since_epoch().count() * 0x9e3779b97f4a7c15ULL) | 1;
+    OrderStatisticTree<pair<T, int>> positions_;
 
-    uint64_t mix(uint64_t x) const {
-        uint64_t z = x + seed_;
-        z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9ULL;
-        z = (z ^ (z >> 27)) * 0x94d049bb133111ebULL;
-        return z ^ (z >> 31);
-    }
+    T key(int t) const { return t >= 0 ? values_[t] : groups_[-2 - t].key; }
 
-    size_t slot(T x) const {
-        __uint128_t h = __uint128_t(uint64_t(x) ^ seed_) * multiplier_;
-        return (uint64_t(h) ^ uint64_t(h >> 64)) & (roots_.size() - 1);
-    }
+    size_t slot(T x) const { return (uint64_t(x) * salt_) >> shift_; }
 
     size_t find_slot(T x) const {
         size_t i = slot(x);
@@ -84,84 +88,98 @@ class PointSetRangeFrequency {
         }
     }
 
-    int count(int t) const { return t == -1 ? 0 : nodes_[t].size; }
-
-    void pull(int t) {
-        nodes_[t].size = 1 + count(nodes_[t].child[0]) + count(nodes_[t].child[1]);
+    void promote(Group& g) {
+        if (g.ps.size() >= threshold_ && dense_.size() < max_dense_) {
+            g.dense = dense_.size();
+            dense_.emplace_back(size(), g.ps);
+        } else if (g.ps.size() > limit) {
+            g.tree_size = g.ps.size();
+            for (int p : g.ps) positions_.insert({g.key, p});
+        } else return;
+        vector<int>().swap(g.ps);
     }
 
-    void rotate(int& t, int side) {
-        int u = nodes_[t].child[side];
-        nodes_[t].child[side] = nodes_[u].child[!side];
-        nodes_[u].child[!side] = t;
-        pull(t);
-        pull(u);
-        t = u;
-    }
-
-    void append(int& t, int p) {
-        if (t == -1 || nodes_[p].priority > nodes_[t].priority) {
-            nodes_[p].child[0] = t;
-            nodes_[p].size = count(t) + 1;
+    template<bool build>
+    void add(int p) {
+        int& t = roots_[find_slot(values_[p])];
+        if (t >= -1) {
+            next_[p] = t;
             t = p;
+            int k = 1;
+            for (int i = next_[p]; i != -1; i = next_[i]) ++k;
+            if (k <= small) return;
+            int id = groups_.size();
+            if (free_.empty()) groups_.emplace_back();
+            else {
+                id = free_.back();
+                free_.pop_back();
+            }
+            auto& g = groups_[id];
+            g.key = values_[p];
+            g.ps.resize(k);
+            for (int i = t; i != -1; i = next_[i]) g.ps[--k] = i;
+            if constexpr (!build) sort(g.ps.begin(), g.ps.end());
+            t = -2 - id;
             return;
         }
-        ++nodes_[t].size;
-        append(nodes_[t].child[1], p);
-    }
-
-    void insert(int& t, int p) {
-        if (t == -1) {
-            t = p;
-            return;
+        auto& g = groups_[-2 - t];
+        if constexpr (build) g.ps.push_back(p);
+        else if (g.dense >= 0) dense_[g.dense].add(p, 1);
+        else if (g.tree_size > 0) {
+            positions_.insert({g.key, p});
+            ++g.tree_size;
+        } else {
+            g.ps.insert(g.ps.begin() + g.rank(p), p);
+            promote(g);
         }
-        int side = p > t;
-        int& u = nodes_[t].child[side];
-        insert(u, p);
-        if (nodes_[u].priority > nodes_[t].priority) rotate(t, side);
-        else ++nodes_[t].size;
     }
 
-    void erase(int& t, int p) {
-        if (t == p) {
-            auto& c = nodes_[t].child;
-            if (c[0] == -1 || c[1] == -1) {
-                t = max(c[0], c[1]);
-                c[0] = c[1] = -1;
-                nodes_[p].size = 1;
+    void erase(int p) {
+        size_t i = find_slot(values_[p]);
+        int& t = roots_[i];
+        if (t >= 0) {
+            int* a = &t;
+            while (*a != p) a = &next_[*a];
+            *a = next_[p];
+        } else {
+            auto& g = groups_[-2 - t];
+            if (g.dense >= 0) {
+                dense_[g.dense].add(p, -1);
                 return;
             }
-            rotate(t, nodes_[c[0]].priority < nodes_[c[1]].priority);
+            if (g.tree_size) {
+                positions_.erase_one({g.key, p});
+                if (--g.tree_size) return;
+            } else {
+                g.ps.erase(g.ps.begin() + g.rank(p));
+                if (g.ps.size() > small / 2) {
+                    if (g.ps.capacity() > 4 * g.ps.size()) g.ps.shrink_to_fit();
+                    return;
+                }
+            }
+            free_.push_back(-2 - t);
+            t = -1;
+            for (int q : g.ps) {
+                next_[q] = t;
+                t = q;
+            }
+            vector<int>().swap(g.ps);
         }
-        erase(nodes_[t].child[p > t], p);
-        --nodes_[t].size;
+        if (t == -1) close_gap(i);
     }
 
-    int rank(int t, int x) const {
-        int result = 0;
-        while (t != -1) {
-            int side = t < x;
-            if (side) result += count(nodes_[t].child[0]) + 1;
-            t = nodes_[t].child[side];
-        }
-        return result;
+    int tree_freq(int l, int r, const T& x) const {
+        return positions_.order_of_key({x, r}) - positions_.order_of_key({x, l});
     }
 
-    void replace(int p, const T& x) {
-        size_t i = find_slot(values_[p]);
-        int& old = roots_[i];
-        if (old < -1) frequent_[-2 - old].add(p, -1);
-        else {
-            erase(old, p);
-            if (old == -1) close_gap(i);
+    int group_freq(int l, int r, const Group& g) const {
+        if (g.dense >= 0) {
+            const auto& d = dense_[g.dense];
+            return d.total == size() ? r - l : d.freq(l, r);
         }
-        values_[p] = x;
-        int& next = roots_[find_slot(x)];
-        if (next < -1) frequent_[-2 - next].add(p, 1);
-        else insert(next, p);
+        if (g.tree_size) return tree_freq(l, r, g.key);
+        return g.rank(r) - g.rank(l);
     }
-
-    OrderStatisticTree<pair<T, int>> positions_;
 
     static vector<pair<T, int>> keys(const vector<T>& values) {
         vector<pair<T, int>> result;
@@ -172,29 +190,21 @@ class PointSetRangeFrequency {
 
 public:
     explicit PointSetRangeFrequency(vector<T> values)
-        : values_(move(values)), positions_(pooled ? vector<pair<T, int>>() : keys(values_)) {
+        : values_(std::move(values)), positions_(pooled ? vector<pair<T, int>>() : keys(values_)) {
         if constexpr (pooled) {
-            size_t capacity = 1;
-            while (capacity < 2 * values_.size()) capacity *= 2;
-            roots_.assign(capacity, -1);
-            nodes_.resize(size());
-            int threshold = max(32, (size() - 1) / 128 + 1);
-            for (int i = 0; i < size(); ++i) nodes_[i].priority = mix(i + 1) >> 32;
-            for (int i = 0; i < size(); ++i) {
-                int& t = roots_[find_slot(values_[i])];
-                if (t == -1) {
-                    t = i;
-                } else if (t < -1) {
-                    frequent_[-2 - t].add(i, 1);
-                } else if (nodes_[t].size + 1 == threshold) {
-                    frequent_.emplace_back(values_[i], size());
-                    collect(t, frequent_.back());
-                    frequent_.back().add(i, 1);
-                    t = -1 - (int)frequent_.size();
-                } else {
-                    append(t, i);
-                }
+            assert(values_.size() <= size_t(numeric_limits<int>::max()));
+            size_t capacity = 2;
+            if (values_.size() > roots_.max_size() / 2) throw length_error("PointSetRangeFrequency");
+            while (capacity < 2 * values_.size()) {
+                capacity *= 2;
+                --shift_;
             }
+            roots_.assign(capacity, -1);
+            next_.resize(size());
+            for (int i = 0; i < size(); ++i) add<true>(i);
+            threshold_ = max(32, (size() - 1) / 128 + 1);
+            max_dense_ = size() / threshold_;
+            for (auto& g : groups_) promote(g);
         }
     }
 
@@ -209,7 +219,9 @@ public:
         assert(0 <= p && p < size());
         if (!(values_[p] < x) && !(x < values_[p])) return;
         if constexpr (pooled) {
-            replace(p, x);
+            erase(p);
+            values_[p] = x;
+            add<false>(p);
         } else {
             positions_.erase_one({values_[p], p});
             values_[p] = x;
@@ -221,27 +233,15 @@ public:
         assert(0 <= l && l <= r && r <= size());
         if constexpr (pooled) {
             if (r - l <= 1) return l < r && values_[l] == x;
-            if (!frequent_.empty() && frequent_[0].total == size())
-                return frequent_[0].key == x ? r - l : 0;
+            if (!dense_.empty() && dense_[0].total == size()) return values_[l] == x ? r - l : 0;
             int t = roots_[find_slot(x)];
-            if (t == -1) return 0;
-            if (t < -1) {
-                const auto& f = frequent_[-2 - t];
-                if (f.total == 0) return 0;
-                return f.total == size() ? r - l : f.rank(r) - f.rank(l);
+            if (t >= -1) {
+                int result = 0;
+                for (; t != -1; t = next_[t]) result += l <= t && t < r;
+                return result;
             }
-            if (nodes_[t].size <= 2) {
-                int result = l <= t && t < r;
-                int u = max(nodes_[t].child[0], nodes_[t].child[1]);
-                return result + (l <= u && u < r);
-            }
-            if (nodes_[t].size == size()) return r - l;
-            while (t != -1 && (t < l || r <= t)) t = nodes_[t].child[t < l];
-            if (t == -1) return 0;
-            int a = nodes_[t].child[0], b = nodes_[t].child[1];
-            return count(a) + 1 - rank(a, l) + rank(b, r);
-        }
-        return positions_.order_of_key({x, r}) - positions_.order_of_key({x, l});
+            return group_freq(l, r, groups_[-2 - t]);
+        } else return tree_freq(l, r, x);
     }
 };
 
