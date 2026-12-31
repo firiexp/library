@@ -84,7 +84,7 @@ struct OrderedState {
     }
 };
 
-void check(const vector<int> &a, const vector<MoQuery> &queries, int width) {
+inline void check(const vector<int> &a, const vector<MoQuery> &queries, int width) {
     DistanceState state(a, queries.size());
     rollback_mo_solve(a.size(), queries, state, width);
     assert(state.history.empty() && state.best == 0);
@@ -107,7 +107,25 @@ void check(const vector<int> &a, const vector<MoQuery> &queries, int width) {
 int main() {
     check({}, {}, 0);
     check({}, {{0, 0, 0}}, 0);
+    const int nmax = numeric_limits<int>::max();
+    vector<MoQuery> near_end{{nmax - 1, nmax, 0}, {nmax, nmax, 1}, {nmax - 7, nmax - 2, 2}, {0, 1, 3}};
+    for (int width : {1, 4, 0, nmax}) {
+        OrderedState state(near_end);
+        rollback_mo_solve(nmax, near_end, state, width);
+        assert(state.order.empty() && state.side.empty());
+    }
     mt19937 rng(315);
+    vector<int> data(72);
+    for (int& v : data) v = rng() % 8;
+    for (int type = 0; type < 4; ++type) {
+        vector<MoQuery> grouped;
+        for (int i = 0; i < 800; ++i) {
+            int l = type == 0 ? 12 : 32 - i % 32;
+            int r = type == 1 ? 72 : type == 2 ? 33 + i % 32 : 32 + rng() % 41;
+            grouped.emplace_back(l, r, i);
+        }
+        for (int width : {0, 1, 5, 32, 64}) check(data, grouped, width);
+    }
     for (int n = 0; n <= 30; ++n) {
         vector<int> a(n);
         for (int &v : a) v = rng() % 8;
