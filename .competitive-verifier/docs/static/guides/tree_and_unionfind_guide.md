@@ -12,7 +12,7 @@ title: 木のパス・LCA・UnionFind の選び方
 |---|---|---|---|---|
 | [`LCA`](../tree/path/lca.cpp.html) | `lca`, `dist` | $O(N)$ | $O(1)$ | 静的木の LCA・距離の最速標準 |
 | [`SchieberVishkinLCA`](../tree/path/schieber_vishkin.cpp.html) | `lca` | $O(N)$ | $O(1)$ | ビット演算による定数時間 LCA |
-| [`JumpOnTree`](../tree/path/jump_on_tree.cpp.html) | `lca`, `dist`, `ancestor`, `jump` | $O(N)$〜$O(N\log N)$ | $O(\log N)$ | `jump(u, v, k)` や $k$ 番目祖先が主目的 |
+| [`JumpOnTree`](../tree/path/jump_on_tree.cpp.html) | `lca`, `dist`, `ancestor`, `jump` | $O(N)$ | $O(\log N)$ | `jump(u, v, k)` や $k$ 番目の祖先が主目的 |
 | [`HeavyLightDecomposition`](../tree/path/hld.cpp.html) | パス/部分木分解、`lca`, `dist`, `jump`, `rerooted_*`, `path_intersection` | $O(N)$ | $O(\log N)$ | セグ木・BIT と組む汎用木クエリ（[連携レシピ](hld_recipes.html)） |
 | [`VertexAddPathSum`](../tree/path/vertex_add_path_sum.cpp.html) | 頂点加算・パス和 | $O(N)$ | $O(\log N)$ | 1点加算とパス和だけを扱う場合 |
 | [`SubtreeRanges`](../tree/subtree/subtree_ranges.cpp.html) | 部分木を連続区間 `[l, r)` に変換 | $O(N)$ | $O(1)$ | 部分木クエリだけなら HLD より軽量 |
@@ -22,7 +22,7 @@ title: 木のパス・LCA・UnionFind の選び方
 | [`StaticTopTree`](../tree/subtree/static_top_tree.cpp.html) | 1 点更新付き木 DP | $O(N)$ | $O(\log N)$ | 頂点値更新に対して木全体の DP 値を維持 |
 | [`NearestActiveVertex`](../tree/subtree/nearest_active_vertex.cpp.html) | 有効頂点の切替・最近傍有効頂点 | $O(N)$ | $O(\log N)$ | 動的色塗り木の最近傍クエリ |
 | [`CentroidDecomposition`](../tree/centroid/centroid_decomposition.cpp.html) | 重心分解（[`QueryHelper`](../tree/centroid/centroid_decomposition_query_helper.cpp.html)・[`RangeContourSum`](../tree/centroid/range_contour_sum.cpp.html)・[`RangeContourAdd`](../tree/centroid/range_contour_add.cpp.html)） | $O(N\log N)$ | $O(\log N)$〜$O(\log^2 N)$ | パス長・距離区間 $[l, r)$ に関するクエリ |
-| [`tree_mo_solve`](../tree/path/tree_mo.cpp.html) | オフラインのパス上集計 | — | $O((N+Q)\sqrt{N})$ | パス上の種類数などセグ木に載せにくい集計 |
+| [`tree_mo_solve`](../tree/path/tree_mo.cpp.html) | オフラインのパス上集計 | — | $Q$ 件の合計 $O(N\sqrt Q+Q+N)$（頂点の追加・削除と回答が定数時間の場合） | パス上の種類数などセグ木に載せにくい集計 |
 
 ## 動的な森（辺の追加・削除あり）
 

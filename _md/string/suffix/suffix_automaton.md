@@ -70,9 +70,5 @@ sort(positions.begin(), positions.end());  // {0, 2}
 `nodes[v].len` は状態 `v` が表す文字列の最大長、`link` は suffix link、`first_pos` は代表出現の末尾位置を表す。
 文字種数が多いときは分岐の多い状態だけに文字種数分の遷移表を確保する。
 
-`scan` と `longest_common_substring` は照合に使う表を共有する。`s` に現れる文字種数を $\sigma$ とする。
-表の要素数は $P=V(\sigma+1)$。`W` が 12 より大きく、$V\le 65535$、$\sigma\le 63$、$P\le 524288$ をすべて満たす場合に使う。
-構築後または最後の追記後から照合する列の長さを累計し、$\max(4V,P)$ に達した時点で表を作る。`std::size` で長さを取得できない列は累計に含めない。
-表の構築は時間・追加領域ともに $O(P)$。照合した列の長さの合計が $M$ なら、表の構築を含む走査時間は合計 $O(M)$ になる。
-
-`add` や `build` で追記すると、照合用の表と `kth_substring`、`for_each_occurrence` の索引を無効にする。
+`scan` と `longest_common_substring` は照合用の遷移表を共有し、一定量以上の照合が行われた段階で遅延構築する。
+`add` や `build` で追記すると、照合用の遷移表と `kth_substring`、`for_each_occurrence` の索引を無効にする。

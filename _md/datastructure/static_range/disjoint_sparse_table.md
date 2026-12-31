@@ -7,7 +7,7 @@ documentation_of: //datastructure/static_range/disjoint_sparse_table.cpp
 更新のない配列で区間積を求める。演算が結合則を満たせば、可換性も冪等性も要らない。
 
 ## できること
-配列長 $N$ は `int` に収まるとする。要素型 `T` のデフォルト構築、コピー、積の計算にかかる時間を $O(1)$ とする。
+配列長 $N$ は `int` に収まるとする。
 
 - `DisjointSparseTable<F> dst`
   空の表を作る。$O(1)$
