@@ -28,7 +28,7 @@ documentation_of: //datastructure/ordered_set/order_statistic_tree.cpp
 - `bool contains(const T& x) const`
   `x` を含むなら `true`。$O(\log D)$
 - `T find_by_order(int k) const`
-  0-indexed で `k` 番目の値を返す（`0 <= k < size()`）。$O(\log D)$
+  `Compare` 順で `k` 番目の値を返す（0 始まり、`0 <= k < size()`）。$O(\log D)$
 - `int order_of_key(const T& x) const`
   `Compare` 順で `x` より前にある要素数を返す。$O(\log D)$
 - `SumT sum_k(int k) const`
@@ -45,13 +45,12 @@ documentation_of: //datastructure/ordered_set/order_statistic_tree.cpp
 ```cpp
 OrderStatisticTree<int, greater<int>, long long> st(vector<int>{2, 5, 1});
 st.insert(5);
-int second = st.find_by_order(1);
-int rank = st.order_of_key(2);
-long long largest_two = st.sum_k(2);
+int second = st.find_by_order(1); // 5
+int rank = st.order_of_key(2); // 2
+long long largest_two = st.sum_k(2); // 10
 ```
 
-`second` は 5、`rank` は 2、`largest_two` は 10 となる。
 他の順序付き集合・動的列との使い分けは[順序付き集合・動的列の選び方](../../guides/ordered_set_guide.html)を参照。
 
 ## 実装上の補足
-B+ 木の葉に値と個数をまとめ、内部ノードには子ごとの末尾の値と要素数を持つ。`SumT` を指定したときだけ、子ごとの和も持つ。
+B+ 木の葉と内部ノードを別々の配列に格納し、各ノードの累積個数から順位を求める。`SumT` を指定したときだけ、内部ノードに子ごとの和も持つ。

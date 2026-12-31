@@ -27,13 +27,13 @@ using ll = long long;
 #include "../datastructure/ordered_set/order_statistic_tree.cpp"
 
 template<class Compare>
-vector<int> sorted_values(vector<int> a, Compare comp) {
+inline vector<int> sorted_values(vector<int> a, Compare comp) {
     sort(a.begin(), a.end(), comp);
     return a;
 }
 
 template<class Compare>
-int brute_order_of_key(const vector<int>& a, int x, Compare comp) {
+inline int brute_order_of_key(const vector<int>& a, int x, Compare comp) {
     int res = 0;
     for (int y : a) {
         if (comp(y, x)) ++res;
@@ -42,7 +42,7 @@ int brute_order_of_key(const vector<int>& a, int x, Compare comp) {
 }
 
 template<class Compare>
-void verify_multiset_state(const OrderStatisticTree<int, Compare, ll>& st, const vector<int>& cur, Compare comp) {
+inline void verify_multiset_state(const OrderStatisticTree<int, Compare, ll>& st, const vector<int>& cur, Compare comp) {
     vector<int> ord = sorted_values(cur, comp);
     assert(st.size() == (int)cur.size());
     assert(st.empty() == cur.empty());
@@ -63,7 +63,7 @@ void verify_multiset_state(const OrderStatisticTree<int, Compare, ll>& st, const
     assert(st.total_sum() == prefix && st.sum_k(st.size() + 1) == prefix);
 }
 
-void self_check_multiset() {
+inline void self_check_multiset() {
     mt19937 rng(0);
     for (int tc = 0; tc < 300; ++tc) {
         vector<int> cur(tc % 70);
@@ -101,7 +101,7 @@ void self_check_multiset() {
     }
 }
 
-void self_check_pbds_like_unique_keys() {
+inline void self_check_pbds_like_unique_keys() {
     mt19937 rng(1);
     using Key = pair<int, int>;
     using PbdsTree = tree<Key, null_type, less<Key>, rb_tree_tag, tree_order_statistics_node_update>;
@@ -148,7 +148,7 @@ struct GroupCompare {
 };
 
 template<bool Reverse>
-void self_check_comparisons() {
+inline void self_check_comparisons() {
     map<pair<int, int>, int> calls;
     OrderStatisticTree<pair<int, int>, GroupCompare<Reverse>> st(GroupCompare<Reverse>{&calls});
     vector<int> values;
@@ -187,7 +187,7 @@ void self_check_comparisons() {
 }
 
 template<bool Reverse>
-void self_check_bulk_representatives() {
+inline void self_check_bulk_representatives() {
     using Key = pair<int, int>;
     map<Key, int> calls;
     GroupCompare<Reverse> comp{&calls};
@@ -236,7 +236,7 @@ struct MagnitudeOrder {
     }
 };
 
-void self_check_summed_tree_values() {
+inline void self_check_summed_tree_values() {
     using Tree = OrderStatisticTree<int, MagnitudeOrder, ll>;
     Tree a({-5, 2, 5, 1000000000, 1000000000, 1000000000}, MagnitudeOrder(true));
     assert(a.find_by_order(3) == -5 && a.find_by_order(4) == -5);
@@ -270,9 +270,9 @@ void self_check_summed_tree_values() {
     assert(b.find_by_order(0) == 1);
 }
 
-void self_check_pages() {
+inline void self_check_pages() {
     mt19937 rng(727);
-    for (int n : {0, 1, 6, 7, 8, 14, 15, 16, 17, 224, 225, 226, 3375, 50625}) {
+    for (int n : {0, 1, 6, 7, 8, 14, 15, 16, 17, 23, 24, 25, 39, 40, 41, 224, 225, 226, 1520, 1521, 1522, 3375, 50625}) {
         vector<int> a(n);
         iota(a.begin(), a.end(), -n / 2);
         OrderStatisticTree<int, less<int>, ll> st(a);
@@ -309,7 +309,7 @@ void self_check_pages() {
     assert(repeated.find_by_order(99999) == 7 && repeated.sum_k(50000) == 350000);
 }
 
-void self_check_indirect_keys() {
+inline void self_check_indirect_keys() {
     struct Key {
         int group, id;
         Key(int g, int i) : group(g), id(i) {}
@@ -318,7 +318,7 @@ void self_check_indirect_keys() {
     };
     vector<Key> a;
     for (int i = 0; i < 6000; ++i) a.emplace_back(i % 2000, i);
-    OrderStatisticTree<Key, less<Key>, ll> st(move(a));
+    OrderStatisticTree<Key, less<Key>, ll> st(std::move(a));
     auto copy = st;
     for (int i = 0; i < 2000; ++i) {
         assert(st.count({i, -1}) == 3 && st.find_by_order(3 * i + 2).id == i);
@@ -329,14 +329,59 @@ void self_check_indirect_keys() {
         }
         copy.insert({i + 2000, -i});
     }
-    auto moved = move(copy);
+    auto moved = std::move(copy);
     assert(copy.empty() && moved.total_sum() == -1999000);
     copy.insert({0, 42});
     assert(copy.sum_k(1) == 42 && moved.find_by_order(1999).id == -1999);
     assert(st.total_sum() == 5997000);
 }
 
+template<class Compare>
+inline void check_extreme_keys(Compare comp) {
+    constexpr int lo = numeric_limits<int>::min(), hi = numeric_limits<int>::max();
+    mt19937 rng(4819);
+    vector<int> a(5000);
+    iota(a.begin(), a.end(), -2500);
+    a.insert(a.end(), {lo, hi, hi, lo, lo + 1, hi - 1});
+    shuffle(a.begin(), a.end(), rng);
+    OrderStatisticTree<int, Compare, ll> st(a);
+    sort(a.begin(), a.end(), comp);
+    for (int step = 0; step < 20000; ++step) {
+        int x = step % 5 == 0 ? lo : step % 5 == 1 ? hi : int(rng() % 9001) - 4500;
+        auto it = lower_bound(a.begin(), a.end(), x, comp);
+        if ((rng() & 1) || a.empty()) {
+            st.insert(x);
+            a.insert(it, x);
+        } else {
+            bool found = it != a.end() && *it == x;
+            bool erased = st.erase_one(x);
+            assert(erased == found);
+            if (found) a.erase(it);
+        }
+        for (int y : {lo, hi, x}) {
+            auto [l, r] = equal_range(a.begin(), a.end(), y, comp);
+            assert(st.count(y) == r - l && st.order_of_key(y) == l - a.begin());
+        }
+        if (a.empty()) continue;
+        int k = rng() % a.size();
+        assert(st.find_by_order(k) == a[k]);
+        if (step % 113 == 0) verify_multiset_state(st, a, comp);
+    }
+    while (!a.empty()) {
+        bool erased = st.erase_one(a.back());
+        assert(erased);
+        a.pop_back();
+    }
+    assert(st.empty());
+    for (int i = 0; i < 3000; ++i) st.insert(i);
+    st.insert(lo);
+    st.insert(hi);
+    assert(st.count(lo) == 1 && st.count(hi) == 1);
+}
+
 int main() {
+    check_extreme_keys(less<int>());
+    check_extreme_keys(greater<int>());
     self_check_multiset();
     self_check_pages();
     self_check_indirect_keys();
