@@ -4,7 +4,7 @@ documentation_of: //math/linear_algebra/inverse_matrix.cpp
 ---
 
 ## 説明
-正方行列の逆行列を掃き出し法で求める。`modint` を使う場合は素数を mod とする。
+正方行列の逆行列を掃き出し法で求める。`modint` を使う場合は法を素数とする。
 
 ## できること
 - `vector<vector<T>> inverse_matrix(const vector<vector<T>>& A)`
@@ -20,4 +20,4 @@ auto inv = inverse_matrix(A);  // A * inv == I
 
 ## 実装上の補足
 入力をコピーした $N\times N$ 行列をその場で逆行列に変換する。
-行交換の履歴を $O(N)$ 領域に保持し、最後に逆順の列交換で戻す。
+交換した行番号の組だけを $O(N)$ 領域に記録する。最後に各行で、記録を逆順にたどって対応する列を入れ替える。

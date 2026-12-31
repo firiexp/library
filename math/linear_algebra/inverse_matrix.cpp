@@ -4,18 +4,18 @@
 #include "gauss_jordan.cpp"
 
 template<class T>
-vector<vector<T>> inverse_matrix(const vector<vector<T>> &A) {
+inline vector<vector<T>> inverse_matrix(const vector<vector<T>> &A) {
     int n = A.size();
     auto B = A;
-    vector<int> pivots(n);
-    int rank = elimination_detail::reduce<true>(B, n, [&](int pivot, int col, T) -> T* {
-        pivots[col] = pivot;
+    vector<pair<int, int>> swaps;
+    int rank = elimination_detail::reduce<true>(B, n, [&](int pivot, int col, T) {
+        if (pivot != col) swaps.emplace_back(col, pivot);
         return nullptr;
     });
     if (rank != n) return {};
-    for (int col = n - 1; col >= 0; --col)
-        if (pivots[col] != col)
-            for (auto& row : B) swap(row[col], row[pivots[col]]);
+    reverse(swaps.begin(), swaps.end());
+    for (auto &row : B)
+        for (auto [i, j] : swaps) swap(row[i], row[j]);
     return B;
 }
 

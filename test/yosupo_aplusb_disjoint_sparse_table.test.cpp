@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <cassert>
+#include <random>
+#include <utility>
 #include <vector>
 using namespace std;
 
@@ -27,7 +29,7 @@ struct Concat {
 };
 
 template<class Monoid>
-void check(const vector<typename Monoid::T> &v, DisjointSparseTable<Monoid> &dst) {
+inline void check(const vector<typename Monoid::T> &v, DisjointSparseTable<Monoid> &dst) {
     dst.build(v);
     for (int l = 0; l <= (int)v.size(); ++l) {
         auto expected = Monoid::e();
@@ -38,7 +40,47 @@ void check(const vector<typename Monoid::T> &v, DisjointSparseTable<Monoid> &dst
     }
 }
 
-void self_check() {
+struct Affine {
+    using T = pair<unsigned, unsigned>;
+    static T f(T x, T y) { return {y.first * x.first, y.first * x.second + y.second}; }
+    static T e() { return {1, 0}; }
+};
+
+inline void check_affine() {
+    mt19937 rng(3749101);
+    DisjointSparseTable<Affine> table;
+    for (int n : {127, 128, 129, 130, 1023, 1024, 1025, 32767, 32768, 32769,
+                  65535, 65536, 65537, 131089, 37, 1}) {
+        vector<Affine::T> v(n);
+        for (auto &x : v) x = {rng() | 1, rng()};
+        table.build(v);
+        auto saved = table;
+        table.build({});
+        assert(table.query(0, 0) == Affine::e());
+        for (int i = 0; i < 3500; ++i) {
+            int l = rng() % n, r = rng() % n;
+            if (i < 256) {
+                if (r < l) swap(l, r);
+                ++r;
+            } else {
+                if (i % 3 == 0) l = max(0, n - i % 64);
+                r = min(n, l + i % 80);
+            }
+            if (!i) l = 0, r = n;
+            unsigned a = 0, b = 1;
+            for (int j = l; j < r; ++j) {
+                a = v[j].first * a + v[j].second;
+                b = v[j].first * b + v[j].second;
+            }
+            auto [m, c] = saved.query(l, r);
+            assert(c == a && m + c == b);
+        }
+        table = std::move(saved);
+        assert(table.query(0, 1) == v[0]);
+    }
+}
+
+inline void self_check() {
     DisjointSparseTable<Sum> sum;
     DisjointSparseTable<Concat> concat;
     for (int n = 130; n >= 0; --n) {
@@ -55,4 +97,5 @@ void self_check() {
 
 int main() {
     self_check();
+    check_affine();
 }

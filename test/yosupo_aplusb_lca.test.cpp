@@ -6,7 +6,7 @@ using namespace std;
 #include "../tree/path/lca.cpp"
 #include "../tree/path/lca.cpp"
 
-void check_root(LCA& tree, const vector<vector<int>>& graph, int root) {
+inline void check_root(LCA& tree, const vector<vector<int>>& graph, int root) {
     vector<int> parent(tree.n, -1), depth(tree.n);
     queue<int> que;
     parent[root] = root;
@@ -22,7 +22,19 @@ void check_root(LCA& tree, const vector<vector<int>>& graph, int root) {
         }
     }
 
+    vector<int> tour;
+    auto dfs = [&](auto&& self, int v) -> void {
+        tour.push_back(v);
+        for (int u : graph[v]) if (parent[u] == v) {
+            self(self, u);
+            tour.push_back(v);
+        }
+    };
+    dfs(dfs, root);
+    tree.eulertour(root);
+    assert(tree.vs == tour && tree.depth == depth);
     tree.build(root);
+    assert(tree.vs == tour);
     const LCA& index = tree;
     assert(index.depth == depth);
     assert((int)index.vs.size() == 2 * tree.n - 1);
@@ -42,7 +54,7 @@ void check_root(LCA& tree, const vector<vector<int>>& graph, int root) {
     }
 }
 
-void add_edge(LCA& tree, vector<vector<int>>& graph, int u, int v) {
+inline void add_edge(LCA& tree, vector<vector<int>>& graph, int u, int v) {
     tree.add_edge(u, v);
     graph[u].push_back(v);
     graph[v].push_back(u);
@@ -81,6 +93,18 @@ int main() {
     assert(path.lca(0, n / 2) == n / 2 && path.dist(0, n - 1) == n - 1);
     path.build(n / 2);
     assert(path.lca(0, n - 1) == n / 2 && path.depth[0] == n / 2);
+
+    LCA star(n);
+    for (int i = n - 1; i > 0; --i) star.add_edge(0, i);
+    star.build();
+    for (int i = 1; i < n; ++i) {
+        assert(star.id[i] == (n - 1 - i) * 2 + 1);
+        assert(star.vs[star.id[i]] == i && star.vs[star.id[i] + 1] == 0);
+    }
+    star.eulertour(n - 2);
+    assert(star.vs.back() == n - 2 && star.depth[n - 1] == 2);
+    star.build(n - 3);
+    assert(star.lca(n - 2, n - 3) == n - 3 && star.lca(1, 2) == 0);
 
     for (int size : {8, 9, 10, 19, 20, 63, 64, 65, 66, 127, 128, 129, 130, 193, 194, 256, 257, 258}) {
         for (int shape = 0; shape < 3; ++shape) {

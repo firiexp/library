@@ -6,7 +6,90 @@ using namespace std;
 #include "../util/offline/mo.cpp"
 #include "../tree/path/tree_mo.cpp"
 
+inline void check_steps() {
+    const int n = 61;
+    vector<vector<int>> g(n), dist(n, vector<int>(n, -1));
+    mt19937 rng(311);
+    for (int v = 1; v < n; ++v) {
+        int u = rng() % v;
+        g[v].push_back(u);
+        g[u].push_back(v);
+    }
+    vector<pair<int, int>> paths;
+    for (int s = 0; s < n; ++s) {
+        vector<int> q{s};
+        dist[s][s] = 0;
+        for (int i = 0; i < n; ++i) {
+            int v = q[i];
+            for (int u : g[v]) if (dist[s][u] < 0) {
+                dist[s][u] = dist[s][v] + 1;
+                q.push_back(u);
+                paths.emplace_back(u, s);
+            }
+        }
+    }
+    for (int root : {0, 13, n - 1}) {
+        for (auto &row : g) shuffle(row.begin(), row.end(), rng);
+        vector<int> order(n);
+        int tick = 0;
+        auto dfs = [&](auto &self, int v, int p) -> void {
+            order[v] = tick++;
+            for (int u : g[v]) if (u != p) self(self, u, v);
+        };
+        dfs(dfs, root, -1);
+        int l = root, r = root, calls = 0, expected = 1;
+        vector<char> active(n);
+        vector<int> seen(paths.size());
+        tree_mo_solve(g, paths,
+            [&](int v) { assert(!active[v]); active[v] = 1; ++calls; },
+            [&](int v) { assert(active[v]); active[v] = 0; ++calls; },
+            [&](int id) {
+                ++seen[id];
+                auto [u, v] = paths[id];
+                if (order[u] > order[v]) swap(u, v);
+                expected += dist[l][u] + dist[r][v];
+                assert(calls == expected);
+                for (int i = 0; i < n; ++i) {
+                    assert(active[i] == (dist[u][i] + dist[i][v] == dist[u][v]));
+                }
+                l = u;
+                r = v;
+            }, root);
+        assert(calls == expected + dist[l][r] + 1);
+        assert(count(seen.begin(), seen.end(), 1) == (int)paths.size());
+        assert(count(active.begin(), active.end(), 1) == 0);
+    }
+}
+
+inline void check_deep() {
+    int n = 100000;
+    vector<vector<int>> g(n * 2);
+    for (int v = 0; v < n; ++v) {
+        g[v].push_back(v + n);
+        g[v + n].push_back(v);
+        if (v) {
+            g[v].push_back(v - 1);
+            g[v - 1].push_back(v);
+        }
+    }
+    vector<pair<int, int>> paths{{0, n - 1}, {2 * n - 1, n}, {n, 0}, {1, 1}, {n, n}};
+    vector<int> expected{n, n + 2, 2, 1, 1};
+    int count = 0, queries = 0;
+    vector<char> active(n * 2);
+    tree_mo_solve(g, paths,
+        [&](int v) { assert(!active[v]); ++count; active[v] = 1; },
+        [&](int v) { assert(active[v]); --count; active[v] = 0; },
+        [&](int id) {
+            assert(count == expected[id]);
+            assert(active[paths[id].first] && active[paths[id].second]);
+            ++queries;
+        });
+    assert(count == 0 && queries == (int)paths.size());
+}
+
 int main() {
+    check_steps();
+    check_deep();
     tree_mo_solve({}, {}, [](int) { assert(false); }, [](int) { assert(false); },
                   [](int) { assert(false); });
     mt19937 rng(153);

@@ -1,35 +1,185 @@
 #ifndef FIRIEXP_LIBRARY_FPS_CORE_FFT_CPP
 #define FIRIEXP_LIBRARY_FPS_CORE_FFT_CPP
 
-#include "../../math/convolution/integer_convolution.cpp"
+#include "../../math/internal/ntt_radix4.cpp"
 #include "../../math/modular/modint_base.cpp"
 
 namespace ArbitraryConvolution {
-    constexpr int naive_mod_threshold = 128;
+inline constexpr int naive_mod_threshold = 128;
 
-    inline vector<unsigned int> convolution_mod(const vector<unsigned int> &a, const vector<unsigned int> &b) {
-        if (a.empty() || b.empty()) return {};
-        if (min(a.size(), b.size()) <= naive_mod_threshold) {
-            const auto &x = a.size() < b.size() ? b : a;
-            const auto &y = a.size() < b.size() ? a : b;
-            vector<unsigned int> res(x.size() + y.size() - 1);
-            for (size_t i = 0; i < y.size(); ++i)
-                for (size_t j = 0; j < x.size(); ++j)
-                    res[i + j] = (1ULL * y[i] * x[j] + res[i + j]) % MOD;
-            return res;
-        }
-        static const NTT1 ntt1;
-        static const NTT2 ntt2;
-        static const NTT3 ntt3;
-        auto c1 = ntt1.convolution(a, b);
-        auto c2 = ntt2.convolution(a, b);
-        auto c3 = ntt3.convolution(a, b);
-        vector<unsigned int> res(c1.size());
-        for (int i = 0; i < (int)res.size(); ++i) {
-            res[i] = internal::combine_mod<MOD>(c1[i], c2[i], c3[i]);
-        }
-        return res;
+namespace mod_detail {
+using T = modint<MOD>;
+using U = unsigned long long;
+inline constexpr U p = 167772161, q = 469762049, r = 754974721;
+template<unsigned M, unsigned G>
+struct Plan : NttPlan<M, G, modint<M>> {
+    using mint = modint<M>;
+};
+using A = Plan<p, 3>;
+using B = Plan<q, 3>;
+using C = Plan<r, 11>;
+
+struct Restore {
+    inline static constexpr U ip = B::Roots::power(p, q - 2);
+    inline static constexpr U iq = C::Roots::power(q, r - 2);
+    inline static constexpr U ipq = C::Roots::power(p * q % r, r - 2);
+    U ax, ay, az;
+
+    explicit Restore(int size) : ax(A{}.inv_size(size).val), ay(B{}.inv_size(size).val * ip % q),
+                                 az(C{}.inv_size(size).val * ipq % r) {}
+
+    template<int K>
+    unsigned get(U x, U y = 0, U z = 0) const {
+        x = x * ax % p;
+        if constexpr (K == 1) return x % MOD;
+        y = (y * ay + x * (q - ip)) % q;
+        if constexpr (K == 2) return (x + p * y) % MOD;
+        z = (z * az + x * (r - ipq) + y * (r - iq)) % r;
+        return (x + p * y + (p * q % MOD) * z) % MOD;
     }
+};
+
+inline unsigned read(T v) { return v.val; }
+inline unsigned read(unsigned v) { return v % MOD; }
+template<class V>
+inline auto &raw(V &v) {
+    if constexpr (is_integral_v<V>) return v;
+    else return v.val;
+}
+
+template<class V>
+inline T dot(const V *a, const V *b, int i, int j, int end) {
+    constexpr U square = (MOD - 1ULL) * (MOD - 1ULL);
+    constexpr U batch = (~0ULL - (MOD - 1)) / max(1ULL, square);
+    U sum = 0;
+    while (j < end) {
+        int h = j + int(min<U>(batch, end - j));
+        for (; j < h; ++j) sum += U(raw(a[j])) * raw(b[i - j]);
+        sum %= MOD;
+    }
+    return T::raw(sum);
+}
+
+template<class N>
+struct Blocks {
+    using M = typename N::mint;
+    vector<M> f, g;
+
+    template<class V>
+    void apply(const vector<V> &a, const vector<V> &b, int size, int l, int len, unsigned x, unsigned y) {
+        N plan;
+        if (!l) {
+            f.resize(size);
+            for (int i = 0; i < int(b.size()); ++i) f[i] = read(b[i]) - y;
+            plan.transform(f, false);
+        }
+        if (&a == &b && len == int(a.size())) {
+            g = std::move(f);
+            for (M &v : g) v *= v;
+        } else {
+            g.resize(size);
+            for (int j = 0; j < len; ++j) g[j] = read(a[l + j]) - x;
+            fill(g.begin() + len, g.end(), M());
+            plan.transform(g, false);
+            for (int i = 0; i < size; ++i) g[i] *= f[i];
+            if (l + len == int(a.size())) vector<M>().swap(f);
+        }
+        plan.transform(g, true);
+    }
+
+    unsigned operator[](int i) const { return g[i].val; }
+};
+
+template<class V>
+inline vector<V> product(const vector<V> &a, const vector<V> &b) {
+    if (a.size() < b.size()) return product(b, a);
+    if (b.empty()) return {};
+    assert(a.size() + b.size() - 1 <= size_t(numeric_limits<int>::max()));
+    int n = a.size(), m = b.size();
+    int count = n + (m - 1);
+    vector<V> result;
+    constexpr bool mask = (MOD & (MOD - 1)) == 0;
+    if (m <= (mask ? 88 : 64) || (m <= naive_mod_threshold &&
+            (count > (1 << C::max_base) || !FIRIEXP_SIMD_HAS_AVX2()))) {
+        result.resize(count);
+        if (mask || m <= 4) {
+            for (int j = 0; j < m; ++j)
+                for (int i = 0; i < n; ++i)
+                    raw(result[i + j]) = (U(raw(a[i])) * raw(b[j]) + raw(result[i + j])) % MOD;
+        } else {
+            unsigned small[naive_mod_threshold];
+            const V *x = a.data(), *y = b.data();
+            if constexpr (is_integral_v<V>) {
+                for (int i = 0; i < n; ++i) result[i] = read(a[i]);
+                for (int i = 0; i < m; ++i) small[i] = read(b[i]);
+                x = result.data();
+                y = small;
+            }
+            for (int i = count; i-- > 0;)
+                raw(result[i]) = dot(y, x, i, max(0, i + 1 - n), min(m, i + 1)).val;
+        }
+        return result;
+    }
+
+    assert(count <= (1 << C::max_base));
+    int size = 1;
+    U cost = ~0ULL;
+    for (int len = 1, k = 0;; len *= 2, ++k) {
+        if (len < m) continue;
+        U work = U(2 * ((n + len - m) / (len - m + 1)) + 1) * len * k;
+        if (work < cost) {
+            cost = work;
+            size = len;
+        }
+        if (len >= count) break;
+    }
+    auto range = [](const vector<V> &v) {
+        unsigned l = MOD, h = 0;
+        for (V u : v) l = min(l, read(u)), h = max(h, read(u));
+        return pair<unsigned, unsigned>(l, h - l);
+    };
+    auto [x, dx] = range(a);
+    auto [y, dy] = range(b);
+    U bound = U(dx) * dy;
+    int k = bound > (p * q - 1) / m ? 3 : bound > (p - 1) / m ? 2 : bound != 0;
+    if (k == 3) x = y = 0;
+    if (k) {
+        Restore crt(size);
+        Blocks<A> first;
+        Blocks<B> second;
+        Blocks<C> third;
+        int step = size - m + 1;
+        for (int l = 0; l < n; l += step) {
+            int len = min(n - l, step);
+            first.apply(a, b, size, l, len, x, y);
+            if (k >= 2) second.apply(a, b, size, l, len, x, y);
+            if (k == 3) third.apply(a, b, size, l, len, x, y);
+            if (!l) result.resize(count);
+            for (int i = 0; i < len + m - 1; ++i) {
+                auto &v = raw(result[l + i]);
+                unsigned u = k == 3 ? crt.get<3>(first[i], second[i], third[i])
+                           : k == 2 ? crt.get<2>(first[i], second[i]) : crt.get<1>(first[i]);
+                v = (T::raw(v) + T::raw(u)).val;
+            }
+        }
+    } else result.resize(count);
+    if (x || y) {
+        T s = 0, t = 0, u = T::raw(x), v = T::raw(y);
+        for (int i = 0; i < count; ++i) {
+            if (i < n) s += T::raw(read(a[i]));
+            if (i >= m) s -= T::raw(read(a[i - m]));
+            if (i < m) t += T::raw(read(b[i])) - v;
+            if (i >= n) t -= T::raw(read(b[i - n])) - v;
+            raw(result[i]) = (T::raw(raw(result[i])) + v * s + u * t).val;
+        }
+    }
+    return result;
+}
+}
+
+inline vector<unsigned> convolution_mod(const vector<unsigned> &a, const vector<unsigned> &b) {
+    return mod_detail::product(a, b);
+}
 }
 
 struct ArbitraryModPoly {
@@ -89,22 +239,7 @@ struct ArbitraryModPoly {
             if (n == 1 && m > 1) v = a.v;
             return *this *= scalar;
         }
-        if (min(n, m) <= ArbitraryConvolution::naive_mod_threshold) {
-            const auto &x = n < m ? a.v : v;
-            const auto &y = n < m ? v : a.v;
-            vector<mint> res(n + m - 1);
-            for (size_t i = 0; i < y.size(); ++i)
-                for (size_t j = 0; j < x.size(); ++j)
-                    res[i + j].val = (1ULL * y[i].val * x[j].val + res[i + j].val) % MOD;
-            v = std::move(res);
-            return *this;
-        }
-        vector<unsigned int> x(n), y(m);
-        for (int i = 0; i < n; ++i) x[i] = v[i].val;
-        for (int i = 0; i < m; ++i) y[i] = a.v[i].val;
-        auto z = ArbitraryConvolution::convolution_mod(x, y);
-        v.resize(z.size());
-        for (int i = 0; i < (int)z.size(); ++i) v[i] = z[i];
+        v = ArbitraryConvolution::mod_detail::product(v, a.v);
         return *this;
     }
     ArbitraryModPoly operator+(const mint &c) const {
@@ -173,12 +308,12 @@ private:
     struct FixedProduct {
         vector<mint> &factor;
         int width;
-        vector<ArbitraryConvolution::NTT1::mint> first;
-        vector<ArbitraryConvolution::NTT2::mint> second;
-        vector<ArbitraryConvolution::NTT3::mint> third;
+        vector<ArbitraryConvolution::mod_detail::A::mint> first;
+        vector<ArbitraryConvolution::mod_detail::B::mint> second;
+        vector<ArbitraryConvolution::mod_detail::C::mint> third;
 
         explicit FixedProduct(vector<mint> &v) : factor(v), width(1) {
-            assert(v.size() <= (1u << (ArbitraryConvolution::NTT3::max_base - 1)));
+            assert(v.size() <= (1u << (ArbitraryConvolution::mod_detail::C::max_base - 1)));
             while (width < (int)v.size()) width *= 2;
         }
 
@@ -186,7 +321,7 @@ private:
         vector<typename N::mint> transform(const N &ntt, const vector<mint> &a, int count) const {
             vector<typename N::mint> f(2 * width);
             for (int i = 0; i < count; ++i) f[i] = a[i].val;
-            ntt.ntt(f, false);
+            ntt.transform(f, false);
             return f;
         }
 
@@ -198,7 +333,7 @@ private:
                 low.v.resize(count);
                 return std::move(low.v);
             }
-            using namespace ArbitraryConvolution::internal;
+            using namespace ArbitraryConvolution::mod_detail;
             auto convolve = [&](const auto &ntt, auto &f) {
                 if (f.empty()) f = transform(ntt, factor, (int)factor.size());
                 auto g = Square ? std::move(f) : transform(ntt, a, min((int)a.size(), offset + count));
@@ -207,17 +342,17 @@ private:
                 } else {
                     for (int i = 0; i < 2 * width; ++i) g[i] *= f[i];
                 }
-                ntt.ntt(g, true);
-                auto scale = ntt.inv_size(2 * width);
+                ntt.transform(g, true);
                 vector<unsigned> r(count);
-                for (int i = 0; i < count; ++i) r[i] = (g[i + offset] * scale).val;
+                for (int i = 0; i < count; ++i) r[i] = g[i + offset].val;
                 return r;
             };
-            auto x = convolve(ntt1(), first);
-            auto y = convolve(ntt2(), second);
-            auto z = convolve(ntt3(), third);
+            auto x = convolve(A{}, first);
+            auto y = convolve(B{}, second);
+            auto z = convolve(C{}, third);
             vector<mint> result(count);
-            for (int i = 0; i < count; ++i) result[i] = mint::raw(combine_mod<MOD>(x[i], y[i], z[i]));
+            Restore crt(2 * width);
+            for (int i = 0; i < count; ++i) result[i].val = crt.get<3>(x[i], y[i], z[i]);
             return result;
         }
 
@@ -230,17 +365,7 @@ private:
     };
 
     static mint recurrence_sum(const vector<mint> &f, const vector<mint> &g, int i) {
-        using U = unsigned long long;
-        constexpr U square = (MOD - 1ULL) * (MOD - 1ULL);
-        constexpr U batch = (~0ULL - (MOD - 1)) / max(1ULL, square);
-        int last = min(i, (int)f.size() - 1);
-        U sum = 0;
-        for (int j = 1; j <= last;) {
-            int end = j + (int)min<U>(batch, last - j + 1);
-            for (; j < end; ++j) sum += U(f[j].val) * g[i - j].val;
-            sum %= MOD;
-        }
-        return mint::raw(sum);
+        return ArbitraryConvolution::mod_detail::dot(f.data(), g.data(), i, 1, min(i + 1, (int)f.size()));
     }
 
     static void fill_reciprocals(vector<mint> &a) {
@@ -279,9 +404,7 @@ private:
 
     int direct_length(int deg) const {
         constexpr int limit = ArbitraryConvolution::naive_mod_threshold;
-        int length = 1;
-        while (length <= limit) length *= 2;
-        return size() <= limit ? deg : min(deg, length);
+        return size() <= limit ? deg : min(deg, 2 * limit);
     }
 
 public:

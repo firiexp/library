@@ -1,20 +1,19 @@
 #define STANDALONE
 #include <bits/stdc++.h>
 
-static const int MOD = 1000000007;
 using ll = long long;
 using uint = unsigned;
 using ull = unsigned long long;
 using namespace std;
 
-template<class T> constexpr T INF = ::numeric_limits<T>::max()/32*15+208;
+template<class T> inline constexpr T INF = ::numeric_limits<T>::max()/32*15+208;
 
 
 #include "../string/suffix/suffix_array.cpp"
 
 #include "../util/basic/fastio.cpp"
 
-void check_integers(const vector<int>& s, int upper) {
+inline void check_integers(const vector<int>& s, int upper) {
     int n = s.size();
     vector<int> expected(n);
     iota(expected.begin(), expected.end(), 0);
@@ -34,7 +33,7 @@ void check_integers(const vector<int>& s, int upper) {
 }
 
 template<class T>
-void check_sequence(const vector<T>& s) {
+inline void check_sequence(const vector<T>& s) {
     auto original = s;
     auto sa = suffix_array(s);
     vector<int> expected;
@@ -47,7 +46,7 @@ void check_sequence(const vector<T>& s) {
     assert(s == original);
 }
 
-void check_short_substring_ranks(const string& s) {
+inline void check_short_substring_ranks(const string& s) {
     string_view text(s);
     set<string_view> expected;
     for (size_t l = 0; l < s.size(); ++l)
@@ -68,7 +67,7 @@ void check_short_substring_ranks(const string& s) {
     }
 }
 
-void check_large_substring_ranks() {
+inline void check_large_substring_ranks() {
     const int n = 65'536;
     const SuffixArray sa(string(n, 'a') + string(n, 'b'));
     const long long ab_rank = 1LL * n * n;
@@ -80,7 +79,7 @@ void check_large_substring_ranks() {
     assert(sa.kth_substring(LLONG_MAX) == make_pair(-1, -1));
 }
 
-void self_check() {
+inline void self_check() {
     check_short_substring_ranks("");
     check_large_substring_ranks();
     const SuffixArray integers(vector<int>{-3, 4, -3});

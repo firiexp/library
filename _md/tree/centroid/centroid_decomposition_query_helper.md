@@ -4,7 +4,7 @@ documentation_of: //tree/centroid/centroid_decomposition_query_helper.cpp
 ---
 
 ## 説明
-重心木を構築し、各頂点から重心祖先までの距離(木の辺数)を求める。
+重心木を構築し、各頂点から重心祖先までの距離（木の辺数）を求める。
 重心木の根と親子関係だけが必要な場合は、距離を保存しない `CentroidDecomposition` を使う。
 
 ## できること
@@ -13,21 +13,21 @@ documentation_of: //tree/centroid/centroid_decomposition_query_helper.cpp
 - `CentroidDecompositionQueryHelper cd(n)`
   頂点数 `n` の木を作る。$O(N)$
 - `void add_edge(int u, int v)`
-  木辺を張る。償却 $O(1)$
+  頂点 `u` と `v` を無向辺で結ぶ。償却 $O(1)$
 - `int build(int start = 0)`
   重心分解して木を作り、その根を返す。時間・領域 $O(N\log N)$
-- `int build_from(const vector<vector<int>>& g, int start = 0)`
+- `int build_from(const Graph& g, int start = 0)`
   $N$ 頂点の隣接リスト `g` から重心木を作り、その根を返す。時間・領域 $O(N\log N)$
 
 どちらも空の木では `-1` を返す。森では `start` を含む連結成分だけを分解する。
 未到達の頂点では `parent` と `depth` は `-1`、`tree`、`path`、`dist` の各行は空になる。
 
 ## 使い方
-`build_from(g)` が隣接リスト `g` を参照するのは、構築中だけである。
+`build_from(g)` には `vector<vector<int>>` や、構築済みの `CentroidDecomposition` の `G` を渡せる。隣接リストを参照するのは構築中だけである。
 構築後は `tree`、`parent`、`depth`、`path`、`dist` を参照する。
 
 - `tree[c]`
-  重心木での子重心
+  重心木での子の一覧。読み取り専用で、再構築後は行を取り直す
 - `parent[c]`
   重心木での親重心。根なら `-1`
 - `depth[c]`

@@ -1,133 +1,159 @@
 #ifndef FIRIEXP_LIBRARY_FPS_EVALUATION_COMPOSITION_CPP
 #define FIRIEXP_LIBRARY_FPS_EVALUATION_COMPOSITION_CPP
 
-#include "../core/ntt.cpp"
 #include "taylor_shift.cpp"
 
 namespace fps_composition_detail {
+using Row = vector<mint>;
 
-inline vector<mint> pack_rows(const vector<mint> &rows, int width, int length) {
-    vector<mint> packed(length);
-    for (int i = 0; i < (int)rows.size(); i += width) {
-        copy_n(rows.begin() + i, width, packed.begin() + 2 * i);
-    }
-    return packed;
+inline int transform_length(int n) {
+    int m = 1;
+    while (m < n) m *= 2;
+    return m;
 }
 
-inline void unpack_rows(const vector<mint> &packed, int offset, int width, vector<mint> &rows) {
-    for (int i = 0; i < (int)rows.size(); i += width) {
-        copy_n(packed.begin() + offset + 2 * i, width, rows.begin() + i);
-    }
-}
-
-inline poly normalized_inverse_power(const poly &f, int degree, int limit) {
-    assert(degree <= (1 << 21));
-    int size = 1;
-    while (size < degree) size *= 2;
-    vector<mint> p(4 * size), q(4 * size);
-    for (int i = 1; i < limit; ++i) {
-        p[size - degree + i] = mint(i) * f[i];
-        if (i < degree) q[i] = -f[i];
-    }
-    for (int width = size; width > 1; width /= 2) {
-        q[2 * size] = 1;
-        ntt.transform(p, 0);
+inline mint project(const poly &f, int m, int len, int rows, Row &q, vector<Row> *saved) {
+    q.resize(4 * m);
+    for (int i = 1; i < len; ++i) q[i] = -f[i];
+    mint scale = 1, leading = 1;
+    int size = 2 * m;
+    for (int w = m; w > 1; w /= 2) {
+        q[size] = leading;
         ntt.transform(q, 0);
-        for (int i = 0; i < 2 * size; ++i) {
-            mint u = q[2 * i], v = q[2 * i + 1];
-            p[i] = p[2 * i] * v + p[2 * i + 1] * u;
-            q[i] = u * v;
+        bool truncate = m / w >= rows;
+        if (saved) {
+            saved->push_back(std::move(q));
+            scale *= leading * mint::raw(2 * size);
+            if (w == 2) break;
+            q.reserve(truncate ? size : 2 * size);
+            q.resize(size);
         }
-        p.resize(2 * size);
-        ntt.transform(p, 1);
-        if (width == 2) break;
+        const Row &a = saved ? saved->back() : q;
+        for (int i = 0; i < size; ++i) q[i] = a[2 * i] * a[2 * i + 1];
+        q.resize(size);
+        ntt.transform(q, 1);
+        if (w == 2) break;
+        leading = q[0];
+        if (truncate) size /= 2;
+        for (int i = 0; i < size; i += w) {
+            q[i] = 0;
+            if (truncate) copy_n(q.begin() + size + i + 1, w / 2, q.begin() + i + 1);
+            fill(q.begin() + i + w / 2 + 1, q.begin() + i + w, mint(0));
+        }
+        q.resize(size);
         q.resize(2 * size);
-        ntt_ifft(q);
-        q[0] -= 1;
-        for (int row = 0; row < 2 * size; row += width) {
-            p[row] = 0;
-            fill(p.begin() + row + width / 2 + 1, p.begin() + row + width, mint(0));
-            fill(q.begin() + row + width / 2, q.begin() + row + width, mint(0));
-        }
-        p.resize(4 * size);
-        q.resize(4 * size);
     }
-    poly h(degree);
-    for (int i = 0; i < degree; ++i) h[i] = p[2 * (size - degree + i) + 1];
-    h *= h[0].inv();
-    return h;
+    return scale;
 }
 
+inline poly root_power(poly u, int degree) {
+    int n = u.size();
+    assert(n >= 2 && u[0].val);
+    poly a = u.diff() * u.inv(n - 1), y{1};
+    u[1] = -mint(degree).inv();
+    for (int i = 2; i < n; ++i) u[i] = mint::raw(ntt_mod - ntt_mod / i) * u[ntt_mod % i];
+    for (int m = 1; m < n; m *= 2) {
+        int r = min(n - m, m);
+        poly t = middle_product(y, a.pre(m + r - 1));
+        (t *= y.inv(r)).cut(r);
+        for (int j = 0; j < r; ++j) t[j] *= u[m + j];
+        t *= y.pre(r);
+        y.v.insert(y.v.end(), t.begin(), t.begin() + r);
+    }
+    return y;
+}
 }
 
 inline poly composition(const poly &f, const poly &g, int n) {
     using namespace fps_composition_detail;
-    if (n == 0 || f.size() == 0) return poly(n);
-    mint constant = g.size() ? g[0] : mint(0);
-    if (n == 1 || g.size() <= 1 || f.size() == 1) {
+    assert(0 <= n && n <= (1 << 21));
+    if (!n || !f.size()) return poly(n);
+    mint c = g.size() ? g[0] : mint(0);
+    int len = min(n, g.size()), order = 1;
+    while (order < len && !g[order].val) ++order;
+    if (order >= len || f.size() == 1) {
         poly result(n);
-        result[0] = constant == mint(0) ? f[0] : f.eval(constant);
+        result[0] = c.val ? f.eval(c) : f[0];
         return result;
     }
-
-    int size = 1;
-    while (size < n) size *= 2;
-    assert(constant == mint(0) || f.size() <= (1 << 22));
-    poly values = constant == mint(0) ? f.pre(size) : taylor_shift(f, constant).pre(size);
-    vector<mint> denominator(size);
-    for (int i = 1; i < min(n, g.size()); ++i) denominator[i] = -g[i];
-
-    vector<vector<mint>> spectra;
-    for (int width = size; width > 1; width /= 2) {
-        spectra.push_back(pack_rows(denominator, width, 4 * size));
-        auto &q = spectra.back();
-        q[2 * size] = 1;
-        ntt.transform(q, 0);
-        if (width == 2) break;
-        vector<mint> even_product(2 * size);
-        for (int i = 0; i < 2 * size; ++i) even_product[i] = q[2 * i] * q[2 * i + 1];
-        ntt_ifft(even_product);
-        even_product[0] -= 1;
-        unpack_rows(even_product, 0, width / 2, denominator);
-    }
-
-    for (int width = 2; width <= size; width *= 2) {
-        auto lifted = pack_rows(values.v, width / 2, 2 * size);
-        ntt.transform(lifted, 0);
-        auto &q = spectra.back();
-        for (int i = 0; i < 2 * size; ++i) {
-            mint at_x = q[2 * i], at_minus_x = q[2 * i + 1];
-            q[2 * i] = lifted[i] * at_minus_x;
-            q[2 * i + 1] = lifted[i] * at_x;
+    assert(!c.val || f.size() <= (1 << 22));
+    int rows = transform_length(min(f.size(), (n - 1) / order + 1));
+    while (!g[len - 1].val) --len;
+    poly y = c.val ? taylor_shift(f, c).pre(rows) : f.pre(rows);
+    if (len == order + 1) {
+        poly result(n);
+        mint power = 1;
+        for (int i = 0; i < rows && i * order < n; ++i) {
+            result[i * order] = power * y[i];
+            power *= g[order];
         }
-        ntt_ifft(q);
-        unpack_rows(q, 2 * size, width, values.v);
+        return result;
+    }
+    if (rows == 2) {
+        mint a = y[1];
+        y.v.resize(n);
+        for (int i = 1; i < len; ++i) y[i] = a * g[i];
+        return y;
+    }
+    int count = min<long long>(n, 1LL * (len - 1) * (f.size() - 1) + 1);
+    int m = transform_length(count);
+    vector<Row> spectra;
+    Row z;
+    mint scale = project(g, m, len, rows, z, &spectra);
+    z.assign(2 * rows, 0);
+    for (int i = 0; i < rows; ++i) z[2 * i] = y[i];
+    for (int w = 2; w <= m; w *= 2) {
+        auto &q = spectra.back();
+        int size = (int)q.size() / 2;
+        z.resize(size);
+        ntt.transform(z, 0);
+        for (int i = 0; i < size; ++i) {
+            mint u = q[2 * i], v = q[2 * i + 1];
+            q[2 * i] = z[i] * v;
+            q[2 * i + 1] = z[i] * u;
+        }
+        ntt.transform(q, 1);
+        if (w == m) {
+            scale = scale.inv();
+            y.v.resize(n);
+            for (int i = 0; i < count; ++i) y[i] = q[size + i] * scale;
+            break;
+        }
+        for (int i = 0; i < size; i += 2 * w) {
+            copy_n(q.begin() + size + i, w, z.begin() + i);
+            fill_n(z.begin() + i + w, w, mint(0));
+        }
         spectra.pop_back();
     }
-    values.v.resize(n);
-    return values;
+    return y;
 }
 
 inline poly compositional_inverse(const poly &f, int n) {
-    if (n == 0) return poly();
-    assert(f.size() == 0 || f[0] == mint(0));
+    assert(0 <= n && n <= (1 << 21) + 1);
+    if (!n) return {};
+    assert(!f.size() || !f[0].val);
     if (n == 1) return poly(1);
-    assert(f.size() >= 2 && f[1] != mint(0));
-    int limit = min(n, f.size());
-    while (limit > 2 && f[limit - 1] == mint(0)) --limit;
-    if (limit == 2) {
+    assert(f.size() >= 2 && f[1].val);
+    int len = min(n, f.size());
+    while (len > 2 && !f[len - 1].val) --len;
+    mint scale = f[1].inv();
+    if (len == 2) {
         poly g(n);
-        g[1] = f[1].inv();
+        g[1] = scale;
         return g;
     }
-
-    int degree = n - 1;
-    poly h = fps_composition_detail::normalized_inverse_power(f, degree, limit);
-    h = (h.log(degree) * -mint(degree).inv()).exp(degree);
-    poly g(n);
-    mint scale = f[1].inv();
-    for (int i = 0; i < degree; ++i) g[i + 1] = h[i] * scale;
-    return g;
+    using namespace fps_composition_detail;
+    int m = transform_length(n - 1);
+    Row q;
+    project(f, m, len, m, q, nullptr);
+    poly h(n - 1);
+    for (int i = 0; i < n - 1; ++i) h[i] = q[2 * i + 1];
+    Row().swap(q);
+    h = root_power(std::move(h), m);
+    h.v.resize(n);
+    for (int i = n - 1; i > 0; --i) h[i] = h[i - 1] * scale;
+    h[0] = 0;
+    return h;
 }
 
 #endif

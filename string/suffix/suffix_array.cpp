@@ -4,7 +4,7 @@
 namespace suffix_array_detail {
 
 template<class T>
-vector<int> sa_is(const T* s, int n, int upper) {
+inline vector<int> sa_is(const T* s, int n, int upper) {
     if (n <= 1) return vector<int>(n, 0);
     if (n == 2) return s[0] < s[1] ? vector<int>{0, 1} : vector<int>{1, 0};
     vector<int> sa(n, -1);
@@ -88,7 +88,7 @@ inline vector<int> suffix_array(const vector<int>& s, int upper) {
     return suffix_array_detail::sa_is(s.data(), s.size(), upper);
 }
 
-template<class T> vector<int> suffix_array(vector<T> const& s){
+template<class T> inline vector<int> suffix_array(vector<T> const& s){
     int n = s.size();
     vector<int> idx(n);
     iota(idx.begin(),idx.end(), 0);
@@ -109,7 +109,7 @@ inline vector<int> suffix_array(const string& s){
 namespace suffix_array_detail {
 
 template<class Sequence>
-vector<int> lcp_with_rank(const Sequence& s, const vector<int>& sa, const vector<int>& rank) {
+inline vector<int> lcp_with_rank(const Sequence& s, const vector<int>& sa, const vector<int>& rank) {
     int n = s.size();
     if (n <= 1) return {};
     vector<int> lcp(n-1);
@@ -125,7 +125,7 @@ vector<int> lcp_with_rank(const Sequence& s, const vector<int>& sa, const vector
 }
 
 template<class Sequence>
-vector<int> build_lcp(const Sequence& s, const vector<int>& sa) {
+inline vector<int> build_lcp(const Sequence& s, const vector<int>& sa) {
     int n = s.size();
     if (n <= 1) return {};
     vector<int> rank(n);
@@ -136,7 +136,7 @@ vector<int> build_lcp(const Sequence& s, const vector<int>& sa) {
 }
 
 template<class T>
-vector<int> lcp(const vector<T>& s, const vector<int>& sa) {
+inline vector<int> lcp(const vector<T>& s, const vector<int>& sa) {
     return suffix_array_detail::build_lcp(s, sa);
 }
 
@@ -153,7 +153,7 @@ class SuffixArray {
     using Pattern = conditional_t<is_same_v<Sequence, string>, string_view, const Sequence&>;
 
 public:
-    explicit SuffixArray(Sequence s) : text(move(s)), sa(suffix_array(text)) {}
+    explicit SuffixArray(Sequence s) : text(std::move(s)), sa(suffix_array(text)) {}
 
     int size() const { return sa.size(); }
     int operator[](int i) const { return sa[i]; }

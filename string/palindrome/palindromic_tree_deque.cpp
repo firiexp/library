@@ -9,12 +9,12 @@ class PalindromicTreeDeque {
 
     struct Node {
         int len = 0, link = even, parent = odd, support = 0;
-        int next = 0;
-        unsigned char label = 0;
+        int next = 0, tail = 0;
+        unsigned char label = 0, before = 0;
     };
 
-    struct Links {
-        std::array<int, block_size> block_owner{}, block_links{};
+    struct Entry {
+        int node, next;
     };
 
     struct Row {
@@ -30,7 +30,8 @@ class PalindromicTreeDeque {
     std::vector<Position> text;
     unsigned start = 0, length = 0;
     std::vector<Node> nodes;
-    std::deque<Links> links;
+    std::vector<Entry> extra;
+    int free_entry = 0;
     std::vector<Row> rows;
     int free_node = 0, free_row = 0, distinct = 0;
 
@@ -48,15 +49,60 @@ class PalindromicTreeDeque {
     }
 
     void grow() {
-        std::vector<Position> buf(length ? 2 * length : 1);
-        for (unsigned i = 0; i < length; ++i) buf[i] = from_end(front, i);
+        std::vector<Position> buf;
+        unsigned capacity = length ? 2 * length : 1;
+        buf.reserve(capacity);
+        unsigned split = length ? start & (length - 1) : 0;
+        buf.insert(buf.end(), text.begin() + split, text.end());
+        buf.insert(buf.end(), text.begin(), text.begin() + split);
+        buf.resize(capacity);
         text.swap(buf);
         start = 0;
     }
 
     int direct_link(int v, unsigned char c) const {
-        int owner = links[v].block_owner[c / block_size];
-        return links[owner].block_links[c % block_size];
+        if (nodes[v].before == c) return nodes[v].link;
+        int i = nodes[v].tail;
+        while (i < 0) {
+            int w = extra[-i].node;
+            if (nodes[w].before == c) return nodes[w].link;
+            i = extra[-i].next;
+        }
+        return nodes[i].before == c ? nodes[i].link : odd;
+    }
+
+    int prepend(int v, int tail) {
+        if (!free_entry) {
+            assert(extra.size() < std::size_t(INT_MAX));
+            extra.push_back({v, tail});
+            return 1 - int(extra.size());
+        }
+        int i = free_entry;
+        free_entry = extra[i].next;
+        extra[i] = {v, tail};
+        return -i;
+    }
+
+    int inherit(int link, unsigned char c) {
+        if (link == even) return 0;
+        if (nodes[link].before == c) return nodes[link].tail;
+        int tail = link, i = nodes[link].tail;
+        while (i < 0) {
+            int w = extra[-i].node;
+            if (nodes[w].before != c) tail = prepend(w, tail);
+            i = extra[-i].next;
+        }
+        if (i && nodes[i].before != c) tail = prepend(i, tail);
+        return tail;
+    }
+
+    void release(int i) {
+        while (i < 0) {
+            int next = extra[-i].next;
+            extra[-i].next = free_entry;
+            free_entry = -i;
+            i = next;
+        }
     }
 
     int new_row(int digit, int u) {
@@ -64,6 +110,7 @@ class PalindromicTreeDeque {
         if (row) {
             free_row = rows[row].size;
         } else {
+            assert(rows.size() < std::size_t(INT_MAX));
             row = rows.size();
             rows.emplace_back();
         }
@@ -104,35 +151,34 @@ class PalindromicTreeDeque {
 
         int v;
         if (!free_node) {
+            assert(nodes.size() < std::size_t(INT_MAX));
             v = nodes.size();
             nodes.emplace_back();
-            links.emplace_back();
         } else {
             v = free_node;
             free_node = nodes[v].parent;
         }
         ++distinct;
         Node &node = nodes[v];
+        assert(node.support == 0 && node.next == 0);
         node.label = c;
         int &next = nodes[parent].next;
         next = change_transition<true>(next, v);
         node.parent = parent;
         node.len = nodes[parent].len + 2;
         int link = parent == odd ? even : transition(direct_link(parent, c), c);
+        assert(link >= even && nodes[link].len < node.len);
         node.link = link;
         ++nodes[link].support;
 
-        unsigned char before = from_end(side, nodes[link].len).ch;
-        Links &info = links[v];
-        info.block_owner = links[link].block_owner;
-        int block = before / block_size;
-        info.block_links = links[info.block_owner[block]].block_links;
-        info.block_owner[block] = v;
-        info.block_links[before % block_size] = link;
+        node.before = from_end(side, nodes[link].len).ch;
+        node.tail = inherit(link, node.before);
         return v;
     }
 
-    void push(Side side, unsigned char c) {
+    template<Side side>
+    void push(unsigned char c) {
+        assert(length < unsigned(INT_MAX));
         int last = length == 0 ? even : from_end(side, 0).surface[side];
         if (length == text.size()) grow();
         if (side == front) --start;
@@ -154,7 +200,8 @@ class PalindromicTreeDeque {
         }
     }
 
-    void pop(Side side) {
+    template<Side side>
+    void pop() {
         assert(length);
         const Position &end = from_end(side, 0);
         int v = end.surface[side], len = nodes[v].len, link = nodes[v].link;
@@ -170,6 +217,7 @@ class PalindromicTreeDeque {
         if (--nodes[v].support == 0) {
             int &next = nodes[nodes[v].parent].next;
             next = change_transition<false>(next, v);
+            if (nodes[v].tail != nodes[link].tail) release(nodes[v].tail);
             --nodes[link].support;
             nodes[v].parent = free_node;
             free_node = v;
@@ -180,12 +228,15 @@ class PalindromicTreeDeque {
     }
 
 public:
-    PalindromicTreeDeque() : nodes(2), links(2), rows(1) { nodes[odd].len = -1; }
+    PalindromicTreeDeque() : nodes(2), extra(1), rows(1) {
+        nodes[odd].len = -1;
+        nodes[odd].link = nodes[even].link = odd;
+    }
 
-    void push_front(char c) { push(front, c); }
-    void push_back(char c) { push(back, c); }
-    void pop_front() { pop(front); }
-    void pop_back() { pop(back); }
+    void push_front(char c) { push<front>(c); }
+    void push_back(char c) { push<back>(c); }
+    void pop_front() { pop<front>(); }
+    void pop_back() { pop<back>(); }
 
     int distinct_count() const { return distinct; }
     int longest_prefix() const { return longest(front); }

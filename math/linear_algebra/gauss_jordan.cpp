@@ -1,62 +1,105 @@
 #ifndef FIRIEXP_LIBRARY_MATH_LINEAR_ALGEBRA_GAUSS_JORDAN_CPP
 #define FIRIEXP_LIBRARY_MATH_LINEAR_ALGEBRA_GAUSS_JORDAN_CPP
 
+#include "../../util/internal/simd.cpp"
+
 namespace elimination_detail {
+using Wide = unsigned long long;
+
+#if FIRIEXP_HAS_X86_SIMD
 template<class T>
-constexpr unsigned firiexp_canonical_modulus(const T *) { return 0; }
+__attribute__((target("avx2"))) inline void add_row(Wide *dst, const T *src, unsigned f, int n) {
+    using V = Wide __attribute__((vector_size(32)));
+    using I = int __attribute__((vector_size(32)));
+    V scale{f, f, f, f};
+    int i = 0;
+#pragma GCC unroll 4
+    for (; n - i >= 4; i += 4) {
+        V x, v{src[i].value(), src[i + 1].value(), src[i + 2].value(), src[i + 3].value()};
+        __builtin_memcpy(&x, dst + i, sizeof(x));
+        x += (V)__builtin_ia32_pmuludq256((I)v, (I)scale);
+        __builtin_memcpy(dst + i, &x, sizeof(x));
+    }
+    for (; i < n; ++i) dst[i] += Wide(f) * src[i].value();
+}
+#endif
 
 template<class T>
-void subtract(vector<T>& dst, const T* src, T factor, int first, int last) {
-    if (first == last || factor == T(0)) return;
-    constexpr unsigned mod = firiexp_canonical_modulus(static_cast<const T *>(nullptr));
+inline void add(Wide *dst, const T *src, unsigned f, int n) {
+#if FIRIEXP_HAS_X86_SIMD
+    if (n >= 24 && FIRIEXP_SIMD_HAS_AVX2()) return add_row(dst, src, f, n);
+#endif
+#if defined(__GNUC__) || defined(__clang__)
+#pragma GCC unroll 4
+#endif
+    for (int i = 0; i < n; ++i) dst[i] += Wide(f) * src[i].value();
+}
+
+template<class T>
+inline constexpr unsigned firiexp_canonical_modulus(const T *) { return 0; }
+
+template<class T>
+inline constexpr unsigned canonical_mod = firiexp_canonical_modulus(static_cast<const T *>(nullptr));
+
+template<class T>
+inline void subtract(T *dst, const T *src, T factor, int n) {
+    if (n == 0 || factor == T(0)) return;
+    constexpr unsigned mod = canonical_mod<T>;
     if constexpr (mod == 2) {
-        for (int j = first; j < last; ++j) dst[j].value() ^= src[j].value();
+#if defined(__GNUC__) || defined(__clang__)
+#pragma GCC unroll 8
+#endif
+        for (int j = 0; j < n; ++j) dst[j].value() ^= src[j].value();
     } else if constexpr (mod > 2) {
-        unsigned long long neg = mod - factor.value();
-        for (int j = first; j < last; ++j)
+        Wide neg = mod - factor.value();
+        for (int j = 0; j < n; ++j)
             dst[j].value() = (dst[j].value() + neg * src[j].value()) % mod;
     } else {
-        for (int j = first; j < last; ++j) dst[j] -= src[j] * factor;
+        for (int j = 0; j < n; ++j) dst[j] -= src[j] * factor;
     }
 }
+
+inline constexpr Wide batch_size(Wide mod) {
+    Wide bound = mod - 1;
+    return mod > 2 ? (~0ULL - bound) / (bound * bound) : 1;
+}
+
+template<class T>
+struct Factors {
+    int first = 0;
+    vector<T> values;
+
+    int end() const { return first + (int)values.size(); }
+    void append(int i, T x, int rows) {
+#ifdef LOCAL
+        assert(end() <= i && i < rows);
+#endif
+        if (values.empty()) first = i;
+        int n = i - first;
+        if (n >= (int)values.capacity()) values.reserve(n + min(n + 1, rows - i));
+        if (i != end()) values.resize(n, T(0));
+        values.push_back(x);
+    }
+};
 
 enum class Form { rank, determinant, inverse, reduced };
 
 template<Form form, class T>
 class Elimination {
-    static constexpr bool forward_only = form == Form::rank || form == Form::determinant;
-    static constexpr bool inverse = form == Form::inverse;
-    using Wide = unsigned long long;
-    static constexpr unsigned mod = firiexp_canonical_modulus(static_cast<const T *>(nullptr));
-    static constexpr Wide bound = mod - 1;
-    static constexpr Wide batch = mod > 2 ? (~0ULL - bound) / (bound * bound) : 1;
+    inline static constexpr bool forward_only = form == Form::rank || form == Form::determinant;
+    inline static constexpr bool inverse = form == Form::inverse;
+    inline static constexpr unsigned mod = canonical_mod<T>;
+    inline static constexpr Wide batch = batch_size(mod);
     struct Pivot {
         int col, left, right, next_row;
         const T *row;
-        T *factors;
+        Factors<T> *factors;
         T inv;
-        unsigned neg = 0;
     };
     vector<vector<T>>& a;
     int h, w, rank = 0;
     vector<Pivot> panel;
     vector<Wide> buffer;
-    static constexpr int page_words = 4096 / sizeof(Wide);
-
-    void apply_tail(vector<T>& row, int first, int left, int right) {
-        while (left < right) {
-            int n = min(right - left, (int)buffer.size());
-            for (int j = 0; j < n; ++j) buffer[j] = row[left + j].value();
-            for (int k = first; k < (int)panel.size(); ++k) {
-                const auto &p = panel[k];
-                if (!p.neg) continue;
-                int end = min(n, p.right - left);
-                for (int j = 0; j < end; ++j) buffer[j] += Wide(p.neg) * p.row[left + j].value();
-            }
-            for (int j = 0; j < n; ++j) row[left + j].value() = buffer[j] % mod;
-            left += n;
-        }
-    }
 
     void apply(int i, int first) {
         auto &row = a[i];
@@ -69,61 +112,35 @@ class Elimination {
                 if (p.inv == T(0)) p.inv = T(1) / p.row[p.col];
                 return x * p.inv;
             } else {
-                if (p.factors) p.factors[i] = x;
+                if (p.factors) p.factors->append(i, x, h);
                 return x;
             }
         };
-        T factor = coefficient(*start, row[start->col]);
-        if constexpr (inverse) row[start->col] = T(0);
-        int l = start->left, r = start->right;
         if constexpr (mod > 2) {
-            int max_col = start->col;
-            for (auto it = start + 1; it != panel.end(); ++it) max_col = max(max_col, it->col);
-            int stop = min(w, max(page_words, max_col + 1));
-            int last = r;
-            r = min(stop, r);
-            start->neg = mod - factor.value();
-            bool combined = false;
-            for (auto it = start + 1; it != panel.end(); ++it) {
-                auto &p = *it;
-                int j = p.col;
-                T x = row[j];
-                if (l <= j && j < r) {
-                    Wide v = combined ? buffer[j] : x.value() + Wide(start->neg) * start->row[j].value();
-                    x.value() = v % mod;
+            if (start + 1 != panel.end()) {
+                if (buffer.empty()) buffer.resize(w);
+                int l = start->left, r = l;
+                for (auto it = start; it != panel.end(); ++it) {
+                    int j = it->col;
+                    T x = row[j];
+                    if (l <= j && j < r) x.value() = buffer[j] % mod;
+                    if (x == T(0)) continue;
+                    for (int k = it->left; k < l; ++k) buffer[k] = row[k].value();
+                    for (int k = r; k < it->right; ++k) buffer[k] = row[k].value();
+                    l = min(l, it->left);
+                    r = max(r, it->right);
+                    if constexpr (inverse) buffer[j] = 0;
+                    unsigned f = mod - coefficient(*it, x).value();
+                    add(buffer.data() + it->left, it->row + it->left, f, it->right - it->left);
                 }
-                if (x == T(0)) {
-                    p.neg = 0;
-                    continue;
-                }
-                if (!combined) {
-                    if ((int)buffer.size() < stop) buffer.resize(stop);
-                    Wide neg = start->neg;
-                    for (int t = l; t < r; ++t) buffer[t] = row[t].value() + neg * start->row[t].value();
-                    combined = true;
-                }
-                while (p.left < l) {
-                    --l;
-                    buffer[l] = row[l].value();
-                }
-                last = max(last, p.right);
-                int end = min(stop, p.right);
-                while (r < end) {
-                    buffer[r] = row[r].value();
-                    ++r;
-                }
-                if constexpr (inverse) buffer[j] = 0;
-                p.neg = mod - coefficient(p, x).value();
-                for (int t = p.left; t < end; ++t) buffer[t] += Wide(p.neg) * p.row[t].value();
-            }
-            if (combined) {
                 for (int j = l; j < r; ++j) row[j].value() = buffer[j] % mod;
-                apply_tail(row, start - panel.begin(), max(stop, l), last);
                 return;
             }
-            r = last;
         }
-        subtract(row, start->row, factor, l, r);
+        T factor = coefficient(*start, row[start->col]);
+        if constexpr (inverse) row[start->col] = T(0);
+        int l = start->left;
+        subtract(row.data() + l, start->row + l, factor, start->right - l);
     }
 
     static int end_col(const vector<T>& row, int first, int skip = 0) {
@@ -194,6 +211,10 @@ public:
 
     template<class Record>
     int run(int columns, T* det, Record record, vector<int>* pivots = nullptr) {
+#ifdef LOCAL
+        assert(0 <= columns && (!h || columns <= w));
+        for ([[maybe_unused]] const auto &row : a) assert((int)row.size() == w);
+#endif
         int limit = min(h, columns), width = 0;
         if (pivots) pivots->reserve(limit);
         if (forward_only && limit) --limit;
@@ -217,7 +238,7 @@ public:
             while (left < col && row[left] == T(0)) ++left;
             int right = end_col(row, col + 1);
             if (left == right) continue;
-            T *factors = nullptr;
+            Factors<T> *factors = nullptr;
             if constexpr (!forward_only) {
                 T inv = T(1) / row[col];
                 factors = record(pivot, col, inv);
@@ -229,7 +250,8 @@ public:
                         width = max(width, right);
                     }
                     if (factors) {
-                        for (int i = 0; i + 1 < rank; ++i) factors[i] = a[i][col];
+                        for (int i = 0; i + 1 < rank; ++i)
+                            if (!(a[i][col] == T(0))) factors->append(i, a[i][col], h);
                     }
                 }
                 for (int j = left; j < right; ++j) row[j] *= inv;
@@ -246,23 +268,23 @@ public:
 };
 
 template<bool Determinant, class T>
-int forward_eliminate(vector<vector<T>>& a, T* det) {
+inline int forward_eliminate(vector<vector<T>>& a, T* det) {
     int w = a.empty() ? 0 : a[0].size();
     return Elimination<Determinant ? Form::determinant : Form::rank, T>(a).run(w, det, nullptr);
 }
 
 template<bool Inverse = false, class T, class Record>
-int reduce(vector<vector<T>>& a, int columns, Record record, vector<int>* pivots = nullptr) {
+inline int reduce(vector<vector<T>>& a, int columns, Record record, vector<int>* pivots = nullptr) {
     return Elimination<Inverse ? Form::inverse : Form::reduced, T>(a).run(columns, nullptr, record, pivots);
 }
 
 template<class T>
-int reduce(vector<vector<T>>& a, int columns, vector<int>& pivots) {
-    return reduce(a, columns, [](int, int, T) -> T* { return nullptr; }, &pivots);
+inline int reduce(vector<vector<T>>& a, int columns, vector<int>& pivots) {
+    return reduce(a, columns, [](int, int, T) { return nullptr; }, &pivots);
 }
 
 template<class T>
-vector<vector<T>> kernel_basis(const vector<vector<T>>& a, int columns, const vector<int>& pivots) {
+inline vector<vector<T>> kernel_basis(const vector<vector<T>>& a, int columns, const vector<int>& pivots) {
     vector<char> used(columns);
     for (int col : pivots) used[col] = true;
     vector<vector<T>> basis;
@@ -271,14 +293,14 @@ vector<vector<T>> kernel_basis(const vector<vector<T>>& a, int columns, const ve
         vector<T> v(columns, T(0));
         v[col] = T(1);
         for (int i = 0; i < (int)pivots.size(); ++i) v[pivots[i]] = -a[i][col];
-        basis.push_back(move(v));
+        basis.push_back(std::move(v));
     }
     return basis;
 }
 }
 
 template<class T>
-int gauss_jordan(vector<vector<T>>& a, bool is_extended = false) {
+inline int gauss_jordan(vector<vector<T>>& a, bool is_extended = false) {
     int w = a.empty() ? 0 : a[0].size();
     vector<int> pivots;
     return elimination_detail::reduce(a, w - (is_extended && w), pivots);

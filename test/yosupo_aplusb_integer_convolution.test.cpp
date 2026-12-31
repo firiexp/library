@@ -4,7 +4,7 @@
 using namespace std;
 #include "../math/convolution/integer_convolution.cpp"
 
-void check(const vector<int>& a, const vector<int>& b) {
+inline void check(const vector<int>& a, const vector<int>& b) {
     auto result = ArbitraryConvolution::convolution_i64(a, b);
     vector<__int128> expected(a.empty() || b.empty() ? 0 : a.size() + b.size() - 1);
     for (size_t i = 0; i < a.size(); ++i) {
@@ -13,7 +13,7 @@ void check(const vector<int>& a, const vector<int>& b) {
     assert(equal(result.begin(), result.end(), expected.begin(), expected.end()));
 }
 
-void check_unsigned(const vector<unsigned>& a, const vector<unsigned>& b) {
+inline void check_unsigned(const vector<unsigned>& a, const vector<unsigned>& b) {
     vector<unsigned long long> expected(a.empty() || b.empty() ? 0 : a.size() + b.size() - 1);
     for (size_t i = 0; i < a.size(); ++i) {
         for (size_t j = 0; j < b.size(); ++j) {
@@ -30,7 +30,32 @@ void check_unsigned(const vector<unsigned>& a, const vector<unsigned>& b) {
     }
 }
 
+inline void check_garner() {
+    namespace A = ArbitraryConvolution;
+    constexpr unsigned mod = 1U << 31;
+    using U = unsigned long long;
+    constexpr U p = A::NTT1::MODV, q = A::NTT2::MODV, r = A::NTT3::MODV;
+#ifdef __SIZEOF_INT128__
+    using Wide = unsigned __int128;
+    constexpr int base = min({A::NTT1::max_base, A::NTT2::max_base, A::NTT3::max_base});
+    constexpr Wide bound = (Wide(1) << (base - 1)) * (mod - 1) * (mod - 1);
+    constexpr Wide product = Wide(p) * q * r;
+    static_assert(bound < product);
+    const Wide values[] = {0, 1, p - 1, p, p * q - 1, p * q, ULLONG_MAX, bound, product - 1};
+#else
+    using Wide = U;
+    const Wide values[] = {0, 1, p - 1, p, p * q - 1, p * q, ULLONG_MAX};
+#endif
+    for (Wide x : values) {
+        unsigned a = x % p, b = x % q, c = x % r;
+        assert(A::internal::combine_mod<mod>(a, b, c) == x % mod);
+        assert(A::internal::combine_mod<1>(a, b, c) == 0);
+        if (x <= ULLONG_MAX) assert(A::internal::combine_u64(a, b, c) == x);
+    }
+}
+
 int main() {
+    check_garner();
     check({}, {1});
     check({1}, {});
     check({}, {});

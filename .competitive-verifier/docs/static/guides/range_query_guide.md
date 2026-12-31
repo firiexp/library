@@ -27,9 +27,9 @@ title: セグメント木・BIT・静的区間クエリの選び方
 
 | ライブラリ | 必要な演算の性質 | 前計算 | クエリ | 向く場面 |
 |---|---|---|---|---|
-| [`StaticRangeMinimum`](../datastructure/static_range/static_range_minimum.cpp.html) | 最小値（比較可能型） | $O(N)$ | $O(1)$ | 静的 RMQ の最速・省メモリ版 |
+| [`StaticRangeMinimum`](../datastructure/static_range/static_range_minimum.cpp.html) | 最小値（比較可能型） | $O(N)$ | $O(1)$ | 静的な区間最小値を線形領域で求める |
 | [`SparseTable`](../datastructure/static_range/sparsetable.cpp.html) | 結合則＋冪等則（min, max, gcd, bit演算） | $O(N \log N)$ | $O(1)$ | 任意の冪等半群での $O(1)$ クエリ |
-| [`DisjointSparseTable`](../datastructure/static_range/disjoint_sparse_table.cpp.html) | 結合則のみ（半群・行列積など） | $O(N \log N)$ | $O(1)$ | 逆元も冪等性もない演算の静的 $O(1)$ クエリ |
+| [`DisjointSparseTable`](../datastructure/static_range/disjoint_sparse_table.cpp.html) | 結合則のみ（半群・行列積など） | $O(N\log\log N)$ | $O(1)$ | 逆元も冪等性もない演算の静的 $O(1)$ クエリ |
 | [`SWAG`](../datastructure/static_range/swag.cpp.html) | 結合則のみ（キュー方向） | — | 償却 $O(1)$ | 右端追加・左端削除の尺取り法 |
 | [`TwoStackDeque`](../datastructure/static_range/swag_deque.cpp.html) | 結合則のみ（両端） | — | 償却 $O(1)$ | 両端への追加・削除＋全体集約 |
 | [`sliding_window`](../datastructure/static_range/slidingwindow.cpp.html) | 全順序（min / max） | — | 償却 $O(1)$ | 固定幅スライド最小/最大値・単調キュー |

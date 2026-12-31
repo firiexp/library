@@ -8,31 +8,17 @@ documentation_of: //tree/dynamic_tree/lazy_link_cut_tree.cpp
 
 `LazyLinkCutTree<M>` の `M` は値の結合とパスに適用する更新を定義する型である。`M::T` は頂点値と集約値の型、`M::L` は更新を表す作用の型とする。
 
-例えば、各頂点値 $x$ を $ax+b$ に更新してパス上の和を求めるには、次の `AffineSum` を `M` に指定する。`sum` は和、`size` は頂点数を表す。
-
-```cpp
-struct AffineSum {
-    struct T { long long sum, size; };
-    struct L { long long a, b; };
-    static T f(T l, T r) { return {l.sum + r.sum, l.size + r.size}; }
-    static T g(T x, L act) { return {act.a * x.sum + act.b * x.size, x.size}; }
-    static L h(L old_act, L new_act) { return {new_act.a * old_act.a, new_act.a * old_act.b + new_act.b}; }
-    static T e() { return {0, 0}; }
-    static L l() { return {1, 0}; }
-};
-```
-
 ## できること
-頂点数を $N$ とし、`M` の各演算は定数時間とする。`fold`・`apply`・`dist` には同じ木の頂点を指定する。
+頂点数を $N$ とし、`M` の各演算は定数時間とする。`fold`・`apply`・`dist` には同じ木の頂点を指定する。これらの操作と `k` が非負の `jump` は、`u` をその木の根にする。
 
 - `LazyLinkCutTree<M> tree(n, value = M::e())`
   頂点 $0$ から $N-1$ を、値 `value` の孤立頂点として初期化する。$O(N)$
 - `LazyLinkCutTree<M> tree(values)`
   頂点値の配列 `const vector<T> &values` から孤立頂点として初期化する。$O(N)$
 - `bool link(int u, int v)`
-  `u` と `v` の間に辺を張る。同じ木なら `false` を返す。償却 $O(\log N)$
+  `u` と `v` を辺で結び、`v` 側の根を保つ。同じ木なら `u` を根にして `false` を返す。償却 $O(\log N)$
 - `bool cut(int u, int v)`
-  `u` と `v` を結ぶ辺を削除する。辺がなければ `false` を返す。償却 $O(\log N)$
+  `u` と `v` を結ぶ辺を削除し、両端をそれぞれの木の根にする。辺がなければ `u` を根にして `false` を返す。償却 $O(\log N)$
 - `void evert(int v)`
   `v` をその木の根にする。償却 $O(\log N)$
 - `int get_root(int v)`
@@ -60,6 +46,20 @@ struct AffineSum {
 `M::f(left, right)` は左の列に右の列をつないだときの集約値を返す。結合則を満たす演算を使い、`M::e()` を単位元とする。
 `M::g(x, act)` は、列の各頂点に `act` を適用した後の集約値を更新前の集約値 `x` から求める。`M::h(old_act, new_act)` は先に `old_act`、次に `new_act` を適用する合成で、`M::l()` は恒等作用を返す。
 
+例えば、各頂点値 $x$ を $ax+b$ に更新してパス上の和を求めるには、次の `AffineSum` を `M` に指定する。`sum` は和、`size` は頂点数を表す。
+
+```cpp
+struct AffineSum {
+    struct T { long long sum, size; };
+    struct L { long long a, b; };
+    static T f(T l, T r) { return {l.sum + r.sum, l.size + r.size}; }
+    static T g(T x, L act) { return {act.a * x.sum + act.b * x.size, x.size}; }
+    static L h(L old_act, L new_act) { return {new_act.a * old_act.a, new_act.a * old_act.b + new_act.b}; }
+    static T e() { return {0, 0}; }
+    static L l() { return {1, 0}; }
+};
+```
+
 各頂点の初期値を $1$ とするには、和と頂点数の組 `{1, 1}` をコンストラクタに渡す。
 
 ```cpp
@@ -72,6 +72,5 @@ long long sum = tree.fold(0, 2).sum;  // 15
 ```
 
 ## 実装上の補足
-パスを表す補助木の各頂点は、部分木を順方向と逆方向に読んだ集約値を持つ。`fold` と `apply` はパスを取り出した時点の補助木の根を使う。パスの端点を根まで回転させる必要はない。
-
-一重回転または二重回転の直前に、回転に参加する頂点だけが遅延更新と反転を子に伝える。回転の前後で部分木全体の頂点の並びは変わらないため、祖先に残る更新は後から伝えてよい。新しい根は元の根の集約値を引き継ぎ、下に移った頂点だけ集約値を計算し直す。
+構築時に `link` を続けて呼ぶと、小さい木の親を付け替えて連結し、初めて使うパスから順に補助木を作る。
+補助木には順方向と逆方向の集約値を持たせる。`fold` と `apply` は、両端から根までにたどる親の数が少ないときに回転を省く。

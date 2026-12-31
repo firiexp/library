@@ -12,41 +12,50 @@ struct XorBasisWithIds {
     bool empty() const { return ids.empty(); }
 
     bool add(T value, int id) {
+        if (size() == B) return false;
         U x = static_cast<U>(value), mask = 0;
-        while (x != 0) {
-            int i = 63 - __builtin_clzll(x);
-            if (basis[i] != 0) {
-                x ^= basis[i];
-                mask ^= masks[i];
-            } else {
-                basis[i] = x;
-                masks[i] = mask ^ (U(1) << ids.size());
-                ids.push_back(id);
-                return true;
-            }
-        }
-        return false;
+        int i = reduce(x, mask);
+        if (i < 0) return false;
+        if (ids.empty()) ids.reserve(8);
+        basis[i] = x;
+        masks[i] = mask | (U(1) << size());
+        ids.push_back(id);
+        return true;
     }
 
     optional<vector<int>> representation(T value) const {
         U x = static_cast<U>(value), mask = 0;
-        while (x != 0) {
-            int i = 63 - __builtin_clzll(x);
-            if (basis[i] == 0) return nullopt;
-            x ^= basis[i];
-            mask ^= masks[i];
-        }
-        vector<int> result;
-        while (mask != 0) {
-            result.push_back(ids[__builtin_ctzll(mask)]);
+        if (reduce(x, mask) >= 0) return nullopt;
+        int result[B], n = 0;
+#if defined(__GNUC__) || defined(__clang__)
+        while (mask) {
+            result[n++] = ids[__builtin_ctzll(mask)];
             mask &= mask - 1;
         }
-        return result;
+#else
+        for (int i = 0; mask; ++i, mask >>= 1) if (mask & 1) result[n++] = ids[i];
+#endif
+        return vector<int>(result, result + n);
     }
 
 private:
     std::array<U, B> basis{}, masks{};
     vector<int> ids;
+
+    int reduce(U& x, U& mask) const {
+        int i = B;
+        while (x) {
+#if defined(__GNUC__) || defined(__clang__)
+            i = numeric_limits<unsigned long long>::digits - 1 - __builtin_clzll(x);
+#else
+            do { --i; } while (!(x >> i));
+#endif
+            if (!basis[i]) return i;
+            x ^= basis[i];
+            mask ^= masks[i];
+        }
+        return -1;
+    }
 };
 
 #endif

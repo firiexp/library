@@ -5,7 +5,7 @@ using namespace std;
 #include "../math/gf2/xor_basis_with_ids.cpp"
 
 template<class T>
-void check_result(const XorBasisWithIds<T> &basis, const map<int, make_unsigned_t<T>> &input, T value, bool expected) {
+inline void check_result(const XorBasisWithIds<T> &basis, const map<int, make_unsigned_t<T>> &input, T value, bool expected) {
     using U = make_unsigned_t<T>;
     auto result = basis.representation(value);
     assert(result.has_value() == expected);
@@ -13,14 +13,15 @@ void check_result(const XorBasisWithIds<T> &basis, const map<int, make_unsigned_
     U actual = 0;
     set<int> used;
     for (int id : *result) {
-        assert(input.count(id) && used.insert(id).second);
+        bool first = used.insert(id).second;
+        assert(input.count(id) && first);
         actual ^= input.at(id);
     }
     assert(actual == static_cast<U>(value));
     if (value == 0) assert(result->empty());
 }
 
-void check(const vector<unsigned> &values) {
+inline void check(const vector<unsigned> &values) {
     XorBasisWithIds<unsigned> basis;
     map<int, unsigned> input;
     set<unsigned> reachable = {0};
@@ -33,7 +34,8 @@ void check(const vector<unsigned> &values) {
         int id = 3 * i - 7;
         input[id] = x;
         bool independent = !reachable.count(x);
-        assert(basis.add(x, id) == independent);
+        bool accepted = basis.add(x, id);
+        assert(accepted == independent);
         rank += independent;
         auto before = reachable;
         for (unsigned value : before) reachable.insert(value ^ x);
@@ -44,7 +46,7 @@ void check(const vector<unsigned> &values) {
 }
 
 template<class T>
-void check_full_rank() {
+inline void check_full_rank() {
     using U = make_unsigned_t<T>;
     constexpr int bits = numeric_limits<U>::digits;
     XorBasisWithIds<T> basis;
@@ -56,18 +58,52 @@ void check_full_rank() {
     for (int i : order) {
         U value = (U(1) << i) | ((U(1) << i) - 1);
         input[i - 20] = value;
-        assert(basis.add(static_cast<T>(value), i - 20));
+        bool accepted = basis.add(static_cast<T>(value), i - 20);
+        assert(accepted);
     }
     assert(basis.size() == bits);
-    assert(!basis.add(T(0), 1000));
-    assert(!basis.add(T(-1), 1001));
+    bool zero = basis.add(T(0), 1000);
+    bool dependent = basis.add(T(-1), 1001);
+    assert(!zero && !dependent);
     for (int i = 0; i < 1000; ++i) check_result(basis, input, static_cast<T>(rng()), true);
     check_result(basis, input, numeric_limits<T>::min(), true);
     check_result(basis, input, numeric_limits<T>::max(), true);
     check_result(basis, input, T(0), true);
 }
 
+inline void check_order() {
+    using U = unsigned long long;
+    mt19937_64 rng(392192);
+    array<U, 64> values;
+    for (int i = 0; i < 64; ++i) values[i] = 1ULL << i;
+    for (int i = 0; i < 1000; ++i) {
+        int j = rng() % 64, k = rng() % 64;
+        if (j != k) values[j] ^= values[k];
+    }
+    XorBasisWithIds<U> basis;
+    vector<int> ids;
+    for (int i = 0; i < 64; ++i) {
+        auto old = basis;
+        ids.push_back(i % 2 ? INT_MIN + i : INT_MAX - i);
+        bool accepted = basis.add(values[i], ids.back());
+        assert(accepted && basis.size() == i + 1 && old.size() == i);
+        assert(!old.representation(values[i]));
+        for (int j = 0; j < 256; ++j) {
+            U mask = j ? rng() : ~0ULL;
+            U v = 0;
+            vector<int> expected;
+            for (int k = 0; k <= i; ++k) if ((mask >> k) & 1) {
+                v ^= values[k];
+                expected.push_back(ids[k]);
+            }
+            bool duplicate = basis.add(v, i * 256 + j);
+            assert(!duplicate && basis.representation(v) == expected);
+        }
+    }
+}
+
 int main() {
+    check_order();
     for (int n = 0, count = 1; n <= 5; ++n, count *= 4) {
         for (int mask = 0; mask < count; ++mask) {
             int x = mask;

@@ -4,7 +4,7 @@
 #include "suffix_automaton.cpp"
 
 template<int W, char start = 'a'>
-optional<string> longest_common_substring(const vector<string>& strings) {
+inline optional<string> longest_common_substring(const vector<string>& strings) {
     if (strings.empty()) return nullopt;
     int base = 0;
     for (int i = 1; i < (int)strings.size(); ++i)
@@ -19,24 +19,9 @@ optional<string> longest_common_substring(const vector<string>& strings) {
     for (int i = 0; i < (int)strings.size(); ++i) {
         if (i == base) continue;
         fill(best.begin(), best.end(), 0);
-        int v = 0, length = 0;
-        for (char c : strings[i]) {
-            int k = sam.ord(c);
-            if (k < 0 || k >= W) {
-                v = length = 0;
-                continue;
-            }
-            while (v && sam.nodes[v].next[k] == -1) {
-                v = sam.nodes[v].link;
-                length = sam.nodes[v].len;
-            }
-            if (sam.nodes[v].next[k] == -1) length = 0;
-            else {
-                v = sam.nodes[v].next[k];
-                ++length;
-                best[v] = max(best[v], length);
-            }
-        }
+        sam.scan(strings[i], [&](int v, int length, int) {
+            best[v] = max(best[v], length);
+        });
         for (int j = states - 1; j > 0; --j) {
             int v = order[j], p = sam.nodes[v].link;
             best[p] = max(best[p], min(best[v], sam.nodes[p].len));

@@ -6,7 +6,7 @@ using namespace std;
 #include "../string/suffix/suffix_automaton.cpp"
 
 template<int W>
-void check(const string &s, const SuffixAutomaton<W> &sam) {
+inline void check(const string &s, const SuffixAutomaton<W> &sam) {
     set<string> substrings;
     for (int l = 0; l < (int)s.size(); ++l) {
         for (int r = l + 1; r <= (int)s.size(); ++r) substrings.insert(s.substr(l, r - l));
@@ -96,6 +96,14 @@ int main() {
             s += c;
         }
         check(s, sam);
+    }
+    for (int tc = 0; tc < 150; ++tc) {
+        string text(rng() % 32, 'a');
+        for (char &c : text) c += rng() % (tc % 2 ? 5 : 26);
+        SuffixAutomaton<26> sam(text);
+        check(text, sam);
+        sam.add('a');
+        check(text + 'a', sam);
     }
     string s(100000, 'a');
     for (char &c : s) c += rng() % 3;

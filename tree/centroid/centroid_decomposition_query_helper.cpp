@@ -4,46 +4,19 @@
 #include "centroid_decomposition.cpp"
 
 struct CentroidDecompositionQueryHelper {
-    class Rows {
-        friend struct CentroidDecompositionQueryHelper;
-        vector<size_t> offset;
-        vector<int> values;
-
-    public:
-        struct Row {
-            vector<int>::const_iterator first, last;
-            auto begin() const { return first; }
-            auto end() const { return last; }
-            size_t size() const { return last - first; }
-            bool empty() const { return first == last; }
-            int operator[](size_t i) const { return first[i]; }
-            int front() const { return *first; }
-            int back() const { return last[-1]; }
-        };
-
-        Rows() = default;
-        explicit Rows(size_t n) : offset(n + 1) {}
-
-        size_t size() const { return offset.empty() ? 0 : offset.size() - 1; }
-
-        Row operator[](size_t v) const {
-            return {values.begin() + offset[v], values.begin() + offset[v + 1]};
-        }
-
-        bool operator==(const Rows &other) const {
-            return offset == other.offset && values == other.values;
-        }
-    };
+    using Rows = centroid_decomposition_detail::Rows<size_t>;
 
     int n, root;
-    vector<vector<int>> G, tree;
+    vector<vector<int>> G;
+    centroid_decomposition_detail::Graph tree;
     Rows path, dist;
     vector<int> parent, depth;
 
     explicit CentroidDecompositionQueryHelper(int n)
-        : n(n), root(-1), G(n), tree(n), path(n), dist(n), parent(n, -1), depth(n) {}
+        : n(n), root(-1), G(n), path(n), dist(n), parent(n, -1), depth(n) {}
 
     void add_edge(int u, int v) {
+        assert(0 <= u && u < n && 0 <= v && v < n);
         G[u].push_back(v);
         G[v].push_back(u);
     }
@@ -52,11 +25,12 @@ struct CentroidDecompositionQueryHelper {
         return build_from(G, start);
     }
 
-    int build_from(const vector<vector<int>> &graph, int start = 0) {
+    template<class Graph = vector<vector<int>>>
+    int build_from(const Graph &graph, int start = 0) {
+        assert((int)graph.size() == n && (n == 0 || (0 <= start && start < n)));
         fill(depth.begin(), depth.end(), -1);
         vector<pair<int, int>> edges;
-        centroid_decomposition_detail::Builder builder{graph, tree, parent, &depth};
-        root = builder.build(start, &edges);
+        root = centroid_decomposition_detail::build_tree(graph, start, tree, parent, &depth, &edges);
         path.offset.resize(size_t(n) + 1);
         for (int v = 0; v < n; ++v)
             path.offset[v + 1] = path.offset[v] + (depth[v] + 1);

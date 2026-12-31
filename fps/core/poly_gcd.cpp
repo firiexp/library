@@ -55,7 +55,7 @@ namespace poly_gcd_detail {
             }
             poly next = dot(a, b, f, g);
             g = dot(c, d, f, g);
-            f = move(next);
+            f = std::move(next);
         }
 
         Matrix operator*(Matrix r) const {
@@ -171,9 +171,9 @@ inline optional<poly> poly_inv_mod(poly f, poly g) {
     g.shrink();
     assert(g.size() > 0);
     if (g.size() == 1) return poly();
-    auto result = poly_extgcd(move(f), move(g));
+    auto result = poly_extgcd(std::move(f), std::move(g));
     if (result.gcd.size() != 1) return nullopt;
-    return move(result.x);
+    return std::move(result.x);
 }
 
 #endif

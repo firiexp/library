@@ -4,57 +4,118 @@
 #include "../../util/offline/mo.cpp"
 
 template<class Add, class Erase, class Output>
-void tree_mo_solve(const vector<vector<int>> &g, const vector<pair<int, int>> &paths,
-                   Add add, Erase erase, Output output, int root = 0) {
+inline void tree_mo_solve(const vector<vector<int>> &g, const vector<pair<int, int>> &paths,
+                          Add add, Erase erase, Output output, int root = 0) {
     if (paths.empty()) return;
+    assert(g.size() <= ~0U / 4 + 1 && paths.size() <= ~0U / 2);
     int n = (int)g.size();
     assert(0 <= root && root < n);
-    vector<int> tin(n), parent(n, -1), tour, stack{root};
-    tour.reserve(2 * n - 1);
-    while (!stack.empty()) {
-        int v = stack.back();
-        stack.pop_back();
-        if (v < 0) {
-            if (parent[~v] != -1) tour.push_back(parent[~v]);
-        } else {
-            tin[v] = (int)tour.size();
-            tour.push_back(v);
-            stack.push_back(~v);
-            for (int i = (int)g[v].size() - 1; i >= 0; --i) {
-                int u = g[v][i];
-                if (u != parent[v]) {
-                    parent[u] = v;
-                    stack.push_back(u);
-                }
-            }
-        }
-    }
     vector<MoQuery> queries;
     queries.reserve(paths.size());
     for (int i = 0; i < (int)paths.size(); ++i) {
         auto [u, v] = paths[i];
         assert(0 <= u && u < n && 0 <= v && v < n);
-        if (tin[u] > tin[v]) swap(u, v);
-        queries.emplace_back(tin[u], tin[v], i);
+        if (u != v) queries.emplace_back(u, v, i);
+        else {
+            add(u);
+            output(i);
+            erase(u);
+        }
     }
-    vector<char> active(n);
-    auto move = [&](int from, int to) {
-        if (active[to]) {
-            erase(from);
-            active[from] = 0;
-        } else {
-            add(to);
-            active[to] = 1;
+    if (queries.empty()) return;
+    int length = n + (n - 1);
+    vector<int> tin(n, -1), head(n), tour(length);
+    int top = n;
+    tour[length - 1] = root;
+    head[--top] = 0;
+    for (int i = 0; i < n; ++i) {
+        assert(top < n);
+        int v = tour[n - 1 + top], depth = head[top];
+        ++top;
+        int p = tin[v], t = 2 * i - depth;
+        assert((t >> 1) < top);
+        tin[v] = t;
+        tour[t] = v;
+        if (p != -1 && tin[p] == t - 1) head[t >> 1] = head[(t - 1) >> 1];
+        else {
+            head[t >> 1] = t;
+            if (p != -1) tour[t - 1] = tin[p];
+        }
+        for (int j = (int)g[v].size() - 1; j >= 0; --j) {
+            int u = g[v][j];
+            assert(0 <= u && u < n);
+            if (u == p) continue;
+            assert(top > i + 1);
+            tin[u] = v;
+            head[--top] = depth + 1;
+            tour[n - 1 + top] = u;
+        }
+    }
+    assert(top == n);
+    for (auto &q : queries) {
+        q.l = tin[q.l];
+        q.r = tin[q.r];
+        if (q.l > q.r) swap(q.l, q.r);
+    }
+    tin.clear();
+    mo_detail::order(length, queries, 0);
+    auto enter = [&](int i) {
+        assert(tour[i] >= 0);
+        add(tour[i]);
+        tour[i] = -1 - tour[i];
+    };
+    auto leave = [&](int i) {
+        assert(tour[i] < 0);
+        tour[i] = -1 - tour[i];
+        erase(tour[i]);
+    };
+    auto step = [&](int from, int to) {
+        if (tour[to] < 0) leave(from);
+        else enter(to);
+        return to;
+    };
+    auto segment = [&](int &i, int j) {
+        int d = i < j ? 1 : -1;
+        while (i != j && tour[i + d] < 0) {
+            leave(i);
+            i += d;
+        }
+        while (i != j) {
+            i += d;
+            enter(i);
         }
     };
-    auto forward = [&](int i) { move(tour[i], tour[i + 1]); };
-    auto backward = [&](int i) { move(tour[i + 1], tour[i]); };
-    add(root);
-    active[root] = 1;
-    mo_solve((int)tour.size(), queries, backward, forward, forward, backward, output);
-    for (int v = 0; v < n; ++v) {
-        if (active[v]) erase(v);
+    auto up = [&](int h) { return tour[h - 1]; };
+    auto &stack = tin;
+    auto walk = [&](int from, int to) {
+        while (head[from >> 1] != head[to >> 1]) {
+            if (from > to) {
+                segment(from, head[from >> 1]);
+                from = step(from, up(from));
+            } else {
+                stack.push_back(to);
+                to = up(head[to >> 1]);
+            }
+        }
+        segment(from, to);
+        while (!stack.empty()) {
+            int next = stack.back(), h = head[next >> 1];
+            stack.pop_back();
+            from = step(from, h);
+            segment(from, next);
+        }
+    };
+    enter(0);
+    int l = 0, r = 0;
+    for (auto q : queries) {
+        if (l != q.l) walk(l, q.l);
+        if (r != q.r) walk(r, q.r);
+        l = q.l;
+        r = q.r;
+        output(q.no);
     }
+    walk(l, r);
+    leave(r);
 }
 
 #endif

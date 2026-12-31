@@ -7,11 +7,13 @@ using namespace std;
 #include "../tree/centroid/centroid_decomposition_query_helper.cpp"
 #include "../tree/centroid/range_contour_sum.cpp"
 
-void check(int n, int mode, mt19937 &rng) {
+inline void check(int n, int mode, mt19937 &rng) {
     vector<vector<int>> g(n), distance(n, vector<int>(n, -1));
     vector<pair<int, int>> edges;
     for (int i = 1; i < n; ++i) {
         int p = mode == 0 ? i - 1 : mode == 1 ? 0 : mode == 2 ? rng() % i : (i - 1) / (mode - 1);
+        if (mode == 6) p = i <= n / 2 ? i - 1 : i - n / 2;
+        if (mode == 7) p = min(i - 1, n / 3);
         edges.emplace_back(i, p);
         g[p].push_back(i);
         g[i].push_back(p);
@@ -40,7 +42,7 @@ void check(int n, int mode, mt19937 &rng) {
         assert(borrowed_root == root);
         assert(borrowed.path == helper.path && borrowed.dist == helper.dist);
         assert(borrowed.tree == helper.tree && borrowed.G == flipped);
-        auto path = move(helper.path), dist = move(helper.dist);
+        auto path = std::move(helper.path), dist = std::move(helper.dist);
         auto tree = helper.tree;
         auto parent = helper.parent, depth = helper.depth;
         assert(helper.build(start) == root);
@@ -115,5 +117,7 @@ int main() {
     mt19937 rng(20261010);
     for (int n : {1, 2, 3, 63, 64, 65, 100})
         for (int mode = 0; mode < 6; ++mode) check(n, mode, rng);
+    for (int n : {127, 128, 129, 257, 513})
+        for (int mode : {0, 1, 2, 6, 7}) check(n, mode, rng);
     for (int tc = 0; tc < 500; ++tc) check(1 + rng() % 50, 2, rng);
 }

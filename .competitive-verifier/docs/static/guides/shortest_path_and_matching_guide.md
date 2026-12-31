@@ -14,7 +14,7 @@ title: 最短路・マッチング・フローの選び方
 | [`bfs01`](../graph/shortest_path/bfs01.cpp.html) | 重み $0$ または $1$ | $O(V + E)$ | 01-BFS（ダイクストラより軽量） |
 | [`dijkstra`](../graph/shortest_path/dijkstra.cpp.html) | 非負重み（単一始点） | $O((V + E)\log V)$ | 非負重み最短路・経路復元・最短路数え上げの基本 |
 | [`dijkstra_radix_heap`](../graph/shortest_path/dijkstra_radix_heap.cpp.html) | 非負整数重み（単一始点） | $O(E + V \log D)$ | 密・大グラフでヒープ操作を削りたいとき |
-| [`dijkstra_to`](../graph/shortest_path/dijkstra_to.cpp.html) | 非負重み（2 頂点間 `s -> t`） | $O((V + E)\log V)$ | `t` 到達で打ち切り＋経路復元 |
+| [`dijkstra_to`](../graph/shortest_path/dijkstra_to.cpp.html) | 非負整数重み（2 頂点間 `s -> t`） | $O(V + EB)$（GCC・Clang、$B$ は距離型のビット数） | `t` までの最短距離が確定したら経路を復元 |
 | [`generated_shortest_path`](../graph/shortest_path/generated_shortest_path.cpp.html) | 辺をコールバック生成する非負重み | $O((V + E)\log V)$ | 隣接リストを陽に構築せず状態遷移を辿るとき |
 | [`bellman_ford`](../graph/shortest_path/bellman_ford.cpp.html) | 負辺あり（負閉路検知付き） | $O(VE)$ | 負辺・負閉路の影響判定が必要なとき |
 | [`floyd_warshall`](../graph/shortest_path/floyd_warshall.cpp.html) | 全頂点対（負辺可） | $O(V^3)$ | $V \le 500$ 程度の全対最短距離・負閉路判定 |

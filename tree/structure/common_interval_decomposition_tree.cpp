@@ -96,7 +96,7 @@ struct CommonIntervalDecompositionTree {
             node.child_start = total;
         }
         assert(total == int(nodes.size()) - 1);
-        child_ids = move(roots);
+        child_ids = std::move(roots);
         child_ids.resize(total);
         for (int i = int(nodes.size()); i-- > 0;) {
             int parent = nodes[i].parent;
@@ -134,7 +134,7 @@ private:
                 bounds[i].first = rmq.query(x, y + 1);
             }
             for (int &x : pos) x = -x;
-            rmq.build(move(pos));
+            rmq.build(std::move(pos));
             for (int i = 1; i < n; ++i) {
                 auto [x, y] = minmax(p[i - 1], p[i]);
                 bounds[i].second = -rmq.query(x, y + 1);
