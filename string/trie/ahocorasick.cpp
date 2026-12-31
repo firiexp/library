@@ -1,62 +1,35 @@
 #ifndef FIRIEXP_LIBRARY_STRING_TRIE_AHOCORASICK_CPP
 #define FIRIEXP_LIBRARY_STRING_TRIE_AHOCORASICK_CPP
 
-template<int W, int start>
-class AhoCorasick {
-public:
-    struct Node {
-        array<int, W> to;
-        int fail;
-        int val;
-    };
-    explicit AhoCorasick() : v(1) {}
-    vector<Node> v;
-    vector<int> ord;
-    int add(const string &s, int cur = 0){
-        for (auto &&i : s) {
-            if(!v[cur].to[i-start]) v[cur].to[i-start] = v.size(), v.emplace_back();
-            cur = v[cur].to[i-start];
-        }
-        return cur;
-    }
+#include "ahocorasick_links.cpp"
 
-    void build() {
-        v[0].fail = -1;
-        ord.clear();
-        ord.reserve(v.size());
-        ord.push_back(0);
-        for (int to : v[0].to) {
-            if (to == 0) continue;
-            v[to].fail = 0;
-            ord.push_back(to);
-        }
-        for (size_t i = 1; i < ord.size(); ++i) {
-            Node &node = v[ord[i]];
-            const auto &fallback = v[node.fail].to;
-            for (int c = 0; c < W; ++c) {
-                int &to = node.to[c];
-                if (to == 0) {
-                    to = fallback[c];
-                } else {
-                    v[to].fail = fallback[c];
-                    ord.push_back(to);
-                }
-            }
-        }
+template<int W, int start>
+class AhoCorasick : private aho_detail::Trie<W, start, false> {
+    using Base = aho_detail::Trie<W, start, false>;
+
+public:
+    using typename Base::Node;
+    using Base::v;
+    using Base::ord;
+    using Base::add;
+    using Base::build;
+
+    int next(int x, char c) const {
+        return Base::transition(x, int(static_cast<unsigned char>(c)) - start);
     }
-    inline int next(int x, char c){ return v[x].to[c-start]; }
 
     vector<long long> occurrence_counts(const string &text) const {
+        assert(!ord.empty());
         vector<long long> counts(v.size());
         counts[0] = 1;
         int state = 0;
         for (char c : text) {
-            state = v[state].to[c - start];
+            state = next(state, c);
             ++counts[state];
         }
-        for (int i = (int)ord.size() - 1; i > 0; --i) {
-            int state = ord[i];
-            counts[v[state].fail] += counts[state];
+        for (int i = int(ord.size()) - 1; i > 0; --i) {
+            int x = ord[i];
+            counts[v[x].fail] += counts[x];
         }
         return counts;
     }

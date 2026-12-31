@@ -7,7 +7,7 @@ using namespace std;
 
 using Match = pair<int, long long>;
 
-vector<Match> oracle(const vector<string> &patterns, const string &text) {
+inline vector<Match> oracle(const vector<string> &patterns, const string &text) {
     vector<Match> result;
     for (int id = 0; id < (int)patterns.size(); ++id) {
         for (size_t i = 0; i + patterns[id].size() <= text.size(); ++i) {
@@ -24,8 +24,9 @@ vector<Match> oracle(const vector<string> &patterns, const string &text) {
     return result;
 }
 
-void check(const vector<string> &patterns, const vector<string> &texts, mt19937 &rng) {
-    AhoCorasickMatcher<3, 'a'> matcher(patterns);
+template<int W = 3>
+inline void check(const vector<string> &patterns, const vector<string> &texts, mt19937 &rng) {
+    AhoCorasickMatcher<W, 'a'> matcher(patterns);
     for (const string &text : texts) {
         auto expected = oracle(patterns, text);
         vector<Match> got;
@@ -79,6 +80,7 @@ int main() {
         for (string &s : texts) s = random_string(40);
         check(patterns, texts, rng);
     }
+    check<26>({string(11000, 'a'), "abc", "bc", "", "bc", "x", "zbc"}, {"abcabczbc", "aabc", "xzbc"}, rng);
     AhoCorasickMatcher<2, 'a'> deep({string(200000, 'a') + 'b', ""});
     long long count = 0;
     deep.scan(string(300000, 'a'), [&](int id, long long position) {

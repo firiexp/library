@@ -56,7 +56,7 @@ public:
         int current = state;
         long long end = position;
         for (char c : chunk) {
-            current = aho.v[current].to[c - start];
+            current = aho.next(current, c);
             emit(current, ++end);
         }
         state = current;
