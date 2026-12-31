@@ -40,17 +40,13 @@ $N$ を入力の桁数とする。二つの整数を扱うときは長い方の�
   `y != 0` のとき、`{x / y, x % y}` を返す。$O(N\log N)$
 - `pair<Z, Z> floor_divmod(x, y)`
   `y != 0` とする。負の無限大方向に丸めた商と余りを返す。$0$ でない余りは `y` と同符号。$O(N\log N)$
-- `x << k`
-  $k\ge 0$ とし、$x\cdot 2^k$ を返す。`BigInteger` は $O((N+k)\log(N+k))$、`HexBigInteger` は $O(N+k)$
-- `x >> k`
-  $k\ge 0$ とし、$\lfloor x/2^k\rfloor$ を返す。`BigInteger` は $O(N\log N)$、`HexBigInteger` は $O(N)$
 - `x < y`、`x <= y`、`x > y`、`x >= y`、`x == y`、`x != y`
   値を比較する。$O(N)$
 
 ## 使い方
 $10$ 進の入出力には `BigInteger`、$16$ 進の入出力には `HexBigInteger` を使う。
 文字列が正しいか分からない場合は `assign` で読み込む。
-`util/basic/fastio.cpp` の `Scanner` と `Printer` では、既定の基数で読み書きできる。
+`util/basic/fastio.cpp` の `Scanner` と `Printer` では既定の基数で読み書きできる。
 
 ```cpp
 Scanner in;
@@ -61,7 +57,9 @@ auto [q, r] = divmod(a, b);
 out.puts(q, r);
 ```
 
-四則演算、剰余、シフトには複合代入演算子も使える。
+四則演算と剰余には複合代入演算子も使える。
+ビットシフトも使う場合は、`math/integer/biginteger_shift.cpp` を読み込む。このファイルは `biginteger.cpp` も読み込む。
+
 `T` は標準の整数型とし、処理系が対応していれば `__int128` と `unsigned __int128` も使える。
 `bool` に変換できる値は $0$ と $1$ だけ。
 

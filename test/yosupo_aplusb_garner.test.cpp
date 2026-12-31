@@ -10,12 +10,12 @@ using ll = long long;
 #include "../math/modular/modinv.cpp"
 #include "../math/integer/extgcd.cpp"
 #include "../math/modular_equation/crt.cpp"
-#include "../math/integer/biginteger.cpp"
+#include "../math/integer/biginteger_shift.cpp"
 
 inline constexpr ll low = numeric_limits<ll>::min();
 inline constexpr ll high = numeric_limits<ll>::max();
 
-void self_check() {
+inline void self_check() {
     auto check = [](vector<pair<ll, ll>> equations, ll mod) {
         ll modulus = 1;
         for (auto [r, m] : equations) modulus *= m;
@@ -49,7 +49,7 @@ void self_check() {
     }
 }
 
-void check_large() {
+inline void check_large() {
     vector<ll> moduli{high, high - 1, high - 2};
     BigInteger product = BigInteger(moduli[0]) * moduli[1] * moduli[2];
     for (const BigInteger &x : {product - 1, product / 3, (BigInteger(1) << 150) + 42}) {
