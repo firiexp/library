@@ -35,5 +35,5 @@ auto c = ArbitraryConvolution::convolution_i64({-3, 4}, {5, -6});  // {-15, 38, 
 ```
 
 ## 実装上の補足
-`ArbitraryConvolution` は小さい入力では直接積を求め、それ以外は 3 素数の NTT と中国剰余定理を使う。`BoundedConvolution` は 2 素数で畳み込む。
+積の項数が少ない場合は直接計算する。NTT を使う場合、`ArbitraryConvolution` は 3 素数、`BoundedConvolution` は係数の上界に応じて 1 素数または 2 素数を使う。
 NTT を使うとき、`square_u64` の順変換は各素数につき 1 回で済む。
