@@ -20,13 +20,13 @@ struct AddOnly {
     bool operator==(AddOnly x) const { return value == x.value; }
 };
 
-bool accepts(const DFA<10>& a, int x) {
+inline bool accepts(const DFA<10>& a, int x) {
     int v = a.initial;
     for (char c : to_string(x)) if (v != -1) v = a.next[v][c - '0'];
     return v != -1 && a.accept[v];
 }
 
-void check(const DFA<10>& a, mt19937& rng) {
+inline void check(const DFA<10>& a, mt19937& rng) {
     vector<long long> counts(2002), sums(2002);
     for (int x = 0; x <= 2000; ++x) {
         bool ok = accepts(a, x);
@@ -52,7 +52,45 @@ void check(const DFA<10>& a, mt19937& rng) {
     }
 }
 
-void self_check() {
+template<class T>
+inline void check_range(const DFA<10>& a, const string &l, const string &r) {
+    auto prefix = [&](const string &limit, bool inclusive) {
+        int n = (int)a.next.size();
+        using Row = array<pair<T, T>, 2>;
+        vector<Row> dp(n + 1), next(n + 1);
+        dp[n][1].first = 1;
+        for (char c : limit) {
+            fill(next.begin(), next.end(), Row{});
+            for (int v = 0; v <= n; ++v) for (int tight = 0; tight < 2; ++tight) {
+                auto [count, sum] = dp[v][tight];
+                for (int d = 0; d <= (tight ? c - '0' : 9); ++d) {
+                    int w = v == n && d == 0 ? n : a.next[v == n ? a.initial : v][d];
+                    if (w == -1) continue;
+                    auto &to = next[w][tight && d == c - '0'];
+                    to.first += count;
+                    to.second += sum * 10 + count * d;
+                }
+            }
+            dp.swap(next);
+        }
+        pair<T, T> result{};
+        for (int v = 0; v <= n; ++v) {
+            int w = v == n ? a.next[a.initial][0] : v;
+            if (w == -1 || !a.accept[w]) continue;
+            for (int i = 0; i <= int(inclusive); ++i) {
+                result.first += dp[v][i].first;
+                result.second += dp[v][i].second;
+            }
+        }
+        return result;
+    };
+    auto [lo, first] = prefix(l, false);
+    auto [hi, last] = prefix(r, true);
+    assert(digit_count<T>(l, r, a) == hi - lo);
+    assert(digit_count_sum<T>(l, r, a) == make_pair(hi - lo, last - first));
+}
+
+inline void self_check() {
     mt19937 rng(148);
     check(DFA<10>{}, rng);
     check(no_equal_adjacent(), rng);
@@ -119,6 +157,34 @@ void self_check() {
     auto answer = digit_count_sum<Mint>("0", upper, all);
     Mint power = Mint(10).pow(1000);
     assert(answer.first == power && answer.second == power * (power - 1) / 2);
+    for (int len : {1, 2, 23, 24, 25, 64, 129}) {
+        for (int n : {1, 3, 26, 255, 256, 257}) {
+            DFA<10> a{vector<array<int, 10>>(n), vector<char>(n), int(rng() % n)};
+            for (int v = 0; v < n; ++v) {
+                a.accept[v] = rng() % 2;
+                for (int &w : a.next[v]) w = rng() % 5 == 0 ? -1 : int(rng() % n);
+            }
+            a.accept[a.initial] = true;
+            string l(len, '0'), r(len, '9');
+            for (int i = 1; i < len; ++i) {
+                l[i] += rng() % 10;
+                r[i] -= rng() % 10;
+            }
+            check_range<modint<7>>(a, "000" + l, r);
+            check_range<Mint>(a, "18" + l, "18" + r);
+        }
+    }
+    check_range<modint<(1u << 31)>>(all, "1", string(1000, '9'));
+    auto line = digit_sum_mod(300);
+    for (int i = 0; i < 300; ++i) {
+        auto &row = line.next[i];
+        row.fill(i);
+        row[0] = min(i + 1, 299);
+        row[2] = i % 2;
+    }
+    check_range<Mint>(line, "0", string(100, '9'));
+    auto large = digit_value_mod(17011);
+    check_range<Mint>(large, "001", "9876543210");
     auto forbidden = avoid_patterns<10, '0'>({"404"});
     assert(digit_count<Mint>("1", "1000", forbidden) == Mint(999));
     assert(digit_count<Mint>("1", "98765432109876543210", forbidden) == Mint(848152577));
