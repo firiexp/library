@@ -4,7 +4,7 @@
 using namespace std;
 #include "../datastructure/ordered_set/radix_ordered_set.cpp"
 
-void check(const RadixOrderedSet& s, const vector<int>& a, int x) {
+inline void check(const RadixOrderedSet& s, const vector<int>& a, int x) {
     int n = a.size();
     int l = lower_bound(a.begin(), a.end(), x) - a.begin();
     int r = upper_bound(a.begin(), a.end(), x) - a.begin();
@@ -50,6 +50,64 @@ int main() {
             assert(removed && !repeated);
             for (int y : edge) check(s, a, y);
         }
+    }
+
+    for (int n : {0, 1, 8, 9, 16, 17, 32, 48, 63, 64, 65, 2048, 2049}) {
+        for (int start : {0, 2047, (1 << 26) - 32, INT_MAX - 2048}) {
+            vector<int> a(n);
+            iota(a.begin(), a.end(), int64_t(start));
+            RadixOrderedSet s(a);
+            for (int x : edge) check(s, a, x);
+            for (int i = 0; i < n; ++i) {
+                int x = start + i;
+                check(s, a, x);
+                assert(s.find_by_order(i) == x);
+            }
+            for (int i = 0; i < n; ++i) {
+                int k = i & 1 ? 0 : int(a.size()) - 1, x = a[k];
+                bool deleted = s.erase(x);
+                assert(deleted);
+                a.erase(a.begin() + k);
+                check(s, a, x);
+            }
+            for (int x : {INT_MAX, 0, 63, 64}) {
+                bool added = s.insert(x);
+                assert(added);
+                a.insert(lower_bound(a.begin(), a.end(), x), x);
+                check(s, a, x);
+            }
+        }
+    }
+    {
+        vector<int> a;
+        for (int i = 0; i < 32; ++i) {
+            for (int j = 0; j < 257; ++j) a.push_back((i << 26) + j * 4096);
+        }
+        RadixOrderedSet s(a);
+        for (int i = 0; i < 32; ++i) {
+            int start = i << 26;
+            for (int j = 0; j < 257; ++j) {
+                int x = start + j * 4096;
+                bool erased = s.erase(x);
+                assert(erased);
+            }
+            a.erase(a.begin(), a.begin() + 257);
+            check(s, a, start);
+            check(s, a, start + (1 << 25));
+            for (int k = 0; k < int(a.size()); ++k) assert(s.find_by_order(k) == a[k]);
+            assert(s.find_by_order(a.size()) == -1);
+        }
+    }
+
+    {
+        RadixOrderedSet a({3, 7, INT_MAX});
+        RadixOrderedSet b(std::move(a));
+        check(b, {3, 7, INT_MAX}, 7);
+        bool added = a.insert(1);
+        assert(added);
+        check(a, {1}, 7);
+        b = std::move(a);
+        check(b, {1}, 1);
     }
 
     for (int mode = 0; mode < 6; ++mode) {
