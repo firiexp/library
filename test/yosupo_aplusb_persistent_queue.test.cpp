@@ -6,7 +6,7 @@ using namespace std;
 #include "../util/basic/fastio.cpp"
 #include "../datastructure/container/persistent_queue.cpp"
 
-void check_access(const PersistentQueue<int> &q, int version, const deque<int> &expected) {
+inline void check_access(const PersistentQueue<int> &q, int version, const deque<int> &expected) {
     assert(q.size(version) == (int)expected.size());
     assert(q.empty(version) == expected.empty());
     if (expected.empty()) return;
@@ -15,7 +15,7 @@ void check_access(const PersistentQueue<int> &q, int version, const deque<int> &
     for (int k = 0; k < (int)expected.size(); ++k) assert(q.get(version, k) == expected[k]);
 }
 
-void check_sliding_branches() {
+inline void check_sliding_branches() {
     for (int width : {1, 64, 1024}) {
         PersistentQueue<int> q;
         int version = 0;
@@ -57,14 +57,15 @@ void check_sliding_branches() {
                 expected.pop_front();
             }
             assert(q.empty(branch));
-            assert(q.front(q.push(branch, 42)) == 42);
+            int again = q.push(branch, 42);
+            assert(q.front(again) == 42);
             assert(q.size(original) == min(last + 1, width));
             assert(q.front(original) == max(0, last + 1 - width));
         }
     }
 }
 
-void self_check() {
+inline void self_check() {
     mt19937 rng(103);
     for (int trial = 0; trial < 100; ++trial) {
         PersistentQueue<int> q;
@@ -110,7 +111,8 @@ void self_check() {
         version = q.pop(version);
     }
     assert(q.empty(version));
-    assert(q.front(q.push(version, -1)) == -1);
+    int again = q.push(version, -1);
+    assert(q.front(again) == -1);
     PersistentQueue<string> strings;
     int a = strings.push(0, "a"), b = strings.push(a, "b");
     assert(strings.front(b) == "a");
@@ -121,11 +123,12 @@ void self_check() {
     value[0] = 'z';
     int next = strings.push(b, "c");
     assert(next == b + 1 && view.back(b) == "b" && view.back(next) == "c");
-    assert(copy.front(copy.pop(b)) == "b");
+    int popped = copy.pop(b);
+    assert(copy.front(popped) == "b");
     assert(strings.front(b) == "a");
 }
 
-void check_shared_rows() {
+inline void check_shared_rows() {
     PersistentQueue<int> q;
     int version = 0;
     for (int i = 0; i < 255; ++i) version = q.push(version, i);
@@ -142,7 +145,89 @@ void check_shared_rows() {
     }
 }
 
+inline void check_nonconsecutive() {
+    mt19937 rng(470);
+    PersistentQueue<int> q;
+    int version = 0;
+    for (int i = 0; i <= 65538; ++i) {
+        q.push(version, -i - 1);
+        version = q.push(version, i);
+        for (int k : {0, i, i / 2, int(rng() % (i + 1))}) assert(q.get(version, k) == k);
+    }
+}
+
+inline void check_partial_blocks() {
+    PersistentQueue<int> q;
+    int tail = 0;
+    for (int r = 1; r <= 272; ++r) {
+        q.push(tail, -r);
+        tail = q.push(tail, r - 1);
+        if (r < 250) continue;
+        vector<int> suffix{tail};
+        for (int i = 1; i < r; ++i) suffix.push_back(q.pop(suffix.back()));
+        auto before = q;
+        for (int i = r - 1; i >= 0; --i) {
+            int branch = q.push(suffix[i], -i);
+            assert(q.size(branch) == r - i + 1 && q.back(branch) == -i);
+            for (int j = i; j < r; ++j) assert(q.get(branch, j - i) == j);
+            assert(q.front(suffix[i]) == i && before.back(suffix[i]) == r - 1);
+        }
+        int other = before.push(tail, -1);
+        assert(before.front(other) == 0 && before.back(other) == -1);
+    }
+    for (int width : {2, 7, 8, 9, 63, 64, 65}) {
+        int v = 0;
+        deque<int> expected;
+        for (int i = 0; i < 5000; ++i) {
+            q.push(v, -i);
+            v = q.push(v, i);
+            expected.push_back(i);
+            if (q.size(v) > width) {
+                v = q.pop(v);
+                expected.pop_front();
+            }
+            check_access(q, v, expected);
+        }
+    }
+}
+
+struct ThrowingItem {
+    int value;
+
+    explicit ThrowingItem(int x) : value(x) {}
+    ThrowingItem(const ThrowingItem &) = default;
+    ThrowingItem(ThrowingItem &&x) : value(x.value) {
+        if (value < 0) throw runtime_error("move");
+    }
+};
+
+inline void check_failed_push() {
+    PersistentQueue<ThrowingItem> q;
+    int v = 0;
+    for (int i = 0; i <= 8192; ++i) {
+        if (i % 4096 <= 1 || i % 4096 == 4095) {
+            for (int attempt = 0; attempt < 2; ++attempt) {
+                try {
+                    q.push(v, ThrowingItem(-1));
+                    assert(false);
+                } catch (const runtime_error &) {}
+                assert(q.size(v) == i);
+                if (i) assert(q.back(v).value == i - 1);
+            }
+            auto copy = q;
+            int u = copy.push(v, ThrowingItem(i));
+            assert(copy.back(u).value == i);
+        }
+        v = q.push(v, ThrowingItem(i));
+        assert(v == i + 1 && q.front(v).value == 0 && q.back(v).value == i);
+    }
+    for (int i = 0; i < q.size(v); ++i) assert(q.get(v, i).value == i);
+}
+
 int main() {
+    check_failed_push();
+    check_nonconsecutive();
+    check_partial_blocks();
     check_shared_rows();
     self_check();
     check_sliding_branches();

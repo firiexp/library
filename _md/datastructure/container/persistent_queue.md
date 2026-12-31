@@ -4,34 +4,41 @@ documentation_of: //datastructure/container/persistent_queue.cpp
 ---
 
 ## 説明
-過去の任意のバージョンから末尾追加・先頭削除を分岐できるキュー。
-バージョン 0 は空であり、更新は元のバージョンを変更せず新しいバージョン番号を返す。
+過去の任意のバージョンから末尾追加・先頭削除を分岐できるキュー。更新は元のバージョンを残し、新しいバージョン番号を返す。
 
 ## できること
-対象バージョンの要素数を $L$ とする。
+対象バージョンの要素数を $L$ とする。`pop`・`front`・`back` では空でないバージョンを指定する。
 
-- `PersistentQueue<T> q`：空のバージョン 0 を作る。$O(1)$
-- `push(version, value)`：末尾に追加した新しいバージョンを返す。追加後の要素数を $L$ として償却 $O(\log L)$
-- `pop(version)`：先頭を削除した新しいバージョンを返す。空でないことが前提。償却 $O(1)$
-- `front(version)`：先頭要素を返す。空でないことが前提。$O(\log L)$
-- `get(version, k)`：`version` の先頭から 0 始まりで `k` 番目の要素を返す。$O(\log L)$
-- `back(version)`：末尾要素を返す。空でないことが前提。$O(1)$
-- `size(version)` / `empty(version)`：要素数 / 空かを返す。$O(1)$
+- `PersistentQueue<T> q`
+  空のバージョン 0 を作る。$O(1)$
+- `int push(int version, const T& value)`
+  末尾に `value` を追加したバージョンを返す。祖先表の要素数が `int` の上限を超えると `length_error` を投げる。追加後の要素数を $L$ として償却 $O(\log L)$
+- `int pop(int version)`
+  先頭を削除したバージョンを返す。償却 $O(1)$
+- `T front(int version) const`
+  先頭要素を返す。$O(\log L)$
+- `T get(int version, int k) const`
+  先頭から 0 始まりで `k` 番目の要素を返す（$0 \le k < L$）。$O(\log L)$
+- `T back(int version) const`
+  末尾要素を返す。$O(1)$
+- `int size(int version) const`
+  要素数を返す。$O(1)$
+- `bool empty(int version) const`
+  空なら `true` を返す。$O(1)$
+
+更新回数を $Q$、各 `push` 直後の要素数を $L_i$ とすると、総領域は $O(Q + \sum_i \log L_i)$。
 
 ## 使い方
-以前返されたバージョン番号を更新・取得操作に渡す。
+更新・取得には 0 または以前の更新で得たバージョン番号を渡す。
 
 ```cpp
 PersistentQueue<int> q;
 int a = q.push(0, 10);
-int b = q.push(a, 20);
-int c = q.pop(b);
-int d = q.push(a, 30);
+int b = q.push(a, 20);  // {10, 20}
+int c = q.pop(b);       // {20}
+int d = q.push(a, 30);  // {10, 30}
+int x = q.get(b, 1);    // 20
 ```
 
-`b` は `{10, 20}`、`c` は `{20}`、`d` は `{10, 30}` を保持する。
-`q.get(b, 1)` と `q.back(b)` はどちらも `20` を返す。
-
 ## 実装上の補足
-各バージョンは末尾ノードと要素数だけを保持し、追加履歴上の祖先を倍増法でたどって要素を取得する。
-祖先表は一定間隔ごとに作り、同じ末尾から分岐したノード間で共有するため、更新数 $Q$、各 `push` 後の要素数 $L_i$ に対し総領域は $O(Q + \sum_i \log L_i)$ に収まる。
+空のキューから連続して格納した区間は、添字で直接参照する。分岐後は一定間隔で倍増法の祖先表を作り、同じ末尾から分岐したバージョンで共有する。
