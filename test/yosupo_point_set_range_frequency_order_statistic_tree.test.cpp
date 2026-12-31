@@ -13,7 +13,7 @@ int main() {
     sc.read(n, q);
     vector<int> a(n);
     for (int& x : a) sc.read(x);
-    PointSetRangeFrequency<int> rf(move(a));
+    PointSetRangeFrequency<int> rf(std::move(a));
     while (q--) {
         int type;
         sc.read(type);

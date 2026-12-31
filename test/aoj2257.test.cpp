@@ -93,7 +93,7 @@ void solve(int n, int m, int K){
         }
         for (int o = 0; o < n; ++o) {
             for (auto &&j : G[o]) {
-                if(i+words[j].size() > m) continue;
+                if(i+words[j].size() > size_t(m)) continue;
                 int now = i&31, next = (now+words[j].size())&31;
                 for (int k = 0; k < sz; ++k) {
                     for (int l = 0; l < 2; ++l) {

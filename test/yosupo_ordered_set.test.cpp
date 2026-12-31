@@ -27,7 +27,7 @@ int main() {
 
     vector<int> initial(n);
     for (int& a : initial) sc.read(a);
-    OrderStatisticTree<int> st(move(initial));
+    OrderStatisticTree<int> st(std::move(initial));
     st.reserve(n + q);
 
     for (int i = 0; i < q; ++i) {
