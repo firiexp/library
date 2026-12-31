@@ -11,6 +11,8 @@ class TopKSum {
     static constexpr int limit = is_arithmetic_v<T> ? 512 : 0;
 
     variant<Small, Tree> data_;
+    static constexpr bool nothrow_swap = is_nothrow_swappable_v<decltype(data_)> &&
+        is_nothrow_swappable_v<optional<T>> && is_nothrow_swappable_v<SumT>;
     optional<T> boundary_, saved_boundary_;
     SumT selected_sum_ = SumT(0), total_sum_ = SumT(0);
     int K_ = 0, saved_rank_ = -1;
@@ -82,13 +84,11 @@ public:
 
     TopKSum(const TopKSum&) = default;
 
-    TopKSum(TopKSum&& other) noexcept(noexcept(TopKSum()) && noexcept(swap(*this, other))) {
+    TopKSum(TopKSum&& other) noexcept(noexcept(TopKSum()) && nothrow_swap) {
         swap(*this, other);
     }
 
-    friend void swap(TopKSum& a, TopKSum& b)
-        noexcept(is_nothrow_swappable_v<decltype(data_)> && is_nothrow_swappable_v<optional<T>> &&
-                 is_nothrow_swappable_v<SumT>) {
+    friend void swap(TopKSum& a, TopKSum& b) noexcept(nothrow_swap) {
         using std::swap;
         swap(a.data_, b.data_);
         swap_keys(a.boundary_, b.boundary_);
@@ -99,7 +99,7 @@ public:
         swap(a.saved_rank_, b.saved_rank_);
     }
 
-    TopKSum& operator=(TopKSum other) noexcept(noexcept(swap(*this, other))) {
+    TopKSum& operator=(TopKSum other) noexcept(nothrow_swap) {
         swap(*this, other);
         return *this;
     }
