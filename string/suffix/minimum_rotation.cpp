@@ -3,42 +3,66 @@
 
 namespace minimum_rotation_detail {
 
-template<class Less>
-int find(size_t n, Less less) {
-    assert(n <= (size_t)numeric_limits<int>::max());
-    size_t i = 0, j = 1, k = 0;
-    while (i < n && j < n && k < n) {
-        size_t a = i + k, b = j + k;
-        if (a >= n) a -= n;
-        if (b >= n) b -= n;
-        if (less(a, b)) {
-            j += k + 1;
-            if (i == j) ++j;
-        } else if (less(b, a)) {
-            i += k + 1;
-            if (i == j) ++i;
-        } else {
-            ++k;
+template<class Seq>
+inline int find(const Seq& s) {
+    size_t n = s.size();
+    assert(n <= size_t(numeric_limits<int>::max()));
+    using T = typename Seq::value_type;
+    auto less = [&](size_t a, size_t b) {
+        if constexpr (is_same_v<Seq, string>) return (unsigned char)s[a] < (unsigned char)s[b];
+        else return s[a] < s[b];
+    };
+    size_t i = 0, j = 1;
+    while (j < n) {
+        while (less(i, j)) {
+            if (++j == n) return int(i);
+        }
+        if (less(j, i)) {
+            i = j++;
             continue;
         }
-        k = 0;
+        size_t k = 1;
+        while (k < n) {
+            size_t a = i + k, b = j + k;
+            if (a >= n) a -= n;
+            if (b >= n) b -= n;
+            if constexpr (is_integral_v<T> && !is_same_v<T, bool>) {
+                constexpr size_t step = 16;
+                size_t span = n - max(k, max(a, b));
+                while (span >= step && !memcmp(s.data() + a, s.data() + b, step * sizeof(T))) {
+                    k += step;
+                    a += step;
+                    b += step;
+                    span -= step;
+                }
+                if (!span) continue;
+            }
+            if (less(a, b)) {
+                j += k + 1;
+                break;
+            }
+            if (less(b, a)) {
+                size_t next = max(i + k, j) + 1;
+                i = j;
+                j = next;
+                break;
+            }
+            ++k;
+        }
+        if (k == n) break;
     }
-    return (int)min(i, j);
+    return int(i);
 }
 
 }
 
 inline int minimum_rotation_index(const string& s) {
-    return minimum_rotation_detail::find(s.size(), [&](size_t i, size_t j) {
-        return (unsigned char)s[i] < (unsigned char)s[j];
-    });
+    return minimum_rotation_detail::find(s);
 }
 
 template<class T>
-int minimum_rotation_index(const vector<T>& s) {
-    return minimum_rotation_detail::find(s.size(), [&](size_t i, size_t j) {
-        return s[i] < s[j];
-    });
+inline int minimum_rotation_index(const vector<T>& s) {
+    return minimum_rotation_detail::find(s);
 }
 
 #endif

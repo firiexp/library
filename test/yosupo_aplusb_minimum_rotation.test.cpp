@@ -6,7 +6,7 @@ using namespace std;
 #include "../string/suffix/minimum_rotation.cpp"
 
 template<class Sequence, class T>
-void check(const Sequence& s, const vector<T>& values) {
+inline void check(const Sequence& s, const vector<T>& values) {
     auto original = s;
     int n = (int)s.size(), expected = 0;
     auto smallest = values;
@@ -40,6 +40,32 @@ int main() {
         check(s, bytes);
         vector<char> chars(s.begin(), s.end());
         check(chars, chars);
+    }
+    for (int n = 1, count = 3; n <= 9; ++n, count *= 3) {
+        for (int mask = 0; mask < count; ++mask) {
+            vector<int> a(n);
+            int x = mask;
+            for (int& v : a) {
+                v = x % 3 - 1;
+                x /= 3;
+            }
+            check(a, a);
+        }
+    }
+    for (int n : {15, 16, 17, 31, 32, 33, 63, 64, 65, 99}) {
+        for (int period : {1, 2, 3, 15, 16, 17}) {
+            vector<int> a(n);
+            for (int i = 0; i < n; ++i) a[i] = i % period ? 255 : 128;
+            for (int pos = -1; pos < n; ++pos) {
+                if (pos >= 0) a[pos] ^= 127;
+                check(a, a);
+                check(string(a.begin(), a.end()), a);
+                vector<bool> bits(n);
+                for (int i = 0; i < n; ++i) bits[i] = a[i] == 255;
+                check(bits, bits);
+                if (pos >= 0) a[pos] ^= 127;
+            }
+        }
     }
     assert(minimum_rotation_index(string("baba")) == 1);
     assert(minimum_rotation_index(string("bcabca")) == 2);
