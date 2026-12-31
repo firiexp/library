@@ -14,14 +14,14 @@ using ll = long long;
 #include "../util/basic/fastio.cpp"
 #include "../datastructure/ordered_set/binarytrie.cpp"
 
-constexpr int B = 8;
-constexpr unsigned MASK = (1u << B) - 1;
+inline constexpr int B = 8;
+inline constexpr unsigned MASK = (1u << B) - 1;
 
-int total_size(const vector<int> &freq) {
+inline int total_size(const vector<int> &freq) {
     return accumulate(freq.begin(), freq.end(), 0);
 }
 
-vector<unsigned> expand(const vector<int> &freq) {
+inline vector<unsigned> expand(const vector<int> &freq) {
     vector<unsigned> res;
     res.reserve(total_size(freq));
     for (unsigned x = 0; x <= MASK; ++x) {
@@ -30,13 +30,13 @@ vector<unsigned> expand(const vector<int> &freq) {
     return res;
 }
 
-void xor_freq(vector<int> &freq, unsigned mask) {
+inline void xor_freq(vector<int> &freq, unsigned mask) {
     vector<int> next(freq.size());
     for (unsigned x = 0; x < freq.size(); ++x) next[x ^ mask] = freq[x];
     freq.swap(next);
 }
 
-unsigned brute_xor_min(const vector<int> &freq, unsigned x) {
+inline unsigned brute_xor_min(const vector<int> &freq, unsigned x) {
     unsigned best = MASK;
     bool found = false;
     for (unsigned a = 0; a <= MASK; ++a) {
@@ -50,7 +50,7 @@ unsigned brute_xor_min(const vector<int> &freq, unsigned x) {
     return best;
 }
 
-unsigned brute_min_element(const vector<int> &freq, unsigned x) {
+inline unsigned brute_min_element(const vector<int> &freq, unsigned x) {
     unsigned best_xor = MASK;
     unsigned best_val = 0;
     bool found = false;
@@ -66,7 +66,7 @@ unsigned brute_min_element(const vector<int> &freq, unsigned x) {
     return best_val;
 }
 
-unsigned brute_max_element(const vector<int> &freq, unsigned x) {
+inline unsigned brute_max_element(const vector<int> &freq, unsigned x) {
     unsigned best_xor = 0;
     unsigned best_val = 0;
     bool found = false;
@@ -82,7 +82,7 @@ unsigned brute_max_element(const vector<int> &freq, unsigned x) {
     return best_val;
 }
 
-void verify_state(const Binarytrie<unsigned, B> &trie, const vector<int> &freq, mt19937 &rng) {
+inline void verify_state(const Binarytrie<unsigned, B> &trie, const vector<int> &freq, mt19937 &rng) {
     int sz = total_size(freq);
     assert(trie.size() == sz);
     assert(trie.empty() == (sz == 0));
@@ -102,7 +102,7 @@ void verify_state(const Binarytrie<unsigned, B> &trie, const vector<int> &freq, 
 }
 
 template<class T, size_t X>
-void verify_order(const Binarytrie<T, X> &trie, vector<T> values, T mask, const vector<T> &bounds) {
+inline void verify_order(const Binarytrie<T, X> &trie, vector<T> values, T mask, const vector<T> &bounds) {
     sort(values.begin(), values.end(), [mask](T a, T b) { return (a ^ mask) < (b ^ mask); });
     for (int k = 0; k < (int)values.size(); ++k) assert(trie.kth_element(k, mask) == values[k]);
     if (!values.empty()) {
@@ -119,7 +119,7 @@ void verify_order(const Binarytrie<T, X> &trie, vector<T> values, T mask, const 
     }
 }
 
-void order_check() {
+inline void order_check() {
     mt19937 rng(208);
     Binarytrie<unsigned, B> trie;
     vector<int> freq(1 << B);
@@ -153,7 +153,7 @@ void order_check() {
     }
 }
 
-void wide_order_check(bool sorted_build) {
+inline void wide_order_check(bool sorted_build) {
     using U = uint64_t;
     using WideTrie = Binarytrie<U, 64>;
     U high = U(1) << 63;
@@ -183,7 +183,7 @@ void wide_order_check(bool sorted_build) {
     verify_order(signed_trie, vector<int>{INT_MAX, INT_MAX - 1, 0, 0}, INT_MAX, vector<int>{0, 1, INT_MAX});
 }
 
-void count_limit_check() {
+inline void count_limit_check() {
     auto trie = Binarytrie<unsigned, 30>::from_sorted({0, 0, 1});
     trie.add(0, INT_MAX - 3);
     assert(trie.size() == INT_MAX && trie.count_less(1) == INT_MAX - 1);
@@ -192,7 +192,7 @@ void count_limit_check() {
     assert(erased && trie.size() == 1 && trie.count(1) == 1);
 }
 
-void xor_all_check() {
+inline void xor_all_check() {
     mt19937 rng(404);
     Binarytrie<unsigned, B> trie;
     vector<int> freq(1 << B);
@@ -220,11 +220,11 @@ void xor_all_check() {
     assert(copied.count(7) == 2 && copied.nodes.size() == nodes);
     Binarytrie<unsigned, B> assigned;
     assigned = copied;
-    auto moved = move(assigned);
+    auto moved = std::move(assigned);
     assert(moved.count(7) == 2);
 }
 
-void self_check() {
+inline void self_check() {
     mt19937 rng(0);
     Binarytrie<unsigned, 30> churn;
     churn.add(123, 0);
@@ -248,7 +248,7 @@ void self_check() {
         ok = churn.erase(x);
         assert(ok);
         assert(churn.empty() && churn.count(x) == 0);
-        assert(churn.nodes.size() == 1 && churn.keys.size() == 1);
+        assert(churn.nodes.size() == 1 && churn.keys.empty());
     }
     Binarytrie<unsigned, 30> window;
     multiset<unsigned> values;
@@ -269,7 +269,7 @@ void self_check() {
         unsigned q = rng() & ((1u << 30) - 1), expected = ~0u;
         for (unsigned y : values) expected = min(expected, y ^ q);
         assert(window.xor_min(q) == expected);
-        assert(window.nodes.size() <= 33 && window.forks.size() <= 33 && window.keys.size() <= 33);
+        assert(window.nodes.size() <= 33 && window.forks.size() <= 33 && window.keys.empty());
         assert(window.size() == int(values.size()));
     }
     auto copied = window;
@@ -326,7 +326,7 @@ void self_check() {
     }
 }
 
-void reserve_check() {
+inline void reserve_check() {
     Binarytrie<unsigned, 3> trie;
     size_t original_capacity = trie.nodes.capacity();
     trie.reserve(0);
@@ -335,7 +335,7 @@ void reserve_check() {
     trie.reserve(INT_MAX);
     size_t capacity = trie.nodes.capacity();
     for (unsigned x = 0; x < 8; ++x) trie.add(x);
-    assert(trie.nodes.size() == 2 && trie.keys.size() == 8 && trie.nodes.capacity() == capacity);
+    assert(trie.nodes.size() == 2 && trie.keys.empty() && trie.nodes.capacity() == capacity);
 
     Binarytrie<unsigned, 5> odd;
     odd.reserve(9);
@@ -343,14 +343,14 @@ void reserve_check() {
     auto fork_capacity = odd.forks.capacity(), key_capacity = odd.keys.capacity();
     for (unsigned x = 0; x < 32; x += 4) odd.add(x);
     odd.add(31);
-    assert(odd.nodes.size() == 3 && odd.keys.size() == 9 && odd.nodes.capacity() == capacity);
+    assert(odd.nodes.size() == 3 && odd.keys.empty() && odd.nodes.capacity() == capacity);
     odd.xor_all(31);
     assert(odd.min_element() == 0 && odd.max_element() == 31);
     assert(odd.kth_element(1) == 3 && odd.count_less(4) == 2);
     bool erased = odd.erase(0);
     assert(erased && odd.xor_min(0) == 3);
     odd.add(2);
-    assert(odd.nodes.size() == 3 && odd.keys.size() == 9 && odd.nodes.capacity() == capacity);
+    assert(odd.nodes.size() == 3 && odd.keys.empty() && odd.nodes.capacity() == capacity);
 
     assert(odd.forks.capacity() == fork_capacity && odd.keys.capacity() == key_capacity);
 
@@ -370,7 +370,7 @@ void reserve_check() {
     assert(zero.nodes.capacity() == capacity && zero.count(0) == 1);
 }
 
-void compressed_check() {
+inline void compressed_check() {
     using U = uint64_t;
     mt19937_64 rng(6911);
     Binarytrie<U, 64> trie;
@@ -421,7 +421,81 @@ void compressed_check() {
     verify_order(high, {0, 1, LLONG_MAX - 1, LLONG_MAX}, LLONG_MAX, {0, 1, 2, LLONG_MAX});
 }
 
+template<class T, int X, int shift>
+inline void prefix_check() {
+    using Trie = Binarytrie<T, X>;
+    mt19937_64 rng(4411 + X);
+    constexpr T mask = numeric_limits<T>::max() >> (numeric_limits<T>::digits - X);
+    auto key = [](int i, int j) { return (T(i) << shift) | (T(j) << (shift - 4)) | T(i); };
+    Trie trie;
+    vector<T> a;
+    for (int i = 0; i < 768; ++i) for (int j = 0; j < 6; ++j) {
+        a.push_back(key(i, j));
+        trie.add(a.back());
+    }
+    assert(trie.size() == int(a.size()));
+    if constexpr (X <= 31) assert(trie.keys.empty());
+    else assert(trie.keys.size() == a.size());
+    Trie saved = trie;
+    trie.reserve(1600);
+    auto cap = trie.nodes.capacity();
+    auto fork_cap = trie.forks.capacity();
+    T lazy = 0;
+    for (int i = 767; i >= 0; --i) {
+        T change = T(rng()) & mask;
+        trie.xor_all(change);
+        lazy ^= change;
+        for (int j = 5; j >= 2; --j) {
+            bool erased = trie.erase(key(i, j) ^ lazy);
+            assert(erased);
+            a.pop_back();
+        }
+        T other = key(768 + i % 256, 9);
+        for (int j = 0; j < 4; ++j) {
+            T value = other + (T(j) << (shift - 4));
+            trie.add(value ^ lazy);
+            a.push_back(value);
+        }
+        for (T x : {T(key(i, 2) ^ lazy), T(other ^ lazy), T(T(rng()) & mask)}) {
+            T bound = T(rng()) & mask;
+            vector<T> v;
+            v.reserve(a.size());
+            int rank = 0, count = 0;
+            for (T y : a) {
+                T candidate = y ^ lazy;
+                count += candidate == x;
+                v.push_back(candidate ^ x);
+                rank += v.back() < bound;
+            }
+            assert(trie.count(x) == count);
+            assert(trie.count_less(bound, x) == rank);
+            assert(trie.xor_min(x) == *min_element(v.begin(), v.end()));
+            assert((trie.max_element(x) ^ x) == *max_element(v.begin(), v.end()));
+            int k = rng() % v.size();
+            nth_element(v.begin(), v.begin() + k, v.end());
+            assert((trie.kth_element(k, x) ^ x) == v[k]);
+        }
+        for (int j = 0; j < 4; ++j) {
+            bool erased = trie.erase(a.back() ^ lazy);
+            assert(erased);
+            a.pop_back();
+        }
+        for (int j = 1; j >= 0; --j) {
+            bool erased = trie.erase(key(i, j) ^ lazy);
+            assert(erased);
+            a.pop_back();
+        }
+        assert(saved.count(key(i, 5)) == 1);
+    }
+    assert(trie.empty() && !saved.empty());
+    for (int i = 0; i < 1536; ++i) trie.add(T(i) ^ lazy);
+    assert(trie.nodes.capacity() == cap && trie.forks.capacity() == fork_cap);
+    for (int i = 0; i < 1536; ++i) assert((trie.kth_element(i, lazy) ^ lazy) == T(i));
+}
+
 int main() {
+    prefix_check<unsigned, 30, 20>();
+    prefix_check<uint64_t, 64, 52>();
     compressed_check();
     reserve_check();
     count_limit_check();
