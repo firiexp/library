@@ -6,12 +6,19 @@ using namespace std;
 #include "../string/pattern_matching/wildcard_pattern_matching.cpp"
 #include "../string/pattern_matching/wildcard_pattern_matching.cpp"
 
-void check(const string& s, const string& t, char wildcard = '*') {
+template<unsigned Mod>
+inline bool correlate(const string &s, const string &p, char wild, vector<int> &res) {
+    unsigned id[256];
+    iota(id, id + 256, 0);
+    return wildcard_pattern_matching_detail::filter_matches<Mod>(s, p, id, wild, res);
+}
+
+inline void check(const string& s, const string& t, char wildcard = '*') {
     vector<int> expected;
     for (int i = 0; i + (int)t.size() <= (int)s.size(); ++i) {
         bool ok = true;
-        for (int j = 0; j < (int)t.size(); ++j)
-            ok &= s[i + j] == wildcard || t[j] == wildcard || s[i + j] == t[j];
+        for (int j = 0; ok && j < (int)t.size(); ++j)
+            ok = s[i + j] == wildcard || t[j] == wildcard || s[i + j] == t[j];
         expected.push_back(ok);
     }
     auto original_s = s, original_t = t;
@@ -19,9 +26,9 @@ void check(const string& s, const string& t, char wildcard = '*') {
     assert(s == original_s && t == original_t);
     if (!t.empty() && t.size() <= s.size() && s.size() < 130) {
         vector<int> forced(expected.size(), 1);
-        bool first = wildcard_pattern_matching_detail::filter_matches(s, t, wildcard, BoundedConvolution::internal::ntt1(), forced);
+        bool first = correlate<998244353>(s, t, wildcard, forced);
         assert(first == any_of(forced.begin(), forced.end(), [](int x) { return x; }));
-        bool second = wildcard_pattern_matching_detail::filter_matches(s, t, wildcard, BoundedConvolution::internal::ntt2(), forced);
+        bool second = correlate<1004535809>(s, t, wildcard, forced);
         assert(second == any_of(expected.begin(), expected.end(), [](int x) { return x; }));
         assert(forced == expected);
     }
@@ -82,15 +89,45 @@ int main() {
         for (char& c : pattern) c = rng() % 4 ? (char)rng() : wildcard;
         check(text, pattern, wildcard);
     }
+    for (int period : {1, 2, 7, 31, 32, 33, 62, 63, 64, 65, 127}) {
+        string unit(period, 0);
+        for (char &c : unit) c = rng() % 3 ? char(253 + rng() % 3) : '?';
+        for (int m : {64, 195, 384, 767}) {
+            string text(1119, 0), pattern(m, 0);
+            for (int i = 0; i < m; ++i) pattern[i] = unit[i % period];
+            for (int i = 0; i < 1119; ++i) text[i] = unit[(i + 3) % period];
+            check(text, pattern, '?');
+            for (char &c : text) if (rng() % 7 == 0) c = '?';
+            check(text, pattern, '?');
+            for (char &c : pattern) if (rng() % 11 == 0) c = '?';
+            check(text, pattern, '?');
+        }
+    }
+    for (int period : {67, 251}) {
+        int n = period == 67 ? 2048 : 60000;
+        string text(n, 0), pattern(n / 2, 0);
+        for (int i = 0; i < n; ++i) text[i] = rng() % 7 ? char(i % period) : char(255);
+        for (int i = 0; i < n / 2; ++i) pattern[i] = rng() % 11 ? char((i + 53) % period) : char(255);
+        check(text, pattern, char(255));
+    }
+    for (int trial = 0; trial < 70; ++trial) {
+        int n = 512 + rng() % 500, m = 32 + rng() % 460;
+        string text(n, '*'), pattern(m, '*');
+        for (char &c : text) if (rng() % 4 == 0) c = char(rng() % 5);
+        for (char &c : pattern) if (rng() % 4 == 0) c = char(rng() % 5);
+        check(text, pattern);
+        check(text, string(m, 0));
+        check(string(n, 0), pattern);
+    }
     check(string(179, 'z') + string(60488, 'g'), string(179, 'a') + string(60488, 'f'));
     string s = string(15351, '\xff') + "\xd5\x0e\x03\x02";
     string t(s.size(), '\0');
     assert((wildcard_pattern_matching(s, t) == vector<int>{0}));
     s = string(8, 'q') + s + string(8, 'q');
     vector<int> collision(17, 1);
-    assert(wildcard_pattern_matching_detail::filter_matches(s, t, '*', BoundedConvolution::internal::ntt1(), collision));
+    assert(correlate<998244353>(s, t, '*', collision));
     assert(collision[8] == 1);
-    assert(!wildcard_pattern_matching_detail::filter_matches(s, t, '*', BoundedConvolution::internal::ntt2(), collision));
+    assert(!correlate<1004535809>(s, t, '*', collision));
     assert(collision == vector<int>(17, 0));
     assert(wildcard_pattern_matching(s, t) == collision);
     int limit = 1 << 21;
@@ -110,7 +147,6 @@ int main() {
     check(string(256, 'a'), string(128, 'b'));
     check(string(256, 'a'), string(128, 'a'));
     vector<int> removed(129);
-    assert(!wildcard_pattern_matching_detail::filter_matches(string(256, 'a'), string(128, 'a'), '*',
-                                                            BoundedConvolution::internal::ntt1(), removed));
+    assert(!correlate<998244353>(string(256, 'a'), string(128, 'a'), '*', removed));
     assert(removed == vector<int>(129, 0));
 }
