@@ -4,19 +4,66 @@
 #include "../../math/convolution/integer_convolution.cpp"
 
 namespace tree_distance_detail {
-template<class Graph>
-vector<long long> solve(int n, const Graph &g) {
+template<bool relabel = false, class Graph>
+inline vector<long long> solve(int n, Graph &g) {
     if (n == 0) return {};
 
     vector<long long> ans(n);
-    vector<int> sz(n, 1), parent(n, -1), order(n);
-    for (int i = 0, end = 1; i < n; ++i) {
-        int v = order[i];
-        for (int to : g[v]) if (to != parent[v]) {
-            parent[to] = v;
-            order[end++] = to;
+    vector<int> sz(n), parent(n, -1), order(n);
+    constexpr int limit = 64;
+    int level[limit + 1]{}, height = 0;
+    for (int i = 0, end = 1; i < n;) {
+        assert(i < end);
+        int last = end;
+        if (height < limit) level[++height] = last;
+        for (; i < last; ++i) {
+            int v = order[i], before = end;
+            for (int to : g[v]) if (to != parent[v]) {
+                assert(0 <= to && to < n && end < n);
+                parent[to] = v;
+                order[end++] = to;
+            }
+            sz[i] = end - before;
         }
     }
+    if (level[height] == n) {
+        for (int dep = height - 1; dep >= 0; --dep) {
+            int in = 0, out = 0;
+            for (int i = level[dep]; i < level[dep + 1]; ++i) {
+                int *a = parent.data() + out;
+                a[0] = 1;
+                int len = 1;
+                for (int j = 0; j < sz[i]; ++j) {
+                    int *b = order.data() + in;
+                    int count = b[0];
+                    b[0] = 1;
+                    for (int u = 0; u < count; ++u) {
+                        for (int v = 0; v < len; ++v) ans[u + v + 1] += 1LL * b[u] * a[v];
+                    }
+                    while (len <= count) a[len++] = 0;
+                    for (int u = 0; u < count; ++u) a[u + 1] += b[u];
+                    in += count;
+                }
+                a[0] = len;
+                out += len;
+            }
+            parent.swap(order);
+        }
+        return ans;
+    }
+    if constexpr (relabel) {
+        int child = 1, pos = 0;
+        for (int i = 0; i < n; ++i) {
+            order[i] = i;
+            g.start[i] = pos;
+            if (i) g.to[pos++] = parent[i];
+            for (int j = 0; j < sz[i]; ++j) {
+                parent[child] = i;
+                g.to[pos++] = child++;
+            }
+        }
+    }
+    fill(sz.begin(), sz.end(), 1);
     for (int i = n - 1; i > 0; --i) sz[parent[order[i]]] += sz[order[i]];
 
     using Counts = vector<unsigned>;
@@ -159,7 +206,7 @@ vector<long long> solve(int n, const Graph &g) {
                 sz[to] = 0;
             }
             if (cnt.size() <= 96) direct(cnt);
-            else large.emplace_back(move(cnt));
+            else large.emplace_back(std::move(cnt));
         }
         if (!large.empty()) combine(size);
         if (leaves) {
@@ -179,6 +226,7 @@ inline vector<long long> frequency_table_of_tree_distance(const vector<vector<in
 }
 
 inline vector<long long> frequency_table_of_tree_distance(int n, const vector<pair<int, int>> &edges) {
+    assert(n >= 0 && edges.size() == size_t(n ? n - 1 : 0));
     if (n <= 1) return vector<long long>(n);
     struct Graph {
         vector<int> start, to;
@@ -191,17 +239,61 @@ inline vector<long long> frequency_table_of_tree_distance(int n, const vector<pa
             return {to.data() + start[v], to.data() + start[v + 1]};
         }
     };
-    Graph g{vector<int>(n + 1), vector<int>(2 * edges.size())};
+    Graph g{vector<int>(n + 1), {}};
     for (auto [u, v] : edges) {
+        assert(0 <= u && u < n && 0 <= v && v < n && u != v);
         ++g.start[u];
         ++g.start[v];
     }
+    int hub = -1;
+    for (int i = 0; i < n; ++i) if (g.start[i] > 2) {
+        if (hub != -1) {
+            hub = -2;
+            break;
+        }
+        hub = i;
+    }
+    if (hub == -1) {
+        vector<long long> ans(n);
+        for (int d = 1; d < n; ++d) ans[d] = n - d;
+        return ans;
+    }
+    if (hub >= 0) {
+        g.to.resize(n);
+        for (auto [u, v] : edges) {
+            g.to[u] ^= v;
+            g.to[v] ^= u;
+        }
+        vector<int> count(n), lengths;
+        for (int i = 0; i < n; ++i) if (g.start[i] == 1) {
+            int len = 1;
+            for (int prev = i, v = g.to[i]; v != hub; ++len) {
+                int next = g.to[v] ^ prev;
+                prev = v;
+                v = next;
+            }
+            if (++count[len] == 1) lengths.push_back(len);
+        }
+        vector<long long> ans(n);
+        long long deg = g.start[hub];
+        ans[1] = n - 1;
+        ans[2] = deg * (deg - 1) / 2 - (n - 1 + deg);
+        for (int x : lengths) {
+            long long c = count[x];
+            ans[x + 2] += (2 - deg) * c;
+            if (2LL * x + 2 < n) ans[2 * x + 2] += c * (c - 1) / 2;
+            for (int y : lengths) if (y < x && x + y + 2 < n) ans[x + y + 2] += c * count[y];
+        }
+        for (int k = 0; k < 2; ++k) for (int i = 1; i < n; ++i) ans[i] += ans[i - 1];
+        return ans;
+    }
+    g.to.resize(2 * edges.size());
     for (int i = 1; i <= n; ++i) g.start[i] += g.start[i - 1];
     for (auto [u, v] : edges) {
         g.to[--g.start[u]] = v;
         g.to[--g.start[v]] = u;
     }
-    return tree_distance_detail::solve(n, g);
+    return tree_distance_detail::solve<true>(n, g);
 }
 
 #endif

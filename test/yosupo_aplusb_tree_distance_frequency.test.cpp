@@ -4,7 +4,7 @@
 using namespace std;
 #include "../tree/centroid/frequency_table_of_tree_distance.cpp"
 
-vector<vector<int>> make_tree(const vector<int>& parent) {
+inline vector<vector<int>> make_tree(const vector<int>& parent) {
     vector<vector<int>> g(parent.size() + 1);
     for (int v = 1; v < (int)g.size(); ++v) {
         g[v].push_back(parent[v - 1]);
@@ -13,7 +13,7 @@ vector<vector<int>> make_tree(const vector<int>& parent) {
     return g;
 }
 
-void check(const vector<vector<int>>& g, vector<long long> expected = {}) {
+inline void check(const vector<vector<int>>& g, vector<long long> expected = {}) {
     int n = g.size();
     if (expected.empty()) {
         expected.resize(n);
@@ -101,6 +101,33 @@ int main() {
         check(make_tree(parent));
     }
     mt19937 rng(244);
+    for (int height : {62, 63, 64, 65, 101, 218}) {
+        vector<int> p(height);
+        iota(p.begin(), p.end(), 0);
+        for (int i = 0; i < 400; ++i) p.push_back(rng() % height);
+        check(make_tree(p));
+        vector<int> perm(p.size() + 1);
+        iota(perm.begin(), perm.end(), 0);
+        shuffle(perm.begin(), perm.end(), rng);
+        vector<vector<int>> g(perm.size());
+        for (int i = 1; i < (int)perm.size(); ++i) {
+            int a = perm[i], b = perm[p[i - 1]];
+            g[a].push_back(b);
+            g[b].push_back(a);
+        }
+        check(g);
+    }
+    for (int arms : {3, 4, 7, 16, 39}) {
+        for (int trial = 0; trial < 7; ++trial) {
+            vector<int> p;
+            for (int i = 0; i < arms; ++i) {
+                int len = trial == 0 ? i + 1 : 1 + rng() % 30;
+                p.push_back(0);
+                for (int j = 1; j < len; ++j) p.push_back(p.size());
+            }
+            check(make_tree(p));
+        }
+    }
     for (int tc = 0; tc < 1200; ++tc) {
         int size = 1 + rng() % 100;
         vector<int> parent(size - 1);
