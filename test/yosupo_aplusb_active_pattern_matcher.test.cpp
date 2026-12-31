@@ -5,14 +5,14 @@ using namespace std;
 #include "../string/trie/active_pattern_matcher.cpp"
 #include "../string/trie/active_pattern_matcher.cpp"
 
-long long oracle(const vector<string> &patterns, const vector<long long> &weight, const string &text) {
-    __int128 answer = 0;
+inline long long oracle(const vector<string> &patterns, const vector<long long> &weight, const string &text) {
+    long long answer = 0;
     for (int id = 0; id < (int)patterns.size(); ++id) {
         for (int i = 0; i + patterns[id].size() <= text.size(); ++i) {
             if (text.compare(i, patterns[id].size(), patterns[id]) == 0) answer += weight[id];
         }
     }
-    return (long long)answer;
+    return answer;
 }
 
 int main() {
@@ -32,14 +32,23 @@ int main() {
     limits.set_weight(0, LLONG_MAX);
     limits.set_weight(1, -LLONG_MAX);
     assert(limits.query("aabb") == 0);
+    string balanced = string(100, 'a') + string(100, 'b');
+    assert(limits.query(balanced) == 0);
     limits.set_weight(2, LLONG_MIN);
     assert(limits.query("aa") == -2);
+    assert(limits.query(balanced.substr(0, 100)) == -100);
+    limits.set_weight(0, 0);
+    limits.set_weight(1, 0);
+    assert(limits.query("abbbbbbbb") == LLONG_MIN);
+    limits.set_weight(2, LLONG_MAX);
+    assert(limits.query("bbbbbbbba") == LLONG_MAX);
     const long long bound = 2000000000000000000LL;
     ActivePatternMatcher<3, 'a'> wide({"a", "a", "a", "a", "a", "b", "b", "b", "b", "b"});
     for (int id = 0; id < 10; ++id) wide.set_weight(id, id < 5 ? bound : -bound);
     assert(wide.query("ab") == 0 && wide.query("ba") == 0);
     wide.set_weight(0, bound - 1);
     assert(wide.query("ab") == -1);
+    assert(wide.query(balanced) == -100);
     wide.set_weight(0, -bound);
     assert(wide.query("ab") == -2 * bound);
     wide.set_weight(0, bound);
@@ -70,6 +79,14 @@ int main() {
             assert(matcher.query(text) == oracle(patterns, weight, text));
             assert(matcher.query("") == oracle(patterns, weight, ""));
         }
+    }
+    vector<string> alphabet{string(2000, char(255)), "", string(2, char(255)), string(1, char(128))};
+    ActivePatternMatcher<128, 128> bytes(alphabet);
+    vector<long long> weights{8, -1, 3, -100};
+    for (int i = 0; i < int(weights.size()); ++i) bytes.set_weight(i, weights[i]);
+    for (int i : {0, 1, 2003, 2004, 2005, 2015, 4096}) {
+        string text = string(i, char(255)) + char(128);
+        assert(bytes.query(text) == oracle(alphabet, weights, text));
     }
     ActivePatternMatcher<1, 'a'> deep({"", "a", string(200000, 'a')});
     deep.set_weight(0, -1);
