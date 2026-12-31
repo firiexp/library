@@ -77,6 +77,40 @@ inline void check_dense() {
     }
 }
 
+inline void check_dense_build() {
+    mt19937 rng(2049);
+    for (int m : {2, 7, 31, 64, 65}) {
+        for (int prefix : {0, 1, 528, 529, 5000}) {
+            RectangleAddPointGet<ll, ll> solver;
+            vector<ll> values(m * m), expected;
+            ll left = LLONG_MIN, bottom = LLONG_MAX - m + 1;
+            auto add = [&](int l, int d, int r, int u, ll w) {
+                solver.add_rectangle(left + l, bottom + d, left + r, bottom + u, w);
+                for (int x = l; x < r; ++x) {
+                    for (int y = d; y < u; ++y) values[x * m + y] += w;
+                }
+            };
+            auto query = [&](int x, int y) {
+                solver.add_query(left + x, bottom + y);
+                expected.push_back(values[x * m + y]);
+            };
+            for (int i = 0; i < prefix; ++i) add(0, 0, m - 1, m - 1, i % 5 - 2);
+            assert(solver.solve().empty());
+            query(0, 0);
+            for (int i = 0; i < 5000; ++i) {
+                int x = rng() % m, y = rng() % m;
+                if (i % 3) query(x, y);
+                else {
+                    int r = rng() % m, u = rng() % m;
+                    add(min(x, r), min(y, u), max(x, r), max(y, u), i % 7 - 3);
+                }
+            }
+            for (int x = 0; x < m; ++x) for (int y = 0; y < m; ++y) query(x, y);
+            assert(solver.solve() == expected);
+        }
+    }
+}
+
 inline void check_ranks() {
     RectangleAddPointGet<ll, ll> solver;
     vector<ll> expected;
@@ -128,6 +162,7 @@ int main() {
     check_skewed_updates();
     check_ranks();
     check_dense();
+    check_dense_build();
     check<long long>(INT_MIN, INT_MAX);
     check<long long>(-1000000000000000000LL, 1000000000000000000LL);
     check<modint<998244353>>(INT_MIN, INT_MAX);
