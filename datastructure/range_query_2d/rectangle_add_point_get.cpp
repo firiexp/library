@@ -14,6 +14,7 @@ struct RectangleAddPointGet {
     vector<Operation> ops;
 
     void add_rectangle(Coord l, Coord d, Coord r, Coord u, T w) {
+        offline_rectangle_detail::check(!(r < l) && !(u < d));
         ops.push_back({0, l, d, r, u, w});
     }
 

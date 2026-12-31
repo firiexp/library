@@ -18,6 +18,7 @@ struct PointAddRectangleSum {
     }
 
     void add_query(Coord l, Coord d, Coord r, Coord u) {
+        offline_rectangle_detail::check(!(r < l) && !(u < d));
         ops.push_back({1, l, d, r, u, T(0)});
     }
 
