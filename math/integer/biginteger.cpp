@@ -523,9 +523,9 @@ struct Magnitude {
         if (norm != 1) divide_small(qr.second, norm);
         return qr;
     }
-
-    static Digits power_of_two(int bits);
 };
+
+template<int> struct Shift;
 }
 
 template<int IO_BASE>
@@ -877,8 +877,7 @@ public:
     Self &operator/=(Ref other) { return *this = divmod(*this, other).first; }
     Self &operator%=(Ref other) { return *this = divmod(*this, other).second; }
 
-    Self &operator<<=(int bits);
-    Self &operator>>=(int bits);
+    friend struct BigIntegerDetail::Shift<IO_BASE>;
 
     friend Self operator+(Self a, Ref b) { a += b; return a; }
     friend Self operator-(Self a, Ref b) { a -= b; return a; }

@@ -3,7 +3,6 @@
 #include <bits/stdc++.h>
 using namespace std;
 #include "../math/integer/biginteger_shift.cpp"
-#include "../math/integer/biginteger.cpp"
 
 template<class T>
 inline string integer_string(T value) {
