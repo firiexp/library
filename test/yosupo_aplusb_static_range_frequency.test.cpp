@@ -5,10 +5,10 @@ using namespace std;
 
 #include "../datastructure/range_statistics/static_range_frequency.cpp"
 
-mt19937_64 rng(112358);
+inline mt19937_64 rng(112358);
 
 template<class T>
-void check(const vector<T>& a) {
+inline void check(const vector<T>& a) {
     StaticRangeFrequency<T> f(a);
     int n = a.size();
     auto test = [&](int l, int r, T x) {
@@ -49,6 +49,32 @@ int main() {
             check(a);
             sort(a.begin(), a.end());
             check(a);
+        }
+    }
+    check<int>({7, -7, 7, -7, -7});
+    for (int n : {16383, 16384, 16385, 32768}) {
+        vector<short> v(n);
+        for (int i = 0; i < n; ++i) v[i] = i / 29;
+        check(v);
+        shuffle(v.begin(), v.end(), rng);
+        check(v);
+    }
+    for (int bits : {9, 10, 11, 14, 15, 16}) {
+        int step = 1 << bits, n = 16 * step;
+        vector<int> v(n, 0);
+        for (int i = 0; i < 16; ++i) {
+            v[step * i + step - 1] = 1;
+            if (i % 2 == 0) v[step * i] = 1;
+            v[step * i + 2] = v[step * i + 3] = 2;
+            if (i % 5 == 0) v[step * i + 4] = v[step * i + 5] = 2;
+        }
+        StaticRangeFrequency<int> f(v);
+        for (int x : {0, 1, 2, 3}) {
+            int total = 0;
+            for (int r = 0; r <= n; ++r) {
+                if (r) total += v[r - 1] == x;
+                assert(f.freq(0, r, x) == total);
+            }
         }
     }
     vector<unsigned long long> a(4096);

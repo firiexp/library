@@ -5,7 +5,41 @@ using namespace std;
 
 #include "../datastructure/range_statistics/point_set_range_frequency.cpp"
 
+inline void check_transitions() {
+    mt19937 rng(59431);
+    for (int n : {8192, 8193, 300001}) {
+        vector<long long> v(n);
+        for (int i = 0; i < n; ++i) v[i] = n == 8192 ? i % 128 : i;
+        PointSetRangeFrequency<long long> rf(v);
+        auto verify = [&](int l, int r, long long x) {
+            assert(rf.freq(l, r, x) == count(v.begin() + l, v.begin() + r, x));
+        };
+        int m = min(n, 9000);
+        vector<int> order(m);
+        iota(order.begin(), order.end(), 0);
+        for (int round = 0; round < 4; ++round) {
+            shuffle(order.begin(), order.end(), rng);
+            for (int p : order) {
+                long long x = round == 0 ? LLONG_MIN : round == 1 ? (long long)p << 33 :
+                              round == 2 ? LLONG_MAX - p % 7 : p % 1024;
+                long long y = v[p];
+                rf.set(p, x);
+                v[p] = x;
+                if (p % 31 == 0) {
+                    int l = rng() % (m + 1), r = rng() % (m + 1);
+                    if (l > r) swap(l, r);
+                    verify(l, r, x);
+                    verify(l, r, y);
+                    verify(l, r, LLONG_MIN);
+                }
+            }
+            for (long long x : {0LL, 63LL, 64LL, LLONG_MIN, LLONG_MAX}) verify(0, n, x);
+        }
+    }
+}
+
 int main() {
+    check_transitions();
     PointSetRangeFrequency<bool> bits({true, false});
     static_assert(is_same_v<decltype(bits.get(0)), bool>);
     const auto before = bits.get(0);

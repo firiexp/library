@@ -12,7 +12,7 @@ using ull = unsigned long long;
 #include "../datastructure/range_query_2d/fenwick_tree_2d.cpp"
 
 template<class T, class Coord>
-void check(bool modular, Coord bound) {
+inline void check(bool modular, Coord bound) {
     PointAddRectangleSum<T, Coord> dense;
     for (int w = -15; w <= 16; ++w) dense.add_point(3, 4, T(w));
     assert(dense.solve().empty());
@@ -64,9 +64,6 @@ struct Coordinate {
 
     Coordinate(long long value) : value(value) {}
     bool operator<(Coordinate other) const { return value < other.value; }
-    bool operator<=(Coordinate other) const { return value <= other.value; }
-    bool operator==(Coordinate other) const { return value == other.value; }
-    bool operator!=(Coordinate other) const { return value != other.value; }
 };
 
 struct Weight {
@@ -81,7 +78,7 @@ struct Weight {
     bool operator==(Weight other) const { return value == other.value; }
 };
 
-void check_generic() {
+inline void check_generic() {
     PointAddRectangleSum<Weight, Coordinate> solver;
     solver.add_point(LLONG_MIN, LLONG_MIN, 7);
     solver.add_query(LLONG_MIN, LLONG_MIN, LLONG_MAX, LLONG_MAX);
@@ -92,7 +89,7 @@ void check_generic() {
     assert((solver.solve() == vector<Weight>{7, 4, 0}));
 }
 
-void check_ranks() {
+inline void check_ranks() {
     PointAddRectangleSum<ll, ll> solver;
     vector<tuple<ll, ll, ll>> points;
     vector<ll> expected;
@@ -113,7 +110,34 @@ void check_ranks() {
     assert(solver.solve() == expected);
 }
 
+inline void check_skewed_queries() {
+    mt19937_64 rng(527);
+    for (int q : {1, 32, 33, 129, 1300}) {
+        PointAddRectangleSum<Weight, Coordinate> solver;
+        vector<tuple<ll, ll, ll>> points;
+        vector<Weight> expected;
+        for (int i = 0; i < 2000; ++i) {
+            ll x = int(rng() % 71) - 35;
+            ll y = int(rng() % 89) - 44;
+            if (i * q / 2000 == (i + 1) * q / 2000) {
+                solver.add_point(x, y, i - 1100);
+                points.emplace_back(x, y, i - 1100);
+            } else {
+                ll r = i % 5 ? x + 14 : x, u = y + 37;
+                solver.add_query(x, y, r, u);
+                ll sum = 0;
+                for (auto [a, b, w] : points) {
+                    if (x <= a && a < r && y <= b && b < u) sum += w;
+                }
+                expected.emplace_back(sum);
+            }
+        }
+        assert(solver.solve() == expected);
+    }
+}
+
 int main() {
+    check_skewed_queries();
     check_ranks();
     check_generic();
     PointAddRectangleSum<ll> repeated;

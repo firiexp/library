@@ -2,11 +2,10 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-#include "../math/integer/biginteger.cpp"
-#include "../math/integer/biginteger.cpp"
+#include "../math/integer/biginteger_shift.cpp"
 
 template<class T>
-string integer_string(T value) {
+inline string integer_string(T value) {
     bool negative = false;
     if constexpr (numeric_limits<T>::is_signed) negative = value < 0;
 #ifdef __SIZEOF_INT128__
@@ -26,7 +25,7 @@ string integer_string(T value) {
 }
 
 template<class BI, class T>
-void check_value(T value) {
+inline void check_value(T value) {
     string expected = integer_string(value);
     BI constructed(value), parsed(expected, 10), assigned(-42);
     assert(constructed.to_string(10) == expected);
@@ -41,7 +40,7 @@ void check_value(T value) {
 }
 
 template<class BI, class T>
-void check_type() {
+inline void check_type() {
     T lo = numeric_limits<T>::min(), hi = numeric_limits<T>::max();
     for (T value : {lo, T(lo + 1), T(0), T(1), T(hi - 1), hi}) check_value<BI>(value);
     if constexpr (numeric_limits<T>::is_signed) check_value<BI>(T(-1));
@@ -55,7 +54,7 @@ void check_type() {
 }
 
 template<class BI>
-void check_all() {
+inline void check_all() {
     check_type<BI, bool>();
     check_type<BI, char>();
     check_type<BI, signed char>();

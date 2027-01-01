@@ -5,7 +5,7 @@
 #include "../trie/ahocorasick.cpp"
 
 template<int W, int start>
-DFA<W> avoid_patterns(const vector<string>& patterns) {
+inline DFA<W> avoid_patterns(const vector<string>& patterns) {
     AhoCorasick<W, start> ac;
     for (const string& s : patterns) {
         if (s.empty()) return {};
@@ -22,7 +22,7 @@ DFA<W> avoid_patterns(const vector<string>& patterns) {
     for (int i = 0; i < (int)states.size(); ++i) {
         int v = states[i];
         for (int c = 0; c < W; ++c) {
-            int to = ac.v[v].to[c];
+            int to = ac.next(v, char(start + c));
             if (ac.v[to].val) {
                 result.next[i][c] = -1;
                 continue;

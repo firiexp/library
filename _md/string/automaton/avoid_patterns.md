@@ -13,15 +13,18 @@ documentation_of: //string/automaton/avoid_patterns.cpp
   `patterns` のどれも含まない列を受理する DFA を返す。時間・領域は $O(WP)$
 
 ## 使い方
+`0 <= start`、`1 <= W <= 256 - start` とする。
+各文字 `c` は `unsigned char` として `start <= c < start + W` を満たす必要がある。
+遷移表の文字番号は `c - start` となる。禁止語を完成させる遷移先は `-1` で、残る全状態が受理状態となる。
+
 ```cpp
-auto a = avoid_patterns<2, 'a'>({"aab", "bbab", "abab"});
-auto b = avoid_patterns<10, '0'>({"4", "9"});
+auto a = avoid_patterns<10, '0'>({"4", "9"});
+int to = a.next[a.initial][4]; // -1
 ```
 
-パターンの各文字 `c` は `start <= c < start + W` を満たす必要がある。
-返却表の文字番号は `c - start` となる。禁止語を完成させる遷移は `-1`、残る全状態は受理状態。
-数値の先頭 0 は扱わず、桁 DP 側で制御する。
+空のパターン群なら全列を受理する。空文字列をパターンに含む場合は全列を拒否し、`initial == -1` となる。
+数値の先頭の 0 を読み飛ばすかどうかは桁 DP 側で制御する。
 
 ## 実装上の補足
-Aho-Corasick の failure link に沿って禁止判定を伝播し、禁止状態を通らず到達できる状態だけを残す。
-空のパターン群なら全列を受理する。空文字列をパターンに含む場合は全列を拒否し、`initial == -1` となる。
+Aho-Corasick の failure link に沿って禁止判定を伝播する。
+禁止状態を通らずに初期状態から到達できる状態だけを残す。

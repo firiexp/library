@@ -6,7 +6,7 @@ using namespace std;
 
 using Graph = vector<vector<int>>;
 
-void validate(const Graph &g, const Graph &h, const TreeIsomorphismResult &result,
+inline void validate(const Graph &g, const Graph &h, const TreeIsomorphismResult &result,
         int root_g = -1, int root_h = -1) {
     if (!result.exists) {
         assert(result.mapping.empty());
@@ -28,7 +28,7 @@ void validate(const Graph &g, const Graph &h, const TreeIsomorphismResult &resul
     assert(mapped == target);
 }
 
-void check_small(const Graph &g, const Graph &h) {
+inline void check_small(const Graph &g, const Graph &h) {
     int n = g.size();
     bool exists = false;
     vector<vector<bool>> rooted(n, vector<bool>(n));
@@ -67,7 +67,7 @@ void check_small(const Graph &g, const Graph &h) {
     assert(g == saved_g && h == saved_h);
 }
 
-Graph make_tree(int n, int shape, mt19937 &random) {
+inline Graph make_tree(int n, int shape, mt19937 &random) {
     Graph g(n);
     for (int v = 1; v < n; ++v) {
         int parent = shape == 0 ? v - 1 : shape == 1 ? 0 : shape == 2 ? (v - 1) / 2 : random() % v;
@@ -77,7 +77,7 @@ Graph make_tree(int n, int shape, mt19937 &random) {
     return g;
 }
 
-Graph relabel(const Graph &g, const vector<int> &permutation, mt19937 &random) {
+inline Graph relabel(const Graph &g, const vector<int> &permutation, mt19937 &random) {
     Graph h(g.size());
     for (int u = 0; u < (int)g.size(); ++u) {
         for (int v : g[u]) h[permutation[u]].push_back(permutation[v]);
@@ -86,7 +86,7 @@ Graph relabel(const Graph &g, const vector<int> &permutation, mt19937 &random) {
     return h;
 }
 
-Graph prufer_tree(int n, mt19937 &random) {
+inline Graph prufer_tree(int n, mt19937 &random) {
     Graph g(n);
     if (n == 1) return g;
     vector<int> code(n - 2), degree(n, 1);
@@ -108,7 +108,7 @@ Graph prufer_tree(int n, mt19937 &random) {
     return g;
 }
 
-void self_check() {
+inline void self_check() {
     check_small({}, {});
     check_small({}, {{}});
     check_small({{}}, {});
@@ -143,6 +143,29 @@ void self_check() {
         check_small(g, h);
     }
     check_small(make_tree(4, 0, random), make_tree(5, 0, random));
+    auto arms = [](int mid) {
+        Graph g(60001);
+        for (int v = 1; v < int(g.size()); ++v) {
+            int p = v == 3 || v == 3 + mid ? 0 : v - 1;
+            g[p].push_back(v);
+            g[v].push_back(p);
+        }
+        return g;
+    };
+    Graph a = arms(3), b = arms(4);
+    assert(!tree_isomorphism(a, b).exists);
+    assert(!rooted_tree_isomorphism(a, b, 0, 0).exists);
+    vector<int> labels(a.size());
+    iota(labels.begin(), labels.end(), 0);
+    shuffle(labels.begin(), labels.end(), random);
+    b = relabel(a, labels, random);
+    auto mapped = tree_isomorphism(a, b);
+    assert(mapped.exists);
+    validate(a, b, mapped);
+    auto one_leaf = rooted_tree_isomorphism(a, b, 2, labels[2]);
+    assert(one_leaf.exists);
+    validate(a, b, one_leaf, 2, labels[2]);
+    assert(!rooted_tree_isomorphism(a, b, 2, labels[5]).exists);
     for (int shape = 0; shape < 4; ++shape) {
         int n = 4096;
         Graph g = make_tree(n, shape, random);

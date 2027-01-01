@@ -4,7 +4,7 @@
 using namespace std;
 
 #include "../util/basic/fastio.cpp"
-#include "../math/integer/biginteger.cpp"
+#include "../math/integer/biginteger_shift.cpp"
 
 #ifdef __SIZEOF_INT128__
 using CheckInt = __int128;
@@ -27,7 +27,7 @@ inline string native_string(CheckInt value, int base) {
     return result;
 }
 
-template<class BI> void check_small(int base) {
+template<class BI> inline void check_small(int base) {
     mt19937_64 rng(314159);
 #ifdef __SIZEOF_INT128__
     vector<long long> values{numeric_limits<long long>::min(), numeric_limits<long long>::max(), 0, 1, -1, 99999999, 100000000,
@@ -70,6 +70,14 @@ template<class BI> void check_small(int base) {
             check(a << shift, x * power);
             CheckInt expected = x / power - (x < 0 && x % power != 0);
             check(a >> shift, expected);
+            BI temp = a;
+            auto& left = (temp <<= shift);
+            assert(&left == &temp);
+            check(temp, x * power);
+            auto& right = (temp >>= shift);
+            assert(&right == &temp && temp == a);
+            temp >>= shift;
+            check(temp, expected);
         }
         check(a >> 1000000, x < 0 ? -1 : 0);
         if (i < 20) for (int radix = 2; radix <= 36; ++radix) {
@@ -167,8 +175,8 @@ template<class BI> inline void check_large(int base) {
     }
 }
 
-template<class Radix> void check_cyclic() {
-    using Ops = BigIntegerDetail::Magnitude<Radix>;
+template<int Base> inline void check_cyclic() {
+    using Ops = BigIntegerDetail::Magnitude<Base>;
     using Digits = typename Ops::Digits;
     for (size_t size : {2, 128, 65536}) {
         Digits a(size, static_cast<unsigned int>(Ops::BASE - 1));
@@ -180,7 +188,7 @@ template<class Radix> void check_cyclic() {
     }
 }
 
-void check_power_two_io() {
+inline void check_power_two_io() {
     const string alphabet = "0123456789abcdefghijklmnopqrstuv";
     const vector<int> bases{2, 4, 8, 16, 32};
     auto check = [&](const string &s, int base) {
@@ -272,6 +280,6 @@ int main() {
     check_small<HexBigInteger>(16);
     check_large<BigInteger>(10);
     check_large<HexBigInteger>(16);
-    check_cyclic<BigIntegerDetail::DecimalRadix>();
-    check_cyclic<BigIntegerDetail::HexRadix>();
+    check_cyclic<10>();
+    check_cyclic<16>();
 }

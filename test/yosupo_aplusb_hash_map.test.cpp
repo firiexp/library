@@ -16,10 +16,10 @@ struct GroupedKey {
 
 template<>
 struct std::hash<GroupedKey> {
-    size_t operator()(const GroupedKey &key) const { return key.id / 16; }
+    size_t operator()(const GroupedKey &key) const { return key.id / 128; }
 };
 
-void check_key_ownership() {
+inline void check_key_ownership() {
     HashMap<GroupedKey, int> table;
     const GroupedKey first(1);
     GroupedKey second(2);
@@ -51,7 +51,7 @@ void check_key_ownership() {
     }
 }
 
-void check_traversal() {
+inline void check_traversal() {
     HashMap<int, int> table;
     const auto &view = table;
     auto check = [&](const vector<pair<int, int>> &expected) {
@@ -79,49 +79,56 @@ void check_traversal() {
     check({});
 }
 
-void check_wrapped_cluster() {
-    HashMap<GroupedKey, int> table;
-    table.reserve(8);
-    int wrap = -1, at_zero = -1;
-    uintptr_t zero_address = 0;
-    for (int key = 0; key < 65536 && wrap == -1; key += 16) {
-        auto first = uintptr_t(&table[GroupedKey(key)]);
-        auto second = uintptr_t(&table[GroupedKey(key + 1)]);
-        if (second < first) {
-            wrap = key;
-            zero_address = second;
+inline void check_clusters() {
+    mt19937 rng(788);
+    for (int trial = 0; trial < 64; ++trial) {
+        HashMap<GroupedKey, int> table;
+        table.reserve(64);
+        map<int, int> expected;
+        vector<int> keys;
+        for (int i = 0; i < 64; ++i) {
+            int key = 128 * trial + i + (trial % 2 && i % 3 == 0 ? 128 : 0);
+            keys.push_back(key);
+            table[GroupedKey(key)] = expected[key] = key + 10;
         }
-        table.clear();
-    }
-    assert(wrap != -1);
-    for (int key = 0; key < 65536 && at_zero == -1; key += 16) {
-        if (uintptr_t(&table[GroupedKey(key)]) == zero_address) at_zero = key;
-        table.clear();
-    }
-    assert(at_zero != -1);
-
-    vector<int> keys{wrap, at_zero, wrap + 1, wrap + 2, at_zero + 1, wrap + 3};
-    map<int, int> expected;
-    for (int key : keys) table[GroupedKey(key)] = expected[key] = key + 10;
-    auto *stationary = table.find(GroupedKey(at_zero));
-    for (int key : {wrap, wrap + 2, at_zero, wrap + 3, at_zero + 1, wrap + 1}) {
-        bool removed = table.erase(GroupedKey(key));
-        assert(removed);
-        expected.erase(key);
-        if (key == wrap) assert(table.find(GroupedKey(at_zero)) == stationary);
-        assert(table.size() == expected.size());
-        for (int k : keys) {
-            auto p = table.find(GroupedKey(k));
-            assert(table.contains(GroupedKey(k)) == bool(expected.count(k)));
-            if (expected.count(k)) assert(p && *p == expected.at(k));
-            else assert(!p);
+        auto copy = table;
+        int *stationary = table.find(GroupedKey(keys[1]));
+        shuffle(keys.begin() + 1, keys.end(), rng);
+        for (int key : keys) {
+            bool removed = table.erase(GroupedKey(key));
+            assert(removed);
+            if (key == keys.front()) assert(table.find(GroupedKey(128 * trial + 1)) == stationary);
+            expected.erase(key);
+            assert(table.size() == expected.size());
+            for (int k : keys) {
+                auto p = table.find(GroupedKey(k));
+                assert(table.contains(GroupedKey(k)) == bool(expected.count(k)));
+                if (expected.count(k)) assert(p && *p == expected.at(k));
+                else assert(!p);
+                assert(*copy.find(GroupedKey(k)) == k + 10);
+            }
+            removed = table.erase(GroupedKey(key));
+            assert(!removed);
         }
-        removed = table.erase(GroupedKey(key));
-        assert(!removed);
     }
 }
 
-void check_reserve() {
+inline void check_alias_on_growth() {
+    for (bool move_key : {false, true}) {
+        HashMap<string, string> table;
+        for (int i = 0; i < 2048; ++i) {
+            string next = string(48, 'a') + to_string(i);
+            auto &key = table["source"];
+            key = next;
+            if (move_key) table[std::move(key)] = "value";
+            else table[key] = "value";
+            if (!move_key) assert(*table.find("source") == next);
+            assert(table.size() == size_t(i + 2) && *table.find(next) == "value");
+        }
+    }
+}
+
+inline void check_reserve() {
     HashMap<int, int> table;
     table.reserve(64);
     table[0] = 9;
@@ -137,14 +144,16 @@ void check_reserve() {
         auto p = table.find(key);
         assert(p && *p == (key == 0 ? 10 : key));
     }
-    try {
-        table.reserve(numeric_limits<size_t>::max());
-        assert(false);
-    } catch (const length_error &) {}
-    assert(table.size() == 64 && *table.find(0) == 10);
+    for (auto n : {(size_t(1) << 31) + 1, numeric_limits<size_t>::max()}) {
+        try {
+            table.reserve(n);
+            assert(false);
+        } catch (const length_error &) {}
+        assert(table.size() == 64 && *table.find(0) == 10);
+    }
 }
 
-void check_against_map() {
+inline void check_against_map() {
     HashMap<long long, int> table;
     const auto &view = table;
     static_assert(is_same_v<decltype(view.find(0)), const int *>);
@@ -203,15 +212,26 @@ void check_against_map() {
 
 struct Value {
     inline static int live = 0;
+    inline static bool fail = false;
     int payload = 42;
-    Value() { ++live; }
+    Value() {
+        if (fail) throw runtime_error("default");
+        ++live;
+    }
     Value(Value &&other) noexcept : payload(other.payload) { ++live; }
     ~Value() { --live; }
 };
 
-void check_value_lifetime() {
+inline void check_value_lifetime() {
     HashMap<string, Value> table;
     for (int i = 0; i < 100; ++i) {
+        Value::fail = true;
+        try {
+            table[to_string(i)];
+            assert(false);
+        } catch (const runtime_error &) {}
+        Value::fail = false;
+        assert(!table.contains(to_string(i)) && int(table.size()) == i && Value::live == i);
         auto &v = table[to_string(i)];
         assert(v.payload == 42);
         v.payload = i;
@@ -233,7 +253,7 @@ void check_value_lifetime() {
     assert(Value::live == 0);
 }
 
-void check_zero_key() {
+inline void check_zero_key() {
     HashMap<uint64_t, uint64_t> table;
     bool removed = table.erase(0);
     assert(!removed && !table.find(0));
@@ -273,7 +293,8 @@ void check_zero_key() {
 int main() {
     check_key_ownership();
     check_traversal();
-    check_wrapped_cluster();
+    check_clusters();
+    check_alias_on_growth();
     check_reserve();
     check_against_map();
     check_value_lifetime();

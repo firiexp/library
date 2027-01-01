@@ -6,7 +6,7 @@ using namespace std;
 #include "../dp/larsch.cpp"
 #include "../dp/monotone_minima.cpp"
 
-void check_offline(int h, int w, mt19937 &rng, bool triangular) {
+inline void check_offline(int h, int w, mt19937 &rng, bool triangular) {
     vector<vector<int>> a(h, vector<int>(w));
     vector<int> expected(h, -1);
     int best = 0;
@@ -28,7 +28,7 @@ void check_offline(int h, int w, mt19937 &rng, bool triangular) {
 }
 
 template<class F>
-long long check_online(int n, F cost) {
+inline long long check_online(int n, F cost) {
     vector<long long> dp(n + 1), expected(n + 1);
     long long calls = 0;
     int ready = 0;
@@ -56,6 +56,41 @@ long long check_online(int n, F cost) {
     assert(search.next() == -1 && search.next() == -1);
     assert(calls <= 16LL * n);
     return calls;
+}
+
+inline void check_staircase(int n, mt19937 &rng) {
+    struct Entry {
+        const int x;
+        bool operator<(const Entry &other) const { return x < other.x; }
+    };
+    vector<vector<Entry>> a(n);
+    vector<int> delta(n);
+    for (int &d : delta) d = int(rng() % (n + 1)) - n / 8;
+    for (int row = 0; row < n; ++row) {
+        int x = 0;
+        for (int col = 0; col <= row; ++col) {
+            delta[col] -= int(rng() % 3);
+            x += delta[col];
+            a[row].push_back({x});
+        }
+    }
+    int ready = 0;
+    Larsch search(n, [&](int row, int col) -> const Entry& {
+        assert(0 <= col && col <= ready && col <= row && row < n);
+        return a[row][col];
+    });
+    auto check = [&] {
+        int best = search.next();
+        assert(best == min_element(a[ready].begin(), a[ready].end()) - a[ready].begin());
+    };
+    for (; ready < n / 2; ++ready) check();
+    auto copy = search;
+    for (; ready < n; ++ready) {
+        check();
+        int best = copy.next();
+        assert(best == min_element(a[ready].begin(), a[ready].end()) - a[ready].begin());
+    }
+    assert(copy.next() == -1 && search.next() == -1);
 }
 
 int main() {
@@ -115,6 +150,7 @@ int main() {
             });
         }
     }
+    for (int n = 0; n <= 260; ++n) check_staircase(n, rng);
     for (int n : {1024, 4096, 16384, 65536, 262144}) {
         long long calls = 0;
         int ready = 0;

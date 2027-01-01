@@ -2,93 +2,212 @@
 #define FIRIEXP_LIBRARY_DATASTRUCTURE_ORDERED_SET_RADIX_ORDERED_SET_CPP
 
 class RadixOrderedSet {
+    static constexpr int w = 5, branch_size = 1 << w;
+    static constexpr int leaf_bits = 6, leaf_size = 1 << leaf_bits, depth = (31 - leaf_bits) / w;
+
     struct Branch;
     struct Node {
-        vector<int> keys;
         unique_ptr<Branch> branch;
+        unique_ptr<int[]> keys;
+        unsigned long long bits = 0;
+        short n = 0, cap = 0;
+        bool dense = false;
+
+        void fit(int size) {
+            if (size <= cap) return;
+            cap = size <= 8 ? 8 : (size + 15) / 16 * 16;
+            unique_ptr<int[]> a(new int[cap + 1]);
+            if (n) copy_n(keys.get(), n, a.get());
+            fill(a.get() + n, a.get() + cap, INT_MAX);
+            keys = std::move(a);
+        }
+
+        int lower(int x) const {
+            if (!n) return 0;
+            if (n <= 4) return (keys[0] < x) + (keys[1] < x) + (keys[2] < x) + (keys[3] < x);
+            if (dense) return bitset<leaf_size>(bits & ((1ULL << (x & (leaf_size - 1))) - 1)).count();
+            int i = 0;
+            for (int j = 0; j < cap; ++j) i += keys[j] < x;
+            return i;
+        }
     };
     struct Branch {
-        int count[32] = {};
-        Node child[32];
-        int shift = 6, base;
+        int shift = leaf_bits, base;
+        int count[branch_size]{};
+        int total = 0;
+        mutable int end[branch_size + 1]{};
+        mutable bool dirty = false;
+        Node child[branch_size];
 
         Branch(int a, int b) {
-            while (((a ^ b) >> (shift + 5)) != 0) shift += 5;
-            base = (a >> shift) & ~31;
+            while (shift + w < 31 && ((a ^ b) >> (shift + w)) != 0) shift += w;
+            base = (a >> shift) & -branch_size;
+            if (shift == leaf_bits) for (auto& p : child) p.dense = true;
         }
 
         int index(int x) const { return (x >> shift) - base; }
+
+        void sync() const {
+            if (dirty) {
+                partial_sum(count, count + branch_size, end + 1);
+                dirty = false;
+            }
+        }
+
+        int order(int& k) const {
+            sync();
+            int i = 0;
+            for (int j = 1; j <= branch_size; ++j) i += end[j] <= k;
+            k -= end[i];
+            return i;
+        }
+
+        int prefix(int i) const {
+            sync();
+            return end[i];
+        }
+
+        void add(int i, int d) {
+            dirty = true;
+            count[i] += d;
+            total += d;
+        }
     };
     Node root;
     int length = 0;
 
-    static void split(Node& p) {
-        p.branch = make_unique<Branch>(p.keys.front(), p.keys.back());
-        auto& b = *p.branch;
-        for (int x : p.keys) ++b.count[b.index(x)];
-        auto it = p.keys.begin();
-        for (int i = 0; i < 32; ++i) {
-            b.child[i].keys.assign(it, it + b.count[i]);
-            it += b.count[i];
+    static void build(Node& p, const int* a, int n) {
+        if (n <= leaf_size) {
+            if (p.dense) for (int i = 0; i < n; ++i) p.bits |= 1ULL << (a[i] & (leaf_size - 1));
+            p.fit(n);
+            copy_n(a, n, p.keys.get());
+            p.n = n;
+            return;
         }
-        vector<int>().swap(p.keys);
+        p.branch = make_unique<Branch>(a[0], a[n - 1]);
+        auto& b = *p.branch;
+        int i = 0;
+        for (int j = 0; j < branch_size; ++j) {
+            int l = i;
+            while (i < n && b.index(a[i]) == j) ++i;
+            b.add(j, i - l);
+            if (i > l) build(b.child[j], a + l, i - l);
+        }
+        p.keys.reset();
+        p.n = p.cap = 0;
     }
 
     template<bool add>
-    static bool update(Node& p, int x) {
-        if (!p.branch) {
-            auto& a = p.keys;
-            auto it = a.end();
-            if (!a.empty() && x <= a.back()) {
-                it = x == a.back() ? a.end() - 1 : lower_bound(a.begin(), a.end(), x);
+    bool update(int x) {
+        struct Step { Branch* b; int i; };
+        Step path[depth];
+        int h = 0;
+        Node* t = &root;
+        while (t->branch) {
+            int i = t->branch->index(x);
+            if (unsigned(i) >= branch_size) {
+                if constexpr (!add) return false;
+                int anchor = t->branch->base << t->branch->shift;
+                auto parent = make_unique<Branch>(anchor, x);
+                int j = parent->index(anchor);
+                parent->add(j, t->branch->total);
+                parent->child[j] = std::move(*t);
+                t->branch = std::move(parent);
+                i = t->branch->index(x);
             }
-            if constexpr (add) {
-                if (it != a.end() && *it == x) return false;
-                a.insert(it, x);
-                if (a.size() > 64) split(p);
-            } else {
-                if (it == a.end() || *it != x) return false;
-                a.erase(it);
-            }
-            return true;
+            assert(h < depth);
+            path[h++] = {t->branch.get(), i};
+            t = &t->branch->child[i];
         }
-        int i = p.branch->index(x);
-        if (i < 0 || i >= 32) {
-            if (!add) return false;
-            int anchor = p.branch->base << p.branch->shift;
-            auto parent = make_unique<Branch>(anchor, x);
-            int j = parent->index(anchor);
-            parent->count[j] = accumulate(p.branch->count, p.branch->count + 32, 0);
-            parent->child[j] = move(p);
-            p.branch = move(parent);
-            i = p.branch->index(x);
+        Node& p = *t;
+        int i = p.n && x > p.keys[p.n - 1] ? p.n : p.lower(x);
+        if ((i < p.n && p.keys[i] == x) == add) return false;
+        if (p.dense) p.bits ^= 1ULL << (x & (leaf_size - 1));
+        if constexpr (add) {
+            if (p.n < leaf_size) p.fit(p.n + 1);
+            auto a = p.keys.get();
+            copy_backward(a + i, a + p.n, a + p.n + 1);
+            a[i] = x;
+            if (++p.n > leaf_size) build(p, a, p.n);
+        } else {
+            auto a = p.keys.get();
+            copy(a + i + 1, a + p.n, a + i);
+            a[--p.n] = INT_MAX;
         }
-        auto& b = *p.branch;
-        if (!update<add>(b.child[i], x)) return false;
-        b.count[i] += add ? 1 : -1;
-        if (!add && !b.count[i]) b.child[i].branch.reset();
+        while (h) {
+            auto [b, j] = path[--h];
+            b->add(j, add ? 1 : -1);
+            if (!add && !b->count[j]) b->child[j].branch.reset();
+        }
         return true;
+    }
+
+    static int at(const Node* p, int k) {
+        while (p->branch) {
+            const auto& b = *p->branch;
+            int i = b.order(k);
+            p = &b.child[i];
+        }
+        return p->keys[k];
+    }
+
+    template<bool before>
+    int neighbor(int x) const {
+        const Node* p = &root;
+        const Node* alt = nullptr;
+        int k = 0;
+        while (p->branch) {
+            const auto& b = *p->branch;
+            int i = b.index(x);
+            if (unsigned(i) >= branch_size) {
+                if ((i >= branch_size) == before) return at(p, before ? b.total - 1 : 0);
+                return alt ? at(alt, k) : -1;
+            }
+            int bound = b.prefix(i + !before);
+            if (before ? bound > 0 : bound < b.total) {
+                alt = p;
+                k = bound - before;
+            }
+            p = &b.child[i];
+        }
+        const auto& a = p->keys;
+        int i = p->lower(x);
+        if (before && (i == p->n || a[i] != x)) --i;
+        if (i >= 0 && i < p->n) return a[i];
+        return alt ? at(alt, k) : -1;
     }
 
 public:
     RadixOrderedSet() = default;
 
+    RadixOrderedSet(RadixOrderedSet&& other) noexcept { *this = std::move(other); }
+    RadixOrderedSet& operator=(RadixOrderedSet&& other) noexcept {
+        swap(root, other.root);
+        swap(length, other.length);
+        return *this;
+    }
+
     explicit RadixOrderedSet(const vector<int>& a) {
-        for (int x : a) insert(x);
+        if (a.empty()) return;
+        assert(a[0] >= 0 && a.size() <= size_t(INT_MAX));
+        if (adjacent_find(a.begin(), a.end(), greater_equal<int>()) == a.end()) {
+            length = a.size();
+            build(root, a.data(), length);
+        } else for (int x : a) insert(x);
     }
 
     int size() const { return length; }
     bool empty() const { return length == 0; }
 
     bool insert(int x) {
-        assert(x >= 0);
-        if (!update<true>(root, x)) return false;
+        assert(x >= 0 && (length < INT_MAX || contains(x)));
+        if (!update<true>(x)) return false;
         ++length;
         return true;
     }
 
     bool erase(int x) {
-        if (empty() || x < 0 || !update<false>(root, x)) return false;
+        if (empty() || x < 0 || !update<false>(x)) return false;
         --length;
         if (!length) root.branch.reset();
         return true;
@@ -99,49 +218,32 @@ public:
         const Node* p = &root;
         while (p->branch) {
             int i = p->branch->index(x);
-            if (i < 0 || i >= 32) return false;
+            if (unsigned(i) >= branch_size) return false;
             p = &p->branch->child[i];
         }
-        return binary_search(p->keys.begin(), p->keys.end(), x);
+        if (p->dense) return (p->bits >> (x & (leaf_size - 1))) & 1;
+        int i = p->lower(x);
+        return i < p->n && p->keys[i] == x;
     }
 
     int order_of_key(int x) const {
         if (x <= 0) return 0;
-        int rank = 0, size = length;
+        int rank = 0;
         const Node* p = &root;
         while (p->branch) {
             const auto& b = *p->branch;
             int i = b.index(x);
             if (i < 0) return rank;
-            if (i >= 32) return rank + size;
-            size = b.count[i];
-            rank = accumulate(b.count, b.count + i, rank);
+            if (i >= branch_size) return rank + b.total;
+            rank += b.prefix(i);
             p = &b.child[i];
         }
-        return rank + (lower_bound(p->keys.begin(), p->keys.end(), x) - p->keys.begin());
+        return rank + p->lower(x);
     }
 
-    int find_by_order(int k) const {
-        if (k < 0 || k >= length) return -1;
-        const Node* p = &root;
-        while (p->branch) {
-            const auto& b = *p->branch;
-            int i = 0;
-            while (k >= b.count[i]) k -= b.count[i++];
-            p = &b.child[i];
-        }
-        return p->keys[k];
-    }
-
-    int prev(int x) const {
-        if (empty() || x < 0) return -1;
-        return find_by_order((x == INT_MAX ? length : order_of_key(x + 1)) - 1);
-    }
-
-    int next(int x) const {
-        if (empty()) return -1;
-        return find_by_order(order_of_key(x));
-    }
+    int find_by_order(int k) const { return k < 0 || k >= length ? -1 : at(&root, k); }
+    int prev(int x) const { return x < 0 ? -1 : neighbor<true>(x); }
+    int next(int x) const { return neighbor<false>(max(0, x)); }
 };
 
 #endif

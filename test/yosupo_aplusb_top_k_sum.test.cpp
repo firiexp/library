@@ -24,7 +24,7 @@ using ll = long long;
 #include "../datastructure/ordered_set/top_k_sum.cpp"
 
 template<bool Largest>
-ll brute_sum_topk(const vector<ll>& a, int k) {
+inline ll brute_sum_topk(const vector<ll>& a, int k) {
     if (k <= 0) return 0;
     vector<ll> b = a;
     sort(b.begin(), b.end());
@@ -34,7 +34,7 @@ ll brute_sum_topk(const vector<ll>& a, int k) {
 }
 
 template<bool Largest>
-ll brute_kth(const vector<ll>& a, int k) {
+inline ll brute_kth(const vector<ll>& a, int k) {
     vector<ll> b = a;
     sort(b.begin(), b.end());
     if constexpr (Largest) reverse(b.begin(), b.end());
@@ -42,7 +42,7 @@ ll brute_kth(const vector<ll>& a, int k) {
 }
 
 template<bool Largest>
-void verify_one(const vector<ll>& cur, const TopKSum<ll, ll, Largest>& ds) {
+inline void verify_one(const vector<ll>& cur, const TopKSum<ll, ll, Largest>& ds) {
     assert(ds.size() == (int)cur.size());
     assert(ds.empty() == cur.empty());
     assert(ds.total_sum() == accumulate(cur.begin(), cur.end(), 0LL));
@@ -54,7 +54,7 @@ void verify_one(const vector<ll>& cur, const TopKSum<ll, ll, Largest>& ds) {
     }
 }
 
-void random_check() {
+inline void random_check() {
     mt19937 rng(0);
     for (int tc = 0; tc < 300; ++tc) {
         TopKSum<ll, ll, true> largest(0);
@@ -88,7 +88,7 @@ void random_check() {
     }
 }
 
-void sliding_window_check() {
+inline void sliding_window_check() {
     mt19937 rng(1);
     for (int tc = 0; tc < 100; ++tc) {
         int n = rng() % 80 + 1;
@@ -112,7 +112,7 @@ void sliding_window_check() {
 }
 
 template<class T, bool Largest>
-void check_limits() {
+inline void check_limits() {
     using Wide = __int128_t;
     TopKSum<T, Wide, Largest> top;
     const T lo = numeric_limits<T>::lowest(), hi = numeric_limits<T>::max();
@@ -168,7 +168,11 @@ struct Sum {
     }
 };
 
-void check_key() {
+static_assert(is_nothrow_move_constructible_v<TopKSum<int>>);
+static_assert(is_nothrow_swappable_v<TopKSum<int>>);
+static_assert(!is_nothrow_move_constructible_v<TopKSum<Key, Sum>>);
+
+inline void check_key() {
     TopKSum<Key, Sum> top(1);
     for (int i = 0; i < 10000; ++i) top.insert(Key(-3));
     for (int i = 0; i < 100; ++i) top.insert(Key(i));
@@ -192,7 +196,7 @@ void check_key() {
     assert(!top.has_kth() && top.sum_topk().value == 0);
 }
 
-void check_transition() {
+inline void check_transition() {
     TopKSum<ll> small(2), large(8);
     small.insert(-1);
     vector<ll> values;

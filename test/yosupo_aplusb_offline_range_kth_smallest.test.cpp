@@ -6,7 +6,7 @@ using namespace std;
 #include "../datastructure/range_statistics/offline_range_kth_smallest.cpp"
 
 template<class T>
-void check(const vector<T>& a, const vector<array<int, 3>>& queries) {
+inline void check(const vector<T>& a, const vector<array<int, 3>>& queries) {
     auto result = offline_range_kth_smallest(a, queries);
     assert(result.size() == queries.size());
     int pos = 0;
@@ -24,7 +24,7 @@ void check(const vector<T>& a, const vector<array<int, 3>>& queries) {
 }
 
 template<class T>
-void check_all(const vector<T>& a) {
+inline void check_all(const vector<T>& a) {
     vector<array<int, 3>> queries;
     for (int r = a.size(); r > 0; --r) {
         for (int l = 0; l < r; ++l) {
@@ -54,6 +54,45 @@ int main() {
     }
     check_all<int>({3, 2, 0, 3, 1, 2, 3, 0, 3});
     mt19937_64 rng(377);
+    for (unsigned mask = 1; mask < 65536; ++mask) {
+        unsigned long long x = mask * 0x1000100010001ULL;
+        int k = 0;
+        for (int j = 0; j < 64; ++j) if ((x >> j) & 1) {
+            int pos = offline_range_kth_smallest_detail::select(x, k);
+            assert(pos == j);
+            ++k;
+        }
+    }
+    for (int n : {255, 256, 257, 511, 1025}) {
+        vector<int> a(n);
+        for (int &x : a) x = rng() % (n / 3);
+        for (int q : {5, 7, 8, 9, 15, 16, 17, 29, 100}) {
+            vector<array<int, 3>> queries;
+            for (int i = 0; i < q; ++i) {
+                int l = rng() % n, r = l + 1 + rng() % (n - l);
+                queries.push_back({l, r, int(rng() % (r - l))});
+            }
+            check(a, queries);
+        }
+    }
+    for (int n : {(1 << 20) - 1, 1 << 20, (1 << 20) + 1}) {
+        vector<int> a(n);
+        for (int i = 0; i < n; ++i) a[i] = i % 4;
+        vector<array<int, 3>> queries;
+        vector<int> expected;
+        for (int i = 0; i < 33; ++i) {
+            int l = i, r = n - i, k = i % 2 ? i : r - l - 1 - i;
+            queries.push_back({l, r, k});
+            for (int x = 0; x < 4; ++x) {
+                k -= (r + 3 - x) / 4 - (l + 3 - x) / 4;
+                if (k < 0) {
+                    expected.push_back(x);
+                    break;
+                }
+            }
+        }
+        assert(offline_range_kth_smallest(a, queries) == expected);
+    }
     for (int distinct : {255, 256, 257, 511, 512, 513}) {
         vector<int> a(2 * distinct);
         for (int i = 0; i < int(a.size()); ++i) a[i] = i % distinct - 200;

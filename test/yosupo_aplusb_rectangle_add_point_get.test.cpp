@@ -11,7 +11,7 @@ using ull = unsigned long long;
 #include "../datastructure/range_query_2d/rectangle_add_point_get.cpp"
 
 template<class T, class Coord>
-void check(Coord lo, Coord hi) {
+inline void check(Coord lo, Coord hi) {
     mt19937 rng(200);
     vector<Coord> coords = {lo, lo + 1, -1000000000, -3, -2, -1, 0, 1, 2, 3, 1000000000, hi - 1, hi};
     for (int tc = 0; tc < 300; ++tc) {
@@ -60,7 +60,7 @@ void check(Coord lo, Coord hi) {
     }
 }
 
-void check_dense() {
+inline void check_dense() {
     RectangleAddPointGet<modint<998244353>, long long> solver;
     long long x = LLONG_MIN, y = LLONG_MAX - 2;
     for (int i = 0; i < 100; ++i) {
@@ -77,7 +77,41 @@ void check_dense() {
     }
 }
 
-void check_ranks() {
+inline void check_dense_build() {
+    mt19937 rng(2049);
+    for (int m : {2, 7, 31, 64, 65}) {
+        for (int prefix : {0, 1, 528, 529, 5000}) {
+            RectangleAddPointGet<ll, ll> solver;
+            vector<ll> values(m * m), expected;
+            ll left = LLONG_MIN, bottom = LLONG_MAX - m + 1;
+            auto add = [&](int l, int d, int r, int u, ll w) {
+                solver.add_rectangle(left + l, bottom + d, left + r, bottom + u, w);
+                for (int x = l; x < r; ++x) {
+                    for (int y = d; y < u; ++y) values[x * m + y] += w;
+                }
+            };
+            auto query = [&](int x, int y) {
+                solver.add_query(left + x, bottom + y);
+                expected.push_back(values[x * m + y]);
+            };
+            for (int i = 0; i < prefix; ++i) add(0, 0, m - 1, m - 1, i % 5 - 2);
+            assert(solver.solve().empty());
+            query(0, 0);
+            for (int i = 0; i < 5000; ++i) {
+                int x = rng() % m, y = rng() % m;
+                if (i % 3) query(x, y);
+                else {
+                    int r = rng() % m, u = rng() % m;
+                    add(min(x, r), min(y, u), max(x, r), max(y, u), i % 7 - 3);
+                }
+            }
+            for (int x = 0; x < m; ++x) for (int y = 0; y < m; ++y) query(x, y);
+            assert(solver.solve() == expected);
+        }
+    }
+}
+
+inline void check_ranks() {
     RectangleAddPointGet<ll, ll> solver;
     vector<ll> expected;
     for (int i = 0; i < 1300; ++i) {
@@ -93,9 +127,42 @@ void check_ranks() {
     assert(solver.solve() == expected);
 }
 
+inline void check_skewed_updates() {
+    mt19937_64 rng(411);
+    for (int m : {1, 32, 33, 129, 700, 1967}) {
+        RectangleAddPointGet<ll, ull> solver;
+        vector<array<ull, 4>> added;
+        vector<ll> expected;
+        for (int i = 0; i < 2000; ++i) {
+            ull x = i % 5 == 0 ? 0 : rng();
+            ull y = i % 7 == 0 ? ULLONG_MAX : rng();
+            if (i * m / 2000 != (i + 1) * m / 2000) {
+                ull r = i % 3 == 0 ? ULLONG_MAX : rng(), u = rng();
+                if (r < x) swap(x, r);
+                if (u < y) swap(y, u);
+                added.push_back({x, y, r, u});
+                solver.add_rectangle(x, y, r, u, (ll)added.size() - 311);
+            } else {
+                solver.add_query(x, y);
+                ll sum = 0;
+                for (int j = 0; j < (int)added.size(); ++j) {
+                    auto [l, d, r, u] = added[j];
+                    if (l <= x && x < r && d <= y && y < u) sum += j + 1 - 311;
+                }
+                expected.push_back(sum);
+            }
+        }
+        solver.add_query(0, ULLONG_MAX);
+        expected.push_back(0);
+        assert(solver.solve() == expected);
+    }
+}
+
 int main() {
+    check_skewed_updates();
     check_ranks();
     check_dense();
+    check_dense_build();
     check<long long>(INT_MIN, INT_MAX);
     check<long long>(-1000000000000000000LL, 1000000000000000000LL);
     check<modint<998244353>>(INT_MIN, INT_MAX);

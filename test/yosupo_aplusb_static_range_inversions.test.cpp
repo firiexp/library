@@ -5,7 +5,7 @@ using namespace std;
 #include "../datastructure/range_statistics/static_range_inversions.cpp"
 
 template<class T>
-void check(const vector<T>& a, const vector<pair<int, int>>& ranges) {
+inline void check(const vector<T>& a, const vector<pair<int, int>>& ranges) {
     vector<long long> expected;
     for (auto [l, r] : ranges) {
         long long count = 0;
@@ -55,6 +55,38 @@ int main() {
         check(items, ranges);
         check(values, ranges);
         check(items, {{1, 200}, {0, 257}, {120, 150}});
+    }
+    for (int n : {511, 512, 513, 777}) {
+        vector<int> x(n);
+        for (int i = 0; i < n; ++i) x[i] = (n - i) / 13;
+        vector<pair<int, int>> queries;
+        for (int j = 0; j < 500; ++j) {
+            int l = rng() % (n + 1), r = rng() % (n + 1);
+            queries.emplace_back(min(l, r), max(l, r));
+        }
+        check(x, queries);
+        shuffle(x.begin(), x.end(), rng);
+        check(x, queries);
+        for (int &v : x) v *= 11173;
+        check(x, queries);
+    }
+    for (int n : {4096, 131072, 131073, 205000}) {
+        vector<int> a(n), prefix(n + 1);
+        vector<pair<int, int>> queries;
+        int from = n == 131073 ? 0 : (n / 5) * 2, to = n == 131073 ? 0 : (n / 5) * 4;
+        for (int i = 0; i < n; ++i) {
+            a[i] = from <= i && i < to ? from : i ^ 1;
+            prefix[i + 1] = prefix[i] + int(i && a[i] < a[i - 1]);
+        }
+        for (int i = 0; i < 14000; ++i) {
+            int l = rng() % (n + 1), r = rng() % (n + 1);
+            queries.emplace_back(min(l, r), max(l, r));
+        }
+        auto ans = static_range_inversions(a, queries);
+        for (int i = 0; i < (int)queries.size(); ++i) {
+            auto [l, r] = queries[i];
+            assert(ans[i] == (l == r ? 0 : prefix[r] - prefix[l + 1]));
+        }
     }
     vector<int> a(100000, 1);
     assert(static_range_inversions(a, {}).empty());

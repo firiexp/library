@@ -6,7 +6,7 @@ using namespace std;
 #include "../string/trie/ahocorasick.cpp"
 #include "../string/trie/ahocorasick_links.cpp"
 
-vector<string> words(int max_length) {
+inline vector<string> words(int max_length) {
     vector<string> result;
     for (int n = 0, count = 1; n <= max_length; ++n, count *= 3) {
         for (int mask = 0; mask < count; ++mask) {
@@ -19,13 +19,17 @@ vector<string> words(int max_length) {
     return result;
 }
 
-void check(vector<string> patterns, const vector<string> &texts) {
+inline void check(vector<string> patterns, const vector<string> &texts) {
     AhoCorasick<3, 'a'> aho;
     vector<int> terminal;
     for (auto &s : patterns) terminal.push_back(aho.add(s));
     aho.build();
     auto before = aho.v;
     auto order = aho.ord;
+    vector<array<int, 3>> to(before.size());
+    for (int i = 0; i < (int)before.size(); ++i) {
+        for (int c = 0; c < 3; ++c) to[i][c] = aho.next(i, char('a' + c));
+    }
     const auto &automaton = aho;
     for (const auto &text : texts) {
         auto counts = automaton.occurrence_counts(text);
@@ -41,46 +45,72 @@ void check(vector<string> patterns, const vector<string> &texts) {
     }
     assert(aho.ord == order && aho.v.size() == before.size());
     for (int i = 0; i < (int)before.size(); ++i) {
-        assert(aho.v[i].to == before[i].to);
+        for (int c = 0; c < 3; ++c) assert(aho.next(i, char('a' + c)) == to[i][c]);
         assert(aho.v[i].fail == before[i].fail && aho.v[i].val == before[i].val);
     }
 }
 
 template<int W, int start>
-void check_links(const vector<string> &patterns) {
-    constexpr int low = CHAR_MIN < 0 && start >= 128 ? start - 256 : W == 256 ? CHAR_MIN : start;
-    AhoCorasick<W, low> full;
+inline void check_links(const vector<string> &patterns) {
+    AhoCorasick<W, start> full;
     AhoCorasickLinks<W, start> links;
+    vector<array<int, W>> to(1);
+    vector<int> parent{-1}, depth{0};
     links.reserve(3);
     for (const string &s : patterns) {
-        int a = full.add(s), b = links.add(s);
-        assert(a == b);
-    }
-    assert(int(full.v.size()) == links.size());
-    int n = full.v.size();
-    vector<int> parent(n, -1), depth(n);
-    for (int i = 0; i < n; ++i) {
-        for (int y : full.v[i].to) if (y) {
-            parent[y] = i;
-            depth[y] = depth[i] + 1;
+        int v = 0;
+        for (unsigned char c : s) {
+            int &y = to[v][c - start];
+            if (y) v = y;
+            else {
+                parent.push_back(v);
+                depth.push_back(depth[v] + 1);
+                v = y = int(to.size());
+                to.emplace_back();
+            }
         }
+        int p = full.add(s.substr(0, s.size() / 2));
+        int a = full.add(s.substr(s.size() / 2), p), b = links.add(s);
+        assert(a == v && b == v);
+    }
+    int n = to.size();
+    assert(links.size() == n && int(full.v.size()) == n);
+    vector<int> failure(n, -1), queue{0};
+    for (int i = 0; i < n; ++i) {
+        int x = queue[i];
+        for (int c = 0; c < W; ++c) {
+            int f = x ? to[failure[x]][c] : 0;
+            int &y = to[x][c];
+            if (!y) y = f;
+            else {
+                failure[y] = f;
+                queue.push_back(y);
+            }
+        }
+        assert(full.v[i].val == 0);
+        full.v[i].val = n - i;
     }
     full.build();
     links.build();
-    assert((int)links.order().size() == n);
-    vector<bool> seen(n);
-    int last = 0;
-    for (int x : links.order()) {
-        assert(!seen[x] && last <= depth[x]);
-        seen[x] = true;
-        last = depth[x];
+    for (const auto *order : {&links.order(), &as_const(full.ord)}) {
+        assert((int)order->size() == n);
+        vector<bool> seen(n);
+        int last = 0;
+        for (int x : *order) {
+            assert(0 <= x && x < n && !seen[x] && last <= depth[x]);
+            seen[x] = true;
+            last = depth[x];
+        }
+    }
+    for (int x = 0; x < n; ++x) {
         assert(links.parent(x) == parent[x]);
-        assert(links.fail(x) == full.v[x].fail);
-        if (x) assert(seen[links.fail(x)] && depth[links.fail(x)] < depth[x]);
+        assert(links.fail(x) == failure[x] && full.v[x].fail == failure[x]);
+        assert(full.v[x].val == n - x);
+        for (int c = 0; c < W; ++c) assert(full.next(x, char(start + c)) == to[x][c]);
     }
 }
 
-void link_tests() {
+inline void link_tests() {
     check_links<26, 'a'>({});
     check_links<1, 255>({"", "", string(1, char(255)), string(10000, char(255))});
     check_links<16, 240>({string(1, char(240)), string(3, char(255)), ""});
@@ -93,6 +123,9 @@ void link_tests() {
         patterns.push_back(s);
     }
     check_links<26, 'a'>(patterns);
+    vector<string> delayed{"b" + string(8000, 'a'), string(8000, 'a'), "aab", "aba", "baa"};
+    for (int i = 0; i < 26; ++i) delayed.push_back(string(8010, 'z') + char('a' + i) + 'z');
+    check_links<26, 'a'>(delayed);
     mt19937 rng(801);
     shuffle(patterns.begin(), patterns.end(), rng);
     check_links<26, 'a'>(patterns);
@@ -103,7 +136,18 @@ void link_tests() {
         for (char &c : s) c = char(rng() % 256);
         patterns.push_back(s);
     }
+    for (int i = 0; i < 256; ++i) patterns.push_back(string(2000, char(255)) + char(i));
     check_links<256, 0>(patterns);
+    check_links<5, 'a'>({string(100000, 'c'), "cee", "ed", "cc", "cccced", ""});
+    for (int i = 0; i < 8; ++i) {
+        vector<string> large{string(12000, 'a') + 'b'};
+        for (int j = 0; j < 2500; ++j) {
+            string s(rng() % 15, 'a');
+            for (char &c : s) c += rng() % (i + 2);
+            large.push_back(s);
+        }
+        check_links<26, 'a'>(large);
+    }
 }
 
 int main() {

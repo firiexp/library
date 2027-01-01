@@ -6,7 +6,7 @@ using namespace std;
 #include "../geometry/convex/convex_hull.cpp"
 #include "../geometry/convex/convex_layers.cpp"
 
-vector<int> repeated_hull(const vector<IntPoint> &points) {
+inline vector<int> repeated_hull(const vector<IntPoint> &points) {
     vector<int> result(points.size());
     vector<IntPoint> remaining = points;
     for (int depth = 1; !remaining.empty(); ++depth) {
@@ -54,7 +54,17 @@ int main() {
     check(rings);
     const long long m = 1000000000000000000LL;
     check({{-m, -m}, {-m, m}, {m, m}, {m, -m}, {0, -m}, {1, 1}, {0, 0}, {-1, -1}, {1, 1}});
-    for (int n : {31, 32, 33, 63, 64, 65}) {
+    for (long long w : {2147483646LL, 2147483647LL, 2147483648LL, 2 * m}) {
+        long long a = -m + w;
+        check({{-m, -m}, {a, -m}, {a, a}, {-m, a}, {a - 1, a - 1}, {a - 1, -m + 2}, {-m + 1, a - 2}});
+        vector<IntPoint> cloud;
+        for (int i = 0; i < 128; ++i) {
+            long long x = -m + (w / 128) * i;
+            cloud.emplace_back(x, x + int(rng() % 3));
+        }
+        check(cloud);
+    }
+    for (int n : {7, 8, 9, 15, 16, 17, 31, 32, 33, 63, 64, 65, 255, 256, 257}) {
         vector<IntPoint> arc, segment, near_line;
         for (int i = 0; i < n; ++i) {
             long long x = (i - n / 2) * (m / (n / 2));
@@ -67,6 +77,13 @@ int main() {
         check(arc);
         check(segment);
         check(near_line);
+    }
+    for (int n : {255, 256, 257, 2048}) {
+        vector<IntPoint> grid;
+        for (int i = 0; i < n; ++i) grid.emplace_back(i % 4, i / 4);
+        grid.emplace_back(m, 0);
+        sort(grid.begin(), grid.end());
+        check(grid);
     }
     for (int trial = 0; trial < 500; ++trial) {
         vector<IntPoint> points;

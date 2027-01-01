@@ -54,6 +54,46 @@ inline void check_garner() {
     }
 }
 
+inline void check_bounded(mt19937 &rng) {
+    using namespace BoundedConvolution;
+    constexpr unsigned p = NTT1::MODV, q = NTT2::MODV;
+    vector<unsigned> a(600, 1), b(427, 1);
+    a[0] = a.back() = 999999999;
+    b[0] = b[425] = 990000000;
+    check_unsigned(a, b);
+    a.back() = b[425] = 1;
+    a[0] = p - 1;
+    b[0] = q - 1;
+    b[1] = q;
+    check_unsigned(a, b);
+    for (int n : {32, 33, 127, 128, 129, 256, 257}) {
+        for (int m : {n, n + 1, 16 * n - 1, 16 * n, 16 * n + 1}) {
+            a.resize(n);
+            b.resize(m);
+            for (unsigned bound : {29, 1000000}) {
+                for (auto &x : a) x = rng() % bound;
+                for (auto &x : b) x = rng() % bound;
+                check_unsigned(a, b);
+                check_unsigned(b, a);
+                if (n == m) check_unsigned(a, a);
+            }
+        }
+    }
+    a.assign(411, 0);
+    b.assign(639, 0);
+    check_unsigned(a, b);
+    for (int i = 0; i < 128; ++i) {
+        a[3 * i] = rng() % 5000 + 1;
+        b[5 * i] = rng() % 7000 + 1;
+        if (i == 15 || i == 16 || i == 127) check_unsigned(a, b);
+    }
+    vector<unsigned> point(1 << 21);
+    point.back() = UINT_MAX;
+    auto scaled = convolution_u64(point, {10000000});
+    assert(scaled.size() == point.size() && scaled.back() == UINT_MAX * 10000000ULL);
+    assert(count(scaled.begin(), scaled.end(), 0ULL) + 1 == (1 << 21));
+}
+
 int main() {
     check_garner();
     check({}, {1});
@@ -74,6 +114,7 @@ int main() {
         check(vector<int>(n, INT_MIN), {INT_MIN, INT_MAX});
     }
     mt19937 rng(808);
+    check_bounded(rng);
     check_unsigned({}, {});
     check_unsigned({}, {1});
     check_unsigned({998244352}, {1004535809});

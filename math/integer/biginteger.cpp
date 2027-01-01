@@ -3,6 +3,12 @@
 
 #include "../internal/ntt_radix4.cpp"
 
+#if defined(__GNUC__) || defined(__clang__)
+#define FIRIEXP_BIG_COPY __builtin_memcpy
+#else
+#define FIRIEXP_BIG_COPY memcpy
+#endif
+
 namespace BigIntegerDetail {
 using u32 = unsigned int;
 using u64 = unsigned long long;
@@ -12,8 +18,6 @@ struct Residue {
     u32 val;
     Residue(u64 x = 0) : val(x % M) {}
     static Residue raw(u32 x) { Residue r; r.val = x; return r; }
-    Residue operator+(Residue b) const { return val + b.val; }
-    Residue operator-(Residue b) const { return val + M - b.val; }
     Residue operator*(Residue b) const { return u64(val) * b.val; }
     Residue &operator*=(Residue b) { return *this = *this * b; }
 };
@@ -34,29 +38,17 @@ template<class T> inline constexpr bool wide = false;
 #endif
 
 template<class T>
-using EnableIntegral = enable_if_t<(is_integral_v<T> && !is_same_v<T, bool> && sizeof(T) <= 8)
-                                   || is_same_v<T, bool> || wide<T>, int>;
+using EnableIntegral = enable_if_t<(is_integral_v<T> && sizeof(T) <= 8) || wide<T>, int>;
 
-struct DecimalRadix {
-    static constexpr u64 BASE = 100000000;
-    static constexpr u32 META_BASE = 10000;
-    static constexpr int IO_BASE = 10;
-};
-
-struct HexRadix {
-    static constexpr u64 BASE = 1ULL << 32;
-    static constexpr u32 META_BASE = 1u << 16;
-    static constexpr int IO_BASE = 16;
-};
-
-template<class Radix>
+template<int IO_BASE>
 struct Magnitude {
     using Digits = vector<u32>;
     using Ref = const Digits &;
     using DivResult = pair<Digits, Digits>;
-    static constexpr u64 BASE = Radix::BASE;
-    static constexpr u32 META_BASE = Radix::META_BASE;
-    static constexpr bool decimal = Radix::IO_BASE == 10;
+    static_assert(IO_BASE == 10 || IO_BASE == 16);
+    static constexpr bool decimal = IO_BASE == 10;
+    static constexpr u32 META_BASE = decimal ? 10000 : 65536;
+    static constexpr u64 BASE = u64(META_BASE) * META_BASE;
     static constexpr size_t CYCLIC_MIN = 4096;
 
     static size_t ceil_pow2(size_t n) {
@@ -161,7 +153,7 @@ struct Magnitude {
 
     static Word pack(const u32 *p) {
         Word x;
-        __builtin_memcpy(&x, p, sizeof x);
+        FIRIEXP_BIG_COPY(&x, p, sizeof x);
         return x;
     }
 
@@ -173,7 +165,7 @@ struct Magnitude {
         for (; i + step <= n; i += step) {
             Acc t = Acc(q) * pack(b.data() + i) + (pack(a + i) ^ mask) + carry;
             Word x = Word(t) ^ mask;
-            __builtin_memcpy(a + i, &x, sizeof x);
+            FIRIEXP_BIG_COPY(a + i, &x, sizeof x);
             carry = t >> (32 * step);
         }
         if (i < n) {
@@ -531,29 +523,20 @@ struct Magnitude {
         if (norm != 1) divide_small(qr.second, norm);
         return qr;
     }
-
-    static Digits power_of_two(int bits) {
-        Digits result{1}, factor{2};
-        while (bits) {
-            if (bits & 1) result = multiply(result, factor);
-            bits >>= 1;
-            if (bits) factor = multiply(factor, factor);
-        }
-        return result;
-    }
 };
+
+template<int> struct Shift;
 }
 
-template<class Radix>
+template<int IO_BASE>
 class BasicBigInteger {
     using Self = BasicBigInteger;
     using Ref = const Self &;
     using u32 = BigIntegerDetail::u32;
     using u64 = BigIntegerDetail::u64;
-    using Ops = BigIntegerDetail::Magnitude<Radix>;
+    using Ops = BigIntegerDetail::Magnitude<IO_BASE>;
     using Digits = typename Ops::Digits;
-    static constexpr u64 BASE = Radix::BASE;
-    static constexpr int IO_BASE = Radix::IO_BASE;
+    static constexpr u64 BASE = Ops::BASE;
     static constexpr char ALPHABET[] = "0123456789abcdefghijklmnopqrstuvwxyz";
 
     template<class T>
@@ -571,10 +554,28 @@ class BasicBigInteger {
         }
     };
 
+    static int clz(u32 x) {
+#if defined(__GNUC__) || defined(__clang__)
+        return __builtin_clz(x);
+#else
+        int h = 31;
+        while (x >>= 1) --h;
+        return h;
+#endif
+    }
+
+    static int log_base(u32 x) {
+#if defined(__GNUC__) || defined(__clang__)
+        return __builtin_ctz(x);
+#else
+        return 31 - clz(x);
+#endif
+    }
+
     static bool read8(const char *s, u32 &x) {
         u64 t = 0;
 #if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-        __builtin_memcpy(&t, s, 8);
+        FIRIEXP_BIG_COPY(&t, s, 8);
 #else
         for (int i = 8; i--;) t = t * 256 + (unsigned char)s[i];
 #endif
@@ -609,7 +610,10 @@ class BasicBigInteger {
     }
 
     template<bool Native>
-    [[gnu::always_inline]] bool read(const char *s, size_t n, int base, int width) {
+#if defined(__GNUC__) || defined(__clang__)
+    [[gnu::always_inline]]
+#endif
+    bool read(const char *s, size_t n, int base, int width) {
         if constexpr (Native) base = IO_BASE, width = 8;
         digits.reserve((n + width - 1) / width);
         while (n) {
@@ -696,7 +700,7 @@ class BasicBigInteger {
         if constexpr (Native) base = IO_BASE;
         u32 top = v.back();
         int lead = 1;
-        if constexpr (Native && IO_BASE == 16) lead = 8 - __builtin_clz(top) / 4;
+        if constexpr (Native && IO_BASE == 16) lead = 8 - clz(top) / 4;
         else if constexpr (Native) {
             u32 x = top >= 10000 ? top / 10000 : top;
             lead += 4 * (top >= 10000) + (x >= 10) + (x >= 100) + (x >= 1000);
@@ -710,7 +714,7 @@ class BasicBigInteger {
                 static constexpr Pairs table;
                 for (; k >= 2; k -= 2, x /= base * base) {
                     p -= 2;
-                    __builtin_memcpy(p, table.data[x % (base * base)], 2);
+                    FIRIEXP_BIG_COPY(p, table.data[x % (base * base)], 2);
                 }
             }
             for (; k > 0; --k, x /= base) *--p = ALPHABET[x % base];
@@ -789,7 +793,7 @@ public:
         if (base == IO_BASE) {
             if (!read<true>(s.data() + first, n, base, 8)) { digits.clear(); return false; }
         } else if (IO_BASE == 16 && (base & (base - 1)) == 0) {
-            int bits = __builtin_ctz(unsigned(base)), filled = 0;
+            int bits = log_base(base), filled = 0;
             digits.reserve((n * bits + 31) / 32);
             u64 buffer = 0;
             for (size_t i = s.size(); i-- > first;) {
@@ -817,8 +821,8 @@ public:
         assert(2 <= base && base <= 36);
         if (is_zero()) return "0";
         if (IO_BASE == 16 && base != IO_BASE && (base & (base - 1)) == 0) {
-            int bits = __builtin_ctz(unsigned(base));
-            size_t length = ((digits.size() - 1) * 32 + 32 - __builtin_clz(digits.back()) + bits - 1) / bits;
+            int bits = log_base(base);
+            size_t length = ((digits.size() - 1) * 32 + 32 - clz(digits.back()) + bits - 1) / bits;
             string out(size_t(negative) + length, '0');
             if (negative) out[0] = '-';
             size_t j = 0;
@@ -873,47 +877,7 @@ public:
     Self &operator/=(Ref other) { return *this = divmod(*this, other).first; }
     Self &operator%=(Ref other) { return *this = divmod(*this, other).second; }
 
-    Self &operator<<=(int bits) {
-        assert(bits >= 0);
-        if (is_zero() || bits == 0) return *this;
-        if constexpr (IO_BASE == 16) {
-            Ops::multiply_small(digits, 1u << (bits % 32));
-            digits.insert(digits.begin(), bits / 32, 0);
-        } else if (bits < 32) Ops::multiply_small(digits, 1u << bits);
-        else digits = Ops::multiply(digits, Ops::power_of_two(bits));
-        return *this;
-    }
-
-    Self &operator>>=(int bits) {
-        assert(bits >= 0);
-        if (is_zero() || bits == 0) return *this;
-        bool discarded = false;
-        if constexpr (IO_BASE == 16) {
-            size_t drop = min(digits.size(), size_t(bits / 32));
-            for (size_t i = 0; i < drop; ++i) discarded |= digits[i] != 0;
-            digits.erase(digits.begin(), digits.begin() + drop);
-            int shift = bits % 32;
-            if (shift) {
-                u32 carry = 0, mask = (1u << shift) - 1;
-                for (size_t i = digits.size(); i-- > 0;) {
-                    u32 next = digits[i] & mask;
-                    digits[i] = (digits[i] >> shift) | (carry << (32 - shift));
-                    carry = next;
-                }
-                discarded |= carry != 0;
-            }
-            Ops::trim(digits);
-        } else if (bits < 32) discarded = Ops::divide_small(digits, 1u << bits) != 0;
-        else if (u64(bits) >= 27ULL * digits.size()) { digits.clear(); discarded = true; }
-        else {
-            auto result = Ops::divide(digits, Ops::power_of_two(bits));
-            digits = std::move(result.first);
-            discarded = !result.second.empty();
-        }
-        if (negative && discarded) Ops::increment(digits);
-        if (digits.empty()) negative = false;
-        return *this;
-    }
+    friend struct BigIntegerDetail::Shift<IO_BASE>;
 
     friend Self operator+(Self a, Ref b) { a += b; return a; }
     friend Self operator-(Self a, Ref b) { a -= b; return a; }
@@ -922,8 +886,6 @@ public:
     }
     friend Self operator/(Ref a, Ref b) { return divmod(a, b).first; }
     friend Self operator%(Ref a, Ref b) { return divmod(a, b).second; }
-    friend Self operator<<(Self a, int bits) { a <<= bits; return a; }
-    friend Self operator>>(Self a, int bits) { a >>= bits; return a; }
     friend bool operator==(Ref a, Ref b) { return compare(a, b) == 0; }
     friend bool operator!=(Ref a, Ref b) { return compare(a, b) != 0; }
     friend bool operator<(Ref a, Ref b) { return compare(a, b) < 0; }
@@ -934,9 +896,10 @@ public:
     friend pair<Self, Self> floor_divmod(Ref a, Ref b) { return Self::floor_divmod(a, b); }
 };
 
-using BigInteger = BasicBigInteger<BigIntegerDetail::DecimalRadix>;
-using HexBigInteger = BasicBigInteger<BigIntegerDetail::HexRadix>;
+using BigInteger = BasicBigInteger<10>;
+using HexBigInteger = BasicBigInteger<16>;
 
+#undef FIRIEXP_BIG_COPY
 #endif
 
 /**

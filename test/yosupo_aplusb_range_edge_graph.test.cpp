@@ -2,12 +2,48 @@
 
 #include <bits/stdc++.h>
 using namespace std;
-template<class T> constexpr T INF = numeric_limits<T>::max() / 4;
+template<class T> inline constexpr T INF = numeric_limits<T>::max() / 4;
 #include "../util/basic/fastio.cpp"
 #include "../graph/basic/range_edge_graph.cpp"
 #include "../graph/shortest_path/dijkstra.cpp"
 
+inline void check_cover() {
+    for (int n : {1, 2, 3, 17, 63, 64, 65, 255, 257, 1000}) {
+        RangeEdgeGraph<int> rg(n);
+        auto edges = [&] {
+            size_t count = 0;
+            for (const auto& a : rg.graph()) count += a.size();
+            return count;
+        };
+        size_t before = edges();
+        assert(before == 4 * size_t(n - 1));
+        rg.add_to_range(0, 0, n, 7);
+        rg.add_from_range(0, n, 0, 8);
+        rg.add_range_to_range(0, n, 0, n, 9);
+        assert(edges() == before + 4);
+        auto d = dijkstra(0, rg.graph());
+        for (int v = 1; v < n; ++v) assert(d[v] == 7);
+        d = dijkstra(n - 1, rg.graph());
+        if (n > 1) assert(d[0] == 8);
+        for (int v = 1; v + 1 < n; ++v) assert(d[v] == 9);
+    }
+    for (int op = 0; op < 3; ++op) {
+        RangeEdgeGraph<int> rg(17);
+        rg.add_edge(0, 0, 37);
+        const auto& row = rg.graph()[0];
+        while (row.size() < row.capacity()) rg.add_edge(0, 0, 37);
+        const int& weight = row.back().cost;
+        if (op == 0) rg.add_to_range(0, 1, 16, weight);
+        if (op == 1) rg.add_range_to_range(0, 1, 1, 16, weight);
+        if (op == 2) rg.add_from_range(0, 1, 1, weight);
+        auto d = dijkstra(0, rg.graph());
+        for (int v = 1; v <= (op == 2 ? 1 : 15); ++v) assert(d[v] == 37);
+        assert(d[16] == INF<int>);
+    }
+}
+
 int main() {
+    check_cover();
     RangeEdgeGraph<int> empty(0);
     empty.add_range_to_range(0, 0, 0, 0, 0);
     assert(empty.graph().empty());
