@@ -25,7 +25,7 @@ class PersistentQueue {
 
         void push_back(V value) {
             if (count % width == 0) {
-                if (is_nothrow_move_constructible_v<V> || blocks.size() == count / width) blocks.emplace_back();
+                if (blocks.size() == count / width) blocks.emplace_back();
                 blocks.back().reserve(width);
             }
             blocks.back().push_back(std::move(value));

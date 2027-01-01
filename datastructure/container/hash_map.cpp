@@ -29,7 +29,8 @@ class HashMap {
         template<class K>
         Cached(Id h, K &&k) : Value(h, std::forward<K>(k)), hash(h) {}
     };
-    using Entry = std::conditional_t<std::is_integral_v<Key>, Value, Cached>;
+    static constexpr bool direct_hash = std::is_integral_v<Key> && sizeof(Key) <= sizeof(U);
+    using Entry = std::conditional_t<direct_hash, Value, Cached>;
     static_assert(std::is_nothrow_move_constructible_v<Entry>);
 
     struct Group {
@@ -51,21 +52,26 @@ class HashMap {
     std::vector<Entry> data;
 
     static U initial_seed() {
-        static const U seed = std::chrono::steady_clock::now().time_since_epoch().count();
-        return (seed * 0x9e3779b97f4a7c15ULL) | 1;
+        static const U seed = [] {
+            U z = U(std::chrono::steady_clock::now().time_since_epoch().count()) + 0x9e3779b97f4a7c15ULL;
+            z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9ULL;
+            z = (z ^ (z >> 27)) * 0x94d049bb133111ebULL;
+            return (z ^ (z >> 31)) | 1;
+        }();
+        return seed;
     }
 
     const U salt = initial_seed();
 
     Id hash_key(const Key &key) const {
         U x;
-        if constexpr (std::is_integral_v<Key> && sizeof(Key) <= sizeof(U)) x = U(key);
+        if constexpr (direct_hash) x = U(key);
         else x = std::hash<Key>{}(key);
         return Id(((x ^ (x >> 32)) * salt) >> 32);
     }
 
     Id hash_id(Id i) const {
-        if constexpr (std::is_integral_v<Key>) return hash_key(data[i].key);
+        if constexpr (direct_hash) return hash_key(data[i].key);
         else return data[i].hash;
     }
 

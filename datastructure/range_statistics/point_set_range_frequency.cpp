@@ -63,12 +63,22 @@ class PointSetRangeFrequency {
     vector<int> free_, next_, roots_;
     int shift_ = 63;
     size_t threshold_ = 0, max_dense_ = 0;
-    uint64_t salt_ = (chrono::steady_clock::now().time_since_epoch().count() * 0x9e3779b97f4a7c15ULL) | 1;
+    static uint64_t make_salt() {
+        uint64_t z = uint64_t(chrono::steady_clock::now().time_since_epoch().count()) + 0x9e3779b97f4a7c15ULL;
+        z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9ULL;
+        z = (z ^ (z >> 27)) * 0x94d049bb133111ebULL;
+        return (z ^ (z >> 31)) | 1;
+    }
+
+    uint64_t salt_ = make_salt();
     OrderStatisticTree<pair<T, int>> positions_;
 
     T key(int t) const { return t >= 0 ? values_[t] : groups_[-2 - t].key; }
 
-    size_t slot(T x) const { return (uint64_t(x) * salt_) >> shift_; }
+    size_t slot(T x) const {
+        uint64_t u = uint64_t(x);
+        return ((u ^ (u >> 32)) * salt_) >> shift_;
+    }
 
     size_t find_slot(T x) const {
         size_t i = slot(x);
@@ -127,7 +137,16 @@ class PointSetRangeFrequency {
         else if (g.dense >= 0) dense_[g.dense].add(p, 1);
         else if (g.tree_size > 0) {
             positions_.insert({g.key, p});
-            ++g.tree_size;
+            if (size_t(++g.tree_size) >= threshold_ && dense_.size() < max_dense_) {
+                int base = positions_.order_of_key({g.key, 0});
+                vector<int> ps;
+                ps.reserve(g.tree_size);
+                for (int i = 0; i < g.tree_size; ++i) ps.push_back(positions_.find_by_order(base + i).second);
+                for (int q : ps) positions_.erase_one({g.key, q});
+                g.dense = dense_.size();
+                dense_.emplace_back(size(), ps);
+                g.tree_size = 0;
+            }
         } else {
             g.ps.insert(g.ps.begin() + g.rank(p), p);
             promote(g);
