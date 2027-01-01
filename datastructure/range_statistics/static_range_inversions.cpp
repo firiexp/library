@@ -60,8 +60,8 @@ struct PrefixCounts {
     vector<int> whole;
     vector<Count> part;
 
-    PrefixCounts(int kinds, int shift)
-        : shift(shift), whole((kinds >> shift) + 1), part(size_t(kinds) + (byte ? 256 : 1)) {}
+    PrefixCounts(int kinds, int s)
+        : shift(s), whole((kinds >> s) + 1), part(size_t(kinds) + (byte ? 256 : 1)) {}
 
     template<class V>
     static void inc(vector<V> &v, int l, int r) {

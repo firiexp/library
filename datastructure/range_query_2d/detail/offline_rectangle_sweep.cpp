@@ -139,11 +139,11 @@ inline vector<T> solve(const vector<Operation> &ops) {
             }
         };
         vector<int> end(width + 1);
-        visit([&](int x, const Event &) { ++end[x]; });
+        visit([&](int col, const Event &) { ++end[col]; });
         for (int i = 1; i <= width; ++i) end[i] += end[i - 1];
         if (end[width] == points) return vector<T>(q, T(0));
         events.resize(end[width]);
-        visit([&](int x, const Event &e) { events[--end[x]] = e; });
+        visit([&](int col, const Event &e) { events[--end[col]] = e; });
     }
 
     vector<T> data;

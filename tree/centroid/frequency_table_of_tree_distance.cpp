@@ -254,6 +254,7 @@ inline vector<long long> frequency_table_of_tree_distance(int n, const vector<pa
         hub = i;
     }
     if (hub == -1) {
+        assert(n <= 1 || count(g.start.begin(), g.start.begin() + n, 1) == 2);
         vector<long long> ans(n);
         for (int d = 1; d < n; ++d) ans[d] = n - d;
         return ans;
@@ -268,6 +269,7 @@ inline vector<long long> frequency_table_of_tree_distance(int n, const vector<pa
         for (int i = 0; i < n; ++i) if (g.start[i] == 1) {
             int len = 1;
             for (int prev = i, v = g.to[i]; v != hub; ++len) {
+                assert(g.start[v] == 2);
                 int next = g.to[v] ^ prev;
                 prev = v;
                 v = next;

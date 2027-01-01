@@ -124,8 +124,8 @@ class StaticRangeFrequency {
         }
         if (data[a].first != x) return 0;
         if (s == run) {
-            int start = data[a].second;
-            return max(0, min(r, start + (b - a)) - max(l, start));
+            int head = data[a].second;
+            return max(0, min(r, head + (b - a)) - max(l, head));
         }
         if (s < 0) {
             const auto& d = dense[-s - 1];

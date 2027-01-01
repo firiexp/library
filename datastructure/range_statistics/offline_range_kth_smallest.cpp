@@ -110,7 +110,7 @@ inline void solve(const vector<T> &a, int q, Read &read, Write &write) {
         for (int i = 0; i < q; ++i) {
             auto [l, r, k] = next();
             int zeros = cur[r - 1] - (l ? cur[l - 1] : 0);
-            write(vals[k >= zeros]);
+            write(T(vals[k >= zeros]));
         }
         return;
     }
@@ -125,7 +125,7 @@ inline void solve(const vector<T> &a, int q, Read &read, Write &write) {
             U counts = pref[r] - pref[l];
             U passed = ((high + ones * k) - counts) & high;
             int index = (passed * ones) >> (3 * bits_per_field - 1);
-            write(vals[index]);
+            write(T(vals[index]));
         }
         return;
     }
@@ -150,15 +150,16 @@ inline void solve(const vector<T> &a, int q, Read &read, Write &write) {
         }
         for (int i = 0; i < q; ++i) {
             auto [l, r, k] = next();
-            write(vals[table[start[l] + (r - l) * (r - l - 1) / 2 + k]]);
+            write(T(vals[table[start[l] + (r - l) * (r - l - 1) / 2 + k]]));
         }
         return;
     }
     int extreme = -1;
     vector<int> offsets;
     if (n > 256 && m <= n / 16) {
-        int x = cur[0];
-        if ((x == 0 || x == m - 1) && n - count(cur.begin(), cur.end(), x) <= n / 32) {
+        int x = cur[0], extreme_bits = 0;
+        while ((1U << extreme_bits) < unsigned(m)) ++extreme_bits;
+        if ((x == 0 || x == m - 1) && n - count(cur.begin(), cur.end(), x) <= n / max(32, extreme_bits)) {
             extreme = x;
             offsets.resize(n + 1);
             int kept = 0;
@@ -194,11 +195,12 @@ inline void solve(const vector<T> &a, int q, Read &read, Write &write) {
             for (int i = l; i < r; ++i) ++freq[cur[i]];
             int pos = 0;
             for (int i = 0; i < m; ++i) {
+                if (!freq[i]) continue;
                 cur[pos] = i;
                 if (freq[i] > 1) fill_n(cur.begin() + pos + 1, freq[i] - 1, i);
                 pos += freq[i];
             }
-            for (int i = 0; i < q; ++i) write(vals[cur[get(i)[2]]]);
+            for (int i = 0; i < q; ++i) write(T(vals[cur[get(i)[2]]]));
             return;
         }
     }
@@ -254,7 +256,7 @@ inline void solve(const vector<T> &a, int q, Read &read, Write &write) {
         for (int i = 0; i < q; ++i) {
             auto [l, r, k] = get(i);
             int index = (cur[l] & ~63) | select(masks[l] ^ masks[r], k);
-            write(vals[index]);
+            write(T(vals[index]));
         }
         return;
     }
@@ -267,7 +269,7 @@ inline void solve(const vector<T> &a, int q, Read &read, Write &write) {
             r = offsets[r];
             if (extreme == 0) k -= count - (r - l);
             if (k < 0 || k >= r - l) {
-                write(vals[extreme]);
+                write(T(vals[extreme]));
                 continue;
             }
         }
@@ -283,7 +285,7 @@ inline void solve(const vector<T> &a, int q, Read &read, Write &write) {
             }
         }
         int index = (cur[l] & ~1) | (k >= pref[r] - pref[l]);
-        write(vals[index]);
+        write(T(vals[index]));
     }
 }
 }

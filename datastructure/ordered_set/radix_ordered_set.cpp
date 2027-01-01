@@ -135,9 +135,9 @@ class RadixOrderedSet {
             a[--p.n] = INT_MAX;
         }
         while (h) {
-            auto [b, i] = path[--h];
-            b->add(i, add ? 1 : -1);
-            if (!add && !b->count[i]) b->child[i].branch.reset();
+            auto [b, j] = path[--h];
+            b->add(j, add ? 1 : -1);
+            if (!add && !b->count[j]) b->child[j].branch.reset();
         }
         return true;
     }

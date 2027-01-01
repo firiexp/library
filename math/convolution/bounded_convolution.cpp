@@ -151,7 +151,8 @@ namespace internal {
         if (a.size() <= 32 || u64(a.size()) * b.size() <= 16384) return direct(a, b);
         Bounds x(a), y = Square ? x : Bounds(b);
         if (!x.high || !y.high) return vector<u64>(need);
-        if (min(x.count, y.count) <= 16) return x.count < y.count ? direct(a, b) : direct(b, a);
+        if (x.count <= 16 && size_t(y.count) * 4 >= b.size()) return direct(a, b);
+        if (y.count <= 16 && size_t(x.count) * 4 >= a.size()) return direct(b, a);
         if (u64(x.count) * y.count <= 16ULL * need) {
             const auto &p = x.count < y.count ? a : b;
             const auto &q = x.count < y.count ? b : a;

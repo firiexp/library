@@ -59,9 +59,9 @@ public:
         for (int v = 2; v < n; ++v) parent_edge(v);
     }
 
-    void add_edge(int u, int v, const T &w) {
+    void add_edge(int u, int v, T w) {
         assert(0 <= u && u < n && 0 <= v && v < n);
-        g[u].emplace_back(u, v, w);
+        g[u].emplace_back(u, v, std::move(w));
     }
 
     void add_to_range(int u, int l, int r, T w) {

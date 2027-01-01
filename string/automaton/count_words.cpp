@@ -314,7 +314,7 @@ inline mint count_words(const DFA<W>& a, ll n) {
     assert(unsigned(a.initial) < a.accept.size());
     if (n == 0) return mint(bool(a.accept[a.initial]));
     if (a.next.size() == 1) {
-        for (int to : a.next[0]) assert(to == -1 || to == 0);
+        for ([[maybe_unused]] int to : a.next[0]) assert(to == -1 || to == 0);
         if (!a.accept[0]) return mint(0);
         return mint(int(W - count(a.next[0].begin(), a.next[0].end(), -1))).pow(n);
     }

@@ -80,7 +80,7 @@ inline auto run(const string& lower, const string& upper, const DFA<10>& a) {
         else return x;
     };
     auto result = [&](A count, A sum) {
-        if constexpr (Sum) return pair<T,T>{T(reduce(count)), T(reduce(sum))};
+        if constexpr (Sum) return pair<T, T>{T(reduce(count)), T(reduce(sum))};
         else return T(reduce(count));
     };
     auto zero = result(A(0), A(0));
@@ -208,7 +208,7 @@ template<class T, bool Sum>
 inline auto solve(const string& l, const string& r, const DFA<10>& a) {
     constexpr unsigned mod = firiexp_canonical_modulus(static_cast<const T*>(nullptr));
     if constexpr (mod) {
-        constexpr auto limit = ~0ULL / mod / (Sum ? 190 : 10) - 20;
+        constexpr auto limit = ~0ULL / mod / (Sum ? 190 : 10) - 100;
         if (a.next.size() <= limit) return run<T, Sum, mod>(l, r, a);
     }
     return run<T, Sum, 0>(l, r, a);

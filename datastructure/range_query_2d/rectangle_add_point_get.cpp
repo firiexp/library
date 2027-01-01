@@ -19,7 +19,7 @@ struct RectangleAddPointGet {
     }
 
     void add_query(Coord x, Coord y) {
-        ops.push_back({1, x, y, 0, 0, 0});
+        ops.push_back({1, x, y, x, y, T(0)});
     }
 
     vector<T> solve() const {
@@ -53,7 +53,7 @@ private:
         }
         int width = int(distance(min_x, max_x)) + 2;
         int height = int(distance(min_y, max_y)) + 2;
-        if (width * height > int(ops.size())) return false;
+        if (size_t(width) * height > ops.size()) return false;
         if (!queries) return true;
         answers.reserve(queries);
         int first = 0;
@@ -95,7 +95,7 @@ private:
                 }
             } else {
                 if (k == first && first) build();
-                T sum = 0;
+                T sum(0);
                 for (int i = x; i > 0; i -= i & -i) {
                     for (int j = y; j > 0; j -= j & -j) sum += bit[i * height + j];
                 }
