@@ -17,7 +17,7 @@ documentation_of: //math/integer/biginteger_shift.cpp
   `x` をシフト結果で更新し、`x` への参照を返す。計算量は対応するシフトと同じ
 
 ## 使い方
-`math/integer/biginteger_shift.cpp` を読み込むと、`biginteger.cpp` の四則演算や基数変換も使える。
+`math/integer/biginteger_shift.cpp` を読み込むと、[多倍長整数(BigInteger)](biginteger.cpp.html)の四則演算や基数変換も使える。
 
 ```cpp
 BigInteger x(-13);

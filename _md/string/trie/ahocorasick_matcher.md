@@ -13,7 +13,7 @@ documentation_of: //string/trie/ahocorasick_matcher.cpp
 - `AhoCorasickMatcher<W, start>(const vector<string>& patterns)`
   パターン配列から構築する。時間 $O(P+K+WV)$、領域 $O(WV+K)$
 - `void scan(string_view chunk, f)`
-  前回の続きから `chunk` を検索し、一致ごとに `f(int id, long long position)` を呼ぶ。`position` はつなげたテキストでの0始まりの出現開始位置。入力長を $N$、一致数を $Z$、関数 `f` の1回の計算量を $F$ として、時間 $O(1+N+ZF)$、追加領域 $O(1)$
+  前回の続きから `chunk` を検索し、一致ごとに `f(int id, long long position)` を呼ぶ。`position` はつなげたテキストでの0始まりの出現開始位置。入力長を $N$、一致数を $Z$、関数 `f` の1回の計算量を $F$ として、時間 $O(N+ZF)$、追加領域 $O(1)$
 - `void reset()`
   次の `scan` から別のテキストを先頭位置0で検索する。$O(1)$
 

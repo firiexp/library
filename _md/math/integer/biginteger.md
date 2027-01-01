@@ -58,7 +58,7 @@ out.puts(q, r);
 ```
 
 四則演算と剰余には複合代入演算子も使える。
-ビットシフトも使う場合は、`math/integer/biginteger_shift.cpp` を読み込む。このファイルは `biginteger.cpp` も読み込む。
+ビットシフトも使う場合は、[多倍長整数のビットシフト](biginteger_shift.cpp.html)（`math/integer/biginteger_shift.cpp`）を読み込む。このファイルは `biginteger.cpp` も読み込む。
 
 `T` は標準の整数型とし、処理系が対応していれば `__int128` と `unsigned __int128` も使える。
 `bool` に変換できる値は $0$ と $1$ だけ。

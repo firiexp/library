@@ -19,7 +19,7 @@ documentation_of: //datastructure/range_query_2d/rectangle_add_point_get.cpp
   各クエリの答えを登録順に返す。時間 $O(N\log^2 N)$、追加領域 $O(N)$
 
 ## 使い方
-重みの型 `T` には$-w$ と途中の和が収まる型を使う。座標の型 `Coord` は既定で `int`。
+重みの型 `T` には $-w$ と途中の和が収まる型を使う。座標の型 `Coord` は既定で `int`。
 長方形の端点は $l \le r$、$d \le u$ を満たすように指定する。
 長方形加算と点取得を実行したい順に登録する。`solve()` の後に操作を追加して再計算できる。
 

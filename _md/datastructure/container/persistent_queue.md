@@ -12,7 +12,7 @@ documentation_of: //datastructure/container/persistent_queue.cpp
 - `PersistentQueue<T> q`
   空のバージョン 0 を作る。$O(1)$
 - `int push(int version, const T& value)`
-  末尾に `value` を追加したバージョンを返す。祖先表の要素数が `int` の上限を超えると `length_error` を投げる。追加後の要素数を $L$ として償却 $O(\log L)$
+  末尾に `value` を追加したバージョンを返す。内部の祖先表の要素数が `int` の上限を超えると `std::length_error` を投げる。追加後の要素数を $L$ として償却 $O(\log L)$
 - `int pop(int version)`
   先頭を削除したバージョンを返す。償却 $O(1)$
 - `T front(int version) const`

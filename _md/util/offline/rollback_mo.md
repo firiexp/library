@@ -23,7 +23,7 @@ documentation_of: //util/offline/rollback_mo.cpp
 - `add_left(i)`：現在の区間の左端に添字 `i` の要素を追加する。
 - `add_right(i)`：現在の区間の右端に添字 `i` の要素を追加する。
 - `snapshot()`：現在の状態を復元するための値を返す。
-- `rollback(saved)`：`snapshot()` の時点の集計値・履歴へ戻す。
+- `rollback(saved)`：`snapshot()` の時点の集計値・履歴へ戻す。`snapshot()` 以降の `add_left` と `add_right` の両方を取り消す必要がある。
 - `output(no)`：集計値から求めた答えをクエリ番号 `no` の回答として保存する。集計値と履歴は変更しない。
 
 計算量は `snapshot` と `output` を定数時間としている。
